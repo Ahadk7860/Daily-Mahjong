@@ -1,0 +1,263 @@
+// One table on the server: the engine's Table plus who sits where, their
+// connections, and the saving that lets the table survive a restart.
+//
+// What is saved (see Store):
+//   room:<id>            the room record: seats, clocks and the game as it stood when the current hand began
+//   room:<id>:log:<n>    hand n's actions, appended one at a time as they happen
+// Rebuilding = the record plus the hand's actions replayed through the engine.
+import { randomInt } from 'node:crypto';
+import { Game, Table } from '@daily-mahjong/engine';
+import type { Action, HandSummary, SeatSetup, ServerMsg, Standing, TableConfig, TableState } from '@daily-mahjong/engine';
+import type { Store } from './store.ts';
+import type { User } from './backend.ts';
+
+export interface Conn {
+  send(msg: ServerMsg): void;
+  close(code: number, reason: string): void;
+}
+
+export interface SeatSpec { user: User | null; skill?: number }   // no user = a bot
+
+export type RoomKind = 'room' | 'tournament';
+
+export interface RoomRecord {
+  id: string;
+  gameId: string;
+  kind: RoomKind;
+  users: (string | null)[];
+  table: TableState;           // `game` is the snapshot taken when hand `logHand` began (or between hands)
+  logHand: number | null;      // the hand whose action list continues from that snapshot
+  started: boolean;
+  createdAt: number;
+  overAt: number | null;
+}
+
+export interface RoomHooks {
+  store: Store;
+  now(): number;
+  log(level: 'info' | 'warn' | 'error', msg: string, data?: Record<string, unknown>): void;
+  onHandEnd(room: TableRoom, summary: HandSummary): void;
+  onOver(room: TableRoom, standings: Standing[]): void;
+}
+
+const roomKey = (id: string) => `room:${id}`;
+const logKey = (id: string, hand: number) => `room:${id}:log:${hand}`;
+
+export class TableRoom {
+  readonly id: string;
+  readonly gameId: string;
+  readonly kind: RoomKind;
+  readonly users: (string | null)[];
+  readonly createdAt: number;
+  table!: Table;
+  conns: (Conn | null)[] = [null, null, null, null];
+  lastActive: number;
+  started = false;
+  overAt: number | null = null;
+  closed = false;
+  private hooks: RoomHooks;
+  private game0: Record<string, unknown> = {};
+  private logHand: number | null = null;
+  private writes: Promise<void> = Promise.resolve();
+  private startTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private constructor(rec: Pick<RoomRecord, 'id' | 'gameId' | 'kind' | 'users' | 'createdAt'>, hooks: RoomHooks) {
+    this.id = rec.id;
+    this.gameId = rec.gameId;
+    this.kind = rec.kind;
+    this.users = rec.users;
+    this.createdAt = rec.createdAt;
+    this.hooks = hooks;
+    this.lastActive = hooks.now();
+  }
+
+  // ---- Making and rebuilding ----
+
+  static create(opts: { id: string; gameId: string; kind: RoomKind; seats: SeatSpec[]; config?: Partial<TableConfig>; startAfterMs?: number }, hooks: RoomHooks): TableRoom {
+    const room = new TableRoom({ id: opts.id, gameId: opts.gameId, kind: opts.kind, users: opts.seats.map(s => s.user?.id ?? null), createdAt: hooks.now() }, hooks);
+    const seats: SeatSetup[] = opts.seats.map((s, i) => s.user ? { name: s.user.name, kind: 'human' } : { name: BOT_NAMES[i], kind: 'bot', skill: s.skill ?? 1 });
+    // Tournament seats that lose their player never decide a hand; in a friendly room a gentle bot keeps the game moving.
+    room.table = new Table(seats, { awayPolicy: opts.kind === 'tournament' ? 'default' : 'bot', ...opts.config }, room.io());
+    for (let p = 0; p < 4; p++) room.table.setConnected(p, false);
+    room.game0 = room.table.game.snapshot();
+    room.save();
+    room.queue(() => hooks.store.sadd('rooms', room.id));
+    // Start when every player has arrived, or after a short wait so one missing player cannot hold the table.
+    if (opts.startAfterMs !== 0) room.startTimer = setTimeout(() => room.start(), opts.startAfterMs ?? 30000);
+    return room;
+  }
+
+  static async load(id: string, hooks: RoomHooks): Promise<TableRoom | null> {
+    const raw = await hooks.store.get(roomKey(id));
+    if (!raw) return null;
+    const rec = JSON.parse(raw) as RoomRecord;
+    const room = new TableRoom(rec, hooks);
+    room.started = rec.started;
+    room.overAt = rec.overAt;
+    room.game0 = rec.table.game;
+    room.logHand = rec.logHand;
+    let game = rec.table.game;
+    if (rec.logHand !== null) {
+      const g = Game.restore(rec.table.game);
+      const actions = (await hooks.store.lrange(logKey(id, rec.logHand))).map(s => JSON.parse(s) as [number, Action]);
+      let applied = 0;
+      try {
+        g.advance();
+        for (const [p, a] of actions) { g.apply(p, a); g.advance(); applied++; }
+      } catch (err) {
+        // A gap in the saved actions: carry on from the last move that replays cleanly.
+        hooks.log('error', 'room replay stopped early', { room: id, hand: rec.logHand, applied, saved: actions.length, error: String(err) });
+      }
+      game = g.snapshot();
+    }
+    room.table = Table.restore({ ...rec.table, game }, room.io());
+    return room;
+  }
+
+  private io() {
+    const { hooks } = this;
+    return {
+      send: (seat: number, msg: ServerMsg) => this.conns[seat]?.send(msg),
+      now: hooks.now,
+      setTimer: (fn: () => void, ms: number) => setTimeout(fn, ms),
+      clearTimer: (h: unknown) => clearTimeout(h as ReturnType<typeof setTimeout>),
+      seed: () => randomInt(2 ** 32),                          // from the operating system's secure source
+      random: Math.random,                                     // bot timing and casual-bot choices only
+      onHandStart: (handNo: number) => {
+        const previous = this.logHand;
+        this.logHand = handNo;
+        this.game0 = this.table.game.snapshot();
+        this.save();
+        if (previous !== null && previous !== handNo) this.queue(() => hooks.store.del(logKey(this.id, previous)));
+      },
+      onAction: (handNo: number, _index: number, p: number, action: Action) => {
+        this.queue(() => hooks.store.rpush(logKey(this.id, handNo), JSON.stringify([p, action])));
+      },
+      onHandEnd: (summary: HandSummary) => {
+        const hand = this.logHand;
+        this.logHand = null;
+        this.game0 = this.table.game.snapshot();
+        this.save();
+        if (hand !== null) this.queue(() => hooks.store.del(logKey(this.id, hand)));
+        hooks.onHandEnd(this, summary);
+      },
+      onOver: (standings: Standing[]) => {
+        this.overAt = hooks.now();
+        this.save();
+        hooks.onOver(this, standings);
+      },
+    };
+  }
+
+  // ---- Saving ----
+
+  private queue(fn: () => Promise<unknown>): void {
+    this.writes = this.writes.then(fn).then(() => undefined, err => this.hooks.log('error', 'room save failed', { room: this.id, error: String(err) }));
+  }
+
+  // Resolves once everything queued so far has reached the store.
+  flushed(): Promise<void> { return this.writes; }
+
+  save(): void {
+    if (this.closed) return;
+    const rec: RoomRecord = { id: this.id, gameId: this.gameId, kind: this.kind, users: this.users, table: { ...this.table.serialize(), game: this.game0 },
+      logHand: this.logHand, started: this.started, createdAt: this.createdAt, overAt: this.overAt };
+    const json = JSON.stringify(rec);
+    this.queue(() => this.hooks.store.set(roomKey(this.id), json));
+  }
+
+  // ---- Players ----
+
+  seatOf(userId: string): number { return this.users.indexOf(userId); }
+
+  get connected(): number { return this.conns.filter(Boolean).length; }
+
+  start(): void {
+    if (this.startTimer) clearTimeout(this.startTimer);
+    this.startTimer = null;
+    if (this.started || this.closed) return;
+    this.started = true;
+    this.table.start();
+  }
+
+  attach(seat: number, conn: Conn, name?: string): void {
+    const old = this.conns[seat];
+    this.conns[seat] = null;
+    old?.close(4001, 'Signed in from another window');
+    this.lastActive = this.hooks.now();
+    if (name && this.table.seats[seat].name !== name) this.table.seats[seat].name = name;
+    // Everyone else hears that the seat is back; the newcomer starts from a snapshot that already says so.
+    this.table.setConnected(seat, true);
+    this.conns[seat] = conn;
+    conn.send(this.table.snapshot(seat));
+    this.save();
+    const allHere = this.users.every((u, p) => u === null || this.conns[p]);
+    if (!this.started && allHere) this.start();
+    else if (this.table.paused && allHere) this.resume();        // rebuilt after a restart: no need to wait once everyone is back
+  }
+
+  detach(seat: number, conn: Conn): void {
+    if (this.conns[seat] !== conn) return;
+    this.conns[seat] = null;
+    if (this.closed) return;
+    this.table.setConnected(seat, false);
+    this.save();
+  }
+
+  // Returns an error message for the player, or null.
+  act(seat: number, action: Action): string | null {
+    this.lastActive = this.hooks.now();
+    try { return this.table.act(seat, action); } catch (err) {
+      this.hooks.log('error', 'action failed', { room: this.id, seat, error: String(err) });
+      return 'That move could not be played';
+    }
+  }
+
+  next(seat: number): void { this.lastActive = this.hooks.now(); this.table.next(seat); }
+
+  resync(seat: number): void { this.conns[seat]?.send(this.table.snapshot(seat)); }
+
+  // After a rebuild: restart the clocks.
+  resume(): void { if (this.started && !this.closed) this.table.resume(); }
+
+  // ---- Leaving memory ----
+
+  // Stop the clocks, save, and hang up, leaving the saved table for another process to pick up.
+  async suspend(reason = 'The server is restarting'): Promise<void> {
+    if (this.closed) return;
+    if (this.startTimer) clearTimeout(this.startTimer);
+    this.table.pause();
+    this.save();
+    this.closed = true;
+    await this.writes;
+    this.hangUp(1012, reason);
+  }
+
+  // The table is finished or abandoned: remove it for good.
+  async destroy(reason = 'This table has closed'): Promise<void> {
+    if (this.startTimer) clearTimeout(this.startTimer);
+    this.closed = true;
+    this.table.stop();
+    const hand = this.logHand;
+    this.queue(async () => {
+      await this.hooks.store.del(roomKey(this.id), ...(hand !== null ? [logKey(this.id, hand)] : []));
+      await this.hooks.store.srem('rooms', this.id);
+    });
+    await this.writes;
+    this.hangUp(4000, reason);
+  }
+
+  // Another process now runs this table: let go without touching what is saved.
+  abandon(): void {
+    if (this.startTimer) clearTimeout(this.startTimer);
+    this.closed = true;
+    this.table.stop();
+    this.hangUp(1012, 'The table moved');
+  }
+
+  private hangUp(code: number, reason: string): void {
+    for (let p = 0; p < 4; p++) { const c = this.conns[p]; this.conns[p] = null; c?.close(code, reason); }
+  }
+}
+
+const BOT_NAMES = ['East Bot', 'South Bot', 'West Bot', 'North Bot'];

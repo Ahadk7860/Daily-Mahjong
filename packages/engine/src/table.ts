@@ -325,7 +325,11 @@ export class Table {
     if (!this.begun || this.over || this.paused) return;
     if (this.game.phase === 'over') { s.ready = s.kind === 'bot'; this.maybeNext(); }
     else if (this.game.phase === 'claim') {
-      if (s.kind === 'bot' && this.game.legalActions(p)) { this.game.apply(p, botAction(this.game, p, s.skill, this.io.random)!); this.settle(); }
+      if (s.kind === 'bot' && this.game.legalActions(p)) {
+        this.game.apply(p, botAction(this.game, p, s.skill, this.io.random)!);
+        this.io.onAction?.(this.game.handCount, this.game.log.length - 1, p, this.game.log[this.game.log.length - 1][1]);
+        this.settle();
+      }
       else this.prompt(p);
     } else if (this.game.turn === p) this.enter();
   }
