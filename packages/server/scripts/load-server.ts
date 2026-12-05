@@ -3,11 +3,20 @@
 // Started by load-test.ts; not for production use (sign-in is the dev token).
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { GameServer, MemoryBackend, MemoryStore, RedisStore } from '../src/index.ts';
+import type { Store } from '../src/index.ts';
 
 const env = process.env;
-const store = env.REDIS_URL ? new RedisStore(env.REDIS_URL, env.REDIS_PREFIX ?? 'load:') : new MemoryStore();
+const inner: Store = env.REDIS_URL ? new RedisStore(env.REDIS_URL, env.REDIS_PREFIX ?? 'load:') : new MemoryStore();
+// Count every call to the store, so a bench can say how many each move costs.
+let storeOps = 0;
+const store = new Proxy(inner, { get(target, key) {
+  const v = Reflect.get(target, key);
+  return typeof v === 'function' ? (...args: unknown[]) => { storeOps++; return v.apply(target, args); } : v;
+} });
 const backend = new MemoryBackend();
-const server = new GameServer({ backend, store, origins: ['*'], quiet: true, resumeDelayMs: 3000, tournamentPollMs: 0 });
+// TABLE_CONFIG (JSON) and MAX_MPS are for scripts/bench.ts, which can switch the clocks off to find the server's own limit.
+const server = new GameServer({ backend, store, origins: ['*'], quiet: true, resumeDelayMs: 3000, tournamentPollMs: 0,
+  ...(env.TABLE_CONFIG ? { tableConfig: JSON.parse(env.TABLE_CONFIG) } : {}), ...(env.MAX_MPS ? { maxMessagesPerSecond: Number(env.MAX_MPS) } : {}) });
 const port = await server.listen(Number(env.PORT) || 0, '127.0.0.1');
 const lag = monitorEventLoopDelay({ resolution: 10 });
 lag.enable();
@@ -20,8 +29,9 @@ process.on('message', async (m: Command) => {
       await server.createRoom({ id: m.id, kind: 'tournament', startAfterMs: 2000, seats: m.users.map(u => ({ user: { ...u, guest: false } })), config: { maxHands: m.maxHands, minFaan: 3 } });
       process.send!({ ev: 'created', id: m.id });
     } else if (m.cmd === 'stats') {
-      const mem = process.memoryUsage();
+      const mem = process.memoryUsage(), cpu = process.cpuUsage();
       process.send!({ ev: 'stats', rooms: server.rooms.size, hands: backend.hands.size, rssMb: Math.round(mem.rss / 1048576), heapMb: Math.round(mem.heapUsed / 1048576),
+        cpuUserMs: cpu.user / 1000, cpuSystemMs: cpu.system / 1000, storeOps,
         lagP50: lag.percentile(50) / 1e6, lagP99: lag.percentile(99) / 1e6, lagMax: lag.max / 1e6 });
       lag.reset();
     } else if (m.cmd === 'drain') {
