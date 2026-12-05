@@ -115,7 +115,7 @@ function isThirteenOrphans(counts) {
   return pair && total === 14;
 }
 var LIMIT = 13;
-var PAY = [1, 2, 4, 8, 16, 24, 32, 48, 64, 96, 128, 128, 128, 128];
+var PAY = [1, 2, 4, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384];
 function scoreHand(ctx) {
   const { concealedCounts, melds, flowers, seatWind, roundWind, selfDraw } = ctx;
   const need = 4 - melds.length;

@@ -102,14 +102,15 @@ Kongs carry no faan of their own. Patterns some tables use and Mahjong8 does not
 
 Points per winning hand, by faan (the engine's `PAY` table):
 
-| Faan | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10-13 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Points (unit) | 1 | 2 | 4 | 8 | 16 | 24 | 32 | 48 | 64 | 96 | 128 |
+| Faan | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Points (unit) | 1 | 2 | 4 | 8 | 16 | 24 | 32 | 48 | 64 | 96 | 128 | 192 | 256 | 384 |
+
+This is the Hong Kong "half-spicy" (半辣) scale, the best-known table: it doubles up to 4 faan, then each odd faan is 1.5 times the one before and each even faan doubles the one two below. It runs all the way to the 13-faan limit, so a limit hand pays three times a 10-faan hand (decided 5 Dec 2026).
 
 - **Discard win** (confirmed): the discarder pays double the unit, the other two pay the unit.
 - **Self-drawn win**: all three pay double the unit. A win on a kong replacement is a self-draw, including after a kong claimed from a discard (the discarder of that tile has no extra liability).
 - **Robbing a kong**: the player whose kong was robbed pays as the discarder.
-- The 10-13 row is an open question, see ENGINE_FINDINGS.md.
 
 ## 7. Timeouts and disconnects
 
