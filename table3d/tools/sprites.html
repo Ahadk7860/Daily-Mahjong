@@ -11,6 +11,7 @@ import { TableView, TILE_SETS } from '../scene.js';
 import { TILE, LAYOUTS } from '../layout.js';
 
 const L = LAYOUTS.render, cam = L.flat;
+const FACE_EDGE = { neon: 0xe8ae6d, 'after-dark': 0xe7c195 };
 const canvas = document.getElementById('c');
 
 function aim(view, W, H) {
@@ -39,7 +40,7 @@ function grab(W, H) {
   return { out, g };
 }
 
-// The empty table: no tiles, dice or lamp shade (its light stays).
+// The empty table: no tiles, dice or lamp shade (its light stays; tools/pack_sprites.py adds the glow).
 window.renderTable = async (setName, W, H) => {
   const view = window.view = window.view || new TableView(canvas, { instant: true, manual: true, alpha: true });
   await view.setTileSet(setName);
@@ -67,7 +68,10 @@ window.renderPoses = async (setName, W, H) => {
   const tile = view.tiles[0];
   tile.mesh.visible = true;
   tile.mesh.castShadow = false;
-  const cream = new THREE.MeshPhysicalMaterial({ color: 0xefe6d2, roughness: 0.3, clearcoat: 0.55, clearcoatRoughness: 0.22 });
+  // The face is drawn over the body by the page; under its rounded corners the body
+  // shows the colour round the edge of the designed face art.
+  const cream = view.blankMat.clone();
+  cream.color.setHex(FACE_EDGE[setName] || 0xe7ad72);
   const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
   const poses = {};
   for (let r = 0; r < 4; r++) {

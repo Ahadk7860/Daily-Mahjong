@@ -12,7 +12,7 @@ const save = (file, dataUrl) => fs.writeFileSync(path.join(out, file), Buffer.fr
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 800, height: 450 } });
   page.on('pageerror', e => console.error('page error:', e.message));
   await page.goto('http://localhost:8123/table3d/tools/sprites.html');
