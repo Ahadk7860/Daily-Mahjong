@@ -6,6 +6,13 @@
 <meta name="theme-color" content="#101716">
 <meta name="description" content="Daily Mahjong. Hong Kong mahjong online, with a nightly tournament at 7 PM.">
 <title>Daily Mahjong — Hong Kong Mahjong Online</title>
+<link rel="stylesheet" href="neon.css">
+<script>
+// Reserve the sign footprint while images decode; restore live text on slow/failing loads.
+document.documentElement.dataset.neon='loading';
+setTimeout(()=>{if(document.documentElement.dataset.neon==='loading')document.documentElement.removeAttribute('data-neon')},3500);
+</script>
+<script src="neon.js" defer></script>
 <style>
 @font-face{font-family:"Instrument Serif";src:url("instrument-serif.ttf") format("truetype");font-display:swap}
 :root{color-scheme:dark;--cream:#f4e8d0;--amber:#e9b36a;--muted:#dfdacd;--ink:#0b1312}
@@ -54,12 +61,21 @@ dialog .secondary{margin-top:10px}
 <main>
 <div class="copy">
 <p class="eyebrow">Hong Kong Mahjong Online</p>
-<h1>Daily <span>Mahjong</span></h1>
+<div class="logo-slot">
+<h1 class="logo-fallback">Daily <span>Mahjong</span></h1>
+<div class="neon-stage" aria-hidden="true">
+<div class="neon-wall-spill"></div>
+<img class="neon-off" src="assets/daily-neon-off.webp" width="1536" height="1024" alt="" fetchpriority="high">
+<img class="neon-circuit neon-upper" src="assets/daily-neon-on.webp" width="1536" height="1024" alt="">
+<img class="neon-circuit neon-lower" src="assets/daily-neon-on.webp" width="1536" height="1024" alt="">
+<img class="neon-final" src="assets/daily-neon-on.webp" width="1536" height="1024" alt="" fetchpriority="high">
+</div>
+</div>
 <p class="description">A seat at the table, every night at 7.</p>
 <button class="primary" type="button" data-dialog="tournament">Tonight’s tournament</button>
 </div>
 </main>
-<footer><strong>Nightly tournament</strong><time datetime="19:00">Every night at 7 PM</time></footer>
+<footer><strong>Nightly tournament</strong><time datetime="19:00">Every night at 7 PM</time><button class="neon-replay" type="button" hidden aria-label="Replay the neon sign ignition">Relight the sign <span lang="yue-Hant">再開霓虹燈</span></button></footer>
 </div>
 <dialog id="tournament" aria-labelledby="tournament-title">
 <h2 id="tournament-title">Tonight’s tournament</h2><p>Hong Kong mahjong · Every night at 7 PM</p><p>Tournament registration will open when the game launches.</p>

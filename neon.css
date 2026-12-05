@@ -1,0 +1,25 @@
+/* A physical sign assembled from registered artwork. No continuous animation. */
+.logo-slot{position:relative;width:min(100%,590px);margin-left:-18px;margin-bottom:0}
+.logo-fallback{margin-left:18px}
+.neon-stage{display:none;position:relative;aspect-ratio:3/2;width:100%;pointer-events:none;isolation:isolate}
+.neon-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+html[data-neon] .neon-stage{display:block}
+html[data-neon] .logo-fallback{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.neon-off{opacity:.55;filter:brightness(.5)}
+.neon-circuit,.neon-final{opacity:0}
+.neon-upper{clip-path:polygon(0 0,100% 0,100% 49%,50% 49%,50% 54%,43% 54%,43% 49%,0 49%)}
+.neon-lower{clip-path:polygon(0 49%,43% 49%,43% 54%,50% 54%,50% 49%,100% 49%,100% 100%,0 100%)}
+html[data-neon=settled] .neon-final{opacity:1}
+html[data-neon=settled] .neon-off,html[data-neon=settled] .neon-circuit{display:none}
+html[data-neon=loading] .neon-stage{opacity:0}
+.neon-wall-spill{position:absolute;inset:-10% -10%;z-index:-1;opacity:0;pointer-events:none;background:radial-gradient(ellipse at 37% 50%,#e75b5030,transparent 66%);mix-blend-mode:screen}
+html[data-neon=settled] .neon-wall-spill{opacity:.5}
+.neon-replay{display:inline-flex;gap:8px;align-items:center;padding:9px 0;min-height:44px;color:var(--muted);font-size:.85rem;background:none;border:0;text-decoration:underline;text-underline-offset:5px;text-decoration-color:#e9b36a66}
+.neon-replay:hover{color:var(--cream)}
+.neon-replay[hidden]{display:none}
+footer .neon-replay{margin-left:auto}
+@media(max-width:800px){.logo-slot{width:min(100%,530px)}}
+@media(max-width:600px){.logo-slot{width:min(100% + 16px,430px);margin-left:-12px}.neon-stage{aspect-ratio:3/2}html[data-neon] main{padding-top:clamp(210px,34svh,330px)}html[data-neon] .description{margin-top:10px}footer .neon-replay{margin-left:0}.neon-replay{font-size:.85rem}}
+@media(prefers-reduced-motion:reduce){.primary:hover{transform:none}.copy{animation:none!important}}
+@media(forced-colors:active){.neon-stage{display:none!important}html[data-neon] .logo-fallback{position:static;width:auto;height:auto;margin:0 0 0 18px;clip-path:none;white-space:normal;overflow:visible}.neon-replay{color:ButtonText}}
+@media(max-width:360px){header{flex-wrap:wrap;gap:12px}.brand{white-space:nowrap}header nav{display:flex;width:100%;align-items:center;justify-content:space-between}header nav a{margin-right:0!important}}
