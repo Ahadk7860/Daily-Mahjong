@@ -52,6 +52,7 @@ export interface PlayerRow {
   finalPoints: number | null;  // placement points at the final table
   finalRaw: number | null;
   place: number | null;        // final place, once known
+  prize?: number;              // prize owed in cents, once the event is settled
 }
 
 export interface TableSlot {
@@ -93,6 +94,8 @@ export interface TournamentHost {
   tableResult(code: string): Promise<Standing[] | null | undefined>;
   setStatus(id: string, status: 'running' | 'final_table' | 'completed' | 'cancelled'): Promise<void>;
   saveResults(id: string, results: TournamentResult[]): Promise<void>;
+  // Works out the prizes and records them in the ledger. Returns cents by user id; empty for an event with no money.
+  settle(id: string, finishers: { userId: string; place: number; tieOrder: number }[]): Promise<Map<string, number>>;
 }
 
 // ---- The arithmetic, kept apart so it can be tested on its own ----
@@ -378,6 +381,15 @@ export class Tournament {
       await this.host.saveResults(this.spec.id, results);
       await this.host.setStatus(this.spec.id, 'completed');
     } catch (err) { this.host.log('error', 'tournament results not saved', { tournament: this.spec.id, results, error: String(err) }); }
+    // Prizes come after the results are safe: a problem with the money never loses the placings.
+    try {
+      const prizes = await this.host.settle(this.spec.id, order.filter(p => p.entryId).map((p, i) => ({ userId: p.id, place: p.place!, tieOrder: i })));
+      if (prizes.size) {
+        for (const p of order) { const cents = prizes.get(p.id); if (cents) p.prize = cents; }
+        this.save();
+        this.broadcast(true);
+      }
+    } catch (err) { this.host.log('error', 'tournament not settled: settle it from the admin console', { tournament: this.spec.id, error: String(err) }); }
     this.host.log('info', 'tournament finished', { tournament: this.spec.id, winner: order[0]?.name });
   }
 
@@ -391,13 +403,13 @@ export class Tournament {
   standings(): (TournamentRow & { id: string; bot: boolean })[] {
     const done = this.state === 'done';
     const order = done ? this.finalOrder() : this.ranked().filter(p => !p.bot);
-    return order.map((p, i) => ({ id: p.id, bot: p.bot, place: i + 1, name: p.name, points: done ? this.pointsOf(p) : p.points, raw: p.raw, you: false }));
+    return order.map((p, i) => ({ id: p.id, bot: p.bot, place: i + 1, name: p.name, points: done ? this.pointsOf(p) : p.points, raw: p.raw, you: false, ...(p.prize ? { prize: p.prize } : {}) }));
   }
 
   view(user: User, rows = this.standings()): TournamentView {
     const at = this.placeOf(user.id);
     const mine = rows.find(r => r.id === user.id);
-    const strip = (r: TournamentRow & { id: string; bot: boolean }): TournamentRow => ({ place: r.place, name: r.name, points: r.points, raw: r.raw, you: r.id === user.id });
+    const strip = (r: TournamentRow & { id: string; bot: boolean }): TournamentRow => ({ place: r.place, name: r.name, points: r.points, raw: r.raw, you: r.id === user.id, ...(r.prize ? { prize: r.prize } : {}) });
     return {
       code: this.code, name: this.spec.name, state: this.state, round: this.round, rounds: this.small ? 1 : this.format.rounds,
       players: this.players.filter(p => !p.bot).length, table: at?.slot.no ?? null, seat: at?.seat ?? null,

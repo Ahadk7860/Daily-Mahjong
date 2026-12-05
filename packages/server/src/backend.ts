@@ -5,6 +5,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import type { HandSummary } from '@daily-mahjong/engine';
 import type { Entrant, TournamentResult, TournamentSpec } from './tournament.ts';
+import type { SettlementPlan, TournamentMoney } from './settle.ts';
+import type { LedgerRow } from '@daily-mahjong/payouts';
 
 export type TournamentStatus = 'running' | 'final_table' | 'completed' | 'cancelled';
 
@@ -47,6 +49,10 @@ export interface Backend {
   tournamentEntrants(id: string): Promise<Entrant[]>;
   setTournamentStatus(id: string, status: TournamentStatus): Promise<void>;
   saveTournamentResults(id: string, results: TournamentResult[]): Promise<void>;
+  // The event's money settings and ledger, read when it finishes. Null if the event is unknown.
+  tournamentMoney(id: string): Promise<TournamentMoney | null>;
+  // Writes a settlement's ledger rows and each entry's prize in one step. Safe to repeat.
+  saveSettlement(plan: SettlementPlan): Promise<void>;
 }
 
 export function handRecord(gameId: string, s: HandSummary): HandRecord {
@@ -109,7 +115,7 @@ export class MemoryBackend implements Backend {
     if (g) g.status = status;
   }
 
-  tournaments = new Map<string, { spec: TournamentSpec; startAt: number; status: string; entrants: Entrant[]; results: TournamentResult[] }>();
+  tournaments = new Map<string, { spec: TournamentSpec; startAt: number; status: string; entrants: Entrant[]; results: TournamentResult[]; money?: Omit<TournamentMoney, 'ledger'>; ledger?: LedgerRow[]; prizes?: Map<string, number> }>();
 
   async dueTournaments(now: number): Promise<TournamentSpec[]> {
     return [...this.tournaments.values()].filter(t => (t.status === 'registration' || t.status === 'check_in') && t.startAt <= now).map(t => t.spec);
@@ -125,6 +131,26 @@ export class MemoryBackend implements Backend {
   async saveTournamentResults(id: string, results: TournamentResult[]): Promise<void> {
     const t = this.tournaments.get(id);
     if (t) t.results = results;
+  }
+
+  async tournamentMoney(id: string): Promise<TournamentMoney | null> {
+    const t = this.tournaments.get(id);
+    if (!t) return null;
+    if (this.failWrites) throw new Error('database unavailable');
+    return { config: t.money?.config ?? { entryCents: 0 }, payoutTable: t.money?.payoutTable ?? null, ledger: [...(t.ledger ?? [])] };
+  }
+
+  async saveSettlement(plan: SettlementPlan): Promise<void> {
+    const t = this.tournaments.get(plan.tournamentId);
+    if (!t) return;
+    if (this.failWrites) throw new Error('database unavailable');
+    const ledger = t.ledger ??= [];
+    for (const r of plan.rows) {
+      if (ledger.some(x => x.idempotencyKey === r.idempotencyKey)) continue;
+      const seq = ledger.length + 1;
+      ledger.push({ id: `${plan.tournamentId}:${seq}`, seq, tournamentId: plan.tournamentId, userId: r.userId, type: r.type, amountCents: r.amountCents, status: r.status, externalRef: null, note: r.note, createdBy: 'system', createdAt: new Date().toISOString(), idempotencyKey: r.idempotencyKey });
+    }
+    t.prizes = new Map(plan.awards.map(a => [a.userId, a.amountCents]));
   }
 }
 
@@ -247,5 +273,30 @@ export class SupabaseBackend implements Backend {
     for (let i = 0; i < results.length; i += 8) {
       await Promise.all(results.slice(i, i + 8).map(r => this.rest('PATCH', `entries?id=eq.${encodeURIComponent(r.entryId)}`, { place: r.place, points: r.points })));
     }
+  }
+
+  async tournamentMoney(id: string): Promise<TournamentMoney | null> {
+    const t = encodeURIComponent(id);
+    const [row] = await this.rest('GET', `tournaments?id=eq.${t}&select=entry_cents,cut_bps,cut_flat_cents,added_cents,guarantee_cents,unit_cents,payout_table`) as
+      { entry_cents: number; cut_bps: number; cut_flat_cents: number; added_cents: number; guarantee_cents: number; unit_cents: number; payout_table: unknown }[];
+    if (!row) return null;
+    const rows = await this.rest('GET', `ledger_current?tournament_id=eq.${t}&select=id,user_id,type,amount_cents,status,external_ref,note,idempotency_key,created_at&order=id`) as
+      { id: number; user_id: string | null; type: LedgerRow['type']; amount_cents: number; status: LedgerRow['status']; external_ref: string | null; note: string | null; idempotency_key: string | null; created_at: string }[];
+    const table = Array.isArray(row.payout_table) && row.payout_table.every(n => typeof n === 'number') ? row.payout_table as number[] : null;
+    return {
+      // A flat cut of 0 in the database means "not set": the percentage applies.
+      config: { entryCents: Number(row.entry_cents), cutBps: row.cut_bps, cutFlatCents: Number(row.cut_flat_cents) > 0 ? Number(row.cut_flat_cents) : null, addedCents: Number(row.added_cents), guaranteeCents: Number(row.guarantee_cents), unitCents: row.unit_cents },
+      payoutTable: table,
+      ledger: rows.map(r => ({ id: String(r.id), seq: r.id, tournamentId: id, userId: r.user_id, type: r.type, amountCents: Number(r.amount_cents), status: r.status, externalRef: r.external_ref, note: r.note, createdBy: 'db', createdAt: r.created_at, idempotencyKey: r.idempotency_key })),
+    };
+  }
+
+  async saveSettlement(plan: SettlementPlan): Promise<void> {
+    await this.rest('POST', 'rpc/record_settlement', {
+      p_tournament_id: plan.tournamentId,
+      p_rows: plan.rows.map(r => ({ user_id: r.userId, type: r.type, amount_cents: r.amountCents, status: r.status, note: r.note, idempotency_key: r.idempotencyKey })),
+      p_prizes: plan.awards.map(a => ({ user_id: a.userId, prize_cents: a.amountCents })),
+      p_summary: { pool: plan.pool, table: plan.table },
+    });
   }
 }

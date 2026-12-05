@@ -13,6 +13,7 @@ import { Lobby, cleanRules, newRoomCode } from './lobby.ts';
 import type { LobbyHost } from './lobby.ts';
 import { TableRoom } from './room.ts';
 import { Tournament, tournamentCode } from './tournament.ts';
+import { planSettlement } from './settle.ts';
 import type { Entrant, TournamentHost, TournamentSpec } from './tournament.ts';
 import type { Conn, RoomHooks, RoomKind, SeatSpec } from './room.ts';
 import type { Store } from './store.ts';
@@ -29,6 +30,7 @@ export interface ServerOptions {
   idleCloseMs?: number;                    // a table nobody has touched for this long is closed
   finishedKeepMs?: number;                 // how long a finished table stays so players can read the result
   leaseMs?: number;
+  settleRetryMs?: number;                  // wait between tries when a settlement cannot be written
   resumeDelayMs?: number;                  // after a rebuild, wait this long for players before the clocks restart
   roomLeaveMs?: number;                    // rooms with friends: a player gone this long is covered by a bot
   maxLobbies?: number;
@@ -83,7 +85,7 @@ export class GameServer {
 
   constructor(opts: ServerOptions) {
     this.opts = { helloMs: 5000, maxMessagesPerSecond: 20, maxMessageBytes: 2048, outboxRetryMs: 30000, idleCloseMs: 30 * 60000,
-      finishedKeepMs: 10 * 60000, leaseMs: 30000, resumeDelayMs: 5000, roomLeaveMs: 60000, maxLobbies: 500, tournamentPollMs: 30000, tournamentStartMs: 15000, ...opts };
+      finishedKeepMs: 10 * 60000, leaseMs: 30000, resumeDelayMs: 5000, roomLeaveMs: 60000, maxLobbies: 500, tournamentPollMs: 30000, tournamentStartMs: 15000, settleRetryMs: 2000, ...opts };
     this.http = createServer((req, res) => this.handleHttp(req, res));
     this.wss = new WebSocketServer({ noServer: true, maxPayload: this.opts.maxMessageBytes });
     this.http.on('upgrade', (req, socket, head) => {
@@ -297,6 +299,18 @@ export class GameServer {
       },
       setStatus: (id, status) => backend.setTournamentStatus(id, status),
       saveResults: (id, results) => backend.saveTournamentResults(id, results),
+      settle: async (id, finishers) => {
+        const money = await backend.tournamentMoney(id);
+        const plan = money && planSettlement(id, money, finishers, new Date().toISOString());
+        if (!plan) return new Map();
+        // The plan is the same every time it is worked out, so a failed write can simply be tried again.
+        for (let attempt = 0; ; attempt++) {
+          try { await backend.saveSettlement(plan); break; }
+          catch (err) { if (attempt >= 3) throw err; await new Promise(r => setTimeout(r, this.opts.settleRetryMs)); }
+        }
+        this.log('info', 'tournament settled', { tournament: id, pool: plan.pool.prizePoolCents, houseCut: plan.pool.houseCutCents, overlay: plan.pool.overlayCents, prizes: plan.awards.length });
+        return new Map(plan.awards.map(a => [a.userId, a.amountCents]));
+      },
     };
   }
 

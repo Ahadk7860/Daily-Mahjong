@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@daily-mahjong/engine": "1.0.0",
+    "@daily-mahjong/payouts": "0.1.0",
     "ioredis": "^5.4.1",
     "jose": "^6.3.0",
     "ws": "^8.23.1"

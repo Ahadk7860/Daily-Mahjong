@@ -160,7 +160,7 @@ export type LobbyOp =
 
 // ---- Tournaments ----
 
-export interface TournamentRow { place: number; name: string; points: number; raw: number; you: boolean }
+export interface TournamentRow { place: number; name: string; points: number; raw: number; you: boolean; prize?: number }   // prize: cents owed, once the event is settled
 
 export interface TournamentView {
   code: string;
