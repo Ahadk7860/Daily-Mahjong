@@ -3,18 +3,57 @@
   "framework": null,
   "outputDirectory": ".",
   "redirects": [
-    { "source": "/table", "destination": "/play/", "permanent": false },
-    { "source": "/table/:path*", "destination": "/play/", "permanent": false },
-    { "source": "/archive/:path*", "destination": "/play/", "permanent": false }
+    {
+      "source": "/table",
+      "destination": "/play/",
+      "permanent": false
+    },
+    {
+      "source": "/table/",
+      "destination": "/play/",
+      "permanent": false
+    },
+    {
+      "source": "/table/:path*",
+      "destination": "/play/",
+      "permanent": false
+    },
+    {
+      "source": "/archive",
+      "destination": "/play/",
+      "permanent": false
+    },
+    {
+      "source": "/archive/",
+      "destination": "/play/",
+      "permanent": false
+    },
+    {
+      "source": "/archive/:path*",
+      "destination": "/play/",
+      "permanent": false
+    }
   ],
   "headers": [
     {
       "source": "/admin/(.*)",
       "headers": [
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
-        { "key": "Referrer-Policy", "value": "no-referrer" },
-        { "key": "Cache-Control", "value": "private, no-cache" }
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-cache"
+        }
       ]
     }
   ]
