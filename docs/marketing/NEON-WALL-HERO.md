@@ -4,7 +4,7 @@ Current direction: a cropped jade tile wall with the neon sign centered. No door
 
 Background is a literal crop of the Higgsfield Sunburst fascia master (3504x2336), box (360,130,3150,1280), exported at 2790x1150 in quality-94 WebP. Compact dragon surround and separate Daily Mahjong neon lettering stay modular. The removed HONG KONG MAHJONG, AFTER DARK line does not appear in the markup.
 
-The original perfectly registered dark-state approach is retained: identical source raster for the dim base and powered overlay, 5800ms ignition, steady final state, reduced-motion bypass and replay.
+The original perfectly registered dark-state approach is retained: identical source raster for the dim base and powered overlay, 8000ms synchronized warm-up with one shallow brightness dip (no independent circuit flashes), steady final state, reduced-motion bypass and replay.
 
 ## Navbar
 Separate transparent white PNG wordmark and icon. Only the icon appears in the navbar; the wordmark is retained as a reusable download. Higgsfield Sunburst vector generation is exported to PNG to avoid the noisy edges of the initial raster generations. Keep SVG sources and large PNG exports available for reuse; navbar uses smaller PNG exports.

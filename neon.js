@@ -19,13 +19,23 @@
     if (!ready) return;
     if (reduced.matches || !Element.prototype.animate) { settle(); return; }
     clear(); const current = ++turn; root.dataset.neon = 'igniting';
-    const timing = { duration: 5800, fill: 'both', easing: 'linear' };
-    // Two asynchronous transformers: irregular dips, no rapid full-screen strobe.
-    const offsets = [0,.08,.14,.21,.29,.38,.47,.57,.67,.77,.87,.96,1];
-    const powers = [[0,0,.28,.12,.68,.36,.89,.55,.94,.7,1,1,1], [0,0,0,.18,.06,.6,.29,.88,.46,.93,.67,1,1]];
-    animations = circuits.map((image,i) => image.animate(offsets.map((offset,j) => ({offset,opacity:powers[i % powers.length][j]})),timing));
-    animations.push(...off.map(image => image.animate([{opacity:1,offset:0},{opacity:.85,offset:.4},{opacity:.3,offset:.8},{opacity:0,offset:1}],timing)));
-    if(spill) animations.push(spill.animate([{opacity:0},{opacity:.1},{opacity:.04},{opacity:.22},{opacity:.12},{opacity:.4},{opacity:.28},{opacity:.6}],timing));
+    const timing = { duration: 8000, fill: 'both', easing: 'linear' };
+    // One shared slow warm-up: all tubes brighten together, with one shallow dip.
+    const light = [
+      { offset: 0, opacity: 0 },
+      { offset: .08, opacity: 0 },
+      { offset: .26, opacity: .16 },
+      { offset: .46, opacity: .55 },
+      { offset: .60, opacity: .42 },
+      { offset: .80, opacity: .80 },
+      { offset: 1, opacity: 1 }
+    ].map(frame => ({ ...frame, easing: 'ease-in-out' }));
+    animations = circuits.map(image => image.animate(light, timing));
+    animations.push(...off.map(image => image.animate([
+      { opacity: 1, offset: 0 }, { opacity: .8, offset: .46 },
+      { opacity: .4, offset: .8 }, { opacity: 0, offset: 1 }
+    ], timing)));
+    if (spill) animations.push(spill.animate(light.map(frame => ({ ...frame, opacity: frame.opacity * .6 })), timing));
     try { await Promise.all(animations.map(a => a.finished)); } catch { return; }
     if(current === turn) settle();
   }

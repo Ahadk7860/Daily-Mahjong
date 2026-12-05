@@ -1,7 +1,7 @@
 /* Rename here and replace only the two wordmark files. The house and dragon stay. */
 window.MAHJONG_BRAND = Object.freeze({
   name: 'Daily Mahjong',
-  artworkVersion: 'sunburst-neon-wall-v4',
+  artworkVersion: 'sunburst-neon-wall-v5-gentle',
   exactGeometryOff: true, // Same pixels; code dims the unpowered state.
   generatedOffReferences: { surround: 'assets/dragon-fascia-off.webp', wordmark: 'assets/wordmark-off.webp' },
   assets: {
