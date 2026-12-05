@@ -429,3 +429,22 @@ Wiring to the existing game: after every state change, call `layoutHand` for eac
 2. Regenerate the hero render with the corrected discard prompt (~2 credits) and review it plus the two GLBs.
 3. Extract the rules from `table/game.js` into `rules/engine.js`.
 4. Build `table3d/` from the starter code using `tiles/*.webp`; then swap in the cleaned Higgsfield table GLB.
+
+---
+
+## 10. V1 build (5 Dec 2026)
+
+`table3d/` is the first playable build; see `table3d/README.md`. What changed from the plan above:
+
+- **Layout follows the reference render, not section 5.** The default "Render" layout copies
+  `images/renders/hk-table-hero-render.png`: after the deal the live wall closes into a compact square,
+  discards sit in rows of six *outside* each wall, the player's hand is enlarged along the near edge, melds
+  lie to the right of each hand and the dice rest by the dealer's right hand. This reverses decision 2 in
+  section 4. The section 5 layout (one tile size, discards inside the walls) is kept as the "Classic" option.
+- **Tile faces come from the Neon and After Dark sets** in `images/tiles/`, switchable in play.
+- **Rules run in `rules/engine.js`** (client-side for now): dice break, deal, flowers, pung / kong / chow /
+  win claims, robbing a kong, faan, payments and dealer rotation, with bots in `rules/bot.js`.
+- **The table is built in code.** The Higgsfield GLB meshes could not be downloaded into the build
+  environment, so the felt, walnut rim and lamp are procedural. Swapping in a cleaned mesh is still open.
+- Not built yet: play with friends, server-side engine, drag-to-reorder, quality tiers, instanced tiles.
+
