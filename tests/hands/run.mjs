@@ -65,9 +65,9 @@ function runScore(h) {
 }
 
 function payDeltas(faan, winner, from) {
-  const g = new E.Game({ rng: E.mulberry32(1) });
+  const g = new E.Game({ seed: 1 });
   g.startHand();
-  g._finishWin(winner, { faan, parts: [] }, from, 0);
+  g.finishWin(winner, { faan, parts: [] }, from, 0);
   return g.result.deltas;
 }
 
@@ -104,7 +104,7 @@ function applyRig(g, r, fresh) {
 const uidOfKind = (arr, k) => { const u = arr.find(x => E.kindOf(x) === k); if (u == null) throw new Error(`tile ${k} not in hand`); return u; };
 
 function runPlay(h) {
-  const g = new E.Game({ rng: E.mulberry32(7) });
+  const g = new E.Game({ seed: 7 });
   applyRig(g, h.rig, true);
   const errs = [];
   for (const [i, st] of h.steps.entries()) {

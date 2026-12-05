@@ -3523,7 +3523,6 @@
    "id": "P26",
    "kind": "play",
    "title": "Disconnected seat (tournament) passes a winning discard",
-   "pending": "Phase 2: disconnected-seat play is not in the engine yet",
    "rig": {
     "dealer": 0,
     "turn": 0,
@@ -3561,7 +3560,6 @@
    "id": "P27",
    "kind": "play",
    "title": "Disconnected seat (tournament) discards its drawn winning tile",
-   "pending": "Phase 2: disconnected-seat play is not in the engine yet",
    "rig": {
     "dealer": 0,
     "turn": 2,

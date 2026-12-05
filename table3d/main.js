@@ -1,8 +1,10 @@
-// Controller for the 3D table: runs a hand through the rules engine, asks the
-// bots or the player for each decision, and tells the view what changed.
+// Controller for the 3D table. It never touches the rules engine: a driver
+// (LocalDriver for offline practice, NetDriver for a room on the game server)
+// sends it the same messages either way, and it keeps a ClientTable, tells the
+// view what changed, and sends back what the player chose.
 // Test switches: ?auto=1 (a bot plays your seat) ?speed=0 (no pauses) ?seed=7 ?hands=5
-import { Game, kindOf, kindName, mulberry32, WINDS, WIND_CHARS, PAY } from '../rules/engine.js';
-import { decideSelf, decideClaim } from '../rules/bot.js';
+// Online: ?room=CODE (&server=wss://host/ws)
+import { ClientTable, LocalDriver, NetDriver, kindName, WINDS, WIND_CHARS, PAY } from '../rules/engine.js';
 import { TableView, TILE_SETS, LAYOUTS } from './scene.js';
 
 const $ = id => document.getElementById(id);
@@ -11,8 +13,9 @@ const AUTO = params.has('auto');
 const SPEED = params.has('speed') ? Number(params.get('speed')) : 1;
 const MAX_HANDS = Number(params.get('hands') || 0);
 const STOP_AT = Number(params.get('stopAt') || 0);   // freeze after this many discards (for screenshots)
-const HUMAN = 1;
-const NAMES = ['Jo', 'You', 'Leon', 'May'];
+const ROOM = params.get('room');
+let HUMAN = 1;
+let NAMES = ['Jo', 'You', 'Leon', 'May'];
 const sound = { play: (...a) => { try { if (typeof tableSound !== 'undefined') tableSound.play(...a); } catch { /* sound is optional */ } } };
 
 const audit = window.__audit = { hands: 0, results: [], errors: [], done: false };
@@ -36,18 +39,23 @@ const save = () => { try { localStorage.setItem('mahjong3d', JSON.stringify(sett
 class Cancelled extends Error {}
 let run = 0;
 let ticks = 0;
+let queue = [];                // messages from the driver, played back one at a time
 const pause = ms => new Promise((resolve, reject) => {
   const id = run;
   // With ?speed=0 most pauses resolve at once; every 40th yields so the page can still paint.
-  if (SPEED === 0 && ++ticks % 40) { resolve(); return; }
-  setTimeout(() => (id === run ? resolve() : reject(new Cancelled())), ms * SPEED);
+  // A long backlog (after a reconnect, or a slow tab) is played back without pauses to catch up.
+  const quick = SPEED === 0 || queue.length > 14;
+  if (quick && ++ticks % 40) { resolve(); return; }
+  setTimeout(() => (id === run ? resolve() : reject(new Cancelled())), quick ? 0 : ms * SPEED);
 });
 
 const view = new TableView($('stage'), { instant: SPEED === 0 });
 view.setLayout(settings.layout);
-let game = null;
+let game = null;               // the ClientTable: this seat's picture of the table
+let driver = null;
 const ui = { selected: null, hover: null, reveal: false };
 let pending = null;            // the decision the table is waiting on from the player
+let echo = null;               // public id of a discard already shown, awaiting the table's confirmation
 let timerId = 0;
 
 function name(p, possessive) {
@@ -85,9 +93,10 @@ function startTimer(ms, onDone) {
   timerId = setTimeout(onDone, ms);
 }
 
+const byKind = (a, b) => game.kindOf(a) - game.kindOf(b) || a - b;
 function sortedHand() {
   const jd = game.justDrew && game.justDrew.p === HUMAN ? game.justDrew.uid : null;
-  const hand = game.hands[HUMAN].filter(u => u !== jd).sort((a, b) => kindOf(a) - kindOf(b) || a - b);
+  const hand = game.hands[HUMAN].filter(u => u !== jd).sort(byKind);
   return { hand, drawn: jd };
 }
 
@@ -97,9 +106,17 @@ function hud() {
   $('round').textContent = `${WINDS[game.roundWind]} round · Hand ${game.handInRound}${streak}`;
   $('wall').textContent = `Wall ${game.wall.length}`;
   for (const el of document.querySelectorAll('.seat')) {
-    const p = Number(el.dataset.seat), w = game.seatWind(p);
+    // The page lays its four seat plates out for seat 1 at the bottom; turn them to this player's seat.
+    const p = (Number(el.dataset.seat) - 1 + HUMAN + 4) % 4, w = game.seatWind(p);
     const score = game.scores[p];
-    el.innerHTML = `<b>${WIND_CHARS[w]}</b> ${NAMES[p]} <small>${WINDS[w]}</small>${p === game.dealer ? ' <em>Dealer</em>' : ''} <span class="score">${score > 0 ? '+' : ''}${score}</span>`;
+    el.replaceChildren();
+    const b = document.createElement('b'); b.textContent = WIND_CHARS[w];
+    const small = document.createElement('small'); small.textContent = WINDS[w];
+    el.append(b, ` ${NAMES[p]} `, small);
+    if (p === game.dealer) { const em = document.createElement('em'); em.textContent = 'Dealer'; el.append(' ', em); }
+    if (seatNote[p]) { const em = document.createElement('em'); em.textContent = seatNote[p]; el.append(' ', em); }
+    const s = document.createElement('span'); s.className = 'score'; s.textContent = `${score > 0 ? '+' : ''}${score}`;
+    el.append(' ', s);
     el.classList.toggle('active', game.phase !== 'over' && game.phase !== 'deal' && game.phase !== 'flowers' && game.turn === p);
   }
   // The flat rack shown on narrow screens mirrors the standing hand.
@@ -110,9 +127,9 @@ function hud() {
     const b = document.createElement('button');
     b.type = 'button'; b.disabled = !canPick;
     b.setAttribute('aria-pressed', String(uid === ui.selected));
-    b.setAttribute('aria-label', kindName(kindOf(uid)));
+    b.setAttribute('aria-label', kindName(game.kindOf(uid)));
     if (uid === drawn) b.className = 'drawn';
-    const img = document.createElement('img'); img.src = view.tileImage(kindOf(uid)); img.alt = '';
+    const img = document.createElement('img'); img.src = view.tileImage(game.kindOf(uid)); img.alt = '';
     b.append(img);
     b.onclick = () => tileClicked(uid);
     return b;
@@ -125,23 +142,35 @@ function refresh(extra) {
 }
 
 // ---- Player input ----
-function ask(kind, setup) {
-  return new Promise((resolve, reject) => {
-    const id = run;
-    pending = { kind, resolve: v => { if (id !== run) return; pending = null; stopTimer(); setActions([]); resolve(v); }, reject };
-    setup(pending.resolve);
-    hud();
-  });
+// A prompt stays up until the player answers or the table moves on without them.
+function clearPrompt() {
+  pending = null;
+  stopTimer();
+  setActions([]);
+}
+
+function answer(action) {
+  if (!pending) return;
+  const wasTurn = pending.kind === 'turn';
+  clearPrompt();
+  if (wasTurn && action.type === 'discard') {
+    // Show the discard at once; the table's own event for it is then skipped.
+    const uid = game.idOf(action.tile);
+    echo = action.tile;
+    showDiscard({ e: 'discard', p: HUMAN, tile: [action.tile, game.kindOf(uid)] });
+  }
+  ui.selected = null; ui.hover = null;
+  driver.act(action);
 }
 
 function tileClicked(uid) {
   if (!pending || pending.kind !== 'turn' || !game.hands[HUMAN].includes(uid)) return;
-  if (ui.selected === uid) { pending.resolve({ type: 'discard', uid }); return; }
+  if (ui.selected === uid) { answer({ type: 'discard', tile: game.pidOf(uid) }); return; }
   ui.selected = uid;
   sound.play('select');
   refresh();
   const btn = $('discard');
-  if (btn) { btn.disabled = false; btn.textContent = `Discard ${kindName(kindOf(uid))}`; }
+  if (btn) { btn.disabled = false; btn.textContent = `Discard ${kindName(game.kindOf(uid))}`; }
 }
 view.onTileClick = tileClicked;
 view.onHover = uid => { ui.hover = pending && pending.kind === 'turn' ? uid : null; if (game && game.wall) view.sync(game, ui); };
@@ -156,148 +185,211 @@ window.addEventListener('keydown', e => {
       const next = i < 0 ? (e.key === 'ArrowLeft' ? order.length - 1 : 0) : (i + (e.key === 'ArrowLeft' ? -1 : 1) + order.length) % order.length;
       tileClicked(order[next]); e.preventDefault();
     } else if ((e.key === 'Enter' || e.key === ' ') && ui.selected !== null && document.activeElement.tagName !== 'BUTTON') {
-      pending.resolve({ type: 'discard', uid: ui.selected }); e.preventDefault();
+      answer({ type: 'discard', tile: game.pidOf(ui.selected) }); e.preventDefault();
     }
-  } else if (pending.kind === 'claim' && e.key === 'Escape') pending.resolve({ type: 'pass' });
+  } else if (pending.kind === 'claim' && e.key === 'Escape') answer({ type: 'pass' });
 });
 
-function humanTurn() {
-  const opts = game.selfOptions(HUMAN);
-  return ask('turn', resolve => {
+function showPrompt(msg) {
+  const o = msg.options;
+  if (o.discard) {
+    pending = { kind: 'turn' };
     ui.selected = null;
     const buttons = [];
-    if (opts.win) buttons.push({ label: `Win · ${opts.win.faan} faan`, primary: true, onClick: () => resolve({ type: 'win' }) });
-    for (const k of opts.kongs) buttons.push({ label: `Kong ${kindName(k.kind)}`, onClick: () => resolve({ type: 'kong', kind: k.kind }) });
-    buttons.push({ id: 'discard', label: 'Discard', primary: !opts.win, disabled: true, onClick: () => ui.selected !== null && resolve({ type: 'discard', uid: ui.selected }) });
+    if (o.win !== undefined) buttons.push({ label: `Win · ${o.win} faan`, primary: true, onClick: () => answer({ type: 'win' }) });
+    for (const k of o.kongs || []) buttons.push({ label: `Kong ${kindName(k.kind)}`, onClick: () => answer({ type: 'kong', kind: k.kind }) });
+    buttons.push({ id: 'discard', label: 'Discard', primary: o.win === undefined, disabled: true, onClick: () => ui.selected !== null && answer({ type: 'discard', tile: game.pidOf(ui.selected) }) });
     setActions(buttons);
-    if (opts.win) setStatus('Your hand is complete. Declare the win, or keep playing.');
-    else if (opts.complete) setStatus(`Your hand is complete but scores ${opts.complete.faan} faan; this table needs ${game.minFaan}. Discard to keep building.`);
+    if (o.win !== undefined) setStatus('Your hand is complete. Declare the win, or keep playing.');
+    else if (o.complete !== undefined) setStatus(`Your hand is complete but scores ${o.complete} faan; this table needs ${game.minFaan}. Discard to keep building.`);
     else setStatus('Your turn. Pick a tile, then click it again to discard.');
-  });
-}
-
-function humanClaim(o, claim) {
-  const kind = kindOf(claim.uid);
-  return ask('claim', resolve => {
+    // Online the table plays for a player who runs out of time; show how long is left.
+    if (msg.ms) startTimer(msg.ms + msg.bank, () => {});
+  } else {
+    const claim = game.claim;
+    const kind = claim ? game.kindOf(claim.uid) : -1;
+    pending = { kind: 'claim' };
     const buttons = [];
-    if (o.win) buttons.push({ label: `Win · ${o.win.faan} faan`, primary: true, onClick: () => resolve({ type: 'win' }) });
-    if (o.kong) buttons.push({ label: 'Kong', primary: !o.win, onClick: () => resolve({ type: 'kong' }) });
-    if (o.pung) buttons.push({ label: 'Pung', primary: !o.win, onClick: () => resolve({ type: 'pung' }) });
+    if (o.win !== undefined) buttons.push({ label: `Win · ${o.win} faan`, primary: true, onClick: () => answer({ type: 'win' }) });
+    if (o.kong) buttons.push({ label: 'Kong', primary: o.win === undefined, onClick: () => answer({ type: 'kong' }) });
+    if (o.pung) buttons.push({ label: 'Pung', primary: o.win === undefined, onClick: () => answer({ type: 'pung' }) });
     for (const kinds of o.chows || []) {
       const run3 = [...kinds, kind].sort((a, b) => a - b).map(k => (k % 9) + 1).join('-');
-      buttons.push({ label: `Chow ${run3}`, primary: !o.win, onClick: () => resolve({ type: 'chow', kinds }) });
+      buttons.push({ label: `Chow ${run3}`, primary: o.win === undefined, onClick: () => answer({ type: 'chow', kinds }) });
     }
-    buttons.push({ label: 'Pass', onClick: () => resolve({ type: 'pass' }) });
+    buttons.push({ label: 'Pass', onClick: () => answer({ type: 'pass' }) });
     setActions(buttons);
-    setStatus(claim.kind === 'rob'
-      ? `${name(claim.from)} added a fourth ${kindName(kind)} to a pung. You can rob it to win.`
+    const rob = !o.pung && !o.kong && !o.chows && game.phase !== 'claim';
+    setStatus(rob ? `${name(game.turn)} added a fourth tile to a pung. You can rob it to win.`
       : `${name(claim.from)} discarded ${kindName(kind)}. Claim it?`);
-    startTimer(10000, () => resolve({ type: 'pass' }));
-  });
+    startTimer(msg.ms || 10000, () => answer({ type: 'pass' }));
+  }
+  hud();
 }
 
-// ---- One hand ----
-const skillOf = p => (p === HUMAN ? 1 : settings.skill);
+// ---- Playing back what the table sends ----
 const CLAIM_WORDS = { pung: ['碰', 'Pung'], kong: ['槓', 'Kong'], chow: ['上', 'Chow'] };
+let seatNote = ['', '', '', ''];
+let dealing = false;
 
-async function step() {
-  if (STOP_AT && game.discardCount >= STOP_AT && game.phase !== 'claim') { audit.stopped = true; await new Promise(() => {}); }
-  if (game.phase === 'draw') {
-    const p = game.turn;
-    const ev = game.drawStep();
-    if (ev.type === 'exhausted') return;
-    refresh();
-    if (ev.type === 'flower') {
-      sound.play('land');
-      setStatus(`${name(p)} drew ${kindName(kindOf(ev.uid))} and take${p === HUMAN ? '' : 's'} a replacement from the end of the wall.`);
-      await pause(520);
-      return;
-    }
-    if (p === HUMAN) sound.play('lift'); else setStatus(`${NAMES[p]} draws…`);
-    await pause(p === HUMAN ? 240 : 420);
-    return;
-  }
-  if (game.phase === 'discard') {
-    const p = game.turn;
-    let act;
-    if (p === HUMAN && !AUTO) act = await humanTurn();
-    else { await pause(p === HUMAN ? 200 : 520); act = decideSelf(game, p, skillOf(p)); }
-    if (act.type === 'win') { game.declareSelfWin(p); return; }
-    if (act.type === 'kong') {
-      game.declareKong(p, act.kind);
-      ui.selected = null;
-      callout('槓', `${name(p)} declare${p === HUMAN ? '' : 's'} a kong of ${kindName(act.kind)}`);
-      sound.play('claim');
-      refresh();
-      await pause(750);
-      return;
-    }
-    const kind = kindOf(act.uid);
-    game.discard(p, act.uid);
-    ui.selected = null; ui.hover = null;
-    sound.play('discard', p !== HUMAN);
-    refresh();
-    setStatus(`${name(p)} discarded ${kindName(kind)}.`);
-    await pause(p === HUMAN ? 260 : 380);
-    return;
-  }
-  if (game.phase === 'claim') {
-    const claim = game.claim;
-    const decisions = [];
-    for (let q = 0; q < 4; q++) if (q !== HUMAN && claim.options[q]) decisions[q] = decideClaim(game, q, skillOf(q));
-    const mine = claim.options[HUMAN];
-    if (mine) {
-      if (AUTO) decisions[HUMAN] = decideClaim(game, HUMAN, 1);
-      else {
-        // No prompt when a bot's win outranks everything the player could claim.
-        const botWins = decisions.some((d, q) => q !== HUMAN && d && d.type === 'win');
-        if (mine.win || !botWins) decisions[HUMAN] = await humanClaim(mine, claim);
-      }
-    }
-    const res = game.resolveClaims(decisions);
-    if (CLAIM_WORDS[res.type]) {
-      const [zh, en] = CLAIM_WORDS[res.type];
-      callout(zh, `${name(res.q)} ${res.q === HUMAN ? 'call' : 'calls'} ${en} on ${kindName(kindOf(claim.uid))}`);
-      setStatus(`${name(res.q)} claimed ${kindName(kindOf(claim.uid))} for a ${en.toLowerCase()}.`);
+function setSeats(seats) {
+  NAMES = seats.map((s, p) => (p === HUMAN && !ROOM ? 'You' : s.name));
+  seatNote = seats.map(s => (s.kind === 'human' && !s.connected ? 'Reconnecting' : ''));
+  hud();
+}
+
+function showDiscard(ev) {
+  const p = ev.p, kind = ev.tile[1];
+  game.apply(ev);
+  ui.selected = null; ui.hover = null;
+  sound.play('discard', p !== HUMAN);
+  refresh();
+  setStatus(`${name(p)} discarded ${kindName(kind)}.`);
+}
+
+async function play(ev) {
+  if (STOP_AT && game && game.discardCount >= STOP_AT && game.phase !== 'claim' && ev.e !== 'claim') { audit.stopped = true; await new Promise(() => {}); }
+  const s = p => (p === HUMAN ? '' : 's');
+  switch (ev.e) {
+    case 'start':
+      if (!game) game = new ClientTable(HUMAN);
+      game.apply(ev);
+      window.__mj = { game, view, ui, driver };
+      ui.selected = null; ui.hover = null; ui.reveal = false;
+      clearPrompt();
+      dealing = true;
+      for (const d of view.dice) d.mesh.visible = false;
+      refresh({ stagger: SPEED ? 5 : 0 });
+      setStatus('Shuffling and building the four walls…');
+      sound.play('deal');
+      await pause(1500);
+      view.rollDice(game.dice, game.dealer);
+      setStatus(`${name(game.dealer)} roll${s(game.dealer)} ${game.dice.join(' + ')} = ${game.diceTotal}. The wall breaks in front of ${name(game.breakWall) === 'You' ? 'you' : name(game.breakWall)}.`);
+      await pause(1500);
+      setStatus('Dealing 13 tiles each, 14 to the dealer…');
+      break;
+    case 'deal':
+      game.apply(ev); refresh(); sound.play('land');
+      await pause(130);
+      break;
+    case 'flower':
+      game.apply(ev); refresh(); sound.play('land');
+      setStatus(ev.src === 'hand'
+        ? `${name(ev.p)} show${s(ev.p)} ${kindName(ev.tile[1])} and take${s(ev.p)} a replacement.`
+        : `${name(ev.p)} drew ${kindName(ev.tile[1])} and take${s(ev.p)} a replacement from the end of the wall.`);
+      await pause(ev.src === 'hand' ? 300 : 520);
+      break;
+    case 'draw':
+      game.apply(ev); refresh();
+      if (ev.replacement) { await pause(160); break; }
+      if (ev.p === HUMAN) sound.play('lift'); else setStatus(`${NAMES[ev.p]} draws…`);
+      await pause(ev.p === HUMAN ? 240 : 420);
+      break;
+    case 'play':
+      game.apply(ev); refresh();
+      dealing = false;
+      if (view.layout.wall.regroup) { setStatus('The walls are pushed in to the middle.'); await pause(650); }
+      break;
+    case 'discard':
+      if (echo !== null && ev.p === HUMAN && ev.tile[0] === echo) { echo = null; break; }
+      clearPrompt();
+      showDiscard(ev);
+      await pause(ev.p === HUMAN ? 260 : 380);
+      break;
+    case 'claim': {
+      clearPrompt();
+      const kind = game.claim ? game.kindOf(game.claim.uid) : ev.tiles[0][1];
+      game.apply(ev);
+      const [zh, en] = CLAIM_WORDS[ev.type];
+      callout(zh, `${name(ev.p)} ${ev.p === HUMAN ? 'call' : 'calls'} ${en} on ${kindName(kind)}`);
+      setStatus(`${name(ev.p)} claimed ${kindName(kind)} for a ${en.toLowerCase()}.`);
       sound.play('claim');
       refresh();
       await pause(820);
-    } else refresh();
+      break;
+    }
+    case 'kong':
+    case 'addkong':
+      clearPrompt();
+      game.apply(ev);
+      ui.selected = null;
+      callout('槓', `${name(ev.p)} declare${s(ev.p)} a kong of ${kindName(ev.kind)}`);
+      sound.play('claim');
+      refresh();
+      await pause(750);
+      break;
+    case 'end': {
+      clearPrompt();
+      echo = null;
+      game.apply(ev);
+      const r = game.result;
+      ui.reveal = true;
+      refresh();
+      audit.hands++;
+      audit.results.push(r.type === 'win' ? `${NAMES[r.winner]} ${r.faan}f${r.selfDraw ? ' self' : ''}` : 'draw');
+      if (r.type === 'win') { sound.play('win'); callout(r.winner === HUMAN ? '食糊!' : '食糊', `${name(r.winner)} win${s(r.winner)} with ${r.faan} faan`); }
+      else callout('流局', 'The wall is empty. Drawn hand.');
+      setStatus(r.type === 'win' ? `${name(r.winner)} win${s(r.winner)} the hand.` : 'Drawn hand.');
+      if (MAX_HANDS && audit.hands >= MAX_HANDS) { audit.done = true; break; }
+      await pause(1400);
+      if (AUTO) await pause(600); else { await showResult(); driver.next(); }
+      break;
+    }
   }
 }
 
-async function playHand() {
-  ui.selected = null; ui.hover = null; ui.reveal = false;
-  setActions([]);
-  for (const d of view.dice) d.mesh.visible = false;
-  refresh({ stagger: SPEED ? 5 : 0 });
-  setStatus('Shuffling and building the four walls…');
-  sound.play('deal');
-  await pause(1500);
-  view.rollDice(game.dice, game.dealer);
-  setStatus(`${name(game.dealer)} roll${game.dealer === HUMAN ? '' : 's'} ${game.dice.join(' + ')} = ${game.diceTotal}. The wall breaks in front of ${name(game.breakWall) === 'You' ? 'you' : name(game.breakWall)}.`);
-  await pause(1500);
-  setStatus('Dealing 13 tiles each, 14 to the dealer…');
-  while (game.phase === 'deal') { game.dealStep(); refresh(); sound.play('land'); await pause(130); }
-  await pause(300);
-  let ev;
-  while ((ev = game.flowerStep())) {
+async function handle(msg) {
+  if (msg.t === 'event') { await play(msg.ev); return; }
+  if (msg.t === 'prompt') { if (game && !AUTO) showPrompt(msg); return; }
+  if (msg.t === 'seats') { setSeats(msg.seats); return; }
+  if (msg.t === 'snapshot') {
+    HUMAN = msg.view.seat;
+    view.setSeat(HUMAN);
+    clearPrompt();
+    echo = null;
+    game = ClientTable.fromView(msg.view);
+    window.__mj = { game, view, ui, driver };
+    ui.selected = null; ui.hover = null; ui.reveal = game.phase === 'over';
+    setSeats(msg.seats);
+    for (const d of view.dice) d.mesh.visible = false;
+    if (game.dice.length && game.phase !== 'deal' && game.phase !== 'idle') view.rollDice(game.dice, game.dealer);
     refresh();
-    sound.play('land');
-    setStatus(`${name(ev.p)} show${ev.p === HUMAN ? '' : 's'} ${kindName(kindOf(ev.flower))} and take${ev.p === HUMAN ? '' : 's'} a replacement.`);
-    await pause(460);
+    if (msg.over) showOver(msg.over);
+    else if (msg.prompt && !AUTO) showPrompt(msg.prompt);
+    else if (game.phase === 'idle') setStatus('Waiting for the table to start…');
+    return;
   }
-  refresh();
-  if (view.layout.wall.regroup) { setStatus('The walls are pushed in to the middle.'); await pause(650); }
-  while (game.phase !== 'over') await step();
+  if (msg.t === 'over') { audit.done = true; showOver(msg.standings); return; }
+  if (msg.t === 'error') {
+    setStatus(msg.message);
+    // A refused move means this page is out of step with the table: take a fresh picture of it.
+    if (echo !== null) { echo = null; driver.resync(); }
+    return;
+  }
+  if (msg.t === 'reload') { setStatus('This page is out of date. Reloading…'); setTimeout(() => location.reload(), 1200); }
 }
 
-function tileImg(uid, cls) {
-  const img = document.createElement('img');
-  img.src = view.tileImage(kindOf(uid)); img.alt = kindName(kindOf(uid));
-  if (cls) img.className = cls;
-  return img;
+function showOver(standings) {
+  clearPrompt();
+  setStatus('Session over: ' + standings.map(s => `${s.place}. ${s.seat === HUMAN ? 'You' : s.name} ${s.points > 0 ? '+' : ''}${s.points}`).join('   '));
 }
+
+let pumping = false;
+async function pump() {
+  if (pumping) return;
+  pumping = true;
+  const id = run;
+  try {
+    while (queue.length && id === run) await handle(queue.shift());
+  } catch (e) {
+    if (!(e instanceof Cancelled)) fail(e);
+  } finally {
+    if (id === run) pumping = false;
+    else if (queue.length) { pumping = false; pump(); }
+  }
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 function showResult() {
   const r = game.result, body = $('resultBody');
@@ -310,9 +402,9 @@ function showResult() {
   } else {
     const w = r.winner;
     h.textContent = w === HUMAN ? 'You win!' : `${NAMES[w]} wins`;
-    sub.textContent = r.selfDraw ? `Self-drawn ${kindName(kindOf(r.tile))}.` : `Won on ${name(r.from, true)} discard of ${kindName(kindOf(r.tile))}.`;
+    sub.textContent = r.selfDraw ? `Self-drawn ${kindName(game.kindOf(r.tile))}.` : `Won on ${name(r.from, true)} discard of ${kindName(game.kindOf(r.tile))}.`;
     const row = document.createElement('div'); row.className = 'tilesrow';
-    const concealed = game.hands[w].filter(u => u !== r.tile).sort((a, b) => kindOf(a) - kindOf(b));
+    const concealed = game.hands[w].filter(u => u !== r.tile).sort(byKind);
     for (const u of concealed) row.append(tileImg(u));
     row.append(Object.assign(document.createElement('span'), { className: 'gap' }), tileImg(r.tile, 'win'));
     for (const m of game.melds[w]) { row.append(Object.assign(document.createElement('span'), { className: 'gap' })); for (const u of m.tiles) row.append(tileImg(u)); }
@@ -327,7 +419,7 @@ function showResult() {
   const s = document.createElement('table');
   for (let p = 0; p < 4; p++) {
     const d = r.deltas[p];
-    s.insertAdjacentHTML('beforeend', `<tr><td>${WIND_CHARS[game.seatWind(p)]} ${NAMES[p]}</td><td><span class="${d > 0 ? 'plus' : d < 0 ? 'minus' : ''}">${d > 0 ? '+' : ''}${d}</span> &nbsp; ${game.scores[p]}</td></tr>`);
+    s.insertAdjacentHTML('beforeend', `<tr><td>${WIND_CHARS[game.seatWind(p)]} ${esc(NAMES[p])}</td><td><span class="${d > 0 ? 'plus' : d < 0 ? 'minus' : ''}">${d > 0 ? '+' : ''}${d}</span> &nbsp; ${game.scores[p]}</td></tr>`);
   }
   body.append(h3, s);
   return new Promise((resolve, reject) => {
@@ -338,32 +430,28 @@ function showResult() {
   });
 }
 
-async function session() {
+function session() {
   ++run;
-  stopTimer(); pending = null;
+  pumping = false;
+  queue = [];
+  clearPrompt();
+  echo = null;
+  if (driver) driver.close();
   if ($('result').open) $('result').close();
-  const seed = params.has('seed') ? Number(params.get('seed')) : (Date.now() ^ (Math.random() * 2 ** 31)) >>> 0;
-  game = new Game({ rng: mulberry32(seed), minFaan: settings.faan });
-  window.__mj = { game, view, ui, seed };
-  try {
-    for (let first = true; ; first = false) {
-      if (first) game.startHand(); else game.nextHand();
-      await playHand();
-      const r = game.result;
-      ui.reveal = true;
-      refresh();
-      audit.hands++;
-      audit.results.push(r.type === 'win' ? `${NAMES[r.winner]} ${r.faan}f${r.selfDraw ? ' self' : ''}` : 'draw');
-      if (r.type === 'win') { sound.play('win'); callout(r.winner === HUMAN ? '食糊!' : '食糊', `${name(r.winner)} win${r.winner === HUMAN ? '' : 's'} with ${r.faan} faan`); }
-      else callout('流局', 'The wall is empty. Drawn hand.');
-      setStatus(r.type === 'win' ? `${name(r.winner)} win${r.winner === HUMAN ? '' : 's'} the hand.` : 'Drawn hand.');
-      if (MAX_HANDS && audit.hands >= MAX_HANDS) { audit.done = true; return; }
-      await pause(1400);
-      if (AUTO) await pause(600); else await showResult();
-    }
-  } catch (e) {
-    if (!(e instanceof Cancelled)) fail(e);
+  game = null;
+  if (ROOM) {
+    const server = params.get('server') || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
+    const token = () => (window.mahjongToken ? window.mahjongToken() : params.get('token') || localStorage.getItem('mahjong-token') || '');
+    driver = new NetDriver({ url: server, room: ROOM, token });
+    driver.onStatus = s => { if (s === 'reconnecting') setStatus('Connection lost. Reconnecting…'); else if (s === 'connecting') setStatus('Joining the table…'); };
+  } else {
+    HUMAN = 1;
+    view.setSeat(HUMAN);
+    const seed = params.has('seed') ? Number(params.get('seed')) : (Date.now() ^ (Math.random() * 2 ** 31)) >>> 0;
+    driver = new LocalDriver({ seat: HUMAN, skill: settings.skill, minFaan: settings.faan, auto: AUTO, speed: SPEED, seed, maxHands: MAX_HANDS });
   }
+  driver.onMessage = msg => { queue.push(msg); pump(); };
+  driver.start();
 }
 
 // ---- Top bar ----
@@ -377,7 +465,7 @@ $('layout').onclick = () => {
   save(); tilesLabel();
   view.setLayout(settings.layout);
   for (const d of view.dice) d.mesh.visible = false;
-  if (game && game.dice && game.phase !== 'deal') view.rollDice(game.dice, game.dealer);
+  if (game && game.dice.length && !dealing && game.phase !== 'deal' && game.phase !== 'idle') view.rollDice(game.dice, game.dealer);
   refresh();
 };
 $('tileset').onclick = async () => {
@@ -407,8 +495,6 @@ function openStart() {
     settings.faan = Number(data.get('faan') ?? settings.faan);
     settings.skill = Number(data.get('skill') ?? settings.skill);
     save(); tilesLabel();
-    run++;                                   // stop any hand in progress
-    if (pending) { const p = pending; pending = null; p.reject(new Cancelled()); }
     await view.setTileSet(settings.tiles);
     session();
   };
@@ -420,12 +506,12 @@ function openStart() {
     tilesLabel();
     await view.setTileSet(settings.tiles);
     // Show built walls behind the start sheet.
-    game = new Game({ rng: mulberry32(1), minFaan: settings.faan });
-    game.startHand();
+    game = new ClientTable(HUMAN);
+    game.apply({ e: 'start', hand: 0, dealer: 0, roundWind: 0, dealerPasses: 0, streak: 0, dice: [1, 2, 3], scores: [0, 0, 0, 0], minFaan: settings.faan });
     refresh();
     $('loading').remove();
     // Fetch the other tile set in the background so switching is instant.
     for (const n of Object.keys(TILE_SETS)) if (n !== settings.tiles) view.loadSet(n).catch(() => {});
-    if (AUTO || params.has('seed')) session(); else openStart();
+    if (AUTO || ROOM || params.has('seed')) session(); else openStart();
   } catch (e) { $('loading').remove(); fail(e); }
 })();
