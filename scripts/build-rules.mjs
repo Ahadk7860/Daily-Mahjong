@@ -1,26 +1,36 @@
-// Bundles the TypeScript engine into rules/engine.js, the single file the static
-// pages import. The site has no build step on its host, so the bundle is
-// committed; `--check` fails when it is out of date with packages/engine/src.
+// Bundles the TypeScript packages into the single files the static pages import:
+//   rules/engine.js   the rules engine, for the table
+//   admin/money.js    prize and settlement sums, for the admin console
+// The site has no build step on its host, so the bundles are committed;
+// `--check` fails when one is out of date with its source.
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const out = 'rules/engine.js';
-const result = await build({
-  entryPoints: ['packages/engine/src/index.ts'],
-  bundle: true,
-  format: 'esm',
-  target: 'es2020',
-  write: false,
-  legalComments: 'none',
-  banner: { js: '// Generated from packages/engine/src by `npm run build`. Do not edit by hand.' },
-});
-const text = result.outputFiles[0].text;
-if (process.argv.includes('--check')) {
-  let current = '';
-  try { current = readFileSync(out, 'utf8'); } catch { /* missing counts as stale */ }
-  if (current !== text) { console.error(`${out} is out of date. Run \`npm run build\` and commit the result.`); process.exit(1); }
-  console.log(`${out} is up to date`);
-} else {
-  writeFileSync(out, text);
-  console.log(`wrote ${out} (${(text.length / 1024).toFixed(1)} KB)`);
+const bundles = [
+  { out: 'rules/engine.js', entry: 'packages/engine/src/index.ts', from: 'packages/engine/src', target: 'es2020' },
+  { out: 'admin/money.js', entry: 'packages/server/src/admin-bundle.ts', from: 'packages/payouts/src and packages/server/src/settle.ts', target: 'es2022' },
+];
+const check = process.argv.includes('--check');
+let stale = false;
+for (const b of bundles) {
+  const result = await build({
+    entryPoints: [b.entry],
+    bundle: true,
+    format: 'esm',
+    target: b.target,
+    write: false,
+    legalComments: 'none',
+    banner: { js: '// Generated from ' + b.from + ' by `npm run build`. Do not edit by hand.' },
+  });
+  const text = result.outputFiles[0].text;
+  if (check) {
+    let current = '';
+    try { current = readFileSync(b.out, 'utf8'); } catch { /* missing counts as stale */ }
+    if (current !== text) { console.error(b.out + ' is out of date. Run `npm run build` and commit the result.'); stale = true; }
+    else console.log(b.out + ' is up to date');
+  } else {
+    writeFileSync(b.out, text);
+    console.log('wrote ' + b.out + ' (' + (text.length / 1024).toFixed(1) + ' KB)');
+  }
 }
+if (stale) process.exit(1);
