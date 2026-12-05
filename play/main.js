@@ -1,11 +1,13 @@
-// Controller for the 3D table. It never touches the rules engine: a driver
+// Controller for the table page. The 2.5D table is the default view; the 3D
+// "Enhanced table" loads only when chosen. It never touches the rules engine: a driver
 // (LocalDriver for offline practice, NetDriver for a room on the game server)
 // sends it the same messages either way, and it keeps a ClientTable, tells the
 // view what changed, and sends back what the player chose.
 // Test switches: ?auto=1 (a bot plays your seat) ?speed=0 (no pauses) ?seed=7 ?hands=5
-// Online: ?room=CODE (&server=wss://host/ws)
+// Online: ?room=CODE (&server=wss://host/ws)   View: ?view=3d or ?view=2d
 import { ClientTable, LocalDriver, NetDriver, kindName, WINDS, WIND_CHARS, PAY } from '../rules/engine.js';
-import { TableView, TILE_SETS, LAYOUTS } from './scene.js';
+import { FlatView, TILE_SETS, faceStyle } from './view2d.js';
+import { LAYOUTS } from '../table3d/layout.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -29,7 +31,7 @@ function fail(e) {
 window.addEventListener('error', e => fail(e.error || e.message));
 window.addEventListener('unhandledrejection', e => { if (!(e.reason instanceof Cancelled)) fail(e.reason); });
 
-const settings = { tiles: 'neon', layout: 'render', faan: 3, skill: 1 };
+const settings = { tiles: 'neon', layout: 'render', faan: 3, skill: 1, view: '2d', large: false };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('mahjong3d') || '{}')); } catch { /* storage may be unavailable */ }
 for (const k of ['tiles', 'layout', 'faan', 'skill']) if (params.has(k)) settings[k] = k === 'tiles' || k === 'layout' ? params.get(k) : Number(params.get(k));
 if (!TILE_SETS[settings.tiles]) settings.tiles = 'neon';
@@ -49,8 +51,38 @@ const pause = ms => new Promise((resolve, reject) => {
   setTimeout(() => (id === run ? resolve() : reject(new Cancelled())), quick ? 0 : ms * SPEED);
 });
 
-const view = new TableView($('stage'), { instant: SPEED === 0 });
+// The 3D table is offered only where the browser has real graphics hardware, and its code is fetched only when chosen.
+function hardwareGraphics() {
+  try { return !!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); } catch { return false; }
+}
+const forced = params.get('view');
+const canEnhance = forced === '3d' || hardwareGraphics();
+let view = null;
+if (forced === '3d' || (forced !== '2d' && settings.view === '3d' && canEnhance)) {
+  try {
+    const { TableView } = await import('../table3d/scene.js');
+    document.documentElement.dataset.view = '3d';
+    view = new TableView($('stage'), { instant: SPEED === 0 });
+  } catch (e) { console.warn('3D table unavailable, using the standard table', e); }
+}
+if (!view) {
+  document.documentElement.dataset.view = '2d';
+  view = new FlatView($('stage2d'), { instant: SPEED === 0 });
+  view.setLarge(settings.large);
+  view.zoomNames = kindName;
+}
+const is3d = document.documentElement.dataset.view === '3d';
 view.setLayout(settings.layout);
+
+const DENSE = (window.devicePixelRatio || 1) > 1.3;       // sharper face art on high-density screens only
+function faceEl(kind, cls) {
+  const el = document.createElement('span');
+  el.className = cls ? `face ${cls}` : 'face';
+  Object.assign(el.style, faceStyle(settings.tiles, kind, DENSE));
+  el.setAttribute('role', 'img');
+  el.setAttribute('aria-label', kindName(kind));
+  return el;
+}
 let game = null;               // the ClientTable: this seat's picture of the table
 let driver = null;
 const ui = { selected: null, hover: null, reveal: false };
@@ -129,8 +161,8 @@ function hud() {
     b.setAttribute('aria-pressed', String(uid === ui.selected));
     b.setAttribute('aria-label', kindName(game.kindOf(uid)));
     if (uid === drawn) b.className = 'drawn';
-    const img = document.createElement('img'); img.src = view.tileImage(game.kindOf(uid)); img.alt = '';
-    b.append(img);
+    const face = faceEl(game.kindOf(uid)); face.removeAttribute('role'); face.removeAttribute('aria-label');
+    b.append(face);
     b.onclick = () => tileClicked(uid);
     return b;
   }));
@@ -145,6 +177,7 @@ function refresh(extra) {
 // A prompt stays up until the player answers or the table moves on without them.
 function clearPrompt() {
   pending = null;
+  ui.claim = false;
   stopTimer();
   setActions([]);
 }
@@ -209,6 +242,7 @@ function showPrompt(msg) {
     const claim = game.claim;
     const kind = claim ? game.kindOf(claim.uid) : -1;
     pending = { kind: 'claim' };
+    ui.claim = true;
     const buttons = [];
     if (o.win !== undefined) buttons.push({ label: `Win · ${o.win} faan`, primary: true, onClick: () => answer({ type: 'win' }) });
     if (o.kong) buttons.push({ label: 'Kong', primary: o.win === undefined, onClick: () => answer({ type: 'kong' }) });
@@ -224,7 +258,7 @@ function showPrompt(msg) {
       : `${name(claim.from)} discarded ${kindName(kind)}. Claim it?`);
     startTimer(msg.ms || 10000, () => answer({ type: 'pass' }));
   }
-  hud();
+  refresh();
 }
 
 // ---- Playing back what the table sends ----
@@ -258,6 +292,7 @@ async function play(ev) {
       ui.selected = null; ui.hover = null; ui.reveal = false;
       clearPrompt();
       dealing = true;
+      watchSpeed();
       for (const d of view.dice) d.mesh.visible = false;
       refresh({ stagger: SPEED ? 5 : 0 });
       setStatus('Shuffling and building the four walls…');
@@ -338,6 +373,18 @@ async function play(ev) {
   }
 }
 
+// If the 3D table cannot keep up in its first seconds, go back to the standard table for good.
+let speedChecked = false;
+function watchSpeed() {
+  if (!is3d || speedChecked || forced === '3d' || SPEED === 0) return;
+  speedChecked = true;
+  const f0 = view.frames || 0, t0 = performance.now();
+  setTimeout(() => {
+    const fps = ((view.frames || 0) - f0) / ((performance.now() - t0) / 1000);
+    if (fps < 24) { settings.view = '2d'; save(); location.replace(location.pathname + location.search); }
+  }, 3500);
+}
+
 async function handle(msg) {
   if (msg.t === 'event') { await play(msg.ev); return; }
   if (msg.t === 'prompt') { if (game && !AUTO) showPrompt(msg); return; }
@@ -389,6 +436,7 @@ async function pump() {
   }
 }
 
+const tileImg = (uid, cls) => faceEl(game.kindOf(uid), cls);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 function showResult() {
@@ -472,14 +520,33 @@ $('tileset').onclick = async () => {
   const names = Object.keys(TILE_SETS);
   settings.tiles = names[(names.indexOf(settings.tiles) + 1) % names.length];
   save(); tilesLabel();
-  await view.setTileSet(settings.tiles);
+  await view.setTileSet(settings.tiles);      // the other set's art is fetched only now
   hud();
 };
+for (const el of document.querySelectorAll('#start .face')) Object.assign(el.style, faceStyle(el.dataset.set, 31, DENSE));
 $('view').onclick = () => {
   const top = view.rig.mode !== 'top';
   view.setCameraMode(top ? 'top' : 'seat');
   $('view').textContent = top ? 'Seat view' : 'Top view';
 };
+$('large').onclick = () => {
+  settings.large = !settings.large;
+  save();
+  $('large').setAttribute('aria-pressed', String(settings.large));
+  view.setLarge?.(settings.large);
+  if (game) refresh();
+};
+$('large').setAttribute('aria-pressed', String(settings.large));
+if (canEnhance) {
+  $('enhanced').hidden = false;
+  $('enhanced').textContent = is3d ? 'Standard table' : 'Enhanced table';
+  $('enhanced').onclick = () => {
+    settings.view = is3d ? '2d' : '3d';
+    save();
+    params.delete('view');
+    location.replace(location.pathname + (params.size ? `?${params}` : ''));
+  };
+}
 $('help').onclick = () => $('guide').showModal();
 $('newgame').onclick = () => openStart();
 
@@ -510,8 +577,6 @@ function openStart() {
     game.apply({ e: 'start', hand: 0, dealer: 0, roundWind: 0, dealerPasses: 0, streak: 0, dice: [1, 2, 3], scores: [0, 0, 0, 0], minFaan: settings.faan });
     refresh();
     $('loading').remove();
-    // Fetch the other tile set in the background so switching is instant.
-    for (const n of Object.keys(TILE_SETS)) if (n !== settings.tiles) view.loadSet(n).catch(() => {});
     if (AUTO || ROOM || params.has('seed')) session(); else openStart();
   } catch (e) { $('loading').remove(); fail(e); }
 })();

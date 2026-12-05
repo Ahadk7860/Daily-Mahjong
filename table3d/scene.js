@@ -4,44 +4,16 @@
 import * as THREE from 'three';
 import { ALL_KINDS } from '../rules/engine.js';
 
-export const TILE = { w: 3.0, h: 4.0, d: 2.0, r: 0.6 };
-const PITCH = 3.04;
+import { TILE, LAYOUTS, layoutTable } from './layout.js';
+import manifest from '../play/assets/manifest.js';
+export { TILE, LAYOUTS };
 const FELT = 85;              // playing surface, edge to edge
 let HUMAN = 1;                // the seat this player sits in; the camera looks from here
 
-// Two ways to lay the same game on the table.
-//  render:  follows the Higgsfield reference render. After the deal the live wall
-//           closes up into a compact square in the middle, each player's discards
-//           sit in rows of six outside their wall, and your own hand is enlarged
-//           along the near edge.
-//  classic: everything at one physical scale, discards inside the wall square.
-export const LAYOUTS = {
-  render: {
-    label: 'Render',
-    wall: { z: 23.1, s: 0.78, regroup: true },
-    // Rows per seat (yours, right, opposite, left): the far rows sit further out so the wall does not hide them.
-    discard: { s: 1.2, x0: -9.2, rows: [[25.3, 30.2], [25.6, 30.5], [29.4, 34.2], [25.6, 30.5]], outside: true },
-    opp: { z: 40.1, hs: 1, ms: 1, fs: 1, lean: 0, flowerCols: 4 },
-    own: { z: 38.6, hs: 1.5, ms: 1.2, fs: 1, lean: 0.6, flowerCols: 2 },
-    dice: [[26.2, 18.6], [28.6, 16.5], [29.5, 19.8]],
-    cam: { fov: 40, pol: 0.80, dist: 89, tz: 9.8, aspect: 1.72 },
-    lamp: [0, 17.5, -37],
-  },
-  classic: {
-    label: 'Classic',
-    wall: { z: 29, s: 1 },
-    discard: { s: 1, x0: -7.6, rows: Array(4).fill([11.5, 15.65, 19.8, 23.95]), outside: false },
-    opp: { z: 36.6, hs: 1, ms: 1, fs: 1, lean: 0, flowerCols: 4 },
-    own: { z: 36.6, hs: 1, ms: 1, fs: 1, lean: 0.2, flowerCols: 4 },
-    dice: [[29.6, 29.4], [31.8, 31.0], [29.4, 32.3]],
-    cam: { fov: 34, pol: 0.86, dist: 139, tz: 7.5, aspect: 1.62 },
-    lamp: [0, 31, -27],
-  },
-};
-
+// Each set is one picture: 42 faces and the back in a 7 x 7 grid (built by tools/pack_sprites.py).
 export const TILE_SETS = {
-  neon: { label: 'Neon', dir: 'assets/tiles/neon', side: 0x0e3a3b, sideEmissive: 0x031f20, glow: 0.2 },
-  'after-dark': { label: 'After Dark', dir: 'assets/tiles/after-dark', side: 0x7a0f07, sideEmissive: 0x1a0200, glow: 0.07 },
+  neon: { label: 'Neon', atlas: new URL(`assets/${manifest.sets.neon.atlas}`, import.meta.url).href, side: 0x0e3a3b, sideEmissive: 0x031f20, glow: 0.2 },
+  'after-dark': { label: 'After Dark', atlas: new URL(`assets/${manifest.sets['after-dark'].atlas}`, import.meta.url).href, side: 0x7a0f07, sideEmissive: 0x1a0200, glow: 0.07 },
 };
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
@@ -183,7 +155,7 @@ const DIE_UP = {
 };
 
 export class TableView {
-  constructor(canvas, { instant = false } = {}) {
+  constructor(canvas, { instant = false, alpha = false, manual = false } = {}) {
     this.canvas = canvas;
     this.instant = instant;
     this.now = 0;
@@ -195,7 +167,7 @@ export class TableView {
     this.setName = null;
     this.layoutName = 'render';
 
-    const renderer = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    const renderer = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
@@ -226,7 +198,7 @@ export class TableView {
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this._last = performance.now();
-    renderer.setAnimationLoop(t => this._frame(t));
+    if (!manual) renderer.setAnimationLoop(t => this._frame(t));
   }
 
   // A dim room with one warm lamp overhead, used only for reflections.
@@ -347,12 +319,17 @@ export class TableView {
   async loadSet(name) {
     if (this.sets[name]) return this.sets[name];
     const cfg = TILE_SETS[name];
-    const loader = new THREE.TextureLoader();
-    const load = id => loader.loadAsync(`${cfg.dir}/${id}.webp`).then(t => {
-      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.maxAniso; return t;
-    });
-    const [back, ...faces] = await Promise.all([load('tile-back'), ...ALL_KINDS.map(load)]);
-    return (this.sets[name] = { faces, back });
+    const base = await new THREE.TextureLoader().loadAsync(cfg.atlas);
+    // One upload: each face is a window onto the same picture.
+    const cell = i => {
+      const t = base.clone();
+      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.maxAniso;
+      t.repeat.set(1 / 7, 1 / 7);
+      t.offset.set((i % 7) / 7, 1 - (Math.floor(i / 7) + 1) / 7);
+      t.needsUpdate = true;
+      return t;
+    };
+    return (this.sets[name] = { faces: ALL_KINDS.map((_, i) => cell(i)), back: cell(ALL_KINDS.length) });
   }
 
   async setTileSet(name) {
@@ -363,21 +340,21 @@ export class TableView {
     this.sideMat.color.setHex(cfg.side); this.sideMat.emissive.setHex(cfg.sideEmissive);
     this.setName = name;
     for (const t of this.tiles) t.mesh.visible = true;
+    this.dirty = true;
   }
-
-  tileImage(kind) { return `${TILE_SETS[this.setName].dir}/${ALL_KINDS[kind]}.webp`; }
 
   resize() {
     const w = this.canvas.clientWidth || window.innerWidth, h = this.canvas.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.dirty = true;
   }
 
   get layout() { return LAYOUTS[this.layoutName]; }
-  setLayout(name) { if (LAYOUTS[name]) { this.layoutName = name; this.lamp.position.fromArray(LAYOUTS[name].lamp); } }
+  setLayout(name) { if (LAYOUTS[name]) { this.layoutName = name; this.lamp.position.fromArray(LAYOUTS[name].lamp); this.dirty = true; } }
 
-  setCameraMode(mode) { this.rig.mode = mode; }
+  setCameraMode(mode) { this.rig.mode = mode; this.dirty = true; }
 
   _updateCamera(dt) {
     const r = this.rig, cam = this.layout.cam, k = this.instant ? 1 : 1 - Math.exp(-dt * 0.007);
@@ -394,10 +371,13 @@ export class TableView {
     r.dist += (wantDist - r.dist) * k;
     r.tz += ((top ? 0 : tall ? 3 : cam.tz) - r.tz) * k;
     const s = Math.sin(r.pol), c = Math.cos(r.pol);
+    _v.copy(this.camera.position);
     this.camera.position.set(r.dist * s * Math.sin(r.az), r.dist * c, r.tz + r.dist * s * Math.cos(r.az));
     this.camera.up.set(0, top ? 0 : 1, top ? -1 : 0);
     this.camera.lookAt(0, 0, r.tz);
     this.lamp.visible = !top && !tall;
+    // Still moving if the camera has not reached where it is heading.
+    return _v.distanceToSquared(this.camera.position) > 1e-5 || Math.abs(this.camera.fov - wantFov) > 0.01;
   }
 
   _bindPointer() {
@@ -454,45 +434,6 @@ export class TableView {
     t.tp.copy(pos); t.tq.copy(quat); t.ts = scale; t.placed = true;
   }
 
-  // One player's row along their edge of the table, left to right from their seat:
-  // flowers (face-up), the standing hand, a slot for the tile just drawn, then melds.
-  _row(game, p, ui, cfg) {
-    const byKind = (a, b) => game.kindOf(a) - game.kindOf(b) || a - b;
-    const jd = game.justDrew && game.justDrew.p === p ? game.justDrew.uid : null;
-    const hand = game.hands[p].filter(u => u !== jd).sort(byKind);
-    const flowers = game.flowers[p], melds = game.melds[p];
-    const reveal = !!ui.reveal;
-    const hp = PITCH * cfg.hs, mp = PITCH * cfg.ms, fp = PITCH * cfg.fs;
-    const cols = Math.min(flowers.length, cfg.flowerCols);
-    const flowersW = cols ? cols * fp + 1.1 : 0;
-    const meldsW = melds.reduce((n, m) => n + m.tiles.length * mp + 1, 0);
-    const handW = hand.length * hp + hp + 0.9 * cfg.hs;          // always keep room for the drawn tile
-    let x = -(flowersW + handW + meldsW) / 2;
-    flowers.forEach((uid, i) => {
-      this._place(uid, p, x + (i % cols + 0.5) * fp, (TILE.d / 2 + Math.floor(i / cols) * TILE.d) * cfg.fs + 0.01, cfg.z, Q_UP, cfg.fs);
-    });
-    x += flowersW;
-    const lean = reveal ? 0 : cfg.lean;
-    const qHand = lean ? new THREE.Quaternion().setFromAxisAngle(X, -lean) : Q_STAND;
-    const standY = ((TILE.h / 2) * Math.cos(lean) + (TILE.d / 2) * Math.sin(lean)) * cfg.hs + 0.01;
-    const putHand = (uid, hx) => {
-      if (reveal) { this._place(uid, p, hx, (TILE.d / 2) * cfg.hs + 0.01, cfg.z, Q_UP, cfg.hs); return; }
-      const lift = p === HUMAN ? (uid === ui.selected ? 1.3 : uid === ui.hover ? 0.45 : 0) * cfg.hs : 0;
-      this._place(uid, p, hx, standY + lift * Math.cos(lean), cfg.z - lift * Math.sin(lean), qHand, cfg.hs);
-      if (p === HUMAN) this.pickable.push(this.tiles[uid].mesh);
-    };
-    hand.forEach((uid, i) => putHand(uid, x + (i + 0.5) * hp));
-    if (jd !== null) putHand(jd, x + (hand.length + 0.5) * hp + 0.9 * cfg.hs);
-    x += handW;
-    for (const m of melds) {
-      m.tiles.forEach((uid, i) => {
-        const hidden = m.concealed && !reveal && (i === 0 || i === 3);
-        this._place(uid, p, x + (i + 0.5) * mp, (TILE.d / 2) * cfg.ms + 0.01, cfg.z, hidden ? Q_DOWN : Q_UP, cfg.ms);
-      });
-      x += m.tiles.length * mp + 1;
-    }
-  }
-
   // Turn the table so seat p is the near edge.
   setSeat(p) {
     if (p === HUMAN) return;
@@ -500,7 +441,7 @@ export class TableView {
     for (const t of this.tiles) t.placed = false;
   }
 
-  // Lay every tile where the game state says it is. Tiles glide to new places.
+  // Lay every tile where the table state says it is. Tiles glide to new places.
   // ui: { selected, hover, reveal, stagger }
   sync(game, ui = {}) {
     if (!game.wall) return;
@@ -508,49 +449,14 @@ export class TableView {
       const k = game.kindOf(t.uid);
       if (k !== t.kind) { t.kind = k; t.mesh.material = [k >= 0 ? this.faceMats[k] : this.sideMat, this.backMat, this.sideMat]; }
     }
-    const L = this.layout, stagger = ui.stagger || 0;
-    const dealt = game.phase !== 'deal' && game.phase !== 'flowers';
-    if (L.wall.regroup && dealt && game.wall.length && (!this.wallRing || this.wallRing.hand !== game.handCount)) this._regroupWall(game);
-    const ring = L.wall.regroup && dealt && this.wallRing && this.wallRing.hand === game.handCount ? this.wallRing : null;
-    const wp = PITCH * L.wall.s + 0.02;
-    game.wall.forEach((uid, i) => {
-      const k = game.wallIndex[uid], layer = k & 1 ? 0 : 1;
-      if (ring) {
-        const at = ring.j0 + (k >> 1) - ring.k0, j = at % ring.side;
-        const seat = (ring.seat - Math.floor(at / ring.side) % 4 + 4) % 4;
-        this._place(uid, seat, ((ring.side - 1) / 2 - j) * PITCH, TILE.d / 2 + layer * TILE.d + 0.01, (ring.side * PITCH + TILE.h) / 2 + 0.1, Q_DOWN, 1);
-      } else {
-        const s = game.wallSlot(uid);
-        this._place(uid, s.player, (8.5 - s.stack) * wp, (TILE.d / 2 + layer * TILE.d) * L.wall.s + 0.01, L.wall.z, Q_DOWN, L.wall.s, stagger * i);
-      }
+    const out = layoutTable(game, ui, this.layout, HUMAN, this, (uid, seat, x, y, z, pose, scale, delay, lean) => {
+      const q = pose === 'up' ? Q_UP : pose === 'down' ? Q_DOWN : lean ? _q3.setFromAxisAngle(X, -lean) : Q_STAND;
+      this._place(uid, seat, x, y, z, q, scale, delay);
     });
-    this.pickable = [];
-    const D = L.discard, dp = PITCH * D.s;
-    for (let p = 0; p < 4; p++) {
-      const rows = D.rows[(p - HUMAN + 4) % 4];
-      this._row(game, p, ui, p === HUMAN ? L.own : L.opp);
-      game.discards[p].forEach((uid, i) => {
-        let row, col;
-        if (D.outside) {
-          // Two rows of six as in the reference; later discards run on to the right, three at a time.
-          if (i < 12) { row = Math.floor(i / 6); col = i % 6; }
-          else { const j = i - 12, block = Math.floor(j / 3); row = block % 2; col = 6 + Math.floor(block / 2) * 3 + (j % 3); }
-        } else { row = Math.min(rows.length - 1, Math.floor(i / 6)); col = i - row * 6; }
-        this._place(uid, p, D.x0 + col * dp, (TILE.d / 2) * D.s + 0.01, rows[row], Q_UP, D.s);
-      });
-    }
-    const last = game.lastDiscard && game.phase !== 'over' ? game.lastDiscard.uid : null;
-    this.ringUid = last;
-    this.ring.visible = last !== null;
-  }
-
-  // Once the hands are dealt the players push the live wall in to a tight square:
-  // equal sides, tiles still drawn clockwise from the gap, replacements from its other side.
-  _regroupWall(game) {
-    const n = game.wall.length;
-    const k0 = game.wallIndex[game.wall[0]] >> 1, kEnd = game.wallIndex[game.wall[n - 1]] >> 1;
-    const side = Math.max(2, Math.ceil((kEnd - k0 + 2) / 4));
-    this.wallRing = { hand: game.handCount, k0, side, j0: Math.floor(side * 0.42), seat: game.wallSlot(game.wall[0]).player };
+    this.pickable = out.pickable.map(uid => this.tiles[uid].mesh);
+    this.ringUid = out.last;
+    this.ring.visible = out.last !== null;
+    this.dirty = true;
   }
 
   // Tumble the three dice out from the middle of the table to rest by the dealer's right hand.
@@ -570,8 +476,11 @@ export class TableView {
   _frame(t) {
     const dt = Math.min(64, t - this._last);
     this._last = t; this.now = t;
+    let moving = !!this.dirty;
+    this.dirty = false;
     for (const tile of this.tiles) {
       if (!tile.active) continue;
+      moving = true;
       const k = tile.dur ? clamp01((t - tile.t0) / tile.dur) : 1;
       if (k <= 0) continue;
       const e = ease(k);
@@ -583,6 +492,7 @@ export class TableView {
     }
     for (const d of this.dice) {
       if (!d.active) continue;
+      moving = true;
       const k = d.dur ? clamp01((t - d.t0) / d.dur) : 1;
       d.mesh.position.lerpVectors(d.from, d.to, 1 - Math.pow(1 - k, 2));
       d.mesh.position.y = d.to.y + Math.abs(Math.sin(k * Math.PI * 3)) * (1 - k) * 7 + (1 - k) * 2;
@@ -594,9 +504,11 @@ export class TableView {
       this.ring.position.set(m.position.x, 0.06, m.position.z);
       this.ring.quaternion.copy(this.tiles[this.ringUid].tq);
       this.ring.scale.setScalar(this.tiles[this.ringUid].ts);
-      this.ring.material.opacity = 0.55 + 0.35 * Math.sin(t / 260);
+      this.ring.material.opacity = 0.8;
     }
-    this._updateCamera(dt);
+    if (this._updateCamera(dt)) moving = true;
+    // Redraw only while something moves; a still table costs nothing.
+    if (!moving && !this.rig.dragAz && !this.rig.dragPol) return;
     this.renderer.render(this.scene, this.camera);
     this.frames = (this.frames || 0) + 1;
   }
@@ -604,4 +516,4 @@ export class TableView {
   get busy() { return this.tiles.some(t => t.active) || this.dice.some(d => d.active); }
 }
 
-const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
