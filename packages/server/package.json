@@ -1,0 +1,22 @@
+{
+  "name": "@daily-mahjong/server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Daily Mahjong game server: one in-memory room per table over WebSocket, live state in Redis, finished hands to Supabase.",
+  "type": "module",
+  "main": "src/main.ts",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node src/main.ts",
+    "dev": "DEV_AUTH=1 node --watch src/main.ts"
+  },
+  "dependencies": {
+    "@daily-mahjong/engine": "1.0.0",
+    "ioredis": "^5.4.1",
+    "jose": "^6.3.0",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.5.13"
+  }
+}
