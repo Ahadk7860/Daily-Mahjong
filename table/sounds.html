@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Table sounds · Daily Mahjong</title>
+<link rel="icon" href="data:,">
+<style>
+body{margin:0;min-height:100dvh;background:#101716;color:#f3ecda;font:16px system-ui,sans-serif;padding:28px clamp(16px,5vw,60px)}
+h1{font:34px Georgia,serif;margin:0 0 6px;font-weight:400}h1 b{color:#e9b378;font-weight:400;margin-right:8px}
+p{color:#c9d4c9;max-width:62ch;line-height:1.5}
+h2{font-size:15px;color:#c9b48d;margin:22px 0 8px;font-weight:600;letter-spacing:.02em}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;color:inherit;background:#1e2b24;border:1px solid #ffffff35;border-radius:8px;padding:10px 14px;cursor:pointer}
+button:hover{border-color:#ecd397}button:active{transform:translateY(1px)}
+.primary{background:#edbd79;color:#201a13;border-color:#edbd79;font-weight:700}
+a{color:#e9b378}
+</style>
+<h1><b>東</b>Table sounds</h1>
+<p>Every sound the table makes, to try on their own. They are made in the browser, so nothing is downloaded. Headphones show where each seat sits: right, across and left. <a href="../play/">Back to the table</a></p>
+
+<h2>Discards</h2>
+<div class="row">
+ <button class="primary" data-e="discard">Your discard</button>
+ <button data-e="discard" data-seat="1" data-soft>Right player</button>
+ <button data-e="discard" data-seat="2" data-soft>Across</button>
+ <button data-e="discard" data-seat="3" data-soft>Left player</button>
+ <button data-e="rapid">Four in a row</button>
+</div>
+
+<h2>Your hand</h2>
+<div class="row">
+ <button data-e="select">Pick a tile</button>
+ <button data-e="draw">Draw from the wall</button>
+ <button data-e="flower">Show a flower</button>
+</div>
+
+<h2>Calls</h2>
+<div class="row">
+ <button data-e="claim">Pung or chow</button>
+ <button data-e="kong">Kong</button>
+ <button data-e="win">Win (食糊)</button>
+ <button data-e="reveal">Drawn hand</button>
+</div>
+
+<h2>Start of a hand</h2>
+<div class="row">
+ <button data-e="wash">Shuffle and build walls</button>
+ <button data-e="dice">Roll dice</button>
+ <button data-e="deal" data-n="4">Deal a block of four</button>
+ <button data-e="push">Push walls in</button>
+</div>
+
+<script src="sound.js"></script>
+<script>
+document.addEventListener('click', e => {
+ const b = e.target.closest('button[data-e]');
+ if (!b) return;
+ tableSound.unlock();
+ const go = () => {
+  if (b.dataset.e === 'rapid') { [1, 2, 3, 0].forEach((seat, i) => setTimeout(() => tableSound.play('discard', { seat, soft: seat !== 0 }), i * 420)); return; }
+  tableSound.play(b.dataset.e, { seat: Number(b.dataset.seat || 0), soft: b.hasAttribute('data-soft'), n: Number(b.dataset.n || 1) });
+ };
+ // The first click also wakes the browser's audio; give it a moment.
+ tableSound.ready ? go() : setTimeout(go, 120);
+});
+</script>
+</html>

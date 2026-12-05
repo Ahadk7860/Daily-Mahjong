@@ -22,7 +22,13 @@ const WS_URL = SERVER || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${l
 const API_URL = WS_URL.replace(/^ws/, 'http').replace(/\/ws\/?$/, '');
 let HUMAN = 1;
 let NAMES = ['Jo', 'You', 'Leon', 'May'];
-const sound = { play: (...a) => { try { if (typeof tableSound !== 'undefined') tableSound.play(...a); } catch { /* sound is optional */ } } };
+// Table sounds live in ../table/sound.js. A long catch-up backlog plays silently.
+const sound = { play: (...a) => { try { if (typeof tableSound !== 'undefined' && (queue.length <= 14 || dealing)) tableSound.play(...a); } catch { /* sound is optional */ } } };
+// Where a seat sits from this player's chair (0 you, 1 right, 2 across, 3 left), and how long until a tile lands on screen,
+// so each knock is heard where and when the tile arrives.
+const rel = p => (p - HUMAN + 4) % 4;
+const landsIn = uid => { try { return uid == null ? 0 : view.landsIn?.(uid) || 0; } catch { return 0; } };
+const uidOf = tile => (tile && game ? game.idOf(tile[0]) : null);
 
 const audit = window.__audit = { hands: 0, results: [], errors: [], done: false };
 function fail(e) {
@@ -51,7 +57,8 @@ const pause = ms => new Promise((resolve, reject) => {
   const id = run;
   // With ?speed=0 most pauses resolve at once; every 40th yields so the page can still paint.
   // A long backlog (after a reconnect, or a slow tab) is played back without pauses to catch up.
-  const quick = SPEED === 0 || queue.length > 14;
+  // Solo play sends a whole deal at once; that is not a backlog, so the shuffle and dice keep their pace there.
+  const quick = SPEED === 0 || (queue.length > 14 && !(dealing && !ROOM));
   if (quick && ++ticks % 40) { resolve(); return; }
   setTimeout(() => (id === run ? resolve() : reject(new Cancelled())), quick ? 0 : ms * SPEED);
 });
@@ -281,8 +288,8 @@ function showDiscard(ev) {
   const p = ev.p, kind = ev.tile[1];
   game.apply(ev);
   ui.selected = null; ui.hover = null;
-  sound.play('discard', p !== HUMAN);
   refresh();
+  sound.play('discard', { soft: p !== HUMAN, seat: rel(p), delay: landsIn(uidOf(ev.tile)) });
   setStatus(`${name(p)} discarded ${kindName(kind)}.`);
 }
 
@@ -301,19 +308,21 @@ async function play(ev) {
       for (const d of view.dice) d.mesh.visible = false;
       refresh({ stagger: SPEED ? 5 : 0 });
       setStatus('Shuffling and building the four walls…');
-      sound.play('deal');
+      sound.play('wash');
       await pause(1500);
       view.rollDice(game.dice, game.dealer);
+      sound.play('dice', { dur: is3d ? 950 : 700 });
       setStatus(`${name(game.dealer)} roll${s(game.dealer)} ${game.dice.join(' + ')} = ${game.diceTotal}. The wall breaks in front of ${name(game.breakWall) === 'You' ? 'you' : name(game.breakWall)}.`);
       await pause(1500);
       setStatus('Dealing 13 tiles each, 14 to the dealer…');
       break;
     case 'deal':
-      game.apply(ev); refresh(); sound.play('land');
+      game.apply(ev); refresh();
+      sound.play('deal', { seat: rel(ev.p), n: ev.n, delay: ev.tiles?.length ? landsIn(uidOf(ev.tiles[0])) : 180 });
       await pause(130);
       break;
     case 'flower':
-      game.apply(ev); refresh(); sound.play('land');
+      game.apply(ev); refresh(); sound.play('flower', { seat: rel(ev.p), delay: landsIn(uidOf(ev.tile)) });
       setStatus(ev.src === 'hand'
         ? `${name(ev.p)} show${s(ev.p)} ${kindName(ev.tile[1])} and take${s(ev.p)} a replacement.`
         : `${name(ev.p)} drew ${kindName(ev.tile[1])} and take${s(ev.p)} a replacement from the end of the wall.`);
@@ -321,14 +330,15 @@ async function play(ev) {
       break;
     case 'draw':
       game.apply(ev); refresh();
+      sound.play('draw', { seat: rel(ev.p), delay: ev.tile ? landsIn(uidOf(ev.tile)) : 220 });
       if (ev.replacement) { await pause(160); break; }
-      if (ev.p === HUMAN) sound.play('lift'); else setStatus(`${NAMES[ev.p]} draws…`);
+      if (ev.p !== HUMAN) setStatus(`${NAMES[ev.p]} draws…`);
       await pause(ev.p === HUMAN ? 240 : 420);
       break;
     case 'play':
       game.apply(ev); refresh();
       dealing = false;
-      if (view.layout.wall.regroup) { setStatus('The walls are pushed in to the middle.'); await pause(650); }
+      if (view.layout.wall.regroup) { sound.play('push'); setStatus('The walls are pushed in to the middle.'); await pause(650); }
       break;
     case 'discard':
       if (echo !== null && ev.p === HUMAN && ev.tile[0] === echo) { echo = null; break; }
@@ -339,12 +349,13 @@ async function play(ev) {
     case 'claim': {
       clearPrompt();
       const kind = game.claim ? game.kindOf(game.claim.uid) : ev.tiles[0][1];
+      const claimed = game.claim ? game.claim.uid : null;
       game.apply(ev);
       const [zh, en] = CLAIM_WORDS[ev.type];
       callout(zh, `${name(ev.p)} ${ev.p === HUMAN ? 'call' : 'calls'} ${en} on ${kindName(kind)}`);
       setStatus(`${name(ev.p)} claimed ${kindName(kind)} for a ${en.toLowerCase()}.`);
-      sound.play('claim');
       refresh();
+      sound.play(ev.type === 'kong' ? 'kong' : 'claim', { seat: rel(ev.p), delay: landsIn(claimed) });
       await pause(820);
       break;
     }
@@ -354,8 +365,8 @@ async function play(ev) {
       game.apply(ev);
       ui.selected = null;
       callout('槓', `${name(ev.p)} declare${s(ev.p)} a kong of ${kindName(ev.kind)}`);
-      sound.play('claim');
       refresh();
+      sound.play('kong', { seat: rel(ev.p) });
       await pause(750);
       break;
     case 'end': {
@@ -367,7 +378,8 @@ async function play(ev) {
       refresh();
       audit.hands++;
       audit.results.push(r.type === 'win' ? `${NAMES[r.winner]} ${r.faan}f${r.selfDraw ? ' self' : ''}` : 'draw');
-      if (r.type === 'win') { sound.play('win'); callout(r.winner === HUMAN ? '食糊!' : '食糊', `${name(r.winner)} win${s(r.winner)} with ${r.faan} faan`); }
+      sound.play(r.type === 'win' ? 'win' : 'reveal', { seat: r.type === 'win' ? rel(r.winner) : 0 });
+      if (r.type === 'win') { callout(r.winner === HUMAN ? '食糊!' : '食糊', `${name(r.winner)} win${s(r.winner)} with ${r.faan} faan`); }
       else callout('流局', 'The wall is empty. Drawn hand.');
       setStatus(r.type === 'win' ? `${name(r.winner)} win${s(r.winner)} the hand.` : 'Drawn hand.');
       if (MAX_HANDS && audit.hands >= MAX_HANDS) { audit.done = true; break; }
