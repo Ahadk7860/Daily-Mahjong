@@ -2,7 +2,7 @@
 
 Checked `rules/engine.js` on branch `add-3d-table` (PR #3, commit at 5 Dec 2026) with `node tests/hands/run.mjs`.
 
-**Result: 97 of 100 hands pass, 1 fails, 2 are pending (disconnected seats, Phase 2).** The engine's own `rules/test/scoring.mjs` passes, and 3,000 simulated hands (`simulate.mjs`, minimum 3 and minimum 0) keep every invariant.
+**Result: 97 of 100 hands pass, 1 fails, 2 are pending (disconnected seats, Phase 2).** Update: since the TypeScript engine (PR #7) all 100 pass; items 1 and 3 below are fixed. The engine's own `rules/test/scoring.mjs` passes, and 3,000 simulated hands (`simulate.mjs`, minimum 3 and minimum 0) keep every invariant.
 
 ## Bug
 
@@ -10,9 +10,9 @@ Checked `rules/engine.js` on branch `add-3d-table` (PR #3, commit at 5 Dec 2026)
 `Game.drawCtx` (last tile, kong replacement) is set on each draw but never cleared in `startHand()`. The dealer's first-turn check in `selfOptions()` reads it, so a heavenly hand dealt right after a hand won on the last tile also lists "Last tile of the wall" (and would list "Win on a kong replacement" after a kong win). The faan is still 13 because of the cap, so no payment is wrong today, but the result screen and hand history show a line that did not happen.
 Fix (for the engine owner): reset `this.drawCtx = null` in `startHand()`, or ignore `drawCtx` when `this.justDrew` is null.
 
-## Open question for the owner
+## Decided
 
-**2. Payments stop growing at 10 faan.** `PAY` is `[1, 2, 4, 8, 16, 24, 32, 48, 64, 96, 128, 128, 128, 128]`, so 11, 12 and 13 faan all pay 128, the same as 10. With a 13-faan limit, many tables continue the table (for example 192, 256, 384) so the limit pays more than 10 faan. The fixed hands M07-M09 lock in today's values (128). If a different table is wanted, change `PAY`, M07-M09 and the payment table in HOUSE_RULES.md together.
+**2. Payments above 10 faan.** `PAY` used to stop at 128 from 10 faan, so 11-13 paid the same as 10. On 5 Dec 2026 the owner chose the most common Hong Kong table: the half-spicy scale continues to 192, 256 and 384 at 11, 12 and 13 faan. Engine, spec and fixed hands were updated together.
 
 ## Not built yet (planned)
 
