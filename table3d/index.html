@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Table · Daily Mahjong</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Instrument;src:url(../instrument-serif.ttf)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#070504;color:#f3ecda;font:15px system-ui,sans-serif}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 62%,#00000073 100%)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:#1e2b24e6;border:1px solid #ffffff35;border-radius:8px;padding:8px 13px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:#ecd397}
+button:focus-visible,a:focus-visible{outline:2px solid #f3be76;outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+.primary{background:#edbd79;color:#201a13;border-color:#edbd79;font-weight:700}
+.bar{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:10px clamp(10px,2.4vw,28px);background:linear-gradient(#0c1210f2,#0c1210a6 70%,transparent);z-index:3}
+.brand{font:26px Instrument,Georgia,serif;white-space:nowrap}.brand b{color:#e9b378;margin-right:8px;font-weight:400}
+.meta{color:#cdd8cc;display:flex;gap:10px;align-items:center;margin-right:auto;font-size:14px}
+.meta span{background:#13201acc;border:1px solid #ffffff22;border-radius:20px;padding:4px 11px}
+.tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.seat{position:fixed;z-index:2;background:#111c18e8;border:1px solid #ffffff30;border-radius:10px;padding:6px 12px;display:flex;gap:9px;align-items:center;white-space:nowrap;transition:border-color .2s,box-shadow .2s}
+.seat b{color:#e9b378;font-size:18px;font-weight:600}.seat small{color:#a9b9af}.seat .score{color:#d8e3d6;font-variant-numeric:tabular-nums}
+.seat em{font-style:normal;background:#e9b378;color:#201a13;border-radius:5px;padding:1px 6px;font-size:11px;font-weight:700}
+.seat.active{border-color:#efbe76;box-shadow:0 0 18px #ecb87066}
+.seat[data-seat="0"]{left:12px;top:27%}.seat[data-seat="2"]{right:12px;top:27%}
+.seat[data-seat="3"]{top:60px;left:calc(50% + 15vw)}
+.seat[data-seat="1"]{position:static;flex:none}
+#callout{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;font:52px Instrument,Georgia,serif;color:#ffe2a6;text-shadow:0 2px 0 #000,0 0 28px #e9a34a;opacity:0;text-align:center}
+#callout.show{animation:pop 1.25s ease-out both}
+#callout small{display:block;font:15px system-ui;color:#f3ecda;text-shadow:0 1px 2px #000}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-56%) scale(1)}}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;gap:14px;padding:10px clamp(10px,2.4vw,28px) 10px;background:linear-gradient(transparent,#0a0705e6 55%);pointer-events:none}
+.dock>*{pointer-events:auto}
+#status{margin:0;margin-right:auto;color:#f0e7d2;text-shadow:0 1px 3px #000;max-width:60ch}
+#actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#actions button{padding:10px 16px}
+#timer{position:fixed;left:0;right:0;bottom:0;height:3px;z-index:4;visibility:hidden}
+#timer i{display:block;height:100%;width:100%;background:#edbd79;transform-origin:left}
+#rack{position:fixed;left:0;right:0;bottom:62px;z-index:3;display:none;justify-content:center;padding:0 4px}
+#rack button{flex:0 1 calc(100%/14);padding:0;border:0;background:none;border-radius:6px;transition:transform .12s}
+#rack button img{width:100%;display:block;border-radius:14%}
+#rack button[aria-pressed=true]{transform:translateY(-10px);filter:drop-shadow(0 0 6px #ffc66d)}
+#rack button.drawn{margin-left:6px}
+dialog{max-width:min(560px,94vw);max-height:92vh;overflow:auto;background:#15221cf7;color:#f2ebd8;border:1px solid #e9b378;border-radius:14px;padding:22px 24px;box-shadow:0 30px 80px #000c}
+dialog::backdrop{background:#050806b3}
+dialog h2{font:34px Instrument,Georgia,serif;margin:0 0 4px;font-weight:400}
+dialog h3{font-size:13px;letter-spacing:.02em;color:#c9b48d;margin:18px 0 8px;font-weight:600}
+dialog p{margin:6px 0;color:#d5dfd3;line-height:1.5}
+.choices{display:flex;gap:8px;flex-wrap:wrap}
+.choices label{flex:1 1 150px;border:1px solid #ffffff2e;border-radius:10px;padding:10px 12px;cursor:pointer;display:flex;gap:10px;align-items:center;background:#0f1a15}
+.choices label:has(input:checked){border-color:#edbd79;background:#22301f}
+.choices input{accent-color:#edbd79}.choices img{height:54px;border-radius:7px}
+.choices small{display:block;color:#a9b9af}
+.row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+.tilesrow{display:flex;flex-wrap:wrap;gap:3px;align-items:flex-end;margin:10px 0}
+.tilesrow img{height:58px;border-radius:14%}.tilesrow .gap{width:10px}.tilesrow img.win{outline:2px solid #ffd27f;box-shadow:0 0 12px #ffc66d}
+table{border-collapse:collapse;width:100%}td{padding:4px 0;border-bottom:1px solid #ffffff14}td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.total td{border:0;font-weight:700;color:#ffe2a6;padding-top:8px}
+.plus{color:#a8e0a0}.minus{color:#f0a090}
+#loading{position:fixed;inset:0;display:grid;place-items:center;z-index:6;background:#070504;font:22px Instrument,Georgia,serif;color:#e9b378}
+#error{position:fixed;left:12px;right:12px;top:70px;z-index:7;background:#3b1410;border:1px solid #f0a090;border-radius:10px;padding:12px 14px;display:none}
+@media(max-width:760px){
+ .brand{font-size:21px}.brand span{display:none}.meta{font-size:12px;gap:5px}.meta span{padding:3px 8px}
+ .tools button{font-size:12px;padding:6px 8px}.seat{font-size:12px;padding:4px 7px;gap:5px}.seat small{display:none}
+ .seat[data-seat="0"]{left:4px;top:24%}.seat[data-seat="2"]{right:4px;top:24%}.seat[data-seat="3"]{top:112px;left:50%;transform:translateX(-50%)}
+ .seat[data-seat="1"]{position:fixed;bottom:150px;left:6px}
+ #rack{display:flex}.dock{flex-direction:column;align-items:stretch;gap:6px;padding-bottom:8px}#actions{justify-content:center}#status{font-size:13px;text-align:center;margin:0}
+ #callout{font-size:38px}.bar{flex-wrap:wrap;row-gap:6px}
+}
+@media(prefers-reduced-motion:reduce){#callout.show{animation-duration:.01s}}
+</style>
+
+<canvas id="stage" aria-label="3D mahjong table"></canvas>
+<div class="vignette"></div>
+
+<header class="bar">
+ <a class="brand" href="../"><b>東</b><span>Daily Mahjong</span></a>
+ <div class="meta"><span id="round">3D table</span><span id="wall">Wall 144</span></div>
+ <div class="tools">
+  <button id="tileset" type="button">Tiles: Neon</button>
+  <button id="layout" type="button">Layout: Render</button>
+  <button id="view" type="button">Top view</button>
+  <button id="sound" type="button" aria-pressed="true">Sound on</button>
+  <button id="help" type="button">Guide</button>
+  <button id="newgame" type="button">New game</button>
+ </div>
+</header>
+
+<div class="seat" data-seat="3"></div>
+<div class="seat" data-seat="0"></div>
+<div class="seat" data-seat="2"></div>
+<div id="callout" aria-live="polite"></div>
+
+<div id="rack" aria-label="Your tiles"></div>
+<footer class="dock"><div class="seat" data-seat="1"></div><p id="status" role="status">Setting the table…</p><div id="actions"></div></footer>
+<div id="timer"><i></i></div>
+<div id="loading">Setting the table…</div>
+<div id="error" role="alert"></div>
+
+<dialog id="start">
+ <h2>Hong Kong Mahjong · 3D table</h2>
+ <p>Four players, 144 tiles, one hand at a time. You sit South; Jo deals first as East.</p>
+ <form method="dialog">
+  <h3>Tile set</h3>
+  <div class="choices">
+   <label><input type="radio" name="tiles" value="neon"><img src="assets/tiles/neon/dragons-red.webp" alt=""><span>Neon<small>Teal backs, neon edges</small></span></label>
+   <label><input type="radio" name="tiles" value="after-dark"><img src="assets/tiles/after-dark/dragons-red.webp" alt=""><span>After Dark<small>Red lacquer backs</small></span></label>
+  </div>
+  <h3>Winning hand minimum</h3>
+  <div class="choices">
+   <label><input type="radio" name="faan" value="3"><span>3 faan<small>Classic Hong Kong</small></span></label>
+   <label><input type="radio" name="faan" value="1"><span>1 faan<small>Easier</small></span></label>
+   <label><input type="radio" name="faan" value="0"><span>No minimum<small>Any complete hand</small></span></label>
+  </div>
+  <h3>Opponents</h3>
+  <div class="choices">
+   <label><input type="radio" name="skill" value="1"><span>Sharp<small>Play for scoring hands</small></span></label>
+   <label><input type="radio" name="skill" value="0"><span>Relaxed<small>Looser, slower to win</small></span></label>
+  </div>
+  <div class="row"><button class="primary" value="go">Deal me in</button></div>
+ </form>
+</dialog>
+
+<dialog id="result"><div id="resultBody"></div><div class="row"><button id="again" class="primary">Next hand</button></div></dialog>
+
+<dialog id="guide">
+ <h2>Table guide</h2>
+ <p><b>Your turn:</b> click a tile in your hand to lift it, click it again (or press Discard) to throw it. Arrow keys and Enter work too.</p>
+ <p><b>Claims:</b> when another player discards a tile you can use, buttons appear for Pung (three of a kind), Kong (four), Chow (a run, only from the player on your left) and Win. You have ten seconds before the tile passes.</p>
+ <p><b>The table:</b> walls are 18 stacks of two; tiles are drawn clockwise from the break the dice chose. Discards sit in rows of six in front of each player. Flowers and claimed sets lie face-up beside each hand. Play passes to your right.</p>
+ <p><b>Camera:</b> drag the felt to look around; it settles back to your seat. Top view shows every discard from above.</p>
+ <p><b>Layout:</b> Render follows the reference table: the wall closes into a square in the middle after the deal, discards sit in rows outside the wall, and your hand is enlarged. Classic keeps every tile one size with discards inside the wall square.</p>
+ <h3>Faan</h3>
+ <table>
+  <tr><td>Self-draw · Concealed hand · No flowers · Seat flower or season</td><td>1 each</td></tr>
+  <tr><td>Common hand (all chows) · Dragon pung · Seat wind pung · Round wind pung</td><td>1 each</td></tr>
+  <tr><td>Last tile · Win on a kong replacement · Robbing a kong</td><td>1 each</td></tr>
+  <tr><td>All four flowers or all four seasons</td><td>2</td></tr>
+  <tr><td>All pungs · Half flush (one suit plus honors)</td><td>3</td></tr>
+  <tr><td>Small three dragons</td><td>5</td></tr>
+  <tr><td>Small four winds</td><td>6</td></tr>
+  <tr><td>Full flush (one suit)</td><td>7</td></tr>
+  <tr><td>Big three dragons · Four concealed pungs</td><td>8</td></tr>
+  <tr><td>All honors · All terminals</td><td>10</td></tr>
+  <tr><td>Thirteen orphans · Big four winds · All kongs · Heavenly hand</td><td>13</td></tr>
+ </table>
+ <p>Points: 3 faan is worth 8, 4 is 16, 5 is 24, 6 is 32, 7 is 48, 8 is 64, 9 is 96, 10 or more is 128. On a discard win the discarder pays double and the others pay single; on a self-draw all three pay double.</p>
+ <form method="dialog" class="row"><button>Close</button></form>
+</dialog>
+
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script src="../table/sound.js"></script>
+<script type="module" src="./main.js"></script>
+</html>
