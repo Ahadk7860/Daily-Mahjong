@@ -694,6 +694,12 @@ export class TableView {
     this.frames = (this.frames || 0) + 1;
   }
 
+  // How long until a tile that was just moved touches down, for the table sounds (its arc ends at the very end of the glide).
+  landsIn(uid) {
+    const t = this.tiles[uid];
+    return t && t.active ? Math.max(0, t.t0 + t.dur * 0.96 - this.now) : 0;
+  }
+
   // Step quality down once on a slow machine: standard resolution and a smaller shadow map.
   degrade() {
     if (this.degraded) return false;

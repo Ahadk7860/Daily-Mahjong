@@ -50,6 +50,14 @@ point at or tap any face-up tile to see it large, keyboard play (arrows, Enter, 
 for every tile in your hand that screen readers can name. Phones play in landscape; upright shows a
 rotate prompt.
 
+## Sound
+
+`table/sound.js` makes every table sound in the browser (nothing to download, no licences): a woody
+thud for each discard, tile clacks for pung, chow and kong, the hand toppling flat on a win, the
+shuffle and wall building, dice, deals and draws. Each sound is heard from the seat that made it
+(left, right, across) and is timed to the moment the tile lands in either view (`landsIn(uid)` on
+both views). Try them one by one at `/table/sounds.html`. The Sound button mutes and is remembered.
+
 ## Test switches
 
 Add to the URL: `?auto=1` (a bot plays your seat), `?speed=0` (no pauses), `?seed=7` (repeatable deal),

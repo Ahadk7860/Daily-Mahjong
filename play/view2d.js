@@ -234,5 +234,13 @@ export class FlatView {
     });
   }
 
+  // How long until a tile that was just moved settles on screen, for the table sounds.
+  // The .3s glide is 97% of the way there after about 200ms.
+  landsIn(uid) {
+    const t = this.tiles[uid];
+    if (!t || this.board.classList.contains('instant') || matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
+    return 200 + (parseFloat(t.el.style.transitionDelay) || 0);
+  }
+
   get busy() { return false; }
 }
