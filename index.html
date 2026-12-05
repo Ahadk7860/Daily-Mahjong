@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101716">
+<meta name="description" content="Daily Mahjong. Hong Kong mahjong online, with a nightly tournament at 7 PM.">
+<title>Daily Mahjong — Hong Kong Mahjong Online</title>
+<style>
+@font-face{font-family:"Instrument Serif";src:url("instrument-serif.ttf") format("truetype");font-display:swap}
+:root{color-scheme:dark;--cream:#f4e8d0;--amber:#e9b36a;--muted:#dfdacd;--ink:#0b1312}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--cream);font:16px/1.5 system-ui,sans-serif}
+button{font:inherit;cursor:pointer}
+.hero{position:relative;isolation:isolate;min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+.art,.shade{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.art{background:#131b19 url(hero.webp) 65% center/cover no-repeat}
+.shade{background:linear-gradient(90deg,#0711129e 0%,#07111278 34%,#07111221 55%,transparent 67%),linear-gradient(0deg,#0b1312 0%,transparent 23%,transparent 84%,#0a101080)}
+header,main,footer{width:min(100% - 112px,1440px);margin-inline:auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:24px 0;border-bottom:1px solid #f4e8d02b}
+.brand{display:inline-flex;gap:11px;align-items:center;color:inherit;text-decoration:none;font-weight:650}
+.mark{display:grid;place-items:center;width:34px;height:39px;border:1px solid #e9b36a9e;border-radius:8px;background:#151b17;color:var(--amber);font:21px Georgia,serif}
+nav button,.secondary{color:var(--cream);background:#131b1780;border:1px solid #f4e8d04f;padding:11px 16px;border-radius:5px}
+main{align-self:center;padding:48px 0 64px;position:relative}
+.copy{max-width:590px;position:relative;isolation:isolate}
+.copy::before{content:"";position:absolute;z-index:-1;inset:-50px -64px -30px -65px;pointer-events:none;background:radial-gradient(ellipse at 35% 43%,#040a0be0 4%,#040a0bb8 31%,#040a0b70 54%,transparent 81%)}
+@media(max-width:600px){.copy::before{inset:-30px -18px -12px}}
+.eyebrow{color:var(--amber);font-weight:650;letter-spacing:.2em;text-transform:uppercase;font-size:.875rem;margin:0 0 18px}
+h1{font:normal clamp(5rem,10.5vw,10.5rem)/.91 "Instrument Serif",Georgia,serif;letter-spacing:-.022em;margin:0;color:#fff0de;-webkit-text-stroke:.65px #ffb7ae;text-shadow:0 0 3px #fff2dc,0 0 8px #ff735d,0 0 21px #ed315a,0 0 42px #c70b4477,0 7px 15px #080d0dcc}
+@media(forced-colors:active){h1{color:CanvasText;-webkit-text-stroke:0;text-shadow:none}}
+h1 span{display:block}
+.description{max-width:330px;font-size:1.1rem;color:var(--muted);text-shadow:0 2px 12px #080d0d;margin:27px 0 25px}
+.primary{display:inline-flex;align-items:center;justify-content:center;background:var(--amber);color:#19110c;padding:14px 21px;border-radius:5px;border:1px solid transparent;font-weight:750;transition:background .2s,transform .2s}
+.primary:hover{background:#ffe0ad;transform:translateY(-2px)}
+button:focus-visible,a:focus-visible{outline:2px solid #80e9dc;outline-offset:5px}
+footer{border-top:1px solid #f4e8d032;display:flex;gap:12px 22px;flex-wrap:wrap;align-items:center;padding:17px 0 24px;color:var(--muted)}
+footer strong{color:var(--cream)} footer time{color:var(--amber)}
+dialog{width:min(480px,calc(100% - 32px));padding:30px;border:1px solid #e9b36a6b;border-radius:12px;background:#142520;color:var(--cream)}
+dialog::backdrop{background:#050a0bdd;backdrop-filter:blur(5px)}
+dialog h2{font:2.4rem/1 Georgia,serif;margin:0 0 16px}dialog p{color:var(--muted)}
+dialog .secondary{margin-top:10px}
+@media(prefers-reduced-motion:no-preference){.copy{animation:enter .7s ease-out both}@keyframes enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}}
+@media(max-width:800px){header,main,footer{width:calc(100% - 48px)}h1{font-size:clamp(4.5rem,13vw,7rem)}}
+@media(max-width:600px){.hero{min-height:100svh}.art{inset:0 0 auto;height:58svh;min-height:360px;background-position:72% center}.shade{background:linear-gradient(180deg,#0a1010bb 0%,transparent 20%,transparent 29%,#0b1312 57%)}header,main,footer{width:calc(100% - 36px)}header{padding:12px 0}main{padding:clamp(220px,37svh,370px) 0 30px;align-self:end}h1{font-size:clamp(3.1rem,12.25vw,5rem);letter-spacing:-.016em}h1 span{display:inline;margin:0}.eyebrow{margin-bottom:12px}.description{margin:18px 0;font-size:1rem}footer{font-size:.9rem;padding:12px 0 18px}}
+</style>
+</head>
+<body>
+<div class="hero">
+<div class="art" aria-hidden="true"></div><div class="shade" aria-hidden="true"></div>
+<header>
+<a class="brand" href="./"><span class="mark" lang="zh-Hant" aria-hidden="true">東</span>Daily Mahjong</a>
+<nav aria-label="Main"><a href="table/" style="color:inherit;margin-right:12px">Play solo</a><button type="button" data-dialog="rules">How to play</button></nav>
+</header>
+<main>
+<div class="copy">
+<p class="eyebrow">Hong Kong Mahjong Online</p>
+<h1>Daily <span>Mahjong</span></h1>
+<p class="description">A seat at the table, every night at 7.</p>
+<button class="primary" type="button" data-dialog="tournament">Tonight’s tournament</button>
+</div>
+</main>
+<footer><strong>Nightly tournament</strong><time datetime="19:00">Every night at 7 PM</time></footer>
+</div>
+<dialog id="tournament" aria-labelledby="tournament-title">
+<h2 id="tournament-title">Tonight’s tournament</h2><p>Hong Kong mahjong · Every night at 7 PM</p><p>Tournament registration will open when the game launches.</p>
+<form method="dialog"><button class="secondary">Close</button></form>
+</dialog>
+<dialog id="rules" aria-labelledby="rules-title">
+<h2 id="rules-title">How to play</h2><p>At a table of four, draw and discard tiles to build your hand. A common winning hand has four sets and a pair. Sets can be three identical tiles or three consecutive numbers in the same suit.</p>
+<form method="dialog"><button class="secondary">Close</button></form>
+</dialog>
+<script>
+document.querySelectorAll('[data-dialog]').forEach(button => {
+  button.addEventListener('click', () => document.getElementById(button.dataset.dialog).showModal());
+});
+</script>
+</body>
+</html>
