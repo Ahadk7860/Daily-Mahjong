@@ -4,77 +4,42 @@
   const replay = document.querySelector('.neon-replay');
   if (!stage || !replay) return;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const circuits = [stage.querySelector('.neon-upper'), stage.querySelector('.neon-lower')];
+  const circuits = [...stage.querySelectorAll('.neon-circuit')];
+  const off = [...stage.querySelectorAll('.neon-off')];
   const spill = stage.querySelector('.neon-wall-spill');
-  let animations = [];
-  let turn = 0;
-  let ready = false;
-  const sessionKey = 'daily-mahjong-neon-v1';
-  const clear = () => { animations.forEach(animation => animation.cancel()); animations = []; };
+  const key = `neon-${window.MAHJONG_BRAND?.artworkVersion || 'house-v1'}`;
+  let animations = [], ready = false, turn = 0;
+  function clear() { animations.forEach(a => a.cancel()); animations = []; }
   function settle() {
-    turn++;
-    clear();
-    root.dataset.neon = 'settled';
-    try { sessionStorage.setItem(sessionKey, 'seen'); } catch {}
+    turn++; clear(); root.dataset.neon = 'settled';
+    try { sessionStorage.setItem(key, 'seen'); } catch {}
     replay.hidden = reduced.matches;
   }
   async function ignite() {
     if (!ready) return;
     if (reduced.matches || !Element.prototype.animate) { settle(); return; }
-    clear();
-    const current = ++turn;
-    root.dataset.neon = 'igniting';
+    clear(); const current = ++turn; root.dataset.neon = 'igniting';
     const timing = { duration: 5800, fill: 'both', easing: 'linear' };
-    animations = [
-      stage.querySelector('.neon-off').animate([
-        {opacity:.55,offset:0},{opacity:.55,offset:.3},{opacity:.18,offset:.8},{opacity:0,offset:.96},{opacity:0,offset:1}
-      ],timing),
-      circuits[0].animate([
-        {opacity:0,offset:0},{opacity:0,offset:.06},
-        {opacity:.5,offset:.1},{opacity:.18,offset:.16},
-        {opacity:.82,offset:.22},{opacity:.82,offset:.29},{opacity:.32,offset:.35},
-        {opacity:1,offset:.42},{opacity:1,offset:.51},{opacity:.48,offset:.57},
-        {opacity:.94,offset:.64},{opacity:.94,offset:.72},{opacity:.62,offset:.78},
-        {opacity:1,offset:.88},{opacity:1,offset:1}
-      ], timing),
-      circuits[1].animate([
-        {opacity:0,offset:0},{opacity:0,offset:.12},
-        {opacity:.34,offset:.19},{opacity:.1,offset:.25},
-        {opacity:.74,offset:.33},{opacity:.74,offset:.39},{opacity:.26,offset:.45},
-        {opacity:.93,offset:.53},{opacity:.93,offset:.61},{opacity:.38,offset:.68},
-        {opacity:.86,offset:.76},{opacity:.86,offset:.82},{opacity:.57,offset:.87},
-        {opacity:1,offset:.96},{opacity:1,offset:1}
-      ], timing),
-      spill.animate([
-        {opacity:0,offset:0},{opacity:.08,offset:.1},{opacity:.03,offset:.16},
-        {opacity:.2,offset:.24},{opacity:.12,offset:.35},{opacity:.35,offset:.43},
-        {opacity:.22,offset:.57},{opacity:.39,offset:.64},{opacity:.24,offset:.7},
-        {opacity:.42,offset:.8},{opacity:.32,offset:.87},{opacity:.5,offset:.96},{opacity:.5,offset:1}
-      ], timing)
-    ];
-    try { await Promise.all(animations.map(animation => animation.finished)); }
-    catch { return; }
-    if (current === turn) settle();
+    // Two asynchronous transformers: irregular dips, no rapid full-screen strobe.
+    const offsets = [0,.08,.14,.21,.29,.38,.47,.57,.67,.77,.87,.96,1];
+    const powers = [[0,0,.28,.12,.68,.36,.89,.55,.94,.7,1,1,1], [0,0,0,.18,.06,.6,.29,.88,.46,.93,.67,1,1]];
+    animations = circuits.map((image,i) => image.animate(offsets.map((offset,j) => ({offset,opacity:powers[i % powers.length][j]})),timing));
+    animations.push(...off.map(image => image.animate([{opacity:1,offset:0},{opacity:.85,offset:.4},{opacity:.3,offset:.8},{opacity:0,offset:1}],timing)));
+    if(spill) animations.push(spill.animate([{opacity:0},{opacity:.1},{opacity:.04},{opacity:.22},{opacity:.12},{opacity:.4},{opacity:.28},{opacity:.6}],timing));
+    try { await Promise.all(animations.map(a => a.finished)); } catch { return; }
+    if(current === turn) settle();
   }
   replay.addEventListener('click', ignite);
-  reduced.addEventListener('change', () => { if (ready && reduced.matches) settle(); });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && ready && root.dataset.neon === 'igniting') settle();
-  });
+  reduced.addEventListener('change', () => { if(ready && reduced.matches) settle(); });
+  document.addEventListener('visibilitychange', () => { if(document.hidden && ready && root.dataset.neon === 'igniting') settle(); });
   async function initialise() {
     try {
-      await Promise.all([...stage.querySelectorAll('img')].map(image => image.decode()));
-      if (!root.hasAttribute('data-neon')) return;
+      await Promise.all([...stage.querySelectorAll('img')].map(img => img.decode()));
       ready = true;
-      let seen = false;
-      try { seen = sessionStorage.getItem(sessionKey) === 'seen'; } catch {}
-      if (seen || reduced.matches) settle();
+      let seen = false; try { seen = sessionStorage.getItem(key) === 'seen'; } catch {}
+      if(seen || reduced.matches || !root.hasAttribute('data-neon')) settle();
       else { replay.hidden = false; ignite(); }
-    } catch {
-      clear();
-      root.removeAttribute('data-neon');
-      replay.hidden = true;
-    }
+    } catch { clear(); root.dataset.neon = 'failed'; replay.hidden = true; }
   }
   initialise();
 })();
