@@ -41,7 +41,7 @@ function fail(e) {
 window.addEventListener('error', e => fail(e.error || e.message));
 window.addEventListener('unhandledrejection', e => { if (!(e.reason instanceof Cancelled)) fail(e.reason); });
 
-const settings = { tiles: 'neon', layout: 'render', faan: 3, skill: 1, view: '2d', large: false };
+const settings = { tiles: 'neon', layout: 'render', faan: 3, skill: 1, view: '2d', large: false, look: 'premium' };
 let hadSettings = false;
 try { const saved = localStorage.getItem('mahjong3d'); hadSettings = !!saved; Object.assign(settings, JSON.parse(saved || '{}')); } catch { /* storage may be unavailable */ }
 for (const k of ['tiles', 'layout', 'faan', 'skill']) if (params.has(k)) settings[k] = k === 'tiles' || k === 'layout' ? params.get(k) : Number(params.get(k));
@@ -74,7 +74,9 @@ if (forced === '3d' || (forced !== '2d' && settings.view === '3d' && canEnhance)
   try {
     const { TableView } = await import('../table3d/scene.js');
     document.documentElement.dataset.view = '3d';
-    view = new TableView($('stage'), { instant: SPEED === 0 });
+    // ?look=classic brings back the 3D look from before the premium update, and is remembered.
+    if (params.get('look')) { settings.look = params.get('look') === 'classic' ? 'classic' : 'premium'; save(); }
+    view = new TableView($('stage'), { instant: SPEED === 0, look: settings.look });
   } catch (e) { console.warn('3D table unavailable, using the standard table', e); }
 }
 if (!view) {
@@ -398,7 +400,10 @@ function watchSpeed() {
   const f0 = view.frames || 0, t0 = performance.now();
   setTimeout(() => {
     const fps = ((view.frames || 0) - f0) / ((performance.now() - t0) / 1000);
-    if (fps < 24) { settings.view = '2d'; save(); location.replace(location.pathname + location.search); }
+    if (fps >= 24) return;
+    // First try a lighter render of the same table; only if that is still slow, use the standard table.
+    if (view.degrade?.()) { speedChecked = false; watchSpeed(); return; }
+    settings.view = '2d'; save(); location.replace(location.pathname + location.search);
   }, 3500);
 }
 
