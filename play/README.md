@@ -61,11 +61,11 @@ rotate prompt.
 
 ## Sound
 
-`table/sound.js` makes every table sound in the browser (nothing to download, no licences): a woody
+`play/sound.js` makes every table sound in the browser (nothing to download, no licences): a woody
 thud for each discard, tile clacks for pung, chow and kong, the hand toppling flat on a win, the
 shuffle and wall building, dice, deals and draws. Each sound is heard from the seat that made it
 (left, right, across) and is timed to the moment the tile lands in either view (`landsIn(uid)` on
-both views). Try them one by one at `/table/sounds.html`. The Sound button mutes and is remembered.
+both views). Try them one by one with `archive/flat-table/sounds.html` on a local server. The Sound button mutes and is remembered.
 
 ## Test switches
 

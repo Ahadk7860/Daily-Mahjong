@@ -4,7 +4,10 @@
   "outputDirectory": ".",
   "redirects": [
     { "source": "/r/:code", "destination": "/play/?room=:code", "permanent": false },
-    { "source": "/new", "destination": "/play/?new", "permanent": false }
+    { "source": "/new", "destination": "/play/?new", "permanent": false },
+    { "source": "/table", "destination": "/play/", "permanent": false },
+    { "source": "/table/:path*", "destination": "/play/", "permanent": false },
+    { "source": "/archive/:path*", "destination": "/play/", "permanent": false }
   ],
   "headers": [
     {

@@ -12,9 +12,8 @@ and it hands back to the standard 2.5D table if its first seconds run slowly. `/
 | `index.html` | Redirect to `/play/` |
 | `layout.js` | Where every tile sits, in centimetres. Shared with the 2.5D table so both views agree. |
 | `scene.js` | The table, lamp, dice and 144 tile meshes; lays tiles out from the table state and animates them. A tile gets its face only when it is revealed to this seat. |
-| `assets/<set>-atlas.<hash>.webp` | All 42 faces and the back in one picture per set (built by `tools/pack_sprites.py`) |
-| `assets/<set>-faces3d.<hash>.webp`, `assets/atlas3d.js` | The premium look's faces: each cut inside the designed tile's rim, with gutters (built by `tools/make_atlas3d.py`) |
-| `tools/make_atlas3d.py` | Builds the premium atlases straight from `images/tiles/<set>/front/` |
+| `assets/<set>-faces3d.<hash>.webp`, `assets/atlas3d.js` | All 42 faces and the back per set: each cut inside the designed tile's rim, with gutters (built by `tools/make_atlas3d.py`) |
+| `tools/make_atlas3d.py` | Builds those atlases straight from `images/tiles/<set>/front/` |
 | `assets/src/<set>/` | Source textures for the packer, built from `images/tiles/<set>/front/` by `tools/make_textures.py`. No page loads these. |
 | `tools/sprites.html` | Renders the 2.5D table's background and tile bodies from this scene |
 | `vendor/` | three.js r170 (MIT) |
@@ -31,16 +30,18 @@ and it hands back to the standard 2.5D table if its first seconds run slowly. `/
 
 Tile sets (Neon, After Dark) and layouts switch live from the top bar.
 
-## Looks (and how to roll back)
+## Look and speed
 
-- **Premium** (default since Dec 2026) matches the designed tiles in `images/tiles/`: the face art is cut
-  inside the designed rim and wrapped over a deeper 3D pillow edge, the body is lacquered teal (Neon) or
-  red (After Dark), and Neon tiles carry the pink face rim and cyan back-edge lines of the art. The room
-  has a panelled backdrop with soft lights, a brass inlay round the felt, a lamp halo and glossier wood.
-  It renders at 1.5x on standard screens for sharper edges; if the first seconds run slowly it first
-  drops to standard resolution and a smaller shadow map, and only then falls back to the 2.5D table.
-- **Classic** is the 3D look from before. Open `/play/?view=3d&look=classic` to switch back; the choice
-  is remembered on that browser (`&look=premium` to return). To make classic the default for everyone,
-  change `look: 'premium'` to `look: 'classic'` in the settings defaults at the top of `play/main.js` (browsers that already saved a choice keep it).
-- `tools/sprites.html` always renders the classic look, so the 2.5D table's art does not change.
+- The tiles match the designed tiles in `images/tiles/`: the face art is cut inside the designed rim and
+  wrapped over a deeper 3D pillow edge, the body is lacquered teal (Neon) or red (After Dark), and Neon
+  tiles carry the pink face rim and cyan back-edge lines of the art. The room has a panelled backdrop
+  with soft lights, a brass inlay round the felt and a lamp halo. (The older "classic" look was removed
+  in Dec 2026 at the owner's request.)
+- Materials are standard (not clearcoat) PBR and each tile is about 900 triangles, so a frame is cheap.
+- Resolution adapts: up to 1.5x, stepping down by 0.25 while frames take over ~24 ms and back up when
+  there is headroom; at 1x it also halves the shadow map. If even that is too slow in the first seconds
+  of a deal, the page swaps to the 2.5D table in place and remembers.
+- The page keeps the 3D table once built and only stops its drawing when the player switches to 2.5D,
+  so switching back and forth is instant and never touches the game.
+- Re-running `tools/sprites.html` would now render the 2.5D tile bodies from this look.
 
