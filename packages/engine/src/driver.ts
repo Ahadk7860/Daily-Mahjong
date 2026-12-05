@@ -5,7 +5,7 @@ import { Table } from './table.ts';
 import type { SeatSetup, TableConfig } from './table.ts';
 import { mulberry32 } from './rng.ts';
 import { PROTOCOL_VERSION } from './protocol.ts';
-import type { Action, ClientMsg, ServerMsg } from './protocol.ts';
+import type { Action, ClientMsg, LobbyOp, ServerMsg } from './protocol.ts';
 
 export type DriverStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';
 
@@ -92,6 +92,8 @@ export interface NetOptions {
 }
 
 const BACKOFF = [1000, 2000, 4000, 8000];
+// Room closed, seat taken over by another window, no seat, no such room, page out of date.
+const FINAL_CODES = [4000, 4001, 4403, 4404, 4426];
 
 // A WebSocket to a room on the game server: says hello with the session token,
 // keeps the connection alive, reconnects with backoff, and asks for a fresh
@@ -126,7 +128,13 @@ export class NetDriver implements Driver {
       this.ping = setInterval(() => this.send({ t: 'ping' }), 15000);
     };
     ws.onmessage = e => { if (ws === this.ws) this.receive(String(e.data)); };
-    ws.onclose = () => { if (ws === this.ws) { this.ws = null; this.stopPing(); this.schedule(); } };
+    ws.onclose = e => {
+      if (ws !== this.ws) return;
+      this.ws = null;
+      this.stopPing();
+      // The server said why and will say the same again: do not keep knocking.
+      if (FINAL_CODES.includes(e.code)) { this.closed = true; this.onStatus?.('closed'); } else this.schedule();
+    };
     ws.onerror = () => { try { ws.close(); } catch { /* already closed */ } };
   }
 
@@ -166,6 +174,7 @@ export class NetDriver implements Driver {
   act(action: Action): void { this.send({ t: 'act', a: action }); }
   next(): void { this.send({ t: 'next' }); }
   resync(): void { this.synced = false; this.send({ t: 'resync' }); }
+  lobby(op: LobbyOp): void { this.send({ t: 'lobby', ...op }); }
 
   close(): void {
     this.closed = true;

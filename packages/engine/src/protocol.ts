@@ -2,7 +2,7 @@
 // player is sent is built from these; a tile is always [public id, kind].
 
 export const ENGINE_VERSION = '1.0.0';
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 export type Tile = [id: number, kind: number];
 
@@ -120,12 +120,51 @@ export interface PromptInfo {
 
 export interface Standing { seat: number; name: string; points: number; place: number }
 
+// ---- Rooms with friends: the lobby around a table ----
+
+export interface RoomRules {
+  minFaan: 0 | 1 | 3;
+  hands: 4 | 8 | 16;                             // length of a session
+  speed: 'fast' | 'normal' | 'slow';             // 10, 20 or 40 seconds a turn
+  botLevel: 0 | 1;                               // relaxed or sharp
+  tiles: string;                                 // the tile set new players see by default
+}
+
+export const DEFAULT_RULES: RoomRules = { minFaan: 3, hands: 8, speed: 'normal', botLevel: 1, tiles: 'neon' };
+export const TURN_MS: Record<RoomRules['speed'], number> = { fast: 10000, normal: 20000, slow: 40000 };
+
+export interface LobbySeat { kind: 'empty' | 'human' | 'bot'; name: string; ready: boolean; connected: boolean; host: boolean }
+
+export interface LobbyView {
+  code: string;
+  state: 'lobby' | 'playing' | 'finished';
+  you: number;                                   // your seat, or -1 while the room is full and you wait
+  host: boolean;                                 // you are the host
+  rules: RoomRules;
+  seats: LobbySeat[];
+  paused: boolean;                               // the host has paused between hands
+  session: number;                               // how many sessions this room has played
+  standings: Standing[] | null;                  // the last finished session
+}
+
+export type LobbyOp =
+  | { op: 'ready'; ready: boolean }
+  | { op: 'sit'; seat: number }                  // move yourself to an empty or bot seat
+  | { op: 'move'; from: number; to: number }     // host: swap two seats
+  | { op: 'bot'; seat: number; add: boolean }    // host: put a bot in an empty seat, or take one out
+  | { op: 'rules'; rules: Partial<RoomRules> }   // host
+  | { op: 'start' }                              // host, once at least one player is ready
+  | { op: 'pause'; paused: boolean }             // host, takes effect between hands
+  | { op: 'again' }                              // host, after a session: back to the lobby with the same seats
+  | { op: 'leave' };
+
 export type ServerMsg =
   | { t: 'snapshot'; seq: number; view: PlayerView; seats: SeatInfo[]; prompt: PromptInfo | null; handsPlayed: number; maxHands: number; over: Standing[] | null }
   | { t: 'event'; seq: number; ev: GameEvent }
   | ({ t: 'prompt'; seq: number } & PromptInfo)
   | { t: 'seats'; seq: number; seats: SeatInfo[] }
   | { t: 'over'; seq: number; standings: Standing[] }
+  | { t: 'lobby'; room: LobbyView }                // not numbered: always the whole lobby
   | { t: 'error'; code: string; message: string }
   | { t: 'pong' }
   | { t: 'reload'; v: number };                  // the client's protocol version is out of date
@@ -134,5 +173,6 @@ export type ClientMsg =
   | { t: 'hello'; v: number; token: string; room: string; seq: number }
   | { t: 'act'; a: Action }
   | { t: 'next' }
+  | ({ t: 'lobby' } & LobbyOp)
   | { t: 'resync' }
   | { t: 'ping' };

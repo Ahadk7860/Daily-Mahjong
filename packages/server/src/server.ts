@@ -5,10 +5,12 @@ import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
-import { PROTOCOL_VERSION } from '@daily-mahjong/engine';
-import type { ClientMsg, HandSummary, ServerMsg, Standing, TableConfig } from '@daily-mahjong/engine';
+import { PROTOCOL_VERSION, TURN_MS } from '@daily-mahjong/engine';
+import type { ClientMsg, HandSummary, LobbyOp, ServerMsg, Standing, TableConfig } from '@daily-mahjong/engine';
 import { handRecord } from './backend.ts';
 import type { Backend, GameSpec, HandRecord, User } from './backend.ts';
+import { Lobby, cleanRules, newRoomCode } from './lobby.ts';
+import type { LobbyHost } from './lobby.ts';
 import { TableRoom } from './room.ts';
 import type { Conn, RoomHooks, RoomKind, SeatSpec } from './room.ts';
 import type { Store } from './store.ts';
@@ -26,6 +28,8 @@ export interface ServerOptions {
   finishedKeepMs?: number;                 // how long a finished table stays so players can read the result
   leaseMs?: number;
   resumeDelayMs?: number;                  // after a rebuild, wait this long for players before the clocks restart
+  roomLeaveMs?: number;                    // rooms with friends: a player gone this long is covered by a bot
+  maxLobbies?: number;
   quiet?: boolean;
 }
 
@@ -37,6 +41,8 @@ export interface NewRoom {
   config?: Partial<TableConfig>;
   rules?: Record<string, unknown>;
   startAfterMs?: number;
+  leaveMs?: number;
+  botSkill?: number;
   tournament?: { id: string; round: number; tableNo: number };
 }
 
@@ -44,6 +50,7 @@ interface Socket extends Conn {
   ws: WebSocket;
   user: User | null;
   room: TableRoom | null;
+  lobby: Lobby | null;
   seat: number;
   tokens: number;                          // rate limit: messages left in this second's bucket
   refilled: number;
@@ -52,6 +59,7 @@ interface Socket extends Conn {
 export class GameServer {
   readonly instance = randomUUID();
   readonly rooms = new Map<string, TableRoom>();
+  readonly lobbies = new Map<string, Lobby>();
   draining = false;
   // Tournament play (and tests) listen here.
   onHandEnd: ((room: TableRoom, summary: HandSummary) => void) | null = null;
@@ -60,14 +68,15 @@ export class GameServer {
   private http: Server;
   private wss: WebSocketServer;
   private sockets = new Set<Socket>();
-  private loading = new Map<string, Promise<TableRoom | null>>();
+  private loading = new Map<string, Promise<'ok' | 'busy' | 'none'>>();
+  private created = new Map<string, number[]>();     // user id -> when they made rooms, for the per-account limit
   private timers: ReturnType<typeof setInterval>[] = [];
   private flushing: Promise<void> | null = null;
   private stats = { handsRecorded: 0, writeFailures: 0, rejected: 0 };
 
   constructor(opts: ServerOptions) {
     this.opts = { helloMs: 5000, maxMessagesPerSecond: 20, maxMessageBytes: 2048, outboxRetryMs: 30000, idleCloseMs: 30 * 60000,
-      finishedKeepMs: 10 * 60000, leaseMs: 30000, resumeDelayMs: 5000, ...opts };
+      finishedKeepMs: 10 * 60000, leaseMs: 30000, resumeDelayMs: 5000, roomLeaveMs: 60000, maxLobbies: 500, ...opts };
     this.http = createServer((req, res) => this.handleHttp(req, res));
     this.wss = new WebSocketServer({ noServer: true, maxPayload: this.opts.maxMessageBytes });
     this.http.on('upgrade', (req, socket, head) => {
@@ -106,11 +115,14 @@ export class GameServer {
     if (this.draining) return;
     this.draining = true;
     for (const t of this.timers) clearInterval(t);
-    await Promise.all([...this.rooms.values()].map(async room => {
-      await room.suspend();
-      await this.opts.store.release(`owner:${room.id}`, this.instance);
+    const codes = new Set([...this.rooms.keys(), ...this.lobbies.keys()]);
+    await Promise.all([...codes].map(async code => {
+      await this.rooms.get(code)?.suspend();
+      await this.lobbies.get(code)?.suspend();
+      await this.opts.store.release(`owner:${code}`, this.instance);
     }));
     this.rooms.clear();
+    this.lobbies.clear();
     await this.flushOutbox();
     for (const s of this.sockets) s.close(1012, 'The server is restarting');
     await new Promise<void>(resolve => { this.wss.close(() => resolve()); });
@@ -122,7 +134,9 @@ export class GameServer {
     this.draining = true;
     for (const t of this.timers) clearInterval(t);
     for (const room of this.rooms.values()) { await room.flushed(); room.abandon(); }
+    for (const lobby of this.lobbies.values()) { await lobby.flushed(); lobby.abandon(); }
     this.rooms.clear();
+    this.lobbies.clear();
     for (const s of this.sockets) s.ws.terminate();
     await new Promise<void>(resolve => { this.wss.close(() => resolve()); });
     await new Promise<void>(resolve => { this.http.close(() => resolve()); this.http.closeAllConnections?.(); });
@@ -143,8 +157,91 @@ export class GameServer {
       res.end(JSON.stringify({ ok: !this.draining, protocol: PROTOCOL_VERSION, rooms: this.rooms.size, sockets: this.sockets.size, outbox, ...this.stats }));
       return;
     }
+    if (path === '/rooms') { await this.handleCreate(req, res); return; }
     res.writeHead(404, { 'content-type': 'application/json' });
     res.end('{"error":"not_found"}');
+  }
+
+  // POST /rooms  (Authorization: Bearer <session token>, body: the rules)  ->  { code }
+  private async handleCreate(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const origin = req.headers.origin;
+    const cors: Record<string, string> = this.originAllowed(origin)
+      ? { 'access-control-allow-origin': this.opts.origins.includes('*') ? '*' : origin!, 'access-control-allow-headers': 'authorization, content-type',
+          'access-control-allow-methods': 'POST, OPTIONS', 'access-control-max-age': '600', vary: 'origin' }
+      : {};
+    const reply = (code: number, body: unknown) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors }); res.end(JSON.stringify(body)); };
+    if (req.method === 'OPTIONS') { res.writeHead(cors['access-control-allow-origin'] ? 204 : 403, cors); res.end(); return; }
+    if (req.method !== 'POST') return reply(405, { error: 'method', message: 'Use POST' });
+    if (!this.originAllowed(origin)) return reply(403, { error: 'origin', message: 'Not allowed from this site' });
+    if (this.draining) return reply(503, { error: 'restarting', message: 'The server is restarting. Try again in a moment.' });
+    const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1] ?? '';
+    const user = await this.opts.backend.verify(token).catch(() => null);
+    if (!user) return reply(401, { error: 'bad_token', message: 'Please sign in again' });
+    let raw = '';
+    try {
+      for await (const chunk of req) { raw += chunk; if (raw.length > this.opts.maxMessageBytes) return reply(413, { error: 'too_big', message: 'Too much data' }); }
+    } catch { return reply(400, { error: 'bad_request', message: 'Could not read the request' }); }
+    let body: unknown = {};
+    if (raw) { try { body = JSON.parse(raw); } catch { return reply(400, { error: 'bad_request', message: 'Not JSON' }); } }
+    // Per account: five rooms a minute, three open at once.
+    const now = Date.now();
+    const recent = (this.created.get(user.id) ?? []).filter(t => now - t < 60000);
+    const open = [...this.lobbies.values()].filter(l => l.hostId === user.id).length;
+    if (recent.length >= 5 || open >= 3) return reply(429, { error: 'too_many', message: open >= 3 ? 'You already have three rooms open' : 'Too many rooms. Try again in a minute.' });
+    if (this.lobbies.size >= this.opts.maxLobbies) return reply(503, { error: 'full', message: 'The server is full. Try again later.' });
+    let code = '';
+    for (let i = 0; i < 20 && !code; i++) {
+      const c = newRoomCode();
+      if (!this.lobbies.has(c) && !this.rooms.has(c) && !await this.opts.store.get(`lobby:${c}`) && !await this.opts.store.get(`room:${c}`)
+        && await this.opts.store.acquire(`owner:${c}`, this.instance, this.opts.leaseMs)) code = c;
+    }
+    if (!code) return reply(503, { error: 'busy', message: 'Could not make a room. Try again.' });
+    recent.push(now);
+    this.created.set(user.id, recent);
+    if (this.created.size > 10000) this.created.clear();
+    this.lobbies.set(code, Lobby.create(code, user, cleanRules(body), this.lobbyHost()));
+    this.log('info', 'lobby created', { room: code, host: user.id });
+    reply(201, { code });
+  }
+
+  private lobbyHost(): LobbyHost {
+    return {
+      store: this.opts.store,
+      now: Date.now,
+      log: (level, msg, data) => this.log(level, msg, data),
+      seatLeftMs: this.opts.roomLeaveMs,
+      startTable: async lobby => {
+        const r = lobby.rules;
+        const hostSeat = lobby.seats.find(s => s.kind === 'human' && s.user.id === lobby.hostId);
+        const room = await this.createRoom({
+          id: lobby.code, kind: 'room', startAfterMs: 0, leaveMs: this.opts.roomLeaveMs, botSkill: r.botLevel, rules: { ...r },
+          host: hostSeat && hostSeat.kind === 'human' ? hostSeat.user : null,
+          seats: lobby.seats.map(s => s.kind === 'human' ? { user: s.user } : { user: null, skill: r.botLevel }),
+          config: { minFaan: r.minFaan, maxHands: r.hands, turnMs: TURN_MS[r.speed] },
+        });
+        for (const s of this.sockets) {
+          if (s.lobby !== lobby || !s.user) continue;
+          const seat = lobby.seatOf(s.user.id);
+          if (seat < 0) continue;
+          s.room = room;
+          s.seat = seat;
+          room.attach(seat, s, s.user.name);
+        }
+        room.start();
+      },
+      closeTable: async lobby => { await this.closeLobbyTable(lobby.code); },
+      setHold: (lobby, hold) => this.rooms.get(lobby.code)?.setHold(hold),
+    };
+  }
+
+  // Put a lobby's table away while its players stay connected to the lobby.
+  private async closeLobbyTable(code: string): Promise<void> {
+    const room = this.rooms.get(code);
+    if (!room) return;
+    this.rooms.delete(code);
+    for (const s of this.sockets) if (s.room === room) { s.room = null; s.seat = -1; }
+    if (room.overAt === null) this.opts.backend.finishGame(room.gameId, 'abandoned').catch(err => this.log('error', 'finishGame failed', { room: code, error: String(err) }));
+    await room.destroy('', false);
   }
 
   // ---- Rooms ----
@@ -160,6 +257,7 @@ export class GameServer {
       },
       onOver: (room, standings) => {
         this.opts.backend.finishGame(room.gameId, 'finished').catch(err => this.log('error', 'finishGame failed', { room: room.id, error: String(err) }));
+        this.lobbies.get(room.id)?.finished(standings);
         this.onRoomOver?.(room, standings);
       },
     };
@@ -176,50 +274,62 @@ export class GameServer {
     };
     const gameId = await this.opts.backend.createGame(game);
     await this.opts.store.acquire(`owner:${spec.id}`, this.instance, this.opts.leaseMs);
-    const room = TableRoom.create({ id: spec.id, gameId, kind: spec.kind, seats: spec.seats, config: { ...this.opts.tableConfig, ...spec.config }, startAfterMs: spec.startAfterMs }, this.hooks());
+    const room = TableRoom.create({ id: spec.id, gameId, kind: spec.kind, seats: spec.seats, config: { ...this.opts.tableConfig, ...spec.config }, startAfterMs: spec.startAfterMs,
+      leaveMs: spec.leaveMs, botSkill: spec.botSkill }, this.hooks());
     this.rooms.set(room.id, room);
     this.log('info', 'room created', { room: room.id, game: gameId, kind: spec.kind });
     return room;
   }
 
-  // The room in memory, or rebuilt from the store if this process may take it over.
+  // Make sure whatever is saved under this code (a lobby, a table, or both) is in memory here.
   // 'busy' means another live process still runs it: the client should try again shortly.
-  async findRoom(id: string): Promise<TableRoom | 'busy' | null> {
-    const live = this.rooms.get(id);
-    if (live) return live;
-    if (this.draining) return 'busy';
-    let pending = this.loading.get(id);
+  private ensure(code: string): Promise<'ok' | 'busy' | 'none'> {
+    if (this.rooms.has(code) || this.lobbies.has(code)) return Promise.resolve('ok');
+    if (this.draining) return Promise.resolve('busy');
+    let pending = this.loading.get(code);
     if (!pending) {
-      pending = this.takeOver(id).finally(() => this.loading.delete(id));
-      this.loading.set(id, pending);
+      pending = this.adopt(code).finally(() => this.loading.delete(code));
+      this.loading.set(code, pending);
     }
-    const room = await pending;
-    if (room) return room;
-    return await this.opts.store.get(`room:${id}`) ? 'busy' : null;
+    return pending;
   }
 
-  private async takeOver(id: string): Promise<TableRoom | null> {
+  private async adopt(code: string): Promise<'ok' | 'busy' | 'none'> {
     const { store, leaseMs, resumeDelayMs } = this.opts;
-    if (!await store.get(`room:${id}`)) return null;
-    if (!await store.acquire(`owner:${id}`, this.instance, leaseMs)) return null;
-    const room = await TableRoom.load(id, this.hooks());
-    if (!room) { await store.release(`owner:${id}`, this.instance); return null; }
-    this.rooms.set(id, room);
-    this.log('info', 'room rebuilt', { room: id, hand: room.table.game.handCount, phase: room.table.game.phase });
-    // Give the players a moment to come back before their clocks run again.
-    setTimeout(() => room.resume(), resumeDelayMs);
-    return room;
+    if (!await store.get(`room:${code}`) && !await store.get(`lobby:${code}`)) return 'none';
+    if (!await store.acquire(`owner:${code}`, this.instance, leaseMs)) return 'busy';
+    const lobby = await Lobby.load(code, this.lobbyHost());
+    const room = await TableRoom.load(code, this.hooks());
+    if (!lobby && !room) { await store.release(`owner:${code}`, this.instance); return 'none'; }
+    if (lobby) this.lobbies.set(code, lobby);
+    if (room) {
+      this.rooms.set(code, room);
+      this.log('info', 'room rebuilt', { room: code, hand: room.table.game.handCount, phase: room.table.game.phase });
+      // Give the players a moment to come back before their clocks run again.
+      setTimeout(() => room.resume(), resumeDelayMs);
+    } else lobby?.tableGone();
+    return 'ok';
+  }
+
+  async findRoom(id: string): Promise<TableRoom | 'busy' | null> {
+    return await this.ensure(id) === 'busy' ? 'busy' : this.rooms.get(id) ?? null;
+  }
+
+  async findLobby(id: string): Promise<Lobby | 'busy' | null> {
+    return await this.ensure(id) === 'busy' ? 'busy' : this.lobbies.get(id) ?? null;
   }
 
   private async renewLeases(): Promise<void> {
-    for (const room of [...this.rooms.values()]) {
+    for (const code of new Set([...this.rooms.keys(), ...this.lobbies.keys()])) {
       try {
-        if (!await this.opts.store.acquire(`owner:${room.id}`, this.instance, this.opts.leaseMs)) {
-          this.log('warn', 'room taken over by another process', { room: room.id });
-          this.rooms.delete(room.id);
-          room.abandon();
+        if (!await this.opts.store.acquire(`owner:${code}`, this.instance, this.opts.leaseMs)) {
+          this.log('warn', 'room taken over by another process', { room: code });
+          this.rooms.get(code)?.abandon();
+          this.lobbies.get(code)?.abandon();
+          this.rooms.delete(code);
+          this.lobbies.delete(code);
         }
-      } catch (err) { this.log('error', 'lease renewal failed', { room: room.id, error: String(err) }); }
+      } catch (err) { this.log('error', 'lease renewal failed', { room: code, error: String(err) }); }
     }
   }
 
@@ -232,14 +342,30 @@ export class GameServer {
       const finished = room.overAt !== null && now - room.overAt > this.opts.finishedKeepMs;
       const idle = now - room.lastActive > this.opts.idleCloseMs;
       if (!finished && !idle) continue;
-      this.rooms.delete(room.id);
-      if (!finished) this.opts.backend.finishGame(room.gameId, 'abandoned').catch(err => this.log('error', 'finishGame failed', { room: room.id, error: String(err) }));
-      await room.destroy(finished ? 'This table has finished' : 'This table was closed after 30 minutes without a move');
-      await this.opts.store.release(`owner:${room.id}`, this.instance);
+      const lobby = this.lobbies.get(room.id);
+      if (lobby) {
+        // The room itself lives on: only the table is put away.
+        await this.closeLobbyTable(room.id);
+        lobby.tableGone();
+      } else {
+        this.rooms.delete(room.id);
+        if (!finished) this.opts.backend.finishGame(room.gameId, 'abandoned').catch(err => this.log('error', 'finishGame failed', { room: room.id, error: String(err) }));
+        await room.destroy(finished ? 'This table has finished' : 'This table was closed after 30 minutes without a move');
+        await this.opts.store.release(`owner:${room.id}`, this.instance);
+      }
       this.log('info', 'room closed', { room: room.id, reason: finished ? 'finished' : 'idle' });
     }
+    for (const lobby of [...this.lobbies.values()]) {
+      if (this.rooms.has(lobby.code) || now - lobby.lastActive <= this.opts.idleCloseMs) continue;
+      this.lobbies.delete(lobby.code);
+      for (const s of this.sockets) if (s.lobby === lobby) s.lobby = null;
+      await lobby.destroy('This room was closed after 30 minutes without activity');
+      await this.opts.store.release(`owner:${lobby.code}`, this.instance);
+      this.log('info', 'lobby closed', { room: lobby.code });
+    }
     try {
-      for (const id of await this.opts.store.smembers('rooms')) if (!this.rooms.has(id) && !this.draining) await this.findRoom(id);
+      const saved = new Set([...await this.opts.store.smembers('rooms'), ...await this.opts.store.smembers('lobbies')]);
+      for (const code of saved) if (!this.draining) await this.ensure(code);
     } catch (err) { this.log('error', 'sweep failed', { error: String(err) }); }
   }
 
@@ -288,7 +414,7 @@ export class GameServer {
   private accept(ws: WebSocket): void {
     const { maxMessagesPerSecond } = this.opts;
     const s: Socket = {
-      ws, user: null, room: null, seat: -1, tokens: maxMessagesPerSecond, refilled: Date.now(),
+      ws, user: null, room: null, lobby: null, seat: -1, tokens: maxMessagesPerSecond, refilled: Date.now(),
       send: (msg: ServerMsg) => {
         if (ws.readyState !== 1) return;
         if (ws.bufferedAmount > 1 << 20) { ws.terminate(); return; }   // a reader this far behind is gone
@@ -297,7 +423,7 @@ export class GameServer {
       close: (code: number, reason: string) => { try { ws.close(code, reason); } catch { ws.terminate(); } },
     };
     this.sockets.add(s);
-    const helloTimer = setTimeout(() => { if (!s.room) this.reject(s, 4401, 'no_hello', 'No sign-in received'); }, this.opts.helloMs);
+    const helloTimer = setTimeout(() => { if (!s.room && !s.lobby) this.reject(s, 4401, 'no_hello', 'No sign-in received'); }, this.opts.helloMs);
     let busy: Promise<void> = Promise.resolve();
     ws.on('message', (data, isBinary) => {
       const now = Date.now();
@@ -314,6 +440,7 @@ export class GameServer {
       clearTimeout(helloTimer);
       this.sockets.delete(s);
       s.room?.detach(s.seat, s);
+      s.lobby?.leave(s);
     });
     ws.on('error', () => ws.terminate());      // oversized frames arrive here; the close handler tidies up
   }
@@ -327,13 +454,25 @@ export class GameServer {
   private async handle(s: Socket, msg: ClientMsg): Promise<void> {
     if (msg.t === 'ping') { s.send({ t: 'pong' }); return; }
     if (msg.t === 'hello') {
-      if (s.room || s.user) { this.reject(s, 4400, 'bad_message', 'Already signed in'); return; }
+      if (s.room || s.lobby || s.user) { this.reject(s, 4400, 'bad_message', 'Already signed in'); return; }
       if (msg.v !== PROTOCOL_VERSION) { s.send({ t: 'reload', v: PROTOCOL_VERSION }); s.close(4426, 'Reload for the latest version'); return; }
       if (typeof msg.token !== 'string' || typeof msg.room !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(msg.room)) { this.reject(s, 4400, 'bad_message', 'Bad hello'); return; }
       const user = await this.opts.backend.verify(msg.token).catch(() => null);
       if (!user) { this.reject(s, 4401, 'bad_token', 'Please sign in again'); return; }
       s.user = user;
-      const room = await this.findRoom(msg.room.toUpperCase());
+      const code = msg.room.toUpperCase();
+      const lobby = await this.findLobby(code);
+      if (s.ws.readyState !== 1) return;
+      if (lobby === 'busy') { this.reject(s, 1013, 'moving', 'The table is moving. Reconnecting…'); return; }
+      if (lobby && !lobby.closed) {
+        // A room with friends: take a seat in the lobby, and at the table if a game is on.
+        s.lobby = lobby;
+        const seat = lobby.join(s, user);
+        const table = this.rooms.get(code);
+        if (table && !table.closed && seat >= 0) { s.room = table; s.seat = seat; table.attach(seat, s, user.name); }
+        return;
+      }
+      const room = await this.findRoom(code);
       if (s.ws.readyState !== 1) return;
       if (room === 'busy') { this.reject(s, 1013, 'moving', 'The table is moving. Reconnecting…'); return; }
       if (!room || room.closed) { this.reject(s, 4404, 'no_room', 'That table does not exist'); return; }
@@ -344,8 +483,18 @@ export class GameServer {
       room.attach(seat, s, user.name);
       return;
     }
+    if (msg.t === 'lobby') {
+      if (!s.lobby) { this.reject(s, 4401, 'no_hello', 'Say hello first'); return; }
+      const error = await s.lobby.apply(s, msg as unknown as LobbyOp);
+      if (error) s.send({ t: 'error', code: 'lobby', message: error });
+      return;
+    }
     const room = s.room;
-    if (!room || room.closed) { this.reject(s, 4401, 'no_hello', 'Say hello first'); return; }
+    if (!room || room.closed) {
+      if (s.lobby) s.send({ t: 'error', code: 'no_table', message: 'No game is running' });
+      else this.reject(s, 4401, 'no_hello', 'Say hello first');
+      return;
+    }
     if (msg.t === 'act') {
       const error = room.act(s.seat, msg.a);
       if (error) { this.stats.rejected++; s.send({ t: 'error', code: 'illegal', message: error }); }

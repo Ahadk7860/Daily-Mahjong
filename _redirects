@@ -1,0 +1,3 @@
+# Short room links for static hosts that read a _redirects file (Cloudflare Pages, Netlify).
+# The link that works on every host is /play/?room=CODE.
+/r/:code  /play/?room=:code  302
