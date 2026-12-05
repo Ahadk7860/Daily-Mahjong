@@ -10,6 +10,8 @@ import type { HandSummary, ServerMsg, Standing, TournamentRow, TournamentView } 
 import type { Conn } from './room.ts';
 import type { Store } from './store.ts';
 import type { User } from './backend.ts';
+import { eventFlags, newWatch, seatingFlags, watchAddress, watchHand, watchResponse } from './integrity.ts';
+import type { EventWatch, Flag, PastSeating } from './integrity.ts';
 
 export interface TournamentFormat {
   rounds: number;              // qualifying rounds
@@ -76,6 +78,7 @@ export interface TournamentRecord {
   roundEndsAt: number | null;
   breakEndsAt: number | null;
   doneAt: number | null;
+  watch?: EventWatch;
 }
 
 export interface TournamentResult { entryId: string; userId: string; place: number; points: number }
@@ -96,6 +99,9 @@ export interface TournamentHost {
   saveResults(id: string, results: TournamentResult[]): Promise<void>;
   // Works out the prizes and records them in the ledger. Returns cents by user id; empty for an event with no money.
   settle(id: string, finishers: { userId: string; place: number; tieOrder: number }[]): Promise<Map<string, number>>;
+  // Earlier first rounds, for the seating check, and where review flags are kept.
+  seatingHistory(): Promise<PastSeating[]>;
+  saveFlags(flags: Flag[]): Promise<void>;
 }
 
 // ---- The arithmetic, kept apart so it can be tested on its own ----
@@ -152,6 +158,7 @@ export class Tournament {
   roundEndsAt: number | null = null;
   breakEndsAt: number | null = null;
   doneAt: number | null = null;
+  watch: EventWatch = newWatch();   // what the integrity checks have seen so far
   closed = false;
   members = new Map<Conn, User>();
   private host: TournamentHost;
@@ -207,7 +214,7 @@ export class Tournament {
     const rec = JSON.parse(raw) as TournamentRecord;
     const t = new Tournament(rec, host);
     Object.assign(t, { state: rec.state, round: rec.round, small: rec.small, players: rec.players, tables: rec.tables, finalists: rec.finalists,
-      roundEndsAt: rec.roundEndsAt, breakEndsAt: rec.breakEndsAt, doneAt: rec.doneAt });
+      roundEndsAt: rec.roundEndsAt, breakEndsAt: rec.breakEndsAt, doneAt: rec.doneAt, watch: rec.watch ?? newWatch() });
     t.index();
     return t;
   }
@@ -243,7 +250,7 @@ export class Tournament {
   save(): void {
     if (this.closed) return;
     const rec: TournamentRecord = { spec: this.spec, code: this.code, format: this.format, state: this.state, round: this.round, small: this.small,
-      players: this.players, tables: this.tables, finalists: this.finalists, roundEndsAt: this.roundEndsAt, breakEndsAt: this.breakEndsAt, doneAt: this.doneAt };
+      players: this.players, tables: this.tables, finalists: this.finalists, roundEndsAt: this.roundEndsAt, breakEndsAt: this.breakEndsAt, doneAt: this.doneAt, watch: this.watch };
     const json = JSON.stringify(rec);
     this.queue(() => this.host.store.set(key(this.code), json));
   }
@@ -316,6 +323,7 @@ export class Tournament {
     const slot = this.slotOf(code);
     if (!slot || slot.done) return;
     slot.live = summary.scores.slice();
+    watchHand(this.watch, slot.players, summary);
     summary.deltas.forEach((d, seat) => {
       const p = this.byId.get(slot.players[seat]);
       if (!p) return;
@@ -325,6 +333,16 @@ export class Tournament {
     });
     this.save();
     this.broadcast();
+  }
+
+  // A person's decision time at a table, and the address a player connected from: kept for the integrity checks.
+  responded(code: string, seat: number, ms: number): void {
+    const id = this.slotOf(code)?.players[seat];
+    if (id) watchResponse(this.watch, id, ms);
+  }
+
+  seen(userId: string, fingerprint: string): void {
+    if (this.byId.has(userId) && this.state !== 'done') watchAddress(this.watch, userId, fingerprint);
   }
 
   // A table has played its hands (or hit the cap).
@@ -390,6 +408,14 @@ export class Tournament {
         this.broadcast(true);
       }
     } catch (err) { this.host.log('error', 'tournament not settled: settle it from the admin console', { tournament: this.spec.id, error: String(err) }); }
+    // Patterns worth a person's look. Never a ban, and never in the way of the result.
+    try {
+      const flags = eventFlags(this.spec.id, this.watch);
+      const history = await this.host.seatingHistory().catch(() => []);
+      flags.push(...seatingFlags(this.spec.id, order.map(p => p.id), history));
+      if (flags.length) await this.host.saveFlags(flags);
+      this.host.log('info', 'integrity checks done', { tournament: this.spec.id, flags: flags.map(f => f.kind) });
+    } catch (err) { this.host.log('error', 'integrity flags not saved', { tournament: this.spec.id, error: String(err) }); }
     this.host.log('info', 'tournament finished', { tournament: this.spec.id, winner: order[0]?.name });
   }
 

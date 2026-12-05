@@ -40,6 +40,7 @@ export interface RoomHooks {
   now(): number;
   log(level: 'info' | 'warn' | 'error', msg: string, data?: Record<string, unknown>): void;
   onHandEnd(room: TableRoom, summary: HandSummary): void;
+  onResponse?(room: TableRoom, seat: number, ms: number): void;
   onOver(room: TableRoom, standings: Standing[]): void;
 }
 
@@ -145,6 +146,7 @@ export class TableRoom {
       onAction: (handNo: number, _index: number, p: number, action: Action) => {
         this.queue(() => hooks.store.rpush(logKey(this.id, handNo), JSON.stringify([p, action])));
       },
+      onResponse: (p: number, ms: number) => hooks.onResponse?.(this, p, ms),
       onHandEnd: (summary: HandSummary) => {
         const hand = this.logHand;
         this.logHand = null;
