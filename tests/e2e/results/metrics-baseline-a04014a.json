@@ -1,0 +1,7714 @@
+{
+ "label": "baseline-a04014a",
+ "commit": "a04014a",
+ "when": "2026-12-05T23:47:17.852Z",
+ "notes": "Local static server with brotli; transferKB is response bodies the server actually sent (304 answers count as requests with no bytes); outside hosts (supabase-js CDN, Turnstile, Supabase) are stubbed on first visits and fail to resolve on repeat visits; either way they are not measured. 3D is software-rendered. Slow profile: 1.6 Mbps, 150 ms latency, 4x CPU slowdown. The slow profile does not slow down requests made by the table's service worker, so the phone-slow service-worker timings are too fast; trust their request counts only. A service worker only starts storing files on the first visit it controls, so its benefit shows from the third visit on.",
+ "profiles": {
+  "desktop-cold": [
+   {
+    "name": "home",
+    "page": "/",
+    "finalUrl": "/",
+    "status": 200,
+    "requests": 31,
+    "networkRequests": 31,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 2135,
+    "uncompressedKB": 2215.5,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 3.1,
+      "uncompressedKB": 9.6
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     "css": {
+      "requests": 3,
+      "transferKB": 6.7,
+      "uncompressedKB": 19.9
+     },
+     "js": {
+      "requests": 13,
+      "transferKB": 19.7,
+      "uncompressedKB": 44.9
+     },
+     "image": {
+      "requests": 13,
+      "transferKB": 2083.3,
+      "uncompressedKB": 2080.3
+     }
+    },
+    "ms": {
+     "ttfb": 12,
+     "dcl": 181,
+     "load": 182,
+     "fcp": 120,
+     "lcp": 272,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.house-scene jade-wall.webp",
+    "cls": 0.007,
+    "longTasks": 0,
+    "domNodes": 181,
+    "heaviest": [
+     {
+      "url": "/assets/jade-wall.webp",
+      "transferKB": 737,
+      "uncompressedKB": 736.8
+     },
+     {
+      "url": "/assets/dragon-fascia-on-1920.webp",
+      "transferKB": 698.5,
+      "uncompressedKB": 698.3
+     },
+     {
+      "url": "/assets/wordmark-on-1920.webp",
+      "transferKB": 592.6,
+      "uncompressedKB": 592.4
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/dragons-green.webp",
+      "transferKB": 6.8,
+      "uncompressedKB": 6.6
+     },
+     {
+      "url": "/tiles/winds-east.webp",
+      "transferKB": 6.6,
+      "uncompressedKB": 6.4
+     },
+     {
+      "url": "/tiles/flowers-orchid.webp",
+      "transferKB": 6.4,
+      "uncompressedKB": 6.2
+     },
+     {
+      "url": "/tiles/bamboo-1.webp",
+      "transferKB": 6.2,
+      "uncompressedKB": 5.9
+     },
+     {
+      "url": "/tiles/dragons-red.webp",
+      "transferKB": 5.4,
+      "uncompressedKB": 5.1
+     },
+     {
+      "url": "/tiles/bamboo-3.webp",
+      "transferKB": 5.3,
+      "uncompressedKB": 5
+     }
+    ],
+    "external": [
+     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
+    ]
+   },
+   {
+    "name": "neon",
+    "page": "/neon/",
+    "finalUrl": "/neon/",
+    "status": 200,
+    "requests": 22,
+    "networkRequests": 22,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 401.7,
+    "uncompressedKB": 474.9,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 2.6,
+      "uncompressedKB": 7.3
+     },
+     "image": {
+      "requests": 7,
+      "transferKB": 351.5,
+      "uncompressedKB": 349.9
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 5.1,
+      "uncompressedKB": 15.1
+     },
+     "js": {
+      "requests": 11,
+      "transferKB": 18.1,
+      "uncompressedKB": 41.8
+     }
+    },
+    "ms": {
+     "ttfb": 8,
+     "dcl": 176,
+     "load": 176,
+     "fcp": 188,
+     "lcp": 520,
+     "tbt": 0
+    },
+    "lcpElement": "SPAN",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 165,
+    "heaviest": [
+     {
+      "url": "/hero.webp",
+      "transferKB": 316.1,
+      "uncompressedKB": 315.9
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/dragons-green.webp",
+      "transferKB": 6.8,
+      "uncompressedKB": 6.6
+     },
+     {
+      "url": "/tiles/winds-east.webp",
+      "transferKB": 6.6,
+      "uncompressedKB": 6.4
+     },
+     {
+      "url": "/tiles/bamboo-1.webp",
+      "transferKB": 6.2,
+      "uncompressedKB": 5.9
+     },
+     {
+      "url": "/tiles/dragons-red.webp",
+      "transferKB": 5.4,
+      "uncompressedKB": 5.1
+     },
+     {
+      "url": "/tiles/bamboo-3.webp",
+      "transferKB": 5.3,
+      "uncompressedKB": 5
+     },
+     {
+      "url": "/tiles/bamboo-2.webp",
+      "transferKB": 5.1,
+      "uncompressedKB": 4.9
+     },
+     {
+      "url": "/neon/street.css",
+      "transferKB": 4.4,
+      "uncompressedKB": 14
+     },
+     {
+      "url": "/lib/account/auth.js",
+      "transferKB": 3.3,
+      "uncompressedKB": 9.4
+     }
+    ],
+    "external": [
+     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
+    ]
+   },
+   {
+    "name": "learn",
+    "page": "/learn/",
+    "finalUrl": "/learn/",
+    "status": 200,
+    "requests": 11,
+    "networkRequests": 11,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 63.4,
+    "uncompressedKB": 110.6,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 1.2,
+      "uncompressedKB": 2.5
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 6,
+      "uncompressedKB": 18.8
+     },
+     "js": {
+      "requests": 2,
+      "transferKB": 1.6,
+      "uncompressedKB": 2.5
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 27.2,
+      "uncompressedKB": 26
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 5,
+     "dcl": 35,
+     "load": 46,
+     "fcp": 44,
+     "lcp": 76,
+     "tbt": 0
+    },
+    "lcpElement": "IMG dragons-red.webp",
+    "cls": 0.001,
+    "longTasks": 0,
+    "domNodes": 52,
+    "heaviest": [
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/winds-east.webp",
+      "transferKB": 6.6,
+      "uncompressedKB": 6.4
+     },
+     {
+      "url": "/tiles/flowers-orchid.webp",
+      "transferKB": 6.4,
+      "uncompressedKB": 6.2
+     },
+     {
+      "url": "/tiles/dragons-red.webp",
+      "transferKB": 5.4,
+      "uncompressedKB": 5.1
+     },
+     {
+      "url": "/tiles/dragons-white.webp",
+      "transferKB": 5.3,
+      "uncompressedKB": 5
+     },
+     {
+      "url": "/marketing.css",
+      "transferKB": 4.6,
+      "uncompressedKB": 15.9
+     },
+     {
+      "url": "/assets/daily-mahjong-icon-white.png",
+      "transferKB": 3.5,
+      "uncompressedKB": 3.3
+     },
+     {
+      "url": "/storefront.css",
+      "transferKB": 1.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/learn/",
+      "transferKB": 1.2,
+      "uncompressedKB": 2.5
+     },
+     {
+      "url": "/marketing.js",
+      "transferKB": 1,
+      "uncompressedKB": 1.8
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "learn-hong-kong",
+    "page": "/learn/hong-kong/",
+    "finalUrl": "/learn/hong-kong/",
+    "status": 200,
+    "requests": 14,
+    "networkRequests": 14,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 81,
+    "uncompressedKB": 130.2,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 2.1,
+      "uncompressedKB": 5.3
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 6,
+      "uncompressedKB": 18.8
+     },
+     "js": {
+      "requests": 2,
+      "transferKB": 1.6,
+      "uncompressedKB": 2.5
+     },
+     "image": {
+      "requests": 8,
+      "transferKB": 44.6,
+      "uncompressedKB": 42.8
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 6,
+     "dcl": 24,
+     "load": 29,
+     "fcp": 48,
+     "lcp": 48,
+     "tbt": 0
+    },
+    "lcpElement": "H1",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 91,
+    "heaviest": [
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/winds-east.webp",
+      "transferKB": 6.6,
+      "uncompressedKB": 6.4
+     },
+     {
+      "url": "/tiles/bamboo-1.webp",
+      "transferKB": 6.2,
+      "uncompressedKB": 5.9
+     },
+     {
+      "url": "/tiles/characters-3.webp",
+      "transferKB": 6.2,
+      "uncompressedKB": 5.9
+     },
+     {
+      "url": "/tiles/dots-4.webp",
+      "transferKB": 6,
+      "uncompressedKB": 5.8
+     },
+     {
+      "url": "/tiles/dots-3.webp",
+      "transferKB": 5.7,
+      "uncompressedKB": 5.5
+     },
+     {
+      "url": "/tiles/bamboo-3.webp",
+      "transferKB": 5.3,
+      "uncompressedKB": 5
+     },
+     {
+      "url": "/tiles/bamboo-2.webp",
+      "transferKB": 5.1,
+      "uncompressedKB": 4.9
+     },
+     {
+      "url": "/marketing.css",
+      "transferKB": 4.6,
+      "uncompressedKB": 15.9
+     },
+     {
+      "url": "/assets/daily-mahjong-icon-white.png",
+      "transferKB": 3.5,
+      "uncompressedKB": 3.3
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "learn-american",
+    "page": "/learn/american/",
+    "finalUrl": "/learn/american/",
+    "status": 200,
+    "requests": 10,
+    "networkRequests": 10,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 58,
+    "uncompressedKB": 106.4,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 2,
+      "uncompressedKB": 4.5
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 6,
+      "uncompressedKB": 18.8
+     },
+     "js": {
+      "requests": 2,
+      "transferKB": 1.6,
+      "uncompressedKB": 2.5
+     },
+     "image": {
+      "requests": 4,
+      "transferKB": 20.7,
+      "uncompressedKB": 19.8
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 7,
+     "dcl": 24,
+     "load": 28,
+     "fcp": 48,
+     "lcp": 48,
+     "tbt": 0
+    },
+    "lcpElement": "H1",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 75,
+    "heaviest": [
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/characters-3.webp",
+      "transferKB": 6.2,
+      "uncompressedKB": 5.9
+     },
+     {
+      "url": "/tiles/dots-3.webp",
+      "transferKB": 5.7,
+      "uncompressedKB": 5.5
+     },
+     {
+      "url": "/tiles/bamboo-3.webp",
+      "transferKB": 5.3,
+      "uncompressedKB": 5
+     },
+     {
+      "url": "/marketing.css",
+      "transferKB": 4.6,
+      "uncompressedKB": 15.9
+     },
+     {
+      "url": "/assets/daily-mahjong-icon-white.png",
+      "transferKB": 3.5,
+      "uncompressedKB": 3.3
+     },
+     {
+      "url": "/learn/american/",
+      "transferKB": 2,
+      "uncompressedKB": 4.5
+     },
+     {
+      "url": "/storefront.css",
+      "transferKB": 1.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/marketing.js",
+      "transferKB": 1,
+      "uncompressedKB": 1.8
+     },
+     {
+      "url": "/brand.config.js",
+      "transferKB": 0.6,
+      "uncompressedKB": 0.7
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "play-2.5d",
+    "page": "/play/?view=2d",
+    "finalUrl": "/play/?view=2d",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 16,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 812.9,
+    "uncompressedKB": 1505.3,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 4.7,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 205.3,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 576.8,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 11,
+     "dcl": 96,
+     "load": 126,
+     "fcp": 64,
+     "lcp": 212,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0.02,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/table3d/assets/neon-faces3d.2bc8883f.webp",
+      "transferKB": 424.3,
+      "uncompressedKB": 424.1
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 148.7,
+      "uncompressedKB": 675.4
+     },
+     {
+      "url": "/play/assets/table-1600.398d0eb9.webp",
+      "transferKB": 64.3,
+      "uncompressedKB": 64.1
+     },
+     {
+      "url": "/play/assets/neon-faces.2aece7be.webp",
+      "transferKB": 40.5,
+      "uncompressedKB": 40.3
+     },
+     {
+      "url": "/play/assets/after-dark-faces.98a25bdd.webp",
+      "transferKB": 37,
+      "uncompressedKB": 36.8
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 19.4,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/main.js",
+      "transferKB": 11.4,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 10.9,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/play/assets/neon-bodies.b4821722.webp",
+      "transferKB": 10.6,
+      "uncompressedKB": 10.4
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "play-3d",
+    "page": "/play/?view=3d",
+    "finalUrl": "/play/?view=3d",
+    "status": 200,
+    "requests": 14,
+    "networkRequests": 14,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 738.4,
+    "uncompressedKB": 1430.9,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 4.7,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 205.3,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 3,
+      "transferKB": 501.9,
+      "uncompressedKB": 501.2
+     }
+    },
+    "ms": {
+     "ttfb": 3,
+     "dcl": 48,
+     "load": 48,
+     "fcp": 44,
+     "lcp": 1560,
+     "tbt": 1783
+    },
+    "lcpElement": "P",
+    "cls": 0.012,
+    "longTasks": 3,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/table3d/assets/neon-faces3d.2bc8883f.webp",
+      "transferKB": 424.3,
+      "uncompressedKB": 424.1
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 148.7,
+      "uncompressedKB": 675.4
+     },
+     {
+      "url": "/play/assets/neon-faces.2aece7be.webp",
+      "transferKB": 40.5,
+      "uncompressedKB": 40.3
+     },
+     {
+      "url": "/play/assets/after-dark-faces.98a25bdd.webp",
+      "transferKB": 37,
+      "uncompressedKB": 36.8
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 19.4,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/main.js",
+      "transferKB": 11.4,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 10.9,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 5.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/play/?view=3d",
+      "transferKB": 4.7,
+      "uncompressedKB": 13.6
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "table (old flat table)",
+    "page": "/table/",
+    "finalUrl": "/play/",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 17,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 812.9,
+    "uncompressedKB": 1505.3,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 4.7,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 205.3,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 576.8,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 8,
+     "dcl": 63,
+     "load": 90,
+     "fcp": 60,
+     "lcp": 152,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0.02,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/table3d/assets/neon-faces3d.2bc8883f.webp",
+      "transferKB": 424.3,
+      "uncompressedKB": 424.1
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 148.7,
+      "uncompressedKB": 675.4
+     },
+     {
+      "url": "/play/assets/table-1600.398d0eb9.webp",
+      "transferKB": 64.3,
+      "uncompressedKB": 64.1
+     },
+     {
+      "url": "/play/assets/neon-faces.2aece7be.webp",
+      "transferKB": 40.5,
+      "uncompressedKB": 40.3
+     },
+     {
+      "url": "/play/assets/after-dark-faces.98a25bdd.webp",
+      "transferKB": 37,
+      "uncompressedKB": 36.8
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 19.4,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/main.js",
+      "transferKB": 11.4,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 10.9,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/play/assets/neon-bodies.b4821722.webp",
+      "transferKB": 10.6,
+      "uncompressedKB": 10.4
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "table-sounds (old)",
+    "page": "/table/sounds.html",
+    "finalUrl": "/play/",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 17,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 812.9,
+    "uncompressedKB": 1505.3,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 4.7,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 205.3,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 576.8,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 5,
+     "dcl": 57,
+     "load": 84,
+     "fcp": 52,
+     "lcp": 152,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0.02,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/table3d/assets/neon-faces3d.2bc8883f.webp",
+      "transferKB": 424.3,
+      "uncompressedKB": 424.1
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 148.7,
+      "uncompressedKB": 675.4
+     },
+     {
+      "url": "/play/assets/table-1600.398d0eb9.webp",
+      "transferKB": 64.3,
+      "uncompressedKB": 64.1
+     },
+     {
+      "url": "/play/assets/neon-faces.2aece7be.webp",
+      "transferKB": 40.5,
+      "uncompressedKB": 40.3
+     },
+     {
+      "url": "/play/assets/after-dark-faces.98a25bdd.webp",
+      "transferKB": 37,
+      "uncompressedKB": 36.8
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 19.4,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/main.js",
+      "transferKB": 11.4,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 10.9,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/play/assets/neon-bodies.b4821722.webp",
+      "transferKB": 10.6,
+      "uncompressedKB": 10.4
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "table3d (old 3D page)",
+    "page": "/table3d/",
+    "finalUrl": "/play/",
+    "status": 200,
+    "requests": 17,
+    "networkRequests": 17,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 813,
+    "uncompressedKB": 1505.7,
+    "byType": {
+     "html": {
+      "requests": 2,
+      "transferKB": 5.2,
+      "uncompressedKB": 13.9
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 205.3,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 576.8,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 4,
+     "dcl": 42,
+     "load": 74,
+     "fcp": 44,
+     "lcp": 140,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0.021,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/table3d/assets/neon-faces3d.2bc8883f.webp",
+      "transferKB": 424.3,
+      "uncompressedKB": 424.1
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 148.7,
+      "uncompressedKB": 675.4
+     },
+     {
+      "url": "/play/assets/table-1600.398d0eb9.webp",
+      "transferKB": 64.3,
+      "uncompressedKB": 64.1
+     },
+     {
+      "url": "/play/assets/neon-faces.2aece7be.webp",
+      "transferKB": 40.5,
+      "uncompressedKB": 40.3
+     },
+     {
+      "url": "/play/assets/after-dark-faces.98a25bdd.webp",
+      "transferKB": 37,
+      "uncompressedKB": 36.8
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 19.4,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/main.js",
+      "transferKB": 11.4,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 10.9,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/play/assets/neon-bodies.b4821722.webp",
+      "transferKB": 10.6,
+      "uncompressedKB": 10.4
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "admin",
+    "page": "/admin/",
+    "finalUrl": "/admin/",
+    "status": 200,
+    "requests": 17,
+    "networkRequests": 17,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 88.9,
+    "uncompressedKB": 265.2,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.6,
+      "uncompressedKB": 0.5
+     },
+     "css": {
+      "requests": 1,
+      "transferKB": 2.4,
+      "uncompressedKB": 6.6
+     },
+     "js": {
+      "requests": 14,
+      "transferKB": 60.9,
+      "uncompressedKB": 197.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 4,
+     "dcl": 55,
+     "load": 56,
+     "fcp": 28,
+     "lcp": 104,
+     "tbt": 0
+    },
+    "lcpElement": "P.dim",
+    "cls": 0.026,
+    "longTasks": 0,
+    "domNodes": 24,
+    "heaviest": [
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 19.4,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/admin/admin.js",
+      "transferKB": 13.2,
+      "uncompressedKB": 44.4
+     },
+     {
+      "url": "/admin/money.js",
+      "transferKB": 9.2,
+      "uncompressedKB": 33
+     },
+     {
+      "url": "/admin/data.js",
+      "transferKB": 3.4,
+      "uncompressedKB": 10.1
+     },
+     {
+      "url": "/lib/account/auth.js",
+      "transferKB": 3.3,
+      "uncompressedKB": 9.4
+     },
+     {
+      "url": "/admin/admin.css",
+      "transferKB": 2.4,
+      "uncompressedKB": 6.6
+     },
+     {
+      "url": "/lib/account/profiles.js",
+      "transferKB": 2.2,
+      "uncompressedKB": 5.7
+     },
+     {
+      "url": "/admin/ui.js",
+      "transferKB": 1.8,
+      "uncompressedKB": 3.5
+     },
+     {
+      "url": "/lib/account/config.js",
+      "transferKB": 1.6,
+      "uncompressedKB": 3.2
+     }
+    ],
+    "external": [
+     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
+    ]
+   },
+   {
+    "name": "admin-demo",
+    "page": "/admin/?demo=1",
+    "finalUrl": "/admin/?demo=1",
+    "status": 200,
+    "requests": 8,
+    "networkRequests": 8,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 79.2,
+    "uncompressedKB": 237.5,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.6,
+      "uncompressedKB": 0.5
+     },
+     "css": {
+      "requests": 1,
+      "transferKB": 2.4,
+      "uncompressedKB": 6.6
+     },
+     "js": {
+      "requests": 5,
+      "transferKB": 48.6,
+      "uncompressedKB": 169.6
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 3,
+     "dcl": 43,
+     "load": 43,
+     "fcp": 40,
+     "lcp": 128,
+     "tbt": 0
+    },
+    "lcpElement": "SPAN",
+    "cls": 0.004,
+    "longTasks": 0,
+    "domNodes": 69,
+    "heaviest": [
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 19.4,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/admin/admin.js",
+      "transferKB": 13.2,
+      "uncompressedKB": 44.4
+     },
+     {
+      "url": "/admin/money.js",
+      "transferKB": 9.2,
+      "uncompressedKB": 33
+     },
+     {
+      "url": "/admin/demo.js",
+      "transferKB": 5,
+      "uncompressedKB": 14
+     },
+     {
+      "url": "/admin/admin.css",
+      "transferKB": 2.4,
+      "uncompressedKB": 6.6
+     },
+     {
+      "url": "/admin/ui.js",
+      "transferKB": 1.8,
+      "uncompressedKB": 3.5
+     },
+     {
+      "url": "/admin/?demo=1",
+      "transferKB": 0.6,
+      "uncompressedKB": 0.5
+     }
+    ],
+    "external": []
+   }
+  ],
+  "phone-slow-cold": [
+   {
+    "name": "home",
+    "page": "/",
+    "finalUrl": "/",
+    "status": 200,
+    "requests": 28,
+    "networkRequests": 28,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 2118.7,
+    "uncompressedKB": 2199.1,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 3.1,
+      "uncompressedKB": 9.6
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     "css": {
+      "requests": 3,
+      "transferKB": 6.7,
+      "uncompressedKB": 19.9
+     },
+     "js": {
+      "requests": 13,
+      "transferKB": 19.7,
+      "uncompressedKB": 44.9
+     },
+     "image": {
+      "requests": 10,
+      "transferKB": 2066.3,
+      "uncompressedKB": 2064
+     }
+    },
+    "ms": {
+     "ttfb": 155,
+     "dcl": 1582,
+     "load": 11481,
+     "fcp": 644,
+     "lcp": 11504,
+     "tbt": 22
+    },
+    "lcpElement": "DIV.house-scene jade-wall.webp",
+    "cls": 0.007,
+    "longTasks": 1,
+    "domNodes": 181,
+    "heaviest": [
+     {
+      "url": "/assets/jade-wall.webp",
+      "transferKB": 737,
+      "uncompressedKB": 736.8
+     },
+     {
+      "url": "/assets/dragon-fascia-on-1920.webp",
+      "transferKB": 698.5,
+      "uncompressedKB": 698.3
+     },
+     {
+      "url": "/assets/wordmark-on-1920.webp",
+      "transferKB": 592.6,
+      "uncompressedKB": 592.4
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/dragons-green.webp",
+      "transferKB": 6.8,
+      "uncompressedKB": 6.6
+     },
+     {
+      "url": "/tiles/winds-east.webp",
+      "transferKB": 6.6,
+      "uncompressedKB": 6.4
+     },
+     {
+      "url": "/tiles/bamboo-1.webp",
+      "transferKB": 6.2,
+      "uncompressedKB": 5.9
+     },
+     {
+      "url": "/tiles/bamboo-3.webp",
+      "transferKB": 5.3,
+      "uncompressedKB": 5
+     },
+     {
+      "url": "/tiles/bamboo-2.webp",
+      "transferKB": 5.1,
+      "uncompressedKB": 4.9
+     },
+     {
+      "url": "/tiles/tile-back.webp",
+      "transferKB": 4.7,
+      "uncompressedKB": 4.4
+     }
+    ],
+    "external": [
+     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
+    ]
+   },
+   {
+    "name": "neon",
+    "page": "/neon/",
+    "finalUrl": "/neon/",
+    "status": 200,
+    "requests": 19,
+    "networkRequests": 19,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 383.6,
+    "uncompressedKB": 456.8,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 2.6,
+      "uncompressedKB": 7.3
+     },
+     "image": {
+      "requests": 4,
+      "transferKB": 332.7,
+      "uncompressedKB": 331.8
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 5.1,
+      "uncompressedKB": 15.1
+     },
+     "js": {
+      "requests": 11,
+      "transferKB": 18.1,
+      "uncompressedKB": 41.8
+     }
+    },
+    "ms": {
+     "ttfb": 154,
+     "dcl": 1182,
+     "load": 2391,
+     "fcp": 636,
+     "lcp": 2428,
+     "tbt": 75
+    },
+    "lcpElement": "DIV.street-art hero.webp",
+    "cls": 0,
+    "longTasks": 1,
+    "domNodes": 165,
+    "heaviest": [
+     {
+      "url": "/hero.webp",
+      "transferKB": 316.1,
+      "uncompressedKB": 315.9
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/bamboo-1.webp",
+      "transferKB": 6.2,
+      "uncompressedKB": 5.9
+     },
+     {
+      "url": "/tiles/bamboo-3.webp",
+      "transferKB": 5.3,
+      "uncompressedKB": 5
+     },
+     {
+      "url": "/tiles/bamboo-2.webp",
+      "transferKB": 5.1,
+      "uncompressedKB": 4.9
+     },
+     {
+      "url": "/neon/street.css",
+      "transferKB": 4.4,
+      "uncompressedKB": 14
+     },
+     {
+      "url": "/lib/account/auth.js",
+      "transferKB": 3.3,
+      "uncompressedKB": 9.4
+     },
+     {
+      "url": "/account-ui.js",
+      "transferKB": 3,
+      "uncompressedKB": 8.2
+     },
+     {
+      "url": "/neon/",
+      "transferKB": 2.6,
+      "uncompressedKB": 7.3
+     },
+     {
+      "url": "/lib/account/profiles.js",
+      "transferKB": 2.2,
+      "uncompressedKB": 5.7
+     }
+    ],
+    "external": [
+     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
+    ]
+   },
+   {
+    "name": "learn",
+    "page": "/learn/",
+    "finalUrl": "/learn/",
+    "status": 200,
+    "requests": 11,
+    "networkRequests": 11,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 63.4,
+    "uncompressedKB": 110.6,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 1.2,
+      "uncompressedKB": 2.5
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 6,
+      "uncompressedKB": 18.8
+     },
+     "js": {
+      "requests": 2,
+      "transferKB": 1.6,
+      "uncompressedKB": 2.5
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 27.2,
+      "uncompressedKB": 26
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 153,
+     "dcl": 487,
+     "load": 930,
+     "fcp": 492,
+     "lcp": 780,
+     "tbt": 12
+    },
+    "lcpElement": "IMG dragons-red.webp",
+    "cls": 0,
+    "longTasks": 1,
+    "domNodes": 52,
+    "heaviest": [
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/winds-east.webp",
+      "transferKB": 6.6,
+      "uncompressedKB": 6.4
+     },
+     {
+      "url": "/tiles/flowers-orchid.webp",
+      "transferKB": 6.4,
+      "uncompressedKB": 6.2
+     },
+     {
+      "url": "/tiles/dragons-red.webp",
+      "transferKB": 5.4,
+      "uncompressedKB": 5.1
+     },
+     {
+      "url": "/tiles/dragons-white.webp",
+      "transferKB": 5.3,
+      "uncompressedKB": 5
+     },
+     {
+      "url": "/marketing.css",
+      "transferKB": 4.6,
+      "uncompressedKB": 15.9
+     },
+     {
+      "url": "/assets/daily-mahjong-icon-white.png",
+      "transferKB": 3.5,
+      "uncompressedKB": 3.3
+     },
+     {
+      "url": "/storefront.css",
+      "transferKB": 1.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/learn/",
+      "transferKB": 1.2,
+      "uncompressedKB": 2.5
+     },
+     {
+      "url": "/marketing.js",
+      "transferKB": 1,
+      "uncompressedKB": 1.8
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "learn-hong-kong",
+    "page": "/learn/hong-kong/",
+    "finalUrl": "/learn/hong-kong/",
+    "status": 200,
+    "requests": 14,
+    "networkRequests": 14,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 81,
+    "uncompressedKB": 130.2,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 2.1,
+      "uncompressedKB": 5.3
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 6,
+      "uncompressedKB": 18.8
+     },
+     "js": {
+      "requests": 2,
+      "transferKB": 1.6,
+      "uncompressedKB": 2.5
+     },
+     "image": {
+      "requests": 8,
+      "transferKB": 44.6,
+      "uncompressedKB": 42.8
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 153,
+     "dcl": 411,
+     "load": 896,
+     "fcp": 484,
+     "lcp": 484,
+     "tbt": 6
+    },
+    "lcpElement": "H1",
+    "cls": 0,
+    "longTasks": 1,
+    "domNodes": 91,
+    "heaviest": [
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/winds-east.webp",
+      "transferKB": 6.6,
+      "uncompressedKB": 6.4
+     },
+     {
+      "url": "/tiles/bamboo-1.webp",
+      "transferKB": 6.2,
+      "uncompressedKB": 5.9
+     },
+     {
+      "url": "/tiles/characters-3.webp",
+      "transferKB": 6.2,
+      "uncompressedKB": 5.9
+     },
+     {
+      "url": "/tiles/dots-4.webp",
+      "transferKB": 6,
+      "uncompressedKB": 5.8
+     },
+     {
+      "url": "/tiles/dots-3.webp",
+      "transferKB": 5.7,
+      "uncompressedKB": 5.5
+     },
+     {
+      "url": "/tiles/bamboo-3.webp",
+      "transferKB": 5.3,
+      "uncompressedKB": 5
+     },
+     {
+      "url": "/tiles/bamboo-2.webp",
+      "transferKB": 5.1,
+      "uncompressedKB": 4.9
+     },
+     {
+      "url": "/marketing.css",
+      "transferKB": 4.6,
+      "uncompressedKB": 15.9
+     },
+     {
+      "url": "/assets/daily-mahjong-icon-white.png",
+      "transferKB": 3.5,
+      "uncompressedKB": 3.3
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "learn-american",
+    "page": "/learn/american/",
+    "finalUrl": "/learn/american/",
+    "status": 200,
+    "requests": 10,
+    "networkRequests": 10,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 58,
+    "uncompressedKB": 106.4,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 2,
+      "uncompressedKB": 4.5
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 6,
+      "uncompressedKB": 18.8
+     },
+     "js": {
+      "requests": 2,
+      "transferKB": 1.6,
+      "uncompressedKB": 2.5
+     },
+     "image": {
+      "requests": 4,
+      "transferKB": 20.7,
+      "uncompressedKB": 19.8
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 153,
+     "dcl": 508,
+     "load": 907,
+     "fcp": 508,
+     "lcp": 508,
+     "tbt": 32
+    },
+    "lcpElement": "H1",
+    "cls": 0.001,
+    "longTasks": 1,
+    "domNodes": 75,
+    "heaviest": [
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/characters-3.webp",
+      "transferKB": 6.2,
+      "uncompressedKB": 5.9
+     },
+     {
+      "url": "/tiles/dots-3.webp",
+      "transferKB": 5.7,
+      "uncompressedKB": 5.5
+     },
+     {
+      "url": "/tiles/bamboo-3.webp",
+      "transferKB": 5.3,
+      "uncompressedKB": 5
+     },
+     {
+      "url": "/marketing.css",
+      "transferKB": 4.6,
+      "uncompressedKB": 15.9
+     },
+     {
+      "url": "/assets/daily-mahjong-icon-white.png",
+      "transferKB": 3.5,
+      "uncompressedKB": 3.3
+     },
+     {
+      "url": "/learn/american/",
+      "transferKB": 2,
+      "uncompressedKB": 4.5
+     },
+     {
+      "url": "/storefront.css",
+      "transferKB": 1.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/marketing.js",
+      "transferKB": 1,
+      "uncompressedKB": 1.8
+     },
+     {
+      "url": "/brand.config.js",
+      "transferKB": 0.6,
+      "uncompressedKB": 0.7
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "play-2.5d",
+    "page": "/play/?view=2d",
+    "finalUrl": "/play/?view=2d",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 16,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 812.9,
+    "uncompressedKB": 1505.3,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 4.7,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 205.3,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 576.8,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 156,
+     "dcl": 691,
+     "load": 1894,
+     "fcp": 236,
+     "lcp": 1536,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0.016,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/table3d/assets/neon-faces3d.2bc8883f.webp",
+      "transferKB": 424.3,
+      "uncompressedKB": 424.1
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 148.7,
+      "uncompressedKB": 675.4
+     },
+     {
+      "url": "/play/assets/table-1600.398d0eb9.webp",
+      "transferKB": 64.3,
+      "uncompressedKB": 64.1
+     },
+     {
+      "url": "/play/assets/neon-faces.2aece7be.webp",
+      "transferKB": 40.5,
+      "uncompressedKB": 40.3
+     },
+     {
+      "url": "/play/assets/after-dark-faces.98a25bdd.webp",
+      "transferKB": 37,
+      "uncompressedKB": 36.8
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 19.4,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/main.js",
+      "transferKB": 11.4,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 10.9,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/play/assets/neon-bodies.b4821722.webp",
+      "transferKB": 10.6,
+      "uncompressedKB": 10.4
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "play-3d",
+    "page": "/play/?view=3d",
+    "finalUrl": "/play/?view=3d",
+    "status": 200,
+    "requests": 12,
+    "networkRequests": 12,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 661.3,
+    "uncompressedKB": 1184,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 4.7,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 205.3,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 1,
+      "transferKB": 0,
+      "uncompressedKB": 254.3
+     }
+    },
+    "ms": {
+     "ttfb": 154,
+     "dcl": 670,
+     "load": 767,
+     "fcp": 256,
+     "lcp": 780,
+     "tbt": 497
+    },
+    "lcpElement": "B",
+    "cls": 0,
+    "longTasks": 1,
+    "domNodes": 594,
+    "heaviest": [
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 148.7,
+      "uncompressedKB": 675.4
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 19.4,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/main.js",
+      "transferKB": 11.4,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 10.9,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 5.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/play/?view=3d",
+      "transferKB": 4.7,
+      "uncompressedKB": 13.6
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 4.7,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 1.3,
+      "uncompressedKB": 2.9
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "table (old flat table)",
+    "page": "/table/",
+    "finalUrl": "/play/",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 17,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 812.9,
+    "uncompressedKB": 1505.3,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 4.7,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 205.3,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 576.8,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 313,
+     "dcl": 846,
+     "load": 2045,
+     "fcp": 396,
+     "lcp": 1696,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0.016,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/table3d/assets/neon-faces3d.2bc8883f.webp",
+      "transferKB": 424.3,
+      "uncompressedKB": 424.1
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 148.7,
+      "uncompressedKB": 675.4
+     },
+     {
+      "url": "/play/assets/table-1600.398d0eb9.webp",
+      "transferKB": 64.3,
+      "uncompressedKB": 64.1
+     },
+     {
+      "url": "/play/assets/neon-faces.2aece7be.webp",
+      "transferKB": 40.5,
+      "uncompressedKB": 40.3
+     },
+     {
+      "url": "/play/assets/after-dark-faces.98a25bdd.webp",
+      "transferKB": 37,
+      "uncompressedKB": 36.8
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 19.4,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/main.js",
+      "transferKB": 11.4,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 10.9,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/play/assets/neon-bodies.b4821722.webp",
+      "transferKB": 10.6,
+      "uncompressedKB": 10.4
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "table-sounds (old)",
+    "page": "/table/sounds.html",
+    "finalUrl": "/play/",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 17,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 812.9,
+    "uncompressedKB": 1505.3,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 4.7,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 205.3,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 576.8,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 312,
+     "dcl": 845,
+     "load": 2051,
+     "fcp": 396,
+     "lcp": 1692,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0.016,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/table3d/assets/neon-faces3d.2bc8883f.webp",
+      "transferKB": 424.3,
+      "uncompressedKB": 424.1
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 148.7,
+      "uncompressedKB": 675.4
+     },
+     {
+      "url": "/play/assets/table-1600.398d0eb9.webp",
+      "transferKB": 64.3,
+      "uncompressedKB": 64.1
+     },
+     {
+      "url": "/play/assets/neon-faces.2aece7be.webp",
+      "transferKB": 40.5,
+      "uncompressedKB": 40.3
+     },
+     {
+      "url": "/play/assets/after-dark-faces.98a25bdd.webp",
+      "transferKB": 37,
+      "uncompressedKB": 36.8
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 19.4,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/main.js",
+      "transferKB": 11.4,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 10.9,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/play/assets/neon-bodies.b4821722.webp",
+      "transferKB": 10.6,
+      "uncompressedKB": 10.4
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "table3d (old 3D page)",
+    "page": "/table3d/",
+    "finalUrl": "/play/",
+    "status": 200,
+    "requests": 17,
+    "networkRequests": 17,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 813,
+    "uncompressedKB": 1505.7,
+    "byType": {
+     "html": {
+      "requests": 2,
+      "transferKB": 5.2,
+      "uncompressedKB": 13.9
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 205.3,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 576.8,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 158,
+     "dcl": 731,
+     "load": 1934,
+     "fcp": 296,
+     "lcp": 1576,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0.016,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/table3d/assets/neon-faces3d.2bc8883f.webp",
+      "transferKB": 424.3,
+      "uncompressedKB": 424.1
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 148.7,
+      "uncompressedKB": 675.4
+     },
+     {
+      "url": "/play/assets/table-1600.398d0eb9.webp",
+      "transferKB": 64.3,
+      "uncompressedKB": 64.1
+     },
+     {
+      "url": "/play/assets/neon-faces.2aece7be.webp",
+      "transferKB": 40.5,
+      "uncompressedKB": 40.3
+     },
+     {
+      "url": "/play/assets/after-dark-faces.98a25bdd.webp",
+      "transferKB": 37,
+      "uncompressedKB": 36.8
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 19.4,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/main.js",
+      "transferKB": 11.4,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 10.9,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/play/assets/neon-bodies.b4821722.webp",
+      "transferKB": 10.6,
+      "uncompressedKB": 10.4
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "admin",
+    "page": "/admin/",
+    "finalUrl": "/admin/",
+    "status": 200,
+    "requests": 17,
+    "networkRequests": 17,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 88.9,
+    "uncompressedKB": 265.2,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.6,
+      "uncompressedKB": 0.5
+     },
+     "css": {
+      "requests": 1,
+      "transferKB": 2.4,
+      "uncompressedKB": 6.6
+     },
+     "js": {
+      "requests": 14,
+      "transferKB": 60.9,
+      "uncompressedKB": 197.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 159,
+     "dcl": 810,
+     "load": 815,
+     "fcp": 424,
+     "lcp": 1548,
+     "tbt": 0
+    },
+    "lcpElement": "P.dim",
+    "cls": 0.044,
+    "longTasks": 0,
+    "domNodes": 24,
+    "heaviest": [
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 19.4,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/admin/admin.js",
+      "transferKB": 13.2,
+      "uncompressedKB": 44.4
+     },
+     {
+      "url": "/admin/money.js",
+      "transferKB": 9.2,
+      "uncompressedKB": 33
+     },
+     {
+      "url": "/admin/data.js",
+      "transferKB": 3.4,
+      "uncompressedKB": 10.1
+     },
+     {
+      "url": "/lib/account/auth.js",
+      "transferKB": 3.3,
+      "uncompressedKB": 9.4
+     },
+     {
+      "url": "/admin/admin.css",
+      "transferKB": 2.4,
+      "uncompressedKB": 6.6
+     },
+     {
+      "url": "/lib/account/profiles.js",
+      "transferKB": 2.2,
+      "uncompressedKB": 5.7
+     },
+     {
+      "url": "/admin/ui.js",
+      "transferKB": 1.8,
+      "uncompressedKB": 3.5
+     },
+     {
+      "url": "/lib/account/config.js",
+      "transferKB": 1.6,
+      "uncompressedKB": 3.2
+     }
+    ],
+    "external": [
+     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
+    ]
+   },
+   {
+    "name": "admin-demo",
+    "page": "/admin/?demo=1",
+    "finalUrl": "/admin/?demo=1",
+    "status": 200,
+    "requests": 8,
+    "networkRequests": 8,
+    "fromCache": 0,
+    "revalidated304": 0,
+    "transferKB": 79.2,
+    "uncompressedKB": 237.5,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.6,
+      "uncompressedKB": 0.5
+     },
+     "css": {
+      "requests": 1,
+      "transferKB": 2.4,
+      "uncompressedKB": 6.6
+     },
+     "js": {
+      "requests": 5,
+      "transferKB": 48.6,
+      "uncompressedKB": 169.6
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 153,
+     "dcl": 782,
+     "load": 784,
+     "fcp": 384,
+     "lcp": 1076,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.demo",
+    "cls": 0.007,
+    "longTasks": 1,
+    "domNodes": 69,
+    "heaviest": [
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 30.3,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 19.4,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/admin/admin.js",
+      "transferKB": 13.2,
+      "uncompressedKB": 44.4
+     },
+     {
+      "url": "/admin/money.js",
+      "transferKB": 9.2,
+      "uncompressedKB": 33
+     },
+     {
+      "url": "/admin/demo.js",
+      "transferKB": 5,
+      "uncompressedKB": 14
+     },
+     {
+      "url": "/admin/admin.css",
+      "transferKB": 2.4,
+      "uncompressedKB": 6.6
+     },
+     {
+      "url": "/admin/ui.js",
+      "transferKB": 1.8,
+      "uncompressedKB": 3.5
+     },
+     {
+      "url": "/admin/?demo=1",
+      "transferKB": 0.6,
+      "uncompressedKB": 0.5
+     }
+    ],
+    "external": []
+   }
+  ],
+  "desktop-repeat-default-headers": [
+   {
+    "name": "home",
+    "page": "/",
+    "finalUrl": "/",
+    "status": 200,
+    "requests": 31,
+    "networkRequests": 31,
+    "fromCache": 0,
+    "revalidated304": 31,
+    "transferKB": 0,
+    "uncompressedKB": 2215.5,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 9.6
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "css": {
+      "requests": 3,
+      "transferKB": 0.8,
+      "uncompressedKB": 19.9
+     },
+     "js": {
+      "requests": 13,
+      "transferKB": 3.3,
+      "uncompressedKB": 44.9
+     },
+     "image": {
+      "requests": 13,
+      "transferKB": 2.8,
+      "uncompressedKB": 2080.3
+     }
+    },
+    "ms": {
+     "ttfb": 3,
+     "dcl": 143,
+     "load": 143,
+     "fcp": 140,
+     "lcp": 176,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.house-scene jade-wall.webp",
+    "cls": 0.007,
+    "longTasks": 0,
+    "domNodes": 181,
+    "heaviest": [
+     {
+      "url": "/brand.config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.7
+     },
+     {
+      "url": "/marketing.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.8
+     },
+     {
+      "url": "/neon.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.7
+     },
+     {
+      "url": "/account-ui.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 8.2
+     },
+     {
+      "url": "/lib/account/index.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.9
+     },
+     {
+      "url": "/lib/account/client.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.7
+     },
+     {
+      "url": "/lib/account/config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.2
+     },
+     {
+      "url": "/lib/account/auth.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 9.4
+     },
+     {
+      "url": "/lib/account/profiles.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 5.7
+     },
+     {
+      "url": "/lib/account/stats.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.5
+     }
+    ],
+    "external": [
+     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
+    ]
+   },
+   {
+    "name": "neon",
+    "page": "/neon/",
+    "finalUrl": "/neon/",
+    "status": 200,
+    "requests": 22,
+    "networkRequests": 22,
+    "fromCache": 0,
+    "revalidated304": 22,
+    "transferKB": 0,
+    "uncompressedKB": 474.9,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 7.3
+     },
+     "image": {
+      "requests": 7,
+      "transferKB": 1.5,
+      "uncompressedKB": 349.9
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 15.1
+     },
+     "js": {
+      "requests": 11,
+      "transferKB": 2.8,
+      "uncompressedKB": 41.8
+     }
+    },
+    "ms": {
+     "ttfb": 2,
+     "dcl": 39,
+     "load": 39,
+     "fcp": 136,
+     "lcp": 456,
+     "tbt": 0
+    },
+    "lcpElement": "SPAN",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 165,
+    "heaviest": [
+     {
+      "url": "/neon/street.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2
+     },
+     {
+      "url": "/account-ui.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 8.2
+     },
+     {
+      "url": "/lib/account/index.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.9
+     },
+     {
+      "url": "/lib/account/client.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.7
+     },
+     {
+      "url": "/lib/account/config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.2
+     },
+     {
+      "url": "/lib/account/auth.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 9.4
+     },
+     {
+      "url": "/lib/account/profiles.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 5.7
+     },
+     {
+      "url": "/lib/account/stats.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.5
+     },
+     {
+      "url": "/lib/account/tournaments.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.9
+     },
+     {
+      "url": "/lib/account/turnstile.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.1
+     }
+    ],
+    "external": [
+     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
+    ]
+   },
+   {
+    "name": "learn",
+    "page": "/learn/",
+    "finalUrl": "/learn/",
+    "status": 200,
+    "requests": 11,
+    "networkRequests": 11,
+    "fromCache": 0,
+    "revalidated304": 11,
+    "transferKB": 0,
+    "uncompressedKB": 110.6,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 2.5
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 18.8
+     },
+     "js": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 2.5
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 1.1,
+      "uncompressedKB": 26
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 2,
+     "dcl": 18,
+     "load": 29,
+     "fcp": 40,
+     "lcp": 40,
+     "tbt": 0
+    },
+    "lcpElement": "IMG dragons-red.webp",
+    "cls": 0.001,
+    "longTasks": 0,
+    "domNodes": 52,
+    "heaviest": [
+     {
+      "url": "/brand.config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.7
+     },
+     {
+      "url": "/marketing.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.8
+     },
+     {
+      "url": "/learn/",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.5
+     },
+     {
+      "url": "/marketing.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 15.9
+     },
+     {
+      "url": "/storefront.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/dragons-red.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.1
+     },
+     {
+      "url": "/tiles/winds-east.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 6.4
+     },
+     {
+      "url": "/tiles/flowers-orchid.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 6.2
+     },
+     {
+      "url": "/tiles/dragons-white.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "learn-hong-kong",
+    "page": "/learn/hong-kong/",
+    "finalUrl": "/learn/hong-kong/",
+    "status": 200,
+    "requests": 14,
+    "networkRequests": 14,
+    "fromCache": 0,
+    "revalidated304": 14,
+    "transferKB": 0,
+    "uncompressedKB": 130.2,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 5.3
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 18.8
+     },
+     "js": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 2.5
+     },
+     "image": {
+      "requests": 8,
+      "transferKB": 1.7,
+      "uncompressedKB": 42.8
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 1,
+     "dcl": 12,
+     "load": 15,
+     "fcp": 24,
+     "lcp": 24,
+     "tbt": 0
+    },
+    "lcpElement": "H1",
+    "cls": 0.001,
+    "longTasks": 0,
+    "domNodes": 91,
+    "heaviest": [
+     {
+      "url": "/brand.config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.7
+     },
+     {
+      "url": "/marketing.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.8
+     },
+     {
+      "url": "/learn/hong-kong/",
+      "transferKB": 0.3,
+      "uncompressedKB": 5.3
+     },
+     {
+      "url": "/marketing.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 15.9
+     },
+     {
+      "url": "/storefront.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/dots-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.5
+     },
+     {
+      "url": "/tiles/bamboo-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5
+     },
+     {
+      "url": "/tiles/characters-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.9
+     },
+     {
+      "url": "/tiles/bamboo-1.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.9
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "learn-american",
+    "page": "/learn/american/",
+    "finalUrl": "/learn/american/",
+    "status": 200,
+    "requests": 10,
+    "networkRequests": 10,
+    "fromCache": 0,
+    "revalidated304": 10,
+    "transferKB": 0,
+    "uncompressedKB": 106.4,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 4.5
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 18.8
+     },
+     "js": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 2.5
+     },
+     "image": {
+      "requests": 4,
+      "transferKB": 0.9,
+      "uncompressedKB": 19.8
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 1,
+     "dcl": 15,
+     "load": 18,
+     "fcp": 28,
+     "lcp": 28,
+     "tbt": 0
+    },
+    "lcpElement": "H1",
+    "cls": 0.001,
+    "longTasks": 0,
+    "domNodes": 75,
+    "heaviest": [
+     {
+      "url": "/brand.config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.7
+     },
+     {
+      "url": "/marketing.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.8
+     },
+     {
+      "url": "/learn/american/",
+      "transferKB": 0.3,
+      "uncompressedKB": 4.5
+     },
+     {
+      "url": "/marketing.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 15.9
+     },
+     {
+      "url": "/storefront.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/dots-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.5
+     },
+     {
+      "url": "/tiles/bamboo-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5
+     },
+     {
+      "url": "/tiles/characters-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.9
+     },
+     {
+      "url": "/assets/daily-mahjong-icon-white.png",
+      "transferKB": 0.2,
+      "uncompressedKB": 3.3
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "play-2.5d",
+    "page": "/play/?view=2d",
+    "finalUrl": "/play/?view=2d",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 16,
+    "fromCache": 0,
+    "revalidated304": 16,
+    "transferKB": 0,
+    "uncompressedKB": 1505.3,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 2.3,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 1.1,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 2,
+     "dcl": 27,
+     "load": 37,
+     "fcp": 32,
+     "lcp": 124,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0.021,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/main.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 675.4
+     },
+     {
+      "url": "/table3d/assets/atlas3d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.2
+     },
+     {
+      "url": "/play/?view=2d",
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "play-3d",
+    "page": "/play/?view=3d",
+    "finalUrl": "/play/?view=3d",
+    "status": 200,
+    "requests": 14,
+    "networkRequests": 14,
+    "fromCache": 0,
+    "revalidated304": 14,
+    "transferKB": 0,
+    "uncompressedKB": 1430.9,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 2.3,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 3,
+      "transferKB": 0.6,
+      "uncompressedKB": 501.2
+     }
+    },
+    "ms": {
+     "ttfb": 2,
+     "dcl": 19,
+     "load": 19,
+     "fcp": 36,
+     "lcp": 1492,
+     "tbt": 1718
+    },
+    "lcpElement": "P",
+    "cls": 0.012,
+    "longTasks": 3,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/main.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 675.4
+     },
+     {
+      "url": "/table3d/assets/atlas3d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.2
+     },
+     {
+      "url": "/play/?view=3d",
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "table (old flat table)",
+    "page": "/table/",
+    "finalUrl": "/play/",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 17,
+    "fromCache": 0,
+    "revalidated304": 16,
+    "transferKB": 0,
+    "uncompressedKB": 1505.3,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 2.3,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 1.1,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 4,
+     "dcl": 38,
+     "load": 56,
+     "fcp": 40,
+     "lcp": 128,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0.021,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/main.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 675.4
+     },
+     {
+      "url": "/table3d/assets/atlas3d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.2
+     },
+     {
+      "url": "/play/",
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "table-sounds (old)",
+    "page": "/table/sounds.html",
+    "finalUrl": "/play/",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 17,
+    "fromCache": 0,
+    "revalidated304": 16,
+    "transferKB": 0,
+    "uncompressedKB": 1505.3,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 2.3,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 1.1,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 3,
+     "dcl": 54,
+     "load": 62,
+     "fcp": 36,
+     "lcp": 140,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0.01,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/main.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 675.4
+     },
+     {
+      "url": "/table3d/assets/atlas3d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.2
+     },
+     {
+      "url": "/play/",
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "table3d (old 3D page)",
+    "page": "/table3d/",
+    "finalUrl": "/play/",
+    "status": 200,
+    "requests": 17,
+    "networkRequests": 17,
+    "fromCache": 0,
+    "revalidated304": 17,
+    "transferKB": 0,
+    "uncompressedKB": 1505.7,
+    "byType": {
+     "html": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 13.9
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 2.3,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 1.1,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 2,
+     "dcl": 36,
+     "load": 49,
+     "fcp": 44,
+     "lcp": 116,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0.02,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/main.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 675.4
+     },
+     {
+      "url": "/table3d/assets/atlas3d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.2
+     },
+     {
+      "url": "/table3d/",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.3
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "admin",
+    "page": "/admin/",
+    "finalUrl": "/admin/",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 16,
+    "fromCache": 0,
+    "revalidated304": 16,
+    "transferKB": 0,
+    "uncompressedKB": 255.1,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 0.5
+     },
+     "css": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 6.6
+     },
+     "js": {
+      "requests": 13,
+      "transferKB": 3.3,
+      "uncompressedKB": 187.2
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 2,
+     "dcl": 16,
+     "load": 16,
+     "fcp": 16,
+     "lcp": 76,
+     "tbt": 0
+    },
+    "lcpElement": "P.bad",
+    "cls": 0.014,
+    "longTasks": 0,
+    "domNodes": 17,
+    "heaviest": [
+     {
+      "url": "/admin/admin.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 44.4
+     },
+     {
+      "url": "/admin/money.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/admin/ui.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.5
+     },
+     {
+      "url": "/lib/account/index.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.9
+     },
+     {
+      "url": "/lib/account/client.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.7
+     },
+     {
+      "url": "/lib/account/config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.2
+     },
+     {
+      "url": "/lib/account/auth.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 9.4
+     },
+     {
+      "url": "/lib/account/profiles.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 5.7
+     },
+     {
+      "url": "/lib/account/stats.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.5
+     }
+    ],
+    "external": [
+     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
+    ]
+   },
+   {
+    "name": "admin-demo",
+    "page": "/admin/?demo=1",
+    "finalUrl": "/admin/?demo=1",
+    "status": 200,
+    "requests": 8,
+    "networkRequests": 8,
+    "fromCache": 0,
+    "revalidated304": 8,
+    "transferKB": 0,
+    "uncompressedKB": 237.5,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 0.5
+     },
+     "css": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 6.6
+     },
+     "js": {
+      "requests": 5,
+      "transferKB": 1.3,
+      "uncompressedKB": 169.6
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 1,
+     "dcl": 13,
+     "load": 13,
+     "fcp": 16,
+     "lcp": 84,
+     "tbt": 0
+    },
+    "lcpElement": "SPAN",
+    "cls": 0.004,
+    "longTasks": 0,
+    "domNodes": 69,
+    "heaviest": [
+     {
+      "url": "/admin/admin.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 44.4
+     },
+     {
+      "url": "/admin/money.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/admin/ui.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.5
+     },
+     {
+      "url": "/admin/demo.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14
+     },
+     {
+      "url": "/admin/?demo=1",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.5
+     },
+     {
+      "url": "/admin/admin.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.6
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    ],
+    "external": []
+   }
+  ],
+  "desktop-repeat-with-_headers": [
+   {
+    "name": "home",
+    "page": "/",
+    "finalUrl": "/",
+    "status": 200,
+    "requests": 31,
+    "networkRequests": 31,
+    "fromCache": 0,
+    "revalidated304": 31,
+    "transferKB": 0,
+    "uncompressedKB": 2215.5,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 9.6
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "css": {
+      "requests": 3,
+      "transferKB": 0.8,
+      "uncompressedKB": 19.9
+     },
+     "js": {
+      "requests": 13,
+      "transferKB": 3.3,
+      "uncompressedKB": 44.9
+     },
+     "image": {
+      "requests": 13,
+      "transferKB": 2.8,
+      "uncompressedKB": 2080.3
+     }
+    },
+    "ms": {
+     "ttfb": 2,
+     "dcl": 137,
+     "load": 138,
+     "fcp": 136,
+     "lcp": 164,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.house-scene jade-wall.webp",
+    "cls": 0.007,
+    "longTasks": 0,
+    "domNodes": 181,
+    "heaviest": [
+     {
+      "url": "/brand.config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.7
+     },
+     {
+      "url": "/marketing.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.8
+     },
+     {
+      "url": "/neon.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.7
+     },
+     {
+      "url": "/account-ui.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 8.2
+     },
+     {
+      "url": "/lib/account/index.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.9
+     },
+     {
+      "url": "/lib/account/client.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.7
+     },
+     {
+      "url": "/lib/account/config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.2
+     },
+     {
+      "url": "/lib/account/auth.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 9.4
+     },
+     {
+      "url": "/lib/account/profiles.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 5.7
+     },
+     {
+      "url": "/lib/account/stats.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.5
+     }
+    ],
+    "external": [
+     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
+    ]
+   },
+   {
+    "name": "neon",
+    "page": "/neon/",
+    "finalUrl": "/neon/",
+    "status": 200,
+    "requests": 22,
+    "networkRequests": 22,
+    "fromCache": 0,
+    "revalidated304": 22,
+    "transferKB": 0,
+    "uncompressedKB": 474.9,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 7.3
+     },
+     "image": {
+      "requests": 7,
+      "transferKB": 1.5,
+      "uncompressedKB": 349.9
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 15.1
+     },
+     "js": {
+      "requests": 11,
+      "transferKB": 2.8,
+      "uncompressedKB": 41.8
+     }
+    },
+    "ms": {
+     "ttfb": 2,
+     "dcl": 91,
+     "load": 91,
+     "fcp": 136,
+     "lcp": 472,
+     "tbt": 0
+    },
+    "lcpElement": "SPAN",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 165,
+    "heaviest": [
+     {
+      "url": "/neon/street.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2
+     },
+     {
+      "url": "/account-ui.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 8.2
+     },
+     {
+      "url": "/lib/account/index.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.9
+     },
+     {
+      "url": "/lib/account/client.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.7
+     },
+     {
+      "url": "/lib/account/config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.2
+     },
+     {
+      "url": "/lib/account/auth.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 9.4
+     },
+     {
+      "url": "/lib/account/profiles.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 5.7
+     },
+     {
+      "url": "/lib/account/stats.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.5
+     },
+     {
+      "url": "/lib/account/tournaments.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.9
+     },
+     {
+      "url": "/lib/account/turnstile.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.1
+     }
+    ],
+    "external": [
+     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
+    ]
+   },
+   {
+    "name": "learn",
+    "page": "/learn/",
+    "finalUrl": "/learn/",
+    "status": 200,
+    "requests": 11,
+    "networkRequests": 11,
+    "fromCache": 0,
+    "revalidated304": 11,
+    "transferKB": 0,
+    "uncompressedKB": 110.6,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 2.5
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 18.8
+     },
+     "js": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 2.5
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 1.1,
+      "uncompressedKB": 26
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 2,
+     "dcl": 16,
+     "load": 19,
+     "fcp": 44,
+     "lcp": 44,
+     "tbt": 0
+    },
+    "lcpElement": "IMG dragons-red.webp",
+    "cls": 0.001,
+    "longTasks": 0,
+    "domNodes": 52,
+    "heaviest": [
+     {
+      "url": "/brand.config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.7
+     },
+     {
+      "url": "/marketing.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.8
+     },
+     {
+      "url": "/learn/",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.5
+     },
+     {
+      "url": "/marketing.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 15.9
+     },
+     {
+      "url": "/storefront.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/dragons-red.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.1
+     },
+     {
+      "url": "/tiles/winds-east.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 6.4
+     },
+     {
+      "url": "/tiles/flowers-orchid.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 6.2
+     },
+     {
+      "url": "/tiles/dragons-white.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "learn-hong-kong",
+    "page": "/learn/hong-kong/",
+    "finalUrl": "/learn/hong-kong/",
+    "status": 200,
+    "requests": 14,
+    "networkRequests": 14,
+    "fromCache": 0,
+    "revalidated304": 14,
+    "transferKB": 0,
+    "uncompressedKB": 130.2,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 5.3
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 18.8
+     },
+     "js": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 2.5
+     },
+     "image": {
+      "requests": 8,
+      "transferKB": 1.7,
+      "uncompressedKB": 42.8
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 1,
+     "dcl": 20,
+     "load": 20,
+     "fcp": 32,
+     "lcp": 32,
+     "tbt": 0
+    },
+    "lcpElement": "H1",
+    "cls": 0.001,
+    "longTasks": 0,
+    "domNodes": 91,
+    "heaviest": [
+     {
+      "url": "/brand.config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.7
+     },
+     {
+      "url": "/marketing.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.8
+     },
+     {
+      "url": "/learn/hong-kong/",
+      "transferKB": 0.3,
+      "uncompressedKB": 5.3
+     },
+     {
+      "url": "/marketing.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 15.9
+     },
+     {
+      "url": "/storefront.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/dots-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.5
+     },
+     {
+      "url": "/tiles/bamboo-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5
+     },
+     {
+      "url": "/tiles/characters-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.9
+     },
+     {
+      "url": "/tiles/bamboo-1.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.9
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "learn-american",
+    "page": "/learn/american/",
+    "finalUrl": "/learn/american/",
+    "status": 200,
+    "requests": 10,
+    "networkRequests": 10,
+    "fromCache": 0,
+    "revalidated304": 10,
+    "transferKB": 0,
+    "uncompressedKB": 106.4,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 4.5
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 18.8
+     },
+     "js": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 2.5
+     },
+     "image": {
+      "requests": 4,
+      "transferKB": 0.9,
+      "uncompressedKB": 19.8
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 2,
+     "dcl": 17,
+     "load": 17,
+     "fcp": 28,
+     "lcp": 28,
+     "tbt": 0
+    },
+    "lcpElement": "H1",
+    "cls": 0.001,
+    "longTasks": 0,
+    "domNodes": 75,
+    "heaviest": [
+     {
+      "url": "/brand.config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.7
+     },
+     {
+      "url": "/marketing.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.8
+     },
+     {
+      "url": "/learn/american/",
+      "transferKB": 0.3,
+      "uncompressedKB": 4.5
+     },
+     {
+      "url": "/marketing.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 15.9
+     },
+     {
+      "url": "/storefront.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/dots-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.5
+     },
+     {
+      "url": "/tiles/bamboo-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5
+     },
+     {
+      "url": "/tiles/characters-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.9
+     },
+     {
+      "url": "/assets/daily-mahjong-icon-white.png",
+      "transferKB": 0.2,
+      "uncompressedKB": 3.3
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "play-2.5d",
+    "page": "/play/?view=2d",
+    "finalUrl": "/play/?view=2d",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 10,
+    "fromCache": 6,
+    "revalidated304": 10,
+    "transferKB": 0,
+    "uncompressedKB": 1505.3,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 2.1,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 0,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 3,
+     "dcl": 46,
+     "load": 66,
+     "fcp": 44,
+     "lcp": 136,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0.021,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/main.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/table3d/assets/atlas3d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.2
+     },
+     {
+      "url": "/play/?view=2d",
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "play-3d",
+    "page": "/play/?view=3d",
+    "finalUrl": "/play/?view=3d",
+    "status": 200,
+    "requests": 14,
+    "networkRequests": 10,
+    "fromCache": 4,
+    "revalidated304": 10,
+    "transferKB": 0,
+    "uncompressedKB": 1430.9,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 2.1,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 3,
+      "transferKB": 0,
+      "uncompressedKB": 501.2
+     }
+    },
+    "ms": {
+     "ttfb": 2,
+     "dcl": 15,
+     "load": 17,
+     "fcp": 36,
+     "lcp": 1476,
+     "tbt": 1725
+    },
+    "lcpElement": "P",
+    "cls": 0.009,
+    "longTasks": 3,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/main.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/table3d/assets/atlas3d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.2
+     },
+     {
+      "url": "/play/?view=3d",
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "table (old flat table)",
+    "page": "/table/",
+    "finalUrl": "/play/",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 11,
+    "fromCache": 5,
+    "revalidated304": 10,
+    "transferKB": 0,
+    "uncompressedKB": 1505.3,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 2.1,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 0,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 3,
+     "dcl": 32,
+     "load": 41,
+     "fcp": 40,
+     "lcp": 108,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0.021,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/main.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/table3d/assets/atlas3d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.2
+     },
+     {
+      "url": "/play/",
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "table-sounds (old)",
+    "page": "/table/sounds.html",
+    "finalUrl": "/play/",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 11,
+    "fromCache": 5,
+    "revalidated304": 10,
+    "transferKB": 0,
+    "uncompressedKB": 1505.3,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 2.1,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 0,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 3,
+     "dcl": 26,
+     "load": 50,
+     "fcp": 56,
+     "lcp": 136,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0.017,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/main.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/table3d/assets/atlas3d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.2
+     },
+     {
+      "url": "/play/",
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "table3d (old 3D page)",
+    "page": "/table3d/",
+    "finalUrl": "/play/",
+    "status": 200,
+    "requests": 17,
+    "networkRequests": 11,
+    "fromCache": 6,
+    "revalidated304": 11,
+    "transferKB": 0,
+    "uncompressedKB": 1505.7,
+    "byType": {
+     "html": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 13.9
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 2.1,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 0,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 4,
+     "dcl": 35,
+     "load": 43,
+     "fcp": 116,
+     "lcp": 116,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0.021,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/main.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/table3d/assets/atlas3d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.2
+     },
+     {
+      "url": "/table3d/",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.3
+     },
+     {
+      "url": "/play/",
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "admin",
+    "page": "/admin/",
+    "finalUrl": "/admin/",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 16,
+    "fromCache": 0,
+    "revalidated304": 16,
+    "transferKB": 0,
+    "uncompressedKB": 255.1,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 0.5
+     },
+     "css": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 6.6
+     },
+     "js": {
+      "requests": 13,
+      "transferKB": 3.5,
+      "uncompressedKB": 187.2
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 2,
+     "dcl": 19,
+     "load": 19,
+     "fcp": 20,
+     "lcp": 88,
+     "tbt": 0
+    },
+    "lcpElement": "P.bad",
+    "cls": 0.014,
+    "longTasks": 0,
+    "domNodes": 17,
+    "heaviest": [
+     {
+      "url": "/admin/admin.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 44.4
+     },
+     {
+      "url": "/admin/money.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33
+     },
+     {
+      "url": "/admin/ui.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.5
+     },
+     {
+      "url": "/admin/",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.5
+     },
+     {
+      "url": "/admin/admin.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.6
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/lib/account/index.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.9
+     },
+     {
+      "url": "/lib/account/client.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.7
+     },
+     {
+      "url": "/lib/account/config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.2
+     },
+     {
+      "url": "/lib/account/auth.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 9.4
+     }
+    ],
+    "external": [
+     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
+    ]
+   },
+   {
+    "name": "admin-demo",
+    "page": "/admin/?demo=1",
+    "finalUrl": "/admin/?demo=1",
+    "status": 200,
+    "requests": 8,
+    "networkRequests": 8,
+    "fromCache": 0,
+    "revalidated304": 8,
+    "transferKB": 0,
+    "uncompressedKB": 237.5,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 0.5
+     },
+     "css": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 6.6
+     },
+     "js": {
+      "requests": 5,
+      "transferKB": 1.6,
+      "uncompressedKB": 169.6
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 2,
+     "dcl": 29,
+     "load": 29,
+     "fcp": 24,
+     "lcp": 104,
+     "tbt": 0
+    },
+    "lcpElement": "SPAN",
+    "cls": 0.004,
+    "longTasks": 0,
+    "domNodes": 69,
+    "heaviest": [
+     {
+      "url": "/admin/admin.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 44.4
+     },
+     {
+      "url": "/admin/money.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33
+     },
+     {
+      "url": "/admin/ui.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.5
+     },
+     {
+      "url": "/admin/demo.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14
+     },
+     {
+      "url": "/admin/?demo=1",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.5
+     },
+     {
+      "url": "/admin/admin.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.6
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    ],
+    "external": []
+   }
+  ],
+  "phone-slow-repeat-default-headers": [
+   {
+    "name": "home",
+    "page": "/",
+    "finalUrl": "/",
+    "status": 200,
+    "requests": 31,
+    "networkRequests": 31,
+    "fromCache": 0,
+    "revalidated304": 31,
+    "transferKB": 0,
+    "uncompressedKB": 2215.5,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 9.6
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "css": {
+      "requests": 3,
+      "transferKB": 0.8,
+      "uncompressedKB": 19.9
+     },
+     "js": {
+      "requests": 13,
+      "transferKB": 3.3,
+      "uncompressedKB": 44.9
+     },
+     "image": {
+      "requests": 13,
+      "transferKB": 2.8,
+      "uncompressedKB": 2080.3
+     }
+    },
+    "ms": {
+     "ttfb": 151,
+     "dcl": 1027,
+     "load": 1160,
+     "fcp": 424,
+     "lcp": 748,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.house-scene jade-wall.webp",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 181,
+    "heaviest": [
+     {
+      "url": "/brand.config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.7
+     },
+     {
+      "url": "/marketing.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.8
+     },
+     {
+      "url": "/neon.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.7
+     },
+     {
+      "url": "/account-ui.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 8.2
+     },
+     {
+      "url": "/lib/account/index.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.9
+     },
+     {
+      "url": "/lib/account/client.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.7
+     },
+     {
+      "url": "/lib/account/config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.2
+     },
+     {
+      "url": "/lib/account/auth.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 9.4
+     },
+     {
+      "url": "/lib/account/profiles.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 5.7
+     },
+     {
+      "url": "/lib/account/stats.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.5
+     }
+    ],
+    "external": [
+     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
+    ]
+   },
+   {
+    "name": "neon",
+    "page": "/neon/",
+    "finalUrl": "/neon/",
+    "status": 200,
+    "requests": 22,
+    "networkRequests": 22,
+    "fromCache": 0,
+    "revalidated304": 22,
+    "transferKB": 0,
+    "uncompressedKB": 474.9,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 7.3
+     },
+     "image": {
+      "requests": 7,
+      "transferKB": 1.5,
+      "uncompressedKB": 349.9
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 15.1
+     },
+     "js": {
+      "requests": 11,
+      "transferKB": 2.8,
+      "uncompressedKB": 41.8
+     }
+    },
+    "ms": {
+     "ttfb": 152,
+     "dcl": 1023,
+     "load": 1024,
+     "fcp": 448,
+     "lcp": 448,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.street-art hero.webp",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 165,
+    "heaviest": [
+     {
+      "url": "/neon/street.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2
+     },
+     {
+      "url": "/account-ui.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 8.2
+     },
+     {
+      "url": "/lib/account/index.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.9
+     },
+     {
+      "url": "/lib/account/client.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.7
+     },
+     {
+      "url": "/lib/account/config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.2
+     },
+     {
+      "url": "/lib/account/auth.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 9.4
+     },
+     {
+      "url": "/lib/account/profiles.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 5.7
+     },
+     {
+      "url": "/lib/account/stats.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.5
+     },
+     {
+      "url": "/lib/account/tournaments.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.9
+     },
+     {
+      "url": "/lib/account/turnstile.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.1
+     }
+    ],
+    "external": [
+     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
+    ]
+   },
+   {
+    "name": "learn",
+    "page": "/learn/",
+    "finalUrl": "/learn/",
+    "status": 200,
+    "requests": 11,
+    "networkRequests": 11,
+    "fromCache": 0,
+    "revalidated304": 11,
+    "transferKB": 0,
+    "uncompressedKB": 110.6,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 2.5
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 18.8
+     },
+     "js": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 2.5
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 1.1,
+      "uncompressedKB": 26
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 151,
+     "dcl": 368,
+     "load": 519,
+     "fcp": 380,
+     "lcp": 416,
+     "tbt": 0
+    },
+    "lcpElement": "IMG dragons-red.webp",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 52,
+    "heaviest": [
+     {
+      "url": "/brand.config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.7
+     },
+     {
+      "url": "/marketing.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.8
+     },
+     {
+      "url": "/learn/",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.5
+     },
+     {
+      "url": "/marketing.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 15.9
+     },
+     {
+      "url": "/storefront.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/dragons-red.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.1
+     },
+     {
+      "url": "/tiles/winds-east.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 6.4
+     },
+     {
+      "url": "/tiles/flowers-orchid.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 6.2
+     },
+     {
+      "url": "/tiles/dragons-white.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "learn-hong-kong",
+    "page": "/learn/hong-kong/",
+    "finalUrl": "/learn/hong-kong/",
+    "status": 200,
+    "requests": 14,
+    "networkRequests": 14,
+    "fromCache": 0,
+    "revalidated304": 14,
+    "transferKB": 0,
+    "uncompressedKB": 130.2,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 5.3
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 18.8
+     },
+     "js": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 2.5
+     },
+     "image": {
+      "requests": 8,
+      "transferKB": 1.7,
+      "uncompressedKB": 42.8
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 151,
+     "dcl": 361,
+     "load": 651,
+     "fcp": 360,
+     "lcp": 360,
+     "tbt": 0
+    },
+    "lcpElement": "H1",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 91,
+    "heaviest": [
+     {
+      "url": "/brand.config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.7
+     },
+     {
+      "url": "/marketing.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.8
+     },
+     {
+      "url": "/learn/hong-kong/",
+      "transferKB": 0.3,
+      "uncompressedKB": 5.3
+     },
+     {
+      "url": "/marketing.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 15.9
+     },
+     {
+      "url": "/storefront.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/dots-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.5
+     },
+     {
+      "url": "/tiles/bamboo-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5
+     },
+     {
+      "url": "/tiles/characters-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.9
+     },
+     {
+      "url": "/tiles/bamboo-1.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.9
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "learn-american",
+    "page": "/learn/american/",
+    "finalUrl": "/learn/american/",
+    "status": 200,
+    "requests": 10,
+    "networkRequests": 10,
+    "fromCache": 0,
+    "revalidated304": 10,
+    "transferKB": 0,
+    "uncompressedKB": 106.4,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 4.5
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 18.8
+     },
+     "js": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 2.5
+     },
+     "image": {
+      "requests": 4,
+      "transferKB": 0.9,
+      "uncompressedKB": 19.8
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 151,
+     "dcl": 359,
+     "load": 508,
+     "fcp": 364,
+     "lcp": 364,
+     "tbt": 0
+    },
+    "lcpElement": "H1",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 75,
+    "heaviest": [
+     {
+      "url": "/brand.config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.7
+     },
+     {
+      "url": "/marketing.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.8
+     },
+     {
+      "url": "/learn/american/",
+      "transferKB": 0.3,
+      "uncompressedKB": 4.5
+     },
+     {
+      "url": "/marketing.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 15.9
+     },
+     {
+      "url": "/storefront.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/dots-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.5
+     },
+     {
+      "url": "/tiles/bamboo-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5
+     },
+     {
+      "url": "/tiles/characters-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.9
+     },
+     {
+      "url": "/assets/daily-mahjong-icon-white.png",
+      "transferKB": 0.2,
+      "uncompressedKB": 3.3
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "play-2.5d",
+    "page": "/play/?view=2d",
+    "finalUrl": "/play/?view=2d",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 16,
+    "fromCache": 0,
+    "revalidated304": 16,
+    "transferKB": 0,
+    "uncompressedKB": 1505.3,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 2.3,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 1.1,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 151,
+     "dcl": 409,
+     "load": 754,
+     "fcp": 200,
+     "lcp": 656,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/main.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 675.4
+     },
+     {
+      "url": "/table3d/assets/atlas3d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.2
+     },
+     {
+      "url": "/play/?view=2d",
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "play-3d",
+    "page": "/play/?view=3d",
+    "finalUrl": "/play/?view=3d",
+    "status": 200,
+    "requests": 14,
+    "networkRequests": 14,
+    "fromCache": 0,
+    "revalidated304": 14,
+    "transferKB": 0,
+    "uncompressedKB": 1430.9,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 2.3,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 3,
+      "transferKB": 0.6,
+      "uncompressedKB": 501.2
+     }
+    },
+    "ms": {
+     "ttfb": 151,
+     "dcl": 381,
+     "load": 491,
+     "fcp": 204,
+     "lcp": 2536,
+     "tbt": 1641
+    },
+    "lcpElement": "H2",
+    "cls": 0.006,
+    "longTasks": 3,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/main.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 675.4
+     },
+     {
+      "url": "/table3d/assets/atlas3d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.2
+     },
+     {
+      "url": "/play/?view=3d",
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "table (old flat table)",
+    "page": "/table/",
+    "finalUrl": "/play/",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 17,
+    "fromCache": 0,
+    "revalidated304": 16,
+    "transferKB": 0,
+    "uncompressedKB": 1505.3,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 2.3,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 1.1,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 312,
+     "dcl": 567,
+     "load": 918,
+     "fcp": 376,
+     "lcp": 824,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/main.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 675.4
+     },
+     {
+      "url": "/table3d/assets/atlas3d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.2
+     },
+     {
+      "url": "/play/",
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "table-sounds (old)",
+    "page": "/table/sounds.html",
+    "finalUrl": "/play/",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 17,
+    "fromCache": 0,
+    "revalidated304": 16,
+    "transferKB": 0,
+    "uncompressedKB": 1505.3,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 2.3,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 1.1,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 312,
+     "dcl": 568,
+     "load": 919,
+     "fcp": 376,
+     "lcp": 824,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/main.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 675.4
+     },
+     {
+      "url": "/table3d/assets/atlas3d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.2
+     },
+     {
+      "url": "/play/",
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "table3d (old 3D page)",
+    "page": "/table3d/",
+    "finalUrl": "/play/",
+    "status": 200,
+    "requests": 17,
+    "networkRequests": 17,
+    "fromCache": 0,
+    "revalidated304": 17,
+    "transferKB": 0,
+    "uncompressedKB": 1505.7,
+    "byType": {
+     "html": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 13.9
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 2.3,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 1.1,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 155,
+     "dcl": 416,
+     "load": 776,
+     "fcp": 212,
+     "lcp": 696,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/main.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 675.4
+     },
+     {
+      "url": "/table3d/assets/atlas3d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.2
+     },
+     {
+      "url": "/table3d/",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.3
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "admin",
+    "page": "/admin/",
+    "finalUrl": "/admin/",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 16,
+    "fromCache": 0,
+    "revalidated304": 16,
+    "transferKB": 0,
+    "uncompressedKB": 255.1,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 0.5
+     },
+     "css": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 6.6
+     },
+     "js": {
+      "requests": 13,
+      "transferKB": 3.3,
+      "uncompressedKB": 187.2
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 151,
+     "dcl": 535,
+     "load": 535,
+     "fcp": 368,
+     "lcp": 1064,
+     "tbt": 0
+    },
+    "lcpElement": "P.bad",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 17,
+    "heaviest": [
+     {
+      "url": "/admin/admin.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 44.4
+     },
+     {
+      "url": "/admin/money.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/admin/ui.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.5
+     },
+     {
+      "url": "/lib/account/index.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.9
+     },
+     {
+      "url": "/lib/account/client.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.7
+     },
+     {
+      "url": "/lib/account/config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.2
+     },
+     {
+      "url": "/lib/account/auth.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 9.4
+     },
+     {
+      "url": "/lib/account/profiles.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 5.7
+     },
+     {
+      "url": "/lib/account/stats.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.5
+     }
+    ],
+    "external": [
+     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
+    ]
+   },
+   {
+    "name": "admin-demo",
+    "page": "/admin/?demo=1",
+    "finalUrl": "/admin/?demo=1",
+    "status": 200,
+    "requests": 8,
+    "networkRequests": 8,
+    "fromCache": 0,
+    "revalidated304": 8,
+    "transferKB": 0,
+    "uncompressedKB": 237.5,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 0.5
+     },
+     "css": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 6.6
+     },
+     "js": {
+      "requests": 5,
+      "transferKB": 1.3,
+      "uncompressedKB": 169.6
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 151,
+     "dcl": 533,
+     "load": 533,
+     "fcp": 360,
+     "lcp": 776,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.demo",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 69,
+    "heaviest": [
+     {
+      "url": "/admin/admin.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 44.4
+     },
+     {
+      "url": "/admin/money.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/admin/ui.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.5
+     },
+     {
+      "url": "/admin/demo.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14
+     },
+     {
+      "url": "/admin/?demo=1",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.5
+     },
+     {
+      "url": "/admin/admin.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.6
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    ],
+    "external": []
+   }
+  ],
+  "phone-slow-repeat-with-_headers": [
+   {
+    "name": "home",
+    "page": "/",
+    "finalUrl": "/",
+    "status": 200,
+    "requests": 31,
+    "networkRequests": 31,
+    "fromCache": 0,
+    "revalidated304": 31,
+    "transferKB": 0,
+    "uncompressedKB": 2215.5,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 9.6
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "css": {
+      "requests": 3,
+      "transferKB": 0.8,
+      "uncompressedKB": 19.9
+     },
+     "js": {
+      "requests": 13,
+      "transferKB": 3.3,
+      "uncompressedKB": 44.9
+     },
+     "image": {
+      "requests": 13,
+      "transferKB": 2.8,
+      "uncompressedKB": 2080.3
+     }
+    },
+    "ms": {
+     "ttfb": 151,
+     "dcl": 1006,
+     "load": 1145,
+     "fcp": 404,
+     "lcp": 716,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.house-scene jade-wall.webp",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 181,
+    "heaviest": [
+     {
+      "url": "/brand.config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.7
+     },
+     {
+      "url": "/marketing.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.8
+     },
+     {
+      "url": "/neon.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.7
+     },
+     {
+      "url": "/account-ui.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 8.2
+     },
+     {
+      "url": "/lib/account/index.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.9
+     },
+     {
+      "url": "/lib/account/client.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.7
+     },
+     {
+      "url": "/lib/account/config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.2
+     },
+     {
+      "url": "/lib/account/auth.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 9.4
+     },
+     {
+      "url": "/lib/account/profiles.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 5.7
+     },
+     {
+      "url": "/lib/account/stats.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.5
+     }
+    ],
+    "external": [
+     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
+    ]
+   },
+   {
+    "name": "neon",
+    "page": "/neon/",
+    "finalUrl": "/neon/",
+    "status": 200,
+    "requests": 22,
+    "networkRequests": 22,
+    "fromCache": 0,
+    "revalidated304": 22,
+    "transferKB": 0,
+    "uncompressedKB": 474.9,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 7.3
+     },
+     "image": {
+      "requests": 7,
+      "transferKB": 1.5,
+      "uncompressedKB": 349.9
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 15.1
+     },
+     "js": {
+      "requests": 11,
+      "transferKB": 2.8,
+      "uncompressedKB": 41.8
+     }
+    },
+    "ms": {
+     "ttfb": 151,
+     "dcl": 983,
+     "load": 985,
+     "fcp": 432,
+     "lcp": 432,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.street-art hero.webp",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 165,
+    "heaviest": [
+     {
+      "url": "/neon/street.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2
+     },
+     {
+      "url": "/account-ui.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 8.2
+     },
+     {
+      "url": "/lib/account/index.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.9
+     },
+     {
+      "url": "/lib/account/client.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.7
+     },
+     {
+      "url": "/lib/account/config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.2
+     },
+     {
+      "url": "/lib/account/auth.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 9.4
+     },
+     {
+      "url": "/lib/account/profiles.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 5.7
+     },
+     {
+      "url": "/lib/account/stats.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.5
+     },
+     {
+      "url": "/lib/account/tournaments.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.9
+     },
+     {
+      "url": "/lib/account/turnstile.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.1
+     }
+    ],
+    "external": [
+     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
+    ]
+   },
+   {
+    "name": "learn",
+    "page": "/learn/",
+    "finalUrl": "/learn/",
+    "status": 200,
+    "requests": 11,
+    "networkRequests": 11,
+    "fromCache": 0,
+    "revalidated304": 11,
+    "transferKB": 0,
+    "uncompressedKB": 110.6,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 2.5
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 18.8
+     },
+     "js": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 2.5
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 1.1,
+      "uncompressedKB": 26
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 151,
+     "dcl": 371,
+     "load": 523,
+     "fcp": 388,
+     "lcp": 424,
+     "tbt": 0
+    },
+    "lcpElement": "IMG dragons-red.webp",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 52,
+    "heaviest": [
+     {
+      "url": "/brand.config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.7
+     },
+     {
+      "url": "/marketing.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.8
+     },
+     {
+      "url": "/learn/",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.5
+     },
+     {
+      "url": "/marketing.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 15.9
+     },
+     {
+      "url": "/storefront.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/dragons-red.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.1
+     },
+     {
+      "url": "/tiles/winds-east.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 6.4
+     },
+     {
+      "url": "/tiles/flowers-orchid.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 6.2
+     },
+     {
+      "url": "/tiles/dragons-white.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "learn-hong-kong",
+    "page": "/learn/hong-kong/",
+    "finalUrl": "/learn/hong-kong/",
+    "status": 200,
+    "requests": 14,
+    "networkRequests": 14,
+    "fromCache": 0,
+    "revalidated304": 14,
+    "transferKB": 0,
+    "uncompressedKB": 130.2,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 5.3
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 18.8
+     },
+     "js": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 2.5
+     },
+     "image": {
+      "requests": 8,
+      "transferKB": 1.7,
+      "uncompressedKB": 42.8
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 151,
+     "dcl": 389,
+     "load": 664,
+     "fcp": 400,
+     "lcp": 400,
+     "tbt": 0
+    },
+    "lcpElement": "H1",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 91,
+    "heaviest": [
+     {
+      "url": "/brand.config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.7
+     },
+     {
+      "url": "/marketing.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.8
+     },
+     {
+      "url": "/learn/hong-kong/",
+      "transferKB": 0.3,
+      "uncompressedKB": 5.3
+     },
+     {
+      "url": "/marketing.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 15.9
+     },
+     {
+      "url": "/storefront.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/dots-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.5
+     },
+     {
+      "url": "/tiles/bamboo-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5
+     },
+     {
+      "url": "/tiles/characters-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.9
+     },
+     {
+      "url": "/tiles/bamboo-1.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.9
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "learn-american",
+    "page": "/learn/american/",
+    "finalUrl": "/learn/american/",
+    "status": 200,
+    "requests": 10,
+    "networkRequests": 10,
+    "fromCache": 0,
+    "revalidated304": 10,
+    "transferKB": 0,
+    "uncompressedKB": 106.4,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 4.5
+     },
+     "css": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 18.8
+     },
+     "js": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 2.5
+     },
+     "image": {
+      "requests": 4,
+      "transferKB": 0.9,
+      "uncompressedKB": 19.8
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 151,
+     "dcl": 370,
+     "load": 508,
+     "fcp": 384,
+     "lcp": 384,
+     "tbt": 0
+    },
+    "lcpElement": "H1",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 75,
+    "heaviest": [
+     {
+      "url": "/brand.config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.7
+     },
+     {
+      "url": "/marketing.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.8
+     },
+     {
+      "url": "/learn/american/",
+      "transferKB": 0.3,
+      "uncompressedKB": 4.5
+     },
+     {
+      "url": "/marketing.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 15.9
+     },
+     {
+      "url": "/storefront.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     {
+      "url": "/tiles/dots-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.5
+     },
+     {
+      "url": "/tiles/bamboo-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5
+     },
+     {
+      "url": "/tiles/characters-3.webp",
+      "transferKB": 0.2,
+      "uncompressedKB": 5.9
+     },
+     {
+      "url": "/assets/daily-mahjong-icon-white.png",
+      "transferKB": 0.2,
+      "uncompressedKB": 3.3
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "play-2.5d",
+    "page": "/play/?view=2d",
+    "finalUrl": "/play/?view=2d",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 10,
+    "fromCache": 6,
+    "revalidated304": 10,
+    "transferKB": 0,
+    "uncompressedKB": 1505.3,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 2.1,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 0,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 151,
+     "dcl": 398,
+     "load": 494,
+     "fcp": 208,
+     "lcp": 488,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/main.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/table3d/assets/atlas3d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.2
+     },
+     {
+      "url": "/play/?view=2d",
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "play-3d",
+    "page": "/play/?view=3d",
+    "finalUrl": "/play/?view=3d",
+    "status": 200,
+    "requests": 14,
+    "networkRequests": 10,
+    "fromCache": 4,
+    "revalidated304": 10,
+    "transferKB": 0,
+    "uncompressedKB": 1430.9,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 2.1,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 3,
+      "transferKB": 0,
+      "uncompressedKB": 501.2
+     }
+    },
+    "ms": {
+     "ttfb": 152,
+     "dcl": 397,
+     "load": 507,
+     "fcp": 224,
+     "lcp": 2512,
+     "tbt": 1663
+    },
+    "lcpElement": "H2",
+    "cls": 0.006,
+    "longTasks": 3,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/main.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/table3d/assets/atlas3d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.2
+     },
+     {
+      "url": "/play/?view=3d",
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "table (old flat table)",
+    "page": "/table/",
+    "finalUrl": "/play/",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 11,
+    "fromCache": 5,
+    "revalidated304": 10,
+    "transferKB": 0,
+    "uncompressedKB": 1505.3,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 2.1,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 0,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 311,
+     "dcl": 565,
+     "load": 657,
+     "fcp": 384,
+     "lcp": 640,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/main.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/table3d/assets/atlas3d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.2
+     },
+     {
+      "url": "/play/",
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "table-sounds (old)",
+    "page": "/table/sounds.html",
+    "finalUrl": "/play/",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 11,
+    "fromCache": 5,
+    "revalidated304": 10,
+    "transferKB": 0,
+    "uncompressedKB": 1505.3,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 2.1,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 0,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 304,
+     "dcl": 556,
+     "load": 650,
+     "fcp": 364,
+     "lcp": 648,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/main.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/table3d/assets/atlas3d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.2
+     },
+     {
+      "url": "/play/",
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "table3d (old 3D page)",
+    "page": "/table3d/",
+    "finalUrl": "/play/",
+    "status": 200,
+    "requests": 17,
+    "networkRequests": 11,
+    "fromCache": 6,
+    "revalidated304": 11,
+    "transferKB": 0,
+    "uncompressedKB": 1505.7,
+    "byType": {
+     "html": {
+      "requests": 2,
+      "transferKB": 0.5,
+      "uncompressedKB": 13.9
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 2.1,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 0,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 154,
+     "dcl": 419,
+     "load": 502,
+     "fcp": 220,
+     "lcp": 556,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/main.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 34.9
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 12.3
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.9
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 2.9
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14.4
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33.4
+     },
+     {
+      "url": "/table3d/assets/atlas3d.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.2
+     },
+     {
+      "url": "/table3d/",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.3
+     },
+     {
+      "url": "/play/",
+      "transferKB": 0.3,
+      "uncompressedKB": 13.6
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "admin",
+    "page": "/admin/",
+    "finalUrl": "/admin/",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 16,
+    "fromCache": 0,
+    "revalidated304": 16,
+    "transferKB": 0,
+    "uncompressedKB": 255.1,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 0.5
+     },
+     "css": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 6.6
+     },
+     "js": {
+      "requests": 13,
+      "transferKB": 3.5,
+      "uncompressedKB": 187.2
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 153,
+     "dcl": 531,
+     "load": 535,
+     "fcp": 364,
+     "lcp": 1068,
+     "tbt": 0
+    },
+    "lcpElement": "P.bad",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 17,
+    "heaviest": [
+     {
+      "url": "/admin/admin.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 44.4
+     },
+     {
+      "url": "/admin/money.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33
+     },
+     {
+      "url": "/admin/ui.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.5
+     },
+     {
+      "url": "/admin/",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.5
+     },
+     {
+      "url": "/admin/admin.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.6
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/lib/account/index.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.9
+     },
+     {
+      "url": "/lib/account/client.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 1.7
+     },
+     {
+      "url": "/lib/account/config.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.2
+     },
+     {
+      "url": "/lib/account/auth.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 9.4
+     }
+    ],
+    "external": [
+     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm"
+    ]
+   },
+   {
+    "name": "admin-demo",
+    "page": "/admin/?demo=1",
+    "finalUrl": "/admin/?demo=1",
+    "status": 200,
+    "requests": 8,
+    "networkRequests": 8,
+    "fromCache": 0,
+    "revalidated304": 8,
+    "transferKB": 0,
+    "uncompressedKB": 237.5,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 0.5
+     },
+     "css": {
+      "requests": 1,
+      "transferKB": 0.3,
+      "uncompressedKB": 6.6
+     },
+     "js": {
+      "requests": 5,
+      "transferKB": 1.6,
+      "uncompressedKB": 169.6
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    },
+    "ms": {
+     "ttfb": 151,
+     "dcl": 527,
+     "load": 528,
+     "fcp": 340,
+     "lcp": 764,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.demo",
+    "cls": 0.007,
+    "longTasks": 0,
+    "domNodes": 69,
+    "heaviest": [
+     {
+      "url": "/admin/admin.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 44.4
+     },
+     {
+      "url": "/admin/money.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 33
+     },
+     {
+      "url": "/admin/ui.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 3.5
+     },
+     {
+      "url": "/admin/demo.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 14
+     },
+     {
+      "url": "/admin/?demo=1",
+      "transferKB": 0.3,
+      "uncompressedKB": 0.5
+     },
+     {
+      "url": "/admin/admin.css",
+      "transferKB": 0.3,
+      "uncompressedKB": 6.6
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0.3,
+      "uncompressedKB": 74.7
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0.2,
+      "uncompressedKB": 60.8
+     }
+    ],
+    "external": []
+   }
+  ],
+  "desktop-repeat-service-worker": [
+   {
+    "name": "play-2.5d",
+    "page": "/play/?view=2d",
+    "finalUrl": "/play/?view=2d&sw=1",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 16,
+    "fromCache": 0,
+    "revalidated304": 16,
+    "transferKB": 0,
+    "uncompressedKB": 1505.3,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 0,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 0,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 3,
+     "dcl": 56,
+     "load": 89,
+     "fcp": 56,
+     "lcp": 188,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0.021,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/?view=2d&sw=1",
+      "transferKB": 0,
+      "uncompressedKB": 13.6,
+      "cache": "sw"
+     },
+     {
+      "url": "/play/main.js",
+      "transferKB": 0,
+      "uncompressedKB": 34.9,
+      "cache": "sw"
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0,
+      "uncompressedKB": 74.7,
+      "cache": "sw"
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0,
+      "uncompressedKB": 12.3,
+      "cache": "sw"
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0,
+      "uncompressedKB": 6.9,
+      "cache": "sw"
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0,
+      "uncompressedKB": 2.9,
+      "cache": "sw"
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0,
+      "uncompressedKB": 14.4,
+      "cache": "sw"
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0,
+      "uncompressedKB": 60.8,
+      "cache": "sw"
+     },
+     {
+      "url": "/play/assets/neon-bodies.b4821722.webp",
+      "transferKB": 0,
+      "uncompressedKB": 10.4,
+      "cache": "sw"
+     },
+     {
+      "url": "/play/assets/neon-faces.2aece7be.webp",
+      "transferKB": 0,
+      "uncompressedKB": 40.3,
+      "cache": "sw"
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "play-3d",
+    "page": "/play/?view=3d",
+    "finalUrl": "/play/?view=3d&sw=1",
+    "status": 200,
+    "requests": 14,
+    "networkRequests": 11,
+    "fromCache": 3,
+    "revalidated304": 11,
+    "transferKB": 0,
+    "uncompressedKB": 1430.9,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 0,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 3,
+      "transferKB": 0,
+      "uncompressedKB": 501.2
+     }
+    },
+    "ms": {
+     "ttfb": 3,
+     "dcl": 32,
+     "load": 33,
+     "fcp": 36,
+     "lcp": 1500,
+     "tbt": 1787
+    },
+    "lcpElement": "P",
+    "cls": 0.012,
+    "longTasks": 3,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/?view=3d&sw=1",
+      "transferKB": 0,
+      "uncompressedKB": 13.6,
+      "cache": "sw"
+     },
+     {
+      "url": "/play/main.js",
+      "transferKB": 0,
+      "uncompressedKB": 34.9,
+      "cache": "sw"
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0,
+      "uncompressedKB": 74.7,
+      "cache": "sw"
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0,
+      "uncompressedKB": 12.3,
+      "cache": "sw"
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0,
+      "uncompressedKB": 6.9,
+      "cache": "sw"
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0,
+      "uncompressedKB": 2.9,
+      "cache": "sw"
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0,
+      "uncompressedKB": 14.4,
+      "cache": "sw"
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0,
+      "uncompressedKB": 60.8,
+      "cache": "sw"
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0,
+      "uncompressedKB": 33.4,
+      "cache": "sw"
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 0,
+      "uncompressedKB": 675.4,
+      "cache": "sw"
+     }
+    ],
+    "external": []
+   }
+  ],
+  "phone-slow-repeat-service-worker": [
+   {
+    "name": "play-2.5d",
+    "page": "/play/?view=2d",
+    "finalUrl": "/play/?view=2d&sw=1",
+    "status": 200,
+    "requests": 16,
+    "networkRequests": 16,
+    "fromCache": 0,
+    "revalidated304": 16,
+    "transferKB": 0,
+    "uncompressedKB": 1505.3,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 0,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 5,
+      "transferKB": 0,
+      "uncompressedKB": 575.6
+     }
+    },
+    "ms": {
+     "ttfb": 7,
+     "dcl": 93,
+     "load": 158,
+     "fcp": 76,
+     "lcp": 224,
+     "tbt": 0
+    },
+    "lcpElement": "DIV.flat table-1600.398d0eb9.webp",
+    "cls": 0,
+    "longTasks": 0,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/?view=2d&sw=1",
+      "transferKB": 0,
+      "uncompressedKB": 13.6,
+      "cache": "sw"
+     },
+     {
+      "url": "/play/main.js",
+      "transferKB": 0,
+      "uncompressedKB": 34.9,
+      "cache": "sw"
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0,
+      "uncompressedKB": 74.7,
+      "cache": "sw"
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0,
+      "uncompressedKB": 12.3,
+      "cache": "sw"
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0,
+      "uncompressedKB": 6.9,
+      "cache": "sw"
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0,
+      "uncompressedKB": 2.9,
+      "cache": "sw"
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0,
+      "uncompressedKB": 14.4,
+      "cache": "sw"
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0,
+      "uncompressedKB": 60.8,
+      "cache": "sw"
+     },
+     {
+      "url": "/play/assets/neon-bodies.b4821722.webp",
+      "transferKB": 0,
+      "uncompressedKB": 10.4,
+      "cache": "sw"
+     },
+     {
+      "url": "/play/assets/neon-faces.2aece7be.webp",
+      "transferKB": 0,
+      "uncompressedKB": 40.3,
+      "cache": "sw"
+     }
+    ],
+    "external": []
+   },
+   {
+    "name": "play-3d",
+    "page": "/play/?view=3d",
+    "finalUrl": "/play/?view=3d&sw=1",
+    "status": 200,
+    "requests": 14,
+    "networkRequests": 11,
+    "fromCache": 3,
+    "revalidated304": 11,
+    "transferKB": 0,
+    "uncompressedKB": 1430.9,
+    "byType": {
+     "html": {
+      "requests": 1,
+      "transferKB": 0,
+      "uncompressedKB": 13.6
+     },
+     "js": {
+      "requests": 9,
+      "transferKB": 0,
+      "uncompressedKB": 855.3
+     },
+     "font": {
+      "requests": 1,
+      "transferKB": 0,
+      "uncompressedKB": 60.8
+     },
+     "image": {
+      "requests": 3,
+      "transferKB": 0,
+      "uncompressedKB": 501.2
+     }
+    },
+    "ms": {
+     "ttfb": 5,
+     "dcl": 82,
+     "load": 84,
+     "fcp": 68,
+     "lcp": 1904,
+     "tbt": 1626
+    },
+    "lcpElement": "H2",
+    "cls": 0.006,
+    "longTasks": 3,
+    "domNodes": 602,
+    "heaviest": [
+     {
+      "url": "/play/?view=3d&sw=1",
+      "transferKB": 0,
+      "uncompressedKB": 13.6,
+      "cache": "sw"
+     },
+     {
+      "url": "/play/main.js",
+      "transferKB": 0,
+      "uncompressedKB": 34.9,
+      "cache": "sw"
+     },
+     {
+      "url": "/rules/engine.js",
+      "transferKB": 0,
+      "uncompressedKB": 74.7,
+      "cache": "sw"
+     },
+     {
+      "url": "/play/view2d.js",
+      "transferKB": 0,
+      "uncompressedKB": 12.3,
+      "cache": "sw"
+     },
+     {
+      "url": "/table3d/layout.js",
+      "transferKB": 0,
+      "uncompressedKB": 6.9,
+      "cache": "sw"
+     },
+     {
+      "url": "/play/assets/manifest.js",
+      "transferKB": 0,
+      "uncompressedKB": 2.9,
+      "cache": "sw"
+     },
+     {
+      "url": "/play/sound.js",
+      "transferKB": 0,
+      "uncompressedKB": 14.4,
+      "cache": "sw"
+     },
+     {
+      "url": "/instrument-serif.ttf",
+      "transferKB": 0,
+      "uncompressedKB": 60.8,
+      "cache": "sw"
+     },
+     {
+      "url": "/table3d/scene.js",
+      "transferKB": 0,
+      "uncompressedKB": 33.4,
+      "cache": "sw"
+     },
+     {
+      "url": "/table3d/vendor/three.module.min.js",
+      "transferKB": 0,
+      "uncompressedKB": 675.4,
+      "cache": "sw"
+     }
+    ],
+    "external": []
+   }
+  ]
+ }
+}
