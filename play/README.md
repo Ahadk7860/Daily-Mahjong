@@ -30,6 +30,15 @@ Then open http://localhost:8000/play/ (it must be served over http).
 - **LocalDriver** (default): runs the same table controller the game server uses, in the page, with bots in the other three seats. Works offline.
 - **NetDriver** (`?room=CODE`, optional `&server=wss://host/ws`): a WebSocket to a room on the game server. It sends the session token in its first message, reconnects with backoff, and asks for a fresh snapshot after any missed message.
 
+## Rooms with friends
+
+"Play with friends" (or opening `/play/?new`) makes a private table in one request and walks into it without a page
+load; the link is copied for the host. Friends open the link and are seated, with no account: the page plays on a
+guest pass the game server hands out (kept in `localStorage` as `mahjong-guest`), and the account library is loaded
+only for someone already signed in on this browser, or for a tournament. `lobby.js` is the room panel: share link,
+your name, seats, requests to join, rules, and the host's controls (approve, remove, make host, pause, end game).
+During a game the panel is behind the "Invite" button. See `packages/server/README.md` for the server side.
+
 ## Rebuilding the art
 
 The background and the twelve tile-body poses are rendered from the 3D scene, so every tile sits exactly

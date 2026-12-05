@@ -2014,7 +2014,8 @@ var NetDriver = class {
     const WS = this.opts.WebSocket ?? WebSocket;
     const ws = this.ws = new WS(this.opts.url);
     ws.onopen = () => {
-      this.send({ t: "hello", v: PROTOCOL_VERSION, token, room: this.opts.room, seq: this.seq });
+      const name = this.opts.name?.();
+      this.send({ t: "hello", v: PROTOCOL_VERSION, token, room: this.opts.room, seq: this.seq, ...name ? { name } : {} });
       this.ping = setInterval(() => this.send({ t: "ping" }), 15e3);
     };
     ws.onmessage = (e) => {

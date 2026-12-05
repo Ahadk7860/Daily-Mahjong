@@ -7,6 +7,8 @@
 //   SUPABASE_SERVICE_ROLE_KEY   server only; never ship it to a browser
 //   SUPABASE_JWT_SECRET         only for a project still on legacy shared-secret tokens
 //   TRUST_PROXY=1               the host's proxy sets x-real-ip (on by default on Railway); used only to compare entrants' addresses
+//   GUEST_ROOMS=0               rooms with friends need an account (by default a visitor plays on a guest pass)
+//   GUEST_SECRET                signs guest passes; without it one is made and kept in Redis
 //   DEV_AUTH=1                  local play without Supabase: tokens are "dev:<id>:<name>"
 import { GameServer } from './server.ts';
 import { MemoryBackend, SupabaseBackend } from './backend.ts';
@@ -35,7 +37,7 @@ if (!origins.length) {
 const store = env.REDIS_URL ? new RedisStore(env.REDIS_URL) : new MemoryStore();
 // On Railway the caller's address arrives in a header set by its proxy.
 const trustProxy = env.TRUST_PROXY === '1' || (env.TRUST_PROXY !== '0' && !!env.RAILWAY_ENVIRONMENT);
-const server = new GameServer({ backend, store, origins, trustProxy });
+const server = new GameServer({ backend, store, origins, trustProxy, guests: env.GUEST_ROOMS !== '0', guestSecret: env.GUEST_SECRET || undefined });
 const port = await server.listen(Number(env.PORT) || 8787);
 server.log('info', 'listening', { port, redis: !!env.REDIS_URL, supabase: backend instanceof SupabaseBackend, dev });
 if (!env.REDIS_URL) server.log('warn', 'no REDIS_URL: tables will not survive a restart');

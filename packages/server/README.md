@@ -18,7 +18,7 @@ browser ── wss://…/ws ──> GameServer ── TableRoom (engine Table + 
 # Local play, no accounts or Redis (tokens are "dev:<id>:<name>"):
 DEV_AUTH=1 node packages/server/src/main.ts
 python3 -m http.server 8123
-# open http://localhost:8123/play/?server=ws://localhost:8787/ws&token=dev:you:You and press "Play with friends"
+# open http://localhost:8123/play/?server=ws://localhost:8787/ws&new  (a private table at once, as a guest; open the link it shows in other windows)
 # (or a ready-made table with bots: node packages/server/scripts/dev-table.ts, then add &room=DEVTBL)
 
 # Production (Railway start command):
@@ -34,6 +34,8 @@ node packages/server/src/main.ts
 | `SUPABASE_SERVICE_ROLE_KEY` | Server only. Never ship it to a browser |
 | `SUPABASE_JWT_SECRET` | Only for a project still on legacy shared-secret (HS256) tokens |
 | `TRUST_PROXY=1` | The host's proxy sets `x-real-ip`. On by default on Railway. Used only to compare entrants' addresses |
+| `GUEST_ROOMS=0` | Rooms with friends need an account. By default a visitor plays on a guest pass |
+| `GUEST_SECRET` | Signs guest passes. Without it the server makes one and keeps it in Redis |
 | `DEV_AUTH=1` | Local play without Supabase |
 
 `GET /healthz` reports rooms, sockets, hands waiting in the outbox and failed writes. Use it as the Railway health check.
@@ -63,27 +65,51 @@ node packages/server/src/main.ts
 
 ## Rooms with friends
 
-`POST /rooms` (header `Authorization: Bearer <session token>`, body = rules) makes a room and returns `{ "code": "K7QF2M" }`.
-Limits per account: five rooms a minute, three open at once. The link to share is `/play/?room=K7QF2M`.
+The motion is the one Poker Now uses: one click makes a private table, the link is the invitation, and nobody signs up.
+
+**Making a room.** `POST /rooms` returns `{ "code": "K7QF2M" }`. The body is JSON, `{ rules?, name?, token? }`. The page
+sends it as `text/plain` with no `Authorization` header, so the browser asks no CORS preflight and the room exists after
+one round trip. The link to share is `/play/?room=K7QF2M` (`/r/K7QF2M` on hosts that read `_redirects` or `vercel.json`),
+and `/play/?new` (or `/new`) makes a room the moment the page opens.
+
+**Who a player is.** Someone signed in sends their session token (in the body, or `Authorization: Bearer`). Anyone else
+is a **guest**: with no token the server replies with a guest pass, `guest.<id>.<signature>`, in the `POST /rooms` answer
+or as a `guest` message after a `hello` whose token is `''`. The pass is an id signed with a secret the server keeps
+(`GUEST_SECRET`, or one it makes and saves in Redis), so checking it needs no database. The browser keeps it, so a
+refresh or a later visit is the same person in the same seat. Guests play under the name they type (`hello.name`, or the
+`name` op), tidied to one line of 20 characters. Guest passes open rooms with friends only: tournaments need an account.
+`GUEST_ROOMS=0` turns guests off. A guest's seat is stored in `game_seats` as a person with no profile (no `user_id`, no
+`bot_level`), so the hands are recorded but count toward nobody's history.
+
+**Limits.** Per account: five rooms a minute, three open at once. Per address: ten rooms a minute. A room nobody opens is
+closed after two minutes, any other after 30 minutes without activity. At most 40 connections to one room.
 
 A room is a **lobby** that outlives any one game. Saying hello with the room code seats the player in the first free
-seat (a bot's seat if none is empty; a fifth person waits). The server sends the whole lobby as a `lobby` message
-whenever it changes. Players send `{ t: 'lobby', op: … }`:
+seat (a bot's seat if none is empty). Someone who arrives **during a game takes over a bot's seat**, hand and all; a
+fifth person watches until a seat opens. The server sends the whole lobby as a `lobby` message whenever it changes.
+Players send `{ t: 'lobby', op: … }`:
 
 | op | Who | What |
 | --- | --- | --- |
 | `ready` | anyone seated | ready check |
-| `sit` | anyone | move to an empty or bot seat |
+| `sit` | anyone | move to an empty or bot seat; a newcomer mid-game takes a bot's seat; someone who needs the host's yes asks for it |
+| `name` | guests | change the name you play under |
+| `leave` | anyone | give up the seat (during a game a bot plays on) |
 | `move`, `bot`, `rules` | host | swap two seats, add or remove a bot, change the rules |
 | `start` | host | bots take empty seats and the table starts |
 | `pause` | host | finish the hand in play, then hold until resumed |
+| `stop` | host | end the game in play and return everyone to the lobby |
 | `again` | host | after a session: back to the lobby with the same seats |
-| `leave` | anyone, in the lobby | give up the seat |
+| `ask` | host | approve each newcomer before they sit (off by default: the link is the invitation) |
+| `admit` | host | answer a request for a seat |
+| `kick` | host | take a player out of a seat (a bot takes over mid-game); they need the host's yes to sit again |
+| `host` | host | hand the room to another player |
 
 During play a player who drops is shown as disconnected; after 60 s a bot covers the seat, and the player takes it
-back the moment they return. In the lobby an absent player's seat is freed after 60 s and the room passes to someone
-still there if the host has gone. Each session is its own game in the database with all four seats, so it shows in
-every player's history. Lobbies are saved to Redis and survive deploys like tables do.
+back the moment they return. In the lobby an absent player's seat is freed after 60 s. If the host stays away for 60 s
+the room passes to someone still there. Each session is its own game in the database with all four seats, so it shows
+in every signed-in player's history (a signed-in player who takes a bot's seat mid-game is not added to that game's
+record). Lobbies are saved to Redis and survive deploys like tables do.
 
 ## Tournaments
 

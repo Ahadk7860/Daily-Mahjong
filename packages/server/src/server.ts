@@ -2,14 +2,14 @@
 // the store, finished hands to the backend through an outbox.
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
 import { PROTOCOL_VERSION, TURN_MS } from '@daily-mahjong/engine';
 import type { ClientMsg, HandSummary, LobbyOp, ServerMsg, Standing, TableConfig } from '@daily-mahjong/engine';
 import { handRecord } from './backend.ts';
 import type { Backend, GameSpec, HandRecord, User } from './backend.ts';
-import { Lobby, cleanRules, newRoomCode } from './lobby.ts';
+import { Lobby, cleanName, cleanRules, newRoomCode } from './lobby.ts';
 import type { LobbyHost } from './lobby.ts';
 import { TableRoom } from './room.ts';
 import { Tournament, tournamentCode } from './tournament.ts';
@@ -37,6 +37,9 @@ export interface ServerOptions {
   resumeDelayMs?: number;                  // after a rebuild, wait this long for players before the clocks restart
   roomLeaveMs?: number;                    // rooms with friends: a player gone this long is covered by a bot
   maxLobbies?: number;
+  guests?: boolean;                        // rooms with friends need no account: visitors play on a guest pass (default on)
+  guestSecret?: string;                    // signs guest passes; without it one is made and kept in the store
+  unusedRoomMs?: number;                   // a room nobody ever opened is closed after this long
   tournamentPollMs?: number;               // how often to look for tournaments due to start; 0 = never
   tournamentStartMs?: number;              // a tournament table starts once everyone is seated, or after this long
   quiet?: boolean;
@@ -67,6 +70,12 @@ interface Socket extends Conn {
   refilled: number;
 }
 
+// The id to store in the database for this player: none for a bot, or for a guest playing on a pass.
+const accountId = (user: User | null | undefined): string | null => user && !user.id.startsWith('g_') ? user.id : null;
+
+// What a guest who has not typed a name is called: the same every time for the same pass.
+const placeholderName = (id: string): string => `Guest ${100 + createHmac('sha256', 'name').update(id).digest().readUInt16BE() % 900}`;
+
 export class GameServer {
   readonly instance = randomUUID();
   readonly rooms = new Map<string, TableRoom>();
@@ -77,7 +86,7 @@ export class GameServer {
   onHandEnd: ((room: TableRoom, summary: HandSummary) => void) | null = null;
   private addressSalt = randomUUID();      // fingerprints from one run cannot be matched to another's
   onRoomOver: ((room: TableRoom, standings: Standing[]) => void) | null = null;
-  private opts: Required<Omit<ServerOptions, 'backend' | 'store' | 'origins' | 'tableConfig' | 'quiet' | 'trustProxy' | 'watchAddresses'>> & ServerOptions;
+  private opts: Required<Omit<ServerOptions, 'backend' | 'store' | 'origins' | 'tableConfig' | 'quiet' | 'trustProxy' | 'watchAddresses' | 'guestSecret'>> & ServerOptions;
   private http: Server;
   private wss: WebSocketServer;
   private sockets = new Set<Socket>();
@@ -90,7 +99,7 @@ export class GameServer {
 
   constructor(opts: ServerOptions) {
     this.opts = { helloMs: 5000, maxMessagesPerSecond: 20, maxMessageBytes: 2048, outboxRetryMs: 30000, idleCloseMs: 30 * 60000,
-      finishedKeepMs: 10 * 60000, leaseMs: 30000, resumeDelayMs: 5000, roomLeaveMs: 60000, maxLobbies: 500, tournamentPollMs: 30000, tournamentStartMs: 15000, settleRetryMs: 2000, ...opts };
+      finishedKeepMs: 10 * 60000, leaseMs: 30000, resumeDelayMs: 5000, roomLeaveMs: 60000, maxLobbies: 500, guests: true, unusedRoomMs: 2 * 60000, tournamentPollMs: 30000, tournamentStartMs: 15000, settleRetryMs: 2000, ...opts };
     this.http = createServer((req, res) => this.handleHttp(req, res));
     this.wss = new WebSocketServer({ noServer: true, maxPayload: this.opts.maxMessageBytes });
     this.http.on('upgrade', (req, socket, head) => {
@@ -100,11 +109,61 @@ export class GameServer {
         socket.destroy();
         return;
       }
-      // Behind a host's proxy the caller's address is in a header the proxy sets; only believed when told there is one.
-      const real = this.opts.trustProxy ? String(req.headers['x-real-ip'] ?? String(req.headers['x-forwarded-for'] ?? '').split(',').pop() ?? '').trim() : '';
-      const address = addressFingerprint(real || req.socket.remoteAddress || '', this.addressSalt);
+      const address = this.addressOf(req);
       this.wss.handleUpgrade(req, socket, head, ws => this.accept(ws, address));
     });
+  }
+
+  // A fingerprint of where a request came from, never the address itself.
+  private addressOf(req: IncomingMessage): string {
+    // Behind a host's proxy the caller's address is in a header the proxy sets; only believed when told there is one.
+    const real = this.opts.trustProxy ? String(req.headers['x-real-ip'] ?? String(req.headers['x-forwarded-for'] ?? '').split(',').pop() ?? '').trim() : '';
+    return addressFingerprint(real || req.socket.remoteAddress || '', this.addressSalt);
+  }
+
+  // ---- Guest passes ----
+  // Rooms with friends ask for no account. A visitor gets a pass, "guest.<id>.<signature>", that this server
+  // signs and can check without a database; the browser keeps it, so the same person keeps the same seat.
+
+  private secret: Promise<Buffer> | null = null;
+
+  private guestSecret(): Promise<Buffer> {
+    return this.secret ??= (async () => {
+      if (this.opts.guestSecret) return Buffer.from(this.opts.guestSecret, 'utf8');
+      const { store } = this.opts;
+      // Kept in the store so passes survive a deploy and every process signs alike. First writer wins.
+      if (!await store.get('guest:secret')) {
+        if (await store.acquire('guest:secret:lock', this.instance, 5000)) await store.set('guest:secret', randomBytes(32).toString('hex'));
+        else await new Promise(r => setTimeout(r, 200));
+      }
+      const saved = await store.get('guest:secret');
+      if (!saved) throw new Error('no guest secret');
+      return Buffer.from(saved, 'utf8');
+    })().catch(err => { this.secret = null; throw err; });
+  }
+
+  private async sign(id: string): Promise<string> {
+    return createHmac('sha256', await this.guestSecret()).update(id).digest('base64url');
+  }
+
+  private async newGuest(name: unknown): Promise<{ user: User; token: string }> {
+    const id = `g_${randomBytes(12).toString('base64url')}`;
+    return { user: { id, name: cleanName(name) || placeholderName(id), guest: true }, token: `guest.${id}.${await this.sign(id)}` };
+  }
+
+  // Who a token belongs to: a guest pass, or a session the backend knows. A guest plays under the name they give.
+  private async identify(token: string, name?: unknown): Promise<User | null> {
+    const pass = /^guest\.(g_[A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{43})$/.exec(token);
+    if (pass) {
+      if (!this.opts.guests) return null;
+      const want = Buffer.from(await this.sign(pass[1]));
+      const got = Buffer.from(pass[2]);
+      if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
+      return { id: pass[1], name: cleanName(name) || placeholderName(pass[1]), guest: true };
+    }
+    const user = await this.opts.backend.verify(token).catch(() => null);
+    if (user?.guest) { const typed = cleanName(name); if (typed) user.name = typed; }
+    return user;
   }
 
   log(level: 'info' | 'warn' | 'error', msg: string, data: Record<string, unknown> = {}): void {
@@ -196,7 +255,10 @@ export class GameServer {
     res.end('{"error":"not_found"}');
   }
 
-  // POST /rooms  (Authorization: Bearer <session token>, body: the rules)  ->  { code }
+  // POST /rooms  ->  { code }, plus { token, name } for a visitor who was given a guest pass.
+  // The body is JSON: { rules?, name?, token? } (or just the rules). The session token may come in the Authorization
+  // header or in the body; a body sent as text/plain with no header needs no CORS preflight, which saves a round trip.
+  // No token at all: the visitor gets a guest pass.
   private async handleCreate(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const origin = req.headers.origin;
     const cors: Record<string, string> = this.originAllowed(origin)
@@ -208,20 +270,30 @@ export class GameServer {
     if (req.method !== 'POST') return reply(405, { error: 'method', message: 'Use POST' });
     if (!this.originAllowed(origin)) return reply(403, { error: 'origin', message: 'Not allowed from this site' });
     if (this.draining) return reply(503, { error: 'restarting', message: 'The server is restarting. Try again in a moment.' });
-    const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1] ?? '';
-    const user = await this.opts.backend.verify(token).catch(() => null);
-    if (!user) return reply(401, { error: 'bad_token', message: 'Please sign in again' });
     let raw = '';
     try {
       for await (const chunk of req) { raw += chunk; if (raw.length > this.opts.maxMessageBytes) return reply(413, { error: 'too_big', message: 'Too much data' }); }
     } catch { return reply(400, { error: 'bad_request', message: 'Could not read the request' }); }
     let body: unknown = {};
     if (raw) { try { body = JSON.parse(raw); } catch { return reply(400, { error: 'bad_request', message: 'Not JSON' }); } }
-    // Per account: five rooms a minute, three open at once.
+    const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
+    const rules = b.rules && typeof b.rules === 'object' ? b.rules : b;
+    const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1] ?? (typeof b.token === 'string' ? b.token : '');
+    let user = token ? await this.identify(token, b.name) : null;
+    let pass = '';
+    if (!user) {
+      // A bad or expired token is not quietly swapped for a guest: the page should sign in again.
+      if (token || !this.opts.guests) return reply(401, { error: 'bad_token', message: 'Please sign in again' });
+      try { ({ user, token: pass } = await this.newGuest(b.name)); }
+      catch (err) { this.log('error', 'guest pass failed', { error: String(err) }); return reply(503, { error: 'busy', message: 'Could not make a room. Try again.' }); }
+    }
+    // Per account: five rooms a minute, three open at once. Per address (which is all that holds a guest back): ten a minute.
     const now = Date.now();
     const recent = (this.created.get(user.id) ?? []).filter(t => now - t < 60000);
+    const from = `@${this.addressOf(req)}`;
+    const nearby = (this.created.get(from) ?? []).filter(t => now - t < 60000);
     const open = [...this.lobbies.values()].filter(l => l.hostId === user.id).length;
-    if (recent.length >= 5 || open >= 3) return reply(429, { error: 'too_many', message: open >= 3 ? 'You already have three rooms open' : 'Too many rooms. Try again in a minute.' });
+    if (recent.length >= 5 || open >= 3 || nearby.length >= 10) return reply(429, { error: 'too_many', message: open >= 3 ? 'You already have three rooms open' : 'Too many rooms. Try again in a minute.' });
     if (this.lobbies.size >= this.opts.maxLobbies) return reply(503, { error: 'full', message: 'The server is full. Try again later.' });
     let code = '';
     for (let i = 0; i < 20 && !code; i++) {
@@ -231,11 +303,13 @@ export class GameServer {
     }
     if (!code) return reply(503, { error: 'busy', message: 'Could not make a room. Try again.' });
     recent.push(now);
+    nearby.push(now);
     this.created.set(user.id, recent);
+    this.created.set(from, nearby);
     if (this.created.size > 10000) this.created.clear();
-    this.lobbies.set(code, Lobby.create(code, user, cleanRules(body), this.lobbyHost()));
+    this.lobbies.set(code, Lobby.create(code, user, cleanRules(rules), this.lobbyHost()));
     this.log('info', 'lobby created', { room: code, host: user.id });
-    reply(201, { code });
+    reply(201, pass ? { code, token: pass, name: user.name } : { code });
   }
 
   private lobbyHost(): LobbyHost {
@@ -265,6 +339,24 @@ export class GameServer {
       },
       closeTable: async lobby => { await this.closeLobbyTable(lobby.code); },
       setHold: (lobby, hold) => this.rooms.get(lobby.code)?.setHold(hold),
+      takeSeat: (lobby, seat, user) => {
+        const room = this.rooms.get(lobby.code);
+        if (!room || !room.takeSeat(seat, user)) return false;
+        for (const s of this.sockets) {
+          if (s.lobby !== lobby || s.user?.id !== user.id || s.room) continue;
+          s.room = room;
+          s.seat = seat;
+          room.attach(seat, s, user.name);
+        }
+        return true;
+      },
+      dropSeat: (lobby, seat) => {
+        const room = this.rooms.get(lobby.code);
+        if (!room) return;
+        room.releaseSeat(seat);
+        for (const s of this.sockets) if (s.room === room && s.seat === seat) { s.room = null; s.seat = -1; }
+      },
+      renameSeat: (lobby, seat, name) => this.rooms.get(lobby.code)?.rename(seat, name),
     };
   }
 
@@ -388,8 +480,9 @@ export class GameServer {
     if (spec.seats.length !== 4) throw new Error('A table has four seats');
     if (this.rooms.has(spec.id) || await this.opts.store.get(`room:${spec.id}`)) throw new Error('That room code is taken');
     const game: GameSpec = {
-      kind: spec.kind, roomCode: spec.kind === 'room' ? spec.id : null, rules: spec.rules ?? {}, hostId: spec.host?.id ?? null,
-      seats: spec.seats.map(s => ({ userId: s.user?.id ?? null, botLevel: s.user ? null : Math.min(5, Math.max(1, Math.round((s.skill ?? 1) * 2) + 1)) })),
+      kind: spec.kind, roomCode: spec.kind === 'room' ? spec.id : null, rules: spec.rules ?? {}, hostId: accountId(spec.host),
+      // A guest on a pass has no account to record the game against: the seat is stored as a person with no profile.
+      seats: spec.seats.map(s => ({ userId: accountId(s.user), botLevel: s.user ? null : Math.min(5, Math.max(1, Math.round((s.skill ?? 1) * 2) + 1)) })),
       tournamentId: spec.tournament?.id ?? null, round: spec.tournament?.round ?? null, tableNo: spec.tournament?.tableNo ?? null,
     };
     const gameId = await this.opts.backend.createGame(game);
@@ -490,7 +583,9 @@ export class GameServer {
       this.log('info', 'room closed', { room: room.id, reason: finished ? 'finished' : 'idle' });
     }
     for (const lobby of [...this.lobbies.values()]) {
-      if (this.rooms.has(lobby.code) || now - lobby.lastActive <= this.opts.idleCloseMs) continue;
+      // A room nobody ever opened (a link made and never used) goes quickly; any other after the idle time.
+      const unused = !lobby.joined && lobby.members.size === 0 && now - lobby.lastActive > this.opts.unusedRoomMs;
+      if (this.rooms.has(lobby.code) || (!unused && now - lobby.lastActive <= this.opts.idleCloseMs)) continue;
       this.lobbies.delete(lobby.code);
       for (const s of this.sockets) if (s.lobby === lobby) s.lobby = null;
       await lobby.destroy('This room was closed after 30 minutes without activity');
@@ -611,10 +706,19 @@ export class GameServer {
       if (s.room || s.lobby || s.tour || s.user) { this.reject(s, 4400, 'bad_message', 'Already signed in'); return; }
       if (msg.v !== PROTOCOL_VERSION) { s.send({ t: 'reload', v: PROTOCOL_VERSION }); s.close(4426, 'Reload for the latest version'); return; }
       if (typeof msg.token !== 'string' || typeof msg.room !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(msg.room)) { this.reject(s, 4400, 'bad_message', 'Bad hello'); return; }
-      const user = await this.opts.backend.verify(msg.token).catch(() => null);
+      const code = msg.room.toUpperCase();
+      let user: User | null = null;
+      if (msg.token === '' && this.opts.guests) {
+        // A visitor with no session: a guest pass, good for rooms with friends, sent before anything else.
+        try {
+          const guest = await this.newGuest(msg.name);
+          user = guest.user;
+          s.send({ t: 'guest', token: guest.token, name: user.name });
+        } catch (err) { this.log('error', 'guest pass failed', { error: String(err) }); }
+      } else user = await this.identify(msg.token, msg.name);
+      if (s.ws.readyState !== 1) return;
       if (!user) { this.reject(s, 4401, 'bad_token', 'Please sign in again'); return; }
       s.user = user;
-      const code = msg.room.toUpperCase();
       const tour = /^EV[A-Z0-9]{1,12}$/.test(code) ? await this.findTournament(code) : null;
       if (s.ws.readyState !== 1) return;
       if (tour === 'busy') { this.reject(s, 1013, 'moving', 'The tournament is moving. Reconnecting…'); return; }
@@ -636,10 +740,12 @@ export class GameServer {
       if (lobby === 'busy') { this.reject(s, 1013, 'moving', 'The table is moving. Reconnecting…'); return; }
       if (lobby && !lobby.closed) {
         // A room with friends: take a seat in the lobby, and at the table if a game is on.
+        if (lobby.members.size >= 40) { this.reject(s, 4000, 'full', 'This room is full'); return; }
         s.lobby = lobby;
         const seat = lobby.join(s, user);
         const table = this.rooms.get(code);
-        if (table && !table.closed && seat >= 0) { s.room = table; s.seat = seat; table.attach(seat, s, user.name); }
+        // (A newcomer who took a bot's seat mid-game is already attached.)
+        if (table && !table.closed && seat >= 0 && !s.room) { s.room = table; s.seat = seat; table.attach(seat, s, user.name); }
         return;
       }
       const room = await this.findRoom(code);

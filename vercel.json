@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "outputDirectory": ".",
+  "redirects": [
+    { "source": "/r/:code", "destination": "/play/?room=:code", "permanent": false },
+    { "source": "/new", "destination": "/play/?new", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/admin/(.*)",
