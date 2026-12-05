@@ -195,7 +195,9 @@ var breakWallFor = (dealer, diceTotal) => (dealer + diceTotal - 1) % 4;
 
 // packages/engine/src/protocol.ts
 var ENGINE_VERSION = "1.0.0";
-var PROTOCOL_VERSION = 1;
+var PROTOCOL_VERSION = 2;
+var DEFAULT_RULES = { minFaan: 3, hands: 8, speed: "normal", botLevel: 1, tiles: "neon" };
+var TURN_MS = { fast: 1e4, normal: 2e4, slow: 4e4 };
 
 // packages/engine/src/game.ts
 var IllegalAction = class extends Error {
@@ -1380,6 +1382,8 @@ var Table = class _Table {
     __publicField(this, "handsPlayed", 0);
     __publicField(this, "over", false);
     __publicField(this, "paused", false);
+    __publicField(this, "hold", false);
+    // the host has asked for a break: finish the hand, then wait
     __publicField(this, "io");
     __publicField(this, "seq", [0, 0, 0, 0]);
     __publicField(this, "bank", [0, 0, 0, 0]);
@@ -1597,11 +1601,16 @@ var Table = class _Table {
       return;
     }
     for (const s of this.seats) s.ready = s.kind === "bot";
-    if (this.config.nextMs) this.after(this.config.nextMs, () => this.startHand());
+    this.armNext();
     this.maybeNext();
   }
+  armNext() {
+    if (this.config.nextMs && !this.hold) this.after(this.config.nextMs, () => {
+      if (!this.hold) this.startHand();
+    });
+  }
   maybeNext() {
-    if (this.over || this.game.phase !== "over") return;
+    if (this.over || this.hold || this.game.phase !== "over") return;
     const humans = this.seats.filter((s) => s.kind === "human" && s.connected && !s.away);
     if (humans.length ? humans.every((s) => s.ready) : !this.config.nextMs) this.startHand();
   }
@@ -1654,6 +1663,17 @@ var Table = class _Table {
       } else this.prompt(p);
     } else if (this.game.turn === p) this.enter();
   }
+  // A break between hands: the hand in play finishes, the next one waits until the hold is lifted.
+  setHold(hold) {
+    if (this.hold === hold) return;
+    this.hold = hold;
+    if (!this.begun || this.over || this.paused || this.game.phase !== "over") return;
+    if (hold) this.clearTimers();
+    else {
+      this.armNext();
+      this.maybeNext();
+    }
+  }
   pause() {
     this.paused = true;
     this.clearTimers();
@@ -1663,7 +1683,7 @@ var Table = class _Table {
     this.paused = false;
     if (!this.begun || this.over) return;
     if (this.game.phase === "over") {
-      if (this.config.nextMs) this.after(this.config.nextMs, () => this.startHand());
+      this.armNext();
       this.maybeNext();
     } else if (this.game.phase === "claim" || this.game.phase === "discard") this.enter();
     else this.advance();
@@ -1682,7 +1702,8 @@ var Table = class _Table {
       handsPlayed: this.handsPlayed,
       startedAt: this.startedAt,
       over: this.over,
-      paused: this.paused
+      paused: this.paused,
+      hold: this.hold
     };
   }
   // Rebuild a table saved with serialize(). Call resume() to restart its clocks;
@@ -1696,6 +1717,7 @@ var Table = class _Table {
     t.handsPlayed = state.handsPlayed;
     t.startedAt = state.startedAt;
     t.over = state.over;
+    t.hold = !!state.hold;
     t.begun = true;
     t.paused = true;
     return t;
@@ -1769,6 +1791,7 @@ var LocalDriver = class {
   }
 };
 var BACKOFF = [1e3, 2e3, 4e3, 8e3];
+var FINAL_CODES = [4e3, 4001, 4403, 4404, 4426];
 var NetDriver = class {
   constructor(opts) {
     __publicField(this, "onMessage", null);
@@ -1806,12 +1829,14 @@ var NetDriver = class {
     ws.onmessage = (e) => {
       if (ws === this.ws) this.receive(String(e.data));
     };
-    ws.onclose = () => {
-      if (ws === this.ws) {
-        this.ws = null;
-        this.stopPing();
-        this.schedule();
-      }
+    ws.onclose = (e) => {
+      if (ws !== this.ws) return;
+      this.ws = null;
+      this.stopPing();
+      if (FINAL_CODES.includes(e.code)) {
+        this.closed = true;
+        this.onStatus?.("closed");
+      } else this.schedule();
     };
     ws.onerror = () => {
       try {
@@ -1874,6 +1899,9 @@ var NetDriver = class {
     this.synced = false;
     this.send({ t: "resync" });
   }
+  lobby(op) {
+    this.send({ t: "lobby", ...op });
+  }
   close() {
     this.closed = true;
     this.stopPing();
@@ -1892,6 +1920,7 @@ export {
   BONUS,
   ClientTable,
   DEFAULT_CONFIG,
+  DEFAULT_RULES,
   DRAGON_NAMES,
   ENGINE_VERSION,
   Game,
@@ -1903,6 +1932,7 @@ export {
   PAY,
   PROTOCOL_VERSION,
   SUITS,
+  TURN_MS,
   Table,
   WINDS,
   WIND_CHARS,

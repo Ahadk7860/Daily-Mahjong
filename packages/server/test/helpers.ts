@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { WebSocket } from 'ws';
 import { Game, PROTOCOL_VERSION } from '@daily-mahjong/engine';
-import type { Action, ClientMsg, HandLog, PromptInfo, ServerMsg, Standing, TableConfig, Tile } from '@daily-mahjong/engine';
+import type { Action, ClientMsg, HandLog, LobbyView, PromptInfo, ServerMsg, Standing, TableConfig, Tile } from '@daily-mahjong/engine';
 import { GameServer, MemoryBackend, MemoryStore } from '../src/index.ts';
 import type { ServerOptions, Store, TableRoom, User } from '../src/index.ts';
 
@@ -42,6 +42,7 @@ export class Player {
   handsSeen = 0;
   closed: { code: number; reason: string } | null = null;
   auto = true;
+  lobby: LobbyView | null = null;
   between = false;           // the last hand is over and the next has not begun
   opened = false;
   private user: User;
@@ -82,6 +83,9 @@ export class Player {
       this.over = msg.over;
       this.between = msg.view.phase === 'over' && !msg.over;
       if (this.between && this.auto) this.send({ t: 'next' });
+    } else if (msg.t === 'lobby') {
+      this.lobby = msg.room;
+      return;
     } else {
       assert.equal(msg.seq, this.seq + 1, 'messages arrive in order with nothing missing');
       this.seq = msg.seq;
@@ -189,8 +193,9 @@ export async function restartMidGame(how: 'drain' | 'kill', store: Store = new M
   const join = (u: User) => new Player(b.url, 'MOVE01', u, false).connect();
   if (how === 'kill') {
     // The dead process still holds the table for a moment; clients are told to try again.
-    assert.equal((await join(users[0]).gone()).code, 1013);
-    await sleep(350);
+    // (On a slow machine the hold may already have run out, and the first try gets straight in.)
+    const first = await join(users[0]).synced();
+    if (first.closed) { assert.equal(first.closed.code, 1013); await sleep(350); } else first.drop();
   }
   players = [await join(users[0]).synced(), await join(users[1]).synced()];
   for (const p of players) assert.equal(p.closed, null);

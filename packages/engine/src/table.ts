@@ -63,6 +63,7 @@ export interface TableState {
   startedAt: number;
   over: boolean;
   paused: boolean;
+  hold?: boolean;
 }
 
 export class Table {
@@ -72,6 +73,7 @@ export class Table {
   handsPlayed = 0;
   over = false;
   paused = false;
+  hold = false;                // the host has asked for a break: finish the hand, then wait
   private io: TableIO;
   private seq = [0, 0, 0, 0];
   private bank = [0, 0, 0, 0];
@@ -272,12 +274,16 @@ export class Table {
       return;
     }
     for (const s of this.seats) s.ready = s.kind === 'bot';
-    if (this.config.nextMs) this.after(this.config.nextMs, () => this.startHand());
+    this.armNext();
     this.maybeNext();
   }
 
+  private armNext(): void {
+    if (this.config.nextMs && !this.hold) this.after(this.config.nextMs, () => { if (!this.hold) this.startHand(); });
+  }
+
   private maybeNext(): void {
-    if (this.over || this.game.phase !== 'over') return;
+    if (this.over || this.hold || this.game.phase !== 'over') return;
     const humans = this.seats.filter(s => s.kind === 'human' && s.connected && !s.away);
     if (humans.length ? humans.every(s => s.ready) : !this.config.nextMs) this.startHand();
   }
@@ -334,12 +340,21 @@ export class Table {
     } else if (this.game.turn === p) this.enter();
   }
 
+  // A break between hands: the hand in play finishes, the next one waits until the hold is lifted.
+  setHold(hold: boolean): void {
+    if (this.hold === hold) return;
+    this.hold = hold;
+    if (!this.begun || this.over || this.paused || this.game.phase !== 'over') return;
+    if (hold) this.clearTimers();
+    else { this.armNext(); this.maybeNext(); }
+  }
+
   pause(): void { this.paused = true; this.clearTimers(); }
   resume(): void {
     if (!this.paused && this.timers.size) return;
     this.paused = false;
     if (!this.begun || this.over) return;
-    if (this.game.phase === 'over') { if (this.config.nextMs) this.after(this.config.nextMs, () => this.startHand()); this.maybeNext(); }
+    if (this.game.phase === 'over') { this.armNext(); this.maybeNext(); }
     else if (this.game.phase === 'claim' || this.game.phase === 'discard') this.enter();
     else this.advance();
   }
@@ -350,7 +365,7 @@ export class Table {
 
   serialize(): TableState {
     return { config: this.config, seats: structuredClone(this.seats), game: this.game.snapshot(), bank: this.bank.slice(),
-      handsPlayed: this.handsPlayed, startedAt: this.startedAt, over: this.over, paused: this.paused };
+      handsPlayed: this.handsPlayed, startedAt: this.startedAt, over: this.over, paused: this.paused, hold: this.hold };
   }
 
   // Rebuild a table saved with serialize(). Call resume() to restart its clocks;
@@ -364,6 +379,7 @@ export class Table {
     t.handsPlayed = state.handsPlayed;
     t.startedAt = state.startedAt;
     t.over = state.over;
+    t.hold = !!state.hold;
     t.begun = true;
     t.paused = true;
     return t;

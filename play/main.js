@@ -15,7 +15,11 @@ const AUTO = params.has('auto');
 const SPEED = params.has('speed') ? Number(params.get('speed')) : 1;
 const MAX_HANDS = Number(params.get('hands') || 0);
 const STOP_AT = Number(params.get('stopAt') || 0);   // freeze after this many discards (for screenshots)
-const ROOM = params.get('room');
+const ROOM = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '') || null;
+// Where the game server lives: ?server=wss://host/ws, or <meta name="mahjong8:game-server">, or MAHJONG8_CONFIG.gameServer.
+const SERVER = params.get('server') || window.MAHJONG8_CONFIG?.gameServer || document.querySelector('meta[name="mahjong8:game-server"]')?.content || '';
+const WS_URL = SERVER || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
+const API_URL = WS_URL.replace(/^ws/, 'http').replace(/\/ws\/?$/, '');
 let HUMAN = 1;
 let NAMES = ['Jo', 'You', 'Leon', 'May'];
 const sound = { play: (...a) => { try { if (typeof tableSound !== 'undefined') tableSound.play(...a); } catch { /* sound is optional */ } } };
@@ -32,7 +36,8 @@ window.addEventListener('error', e => fail(e.error || e.message));
 window.addEventListener('unhandledrejection', e => { if (!(e.reason instanceof Cancelled)) fail(e.reason); });
 
 const settings = { tiles: 'neon', layout: 'render', faan: 3, skill: 1, view: '2d', large: false };
-try { Object.assign(settings, JSON.parse(localStorage.getItem('mahjong3d') || '{}')); } catch { /* storage may be unavailable */ }
+let hadSettings = false;
+try { const saved = localStorage.getItem('mahjong3d'); hadSettings = !!saved; Object.assign(settings, JSON.parse(saved || '{}')); } catch { /* storage may be unavailable */ }
 for (const k of ['tiles', 'layout', 'faan', 'skill']) if (params.has(k)) settings[k] = k === 'tiles' || k === 'layout' ? params.get(k) : Number(params.get(k));
 if (!TILE_SETS[settings.tiles]) settings.tiles = 'neon';
 if (!LAYOUTS[settings.layout]) settings.layout = 'render';
@@ -478,6 +483,33 @@ function showResult() {
   });
 }
 
+// The player's session token for the game server. Local play can pass ?token=dev:<id>:<name>;
+// otherwise the account library signs the visitor in (as a guest if need be) and keeps the token fresh.
+let account = null;
+async function sessionToken() {
+  if (window.mahjongToken) return window.mahjongToken();
+  const given = params.get('token') || localStorage.getItem('mahjong-token');
+  if (given) return given;
+  account ??= (async () => {
+    const a = await (await import('../lib/account/index.js')).initAccount();
+    await a.auth.ready();
+    return a;
+  })();
+  const { data } = await (await account).supabase.auth.getSession();
+  if (!data?.session) throw new Error('Not signed in');
+  return data.session.access_token;
+}
+
+// The address of a room on this page, keeping any ?server= or ?token= in use.
+function roomLink(code, share = false) {
+  const q = new URLSearchParams({ room: code });
+  if (params.get('server')) q.set('server', params.get('server'));
+  if (!share && params.get('token')) q.set('token', params.get('token'));
+  return `${location.origin}${location.pathname}?${q}`;
+}
+
+let lobby = null;
+
 function session() {
   ++run;
   pumping = false;
@@ -488,10 +520,25 @@ function session() {
   if ($('result').open) $('result').close();
   game = null;
   if (ROOM) {
-    const server = params.get('server') || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
-    const token = () => (window.mahjongToken ? window.mahjongToken() : params.get('token') || localStorage.getItem('mahjong-token') || '');
-    driver = new NetDriver({ url: server, room: ROOM, token });
+    const net = driver = new NetDriver({ url: WS_URL, room: ROOM, token: sessionToken });
     driver.onStatus = s => { if (s === 'reconnecting') setStatus('Connection lost. Reconnecting…'); else if (s === 'connecting') setStatus('Joining the table…'); };
+    driver.onMessage = msg => {
+      // The lobby is not part of the hand being played back: show it at once.
+      if (msg.t === 'lobby') { lobby?.update(msg.room); return; }
+      if (msg.t === 'error' && msg.code === 'lobby') { lobby?.error(msg.message); return; }
+      queue.push(msg); pump();
+    };
+    import('./lobby.js').then(m => {
+      lobby = m.createLobbyUI({
+        send: op => net.lobby(op),
+        link: roomLink(ROOM, true),
+        // A newcomer with no preference of their own sees the room's tile set.
+        onRules: async rules => { if (!hadSettings && TILE_SETS[rules.tiles] && rules.tiles !== settings.tiles) { settings.tiles = rules.tiles; tilesLabel(); await view.setTileSet(settings.tiles); hud(); } },
+        onPlaying: () => { if ($('result').open) $('result').close(); },
+      });
+      driver.start();
+    }, fail);
+    return;
   } else {
     HUMAN = 1;
     view.setSeat(HUMAN);
@@ -549,6 +596,16 @@ if (canEnhance) {
 }
 $('help').onclick = () => $('guide').showModal();
 $('newgame').onclick = () => openStart();
+if (ROOM) $('newgame').hidden = true;
+// Rooms with friends are offered once the page knows where the game server is.
+if (SERVER && !ROOM) {
+  $('friends').hidden = $('friends2').hidden = false;
+  $('friends').onclick = $('friends2').onclick = async () => {
+    const { openCreateDialog } = await import('./lobby.js');
+    const code = await openCreateDialog({ api: API_URL, token: sessionToken, defaults: { minFaan: settings.faan, botLevel: settings.skill ? 1 : 0, tiles: settings.tiles } });
+    if (code) location.assign(roomLink(code));
+  };
+}
 
 function openStart() {
   const dlg = $('start');

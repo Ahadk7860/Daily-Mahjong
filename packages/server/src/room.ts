@@ -30,6 +30,9 @@ export interface RoomRecord {
   started: boolean;
   createdAt: number;
   overAt: number | null;
+  leaveMs?: number;            // rooms: a player gone this long is covered by a bot until they return
+  botSkill?: number;
+  subs?: (string | null)[];    // seats a bot is covering, with the player's own name
 }
 
 export interface RoomHooks {
@@ -55,6 +58,10 @@ export class TableRoom {
   started = false;
   overAt: number | null = null;
   closed = false;
+  leaveMs = 0;
+  botSkill = 1;
+  subs: (string | null)[] = [null, null, null, null];
+  private leaveTimers: (ReturnType<typeof setTimeout> | null)[] = [null, null, null, null];
   private hooks: RoomHooks;
   private game0: Record<string, unknown> = {};
   private logHand: number | null = null;
@@ -73,11 +80,13 @@ export class TableRoom {
 
   // ---- Making and rebuilding ----
 
-  static create(opts: { id: string; gameId: string; kind: RoomKind; seats: SeatSpec[]; config?: Partial<TableConfig>; startAfterMs?: number }, hooks: RoomHooks): TableRoom {
+  static create(opts: { id: string; gameId: string; kind: RoomKind; seats: SeatSpec[]; config?: Partial<TableConfig>; startAfterMs?: number; leaveMs?: number; botSkill?: number }, hooks: RoomHooks): TableRoom {
     const room = new TableRoom({ id: opts.id, gameId: opts.gameId, kind: opts.kind, users: opts.seats.map(s => s.user?.id ?? null), createdAt: hooks.now() }, hooks);
     const seats: SeatSetup[] = opts.seats.map((s, i) => s.user ? { name: s.user.name, kind: 'human' } : { name: BOT_NAMES[i], kind: 'bot', skill: s.skill ?? 1 });
     // Tournament seats that lose their player never decide a hand; in a friendly room a gentle bot keeps the game moving.
     room.table = new Table(seats, { awayPolicy: opts.kind === 'tournament' ? 'default' : 'bot', ...opts.config }, room.io());
+    room.leaveMs = opts.leaveMs ?? 0;
+    room.botSkill = opts.botSkill ?? 1;
     for (let p = 0; p < 4; p++) room.table.setConnected(p, false);
     room.game0 = room.table.game.snapshot();
     room.save();
@@ -94,6 +103,9 @@ export class TableRoom {
     const room = new TableRoom(rec, hooks);
     room.started = rec.started;
     room.overAt = rec.overAt;
+    room.leaveMs = rec.leaveMs ?? 0;
+    room.botSkill = rec.botSkill ?? 1;
+    room.subs = rec.subs ?? [null, null, null, null];
     room.game0 = rec.table.game;
     room.logHand = rec.logHand;
     let game = rec.table.game;
@@ -161,7 +173,8 @@ export class TableRoom {
   save(): void {
     if (this.closed) return;
     const rec: RoomRecord = { id: this.id, gameId: this.gameId, kind: this.kind, users: this.users, table: { ...this.table.serialize(), game: this.game0 },
-      logHand: this.logHand, started: this.started, createdAt: this.createdAt, overAt: this.overAt };
+      logHand: this.logHand, started: this.started, createdAt: this.createdAt, overAt: this.overAt,
+      leaveMs: this.leaveMs, botSkill: this.botSkill, subs: this.subs };
     const json = JSON.stringify(rec);
     this.queue(() => this.hooks.store.set(roomKey(this.id), json));
   }
@@ -185,6 +198,12 @@ export class TableRoom {
     this.conns[seat] = null;
     old?.close(4001, 'Signed in from another window');
     this.lastActive = this.hooks.now();
+    this.clearLeave(seat);
+    if (this.subs[seat] !== null) {
+      // Their bot steps aside.
+      this.table.setSeat(seat, { name: name ?? this.subs[seat]!, kind: 'human' });
+      this.subs[seat] = null;
+    }
     if (name && this.table.seats[seat].name !== name) this.table.seats[seat].name = name;
     // Everyone else hears that the seat is back; the newcomer starts from a snapshot that already says so.
     this.table.setConnected(seat, true);
@@ -202,6 +221,27 @@ export class TableRoom {
     if (this.closed) return;
     this.table.setConnected(seat, false);
     this.save();
+    this.armLeave(seat);
+  }
+
+  private clearLeave(seat: number): void {
+    const t = this.leaveTimers[seat];
+    if (t) clearTimeout(t);
+    this.leaveTimers[seat] = null;
+  }
+
+  // Rooms with friends: a player gone for a minute is covered by a bot, and takes the seat back on return.
+  private armLeave(seat: number): void {
+    this.clearLeave(seat);
+    if (!this.leaveMs || this.closed || this.overAt !== null || this.users[seat] === null || this.subs[seat] !== null) return;
+    this.leaveTimers[seat] = setTimeout(() => {
+      this.leaveTimers[seat] = null;
+      if (this.closed || this.conns[seat] || this.table.over || this.table.seats[seat].kind !== 'human') return;
+      const name = this.table.seats[seat].name;
+      this.subs[seat] = name;
+      this.table.setSeat(seat, { name: `${name} (bot)`, kind: 'bot', skill: this.botSkill });
+      this.save();
+    }, this.leaveMs);
   }
 
   // Returns an error message for the player, or null.
@@ -218,14 +258,26 @@ export class TableRoom {
   resync(seat: number): void { this.conns[seat]?.send(this.table.snapshot(seat)); }
 
   // After a rebuild: restart the clocks.
-  resume(): void { if (this.started && !this.closed) this.table.resume(); }
+  resume(): void {
+    if (!this.started || this.closed) return;
+    this.table.resume();
+    for (let p = 0; p < 4; p++) if (!this.conns[p] && !this.leaveTimers[p]) this.armLeave(p);
+  }
+
+  setHold(hold: boolean): void { this.table.setHold(hold); this.save(); }
+
+  private stopTimers(): void {
+    if (this.startTimer) clearTimeout(this.startTimer);
+    this.startTimer = null;
+    for (let p = 0; p < 4; p++) this.clearLeave(p);
+  }
 
   // ---- Leaving memory ----
 
   // Stop the clocks, save, and hang up, leaving the saved table for another process to pick up.
   async suspend(reason = 'The server is restarting'): Promise<void> {
     if (this.closed) return;
-    if (this.startTimer) clearTimeout(this.startTimer);
+    this.stopTimers();
     this.table.pause();
     this.save();
     this.closed = true;
@@ -234,8 +286,9 @@ export class TableRoom {
   }
 
   // The table is finished or abandoned: remove it for good.
-  async destroy(reason = 'This table has closed'): Promise<void> {
-    if (this.startTimer) clearTimeout(this.startTimer);
+  // `hangUp: false` when the players stay connected to the room's lobby.
+  async destroy(reason = 'This table has closed', hangUp = true): Promise<void> {
+    this.stopTimers();
     this.closed = true;
     this.table.stop();
     const hand = this.logHand;
@@ -244,12 +297,12 @@ export class TableRoom {
       await this.hooks.store.srem('rooms', this.id);
     });
     await this.writes;
-    this.hangUp(4000, reason);
+    if (hangUp) this.hangUp(4000, reason); else this.conns = [null, null, null, null];
   }
 
   // Another process now runs this table: let go without touching what is saved.
   abandon(): void {
-    if (this.startTimer) clearTimeout(this.startTimer);
+    this.stopTimers();
     this.closed = true;
     this.table.stop();
     this.hangUp(1012, 'The table moved');
