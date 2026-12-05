@@ -63,6 +63,141 @@ function mulberry32(seed) {
     return r.value;
   };
 }
+var K = new Uint32Array([
+  1116352408,
+  1899447441,
+  3049323471,
+  3921009573,
+  961987163,
+  1508970993,
+  2453635748,
+  2870763221,
+  3624381080,
+  310598401,
+  607225278,
+  1426881987,
+  1925078388,
+  2162078206,
+  2614888103,
+  3248222580,
+  3835390401,
+  4022224774,
+  264347078,
+  604807628,
+  770255983,
+  1249150122,
+  1555081692,
+  1996064986,
+  2554220882,
+  2821834349,
+  2952996808,
+  3210313671,
+  3336571891,
+  3584528711,
+  113926993,
+  338241895,
+  666307205,
+  773529912,
+  1294757372,
+  1396182291,
+  1695183700,
+  1986661051,
+  2177026350,
+  2456956037,
+  2730485921,
+  2820302411,
+  3259730800,
+  3345764771,
+  3516065817,
+  3600352804,
+  4094571909,
+  275423344,
+  430227734,
+  506948616,
+  659060556,
+  883997877,
+  958139571,
+  1322822218,
+  1537002063,
+  1747873779,
+  1955562222,
+  2024104815,
+  2227730452,
+  2361852424,
+  2428436474,
+  2756734187,
+  3204031479,
+  3329325298
+]);
+function sha256Words(text) {
+  const bytes = [];
+  for (let i = 0; i < text.length; i++) {
+    let c = text.codePointAt(i);
+    if (c > 65535) i++;
+    if (c < 128) bytes.push(c);
+    else if (c < 2048) bytes.push(192 | c >> 6, 128 | c & 63);
+    else if (c < 65536) bytes.push(224 | c >> 12, 128 | c >> 6 & 63, 128 | c & 63);
+    else bytes.push(240 | c >> 18, 128 | c >> 12 & 63, 128 | c >> 6 & 63, 128 | c & 63);
+  }
+  const bits = bytes.length * 8;
+  bytes.push(128);
+  while (bytes.length % 64 !== 56) bytes.push(0);
+  for (let s = 56; s >= 0; s -= 8) bytes.push(s >= 32 ? Math.floor(bits / 2 ** s) & 255 : bits >>> s & 255);
+  const h = new Uint32Array([1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225]);
+  const w = new Uint32Array(64);
+  const rotr = (x, n) => x >>> n | x << 32 - n;
+  for (let off = 0; off < bytes.length; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = bytes[off + i * 4] << 24 | bytes[off + i * 4 + 1] << 16 | bytes[off + i * 4 + 2] << 8 | bytes[off + i * 4 + 3];
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ w[i - 15] >>> 3;
+      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ w[i - 2] >>> 10;
+      w[i] = w[i - 16] + s0 + w[i - 7] + s1 | 0;
+    }
+    let a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
+    for (let i = 0; i < 64; i++) {
+      const t1 = hh + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + (e & f ^ ~e & g) + K[i] + w[i] | 0;
+      const t2 = (rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + (a & b ^ a & c ^ b & c) | 0;
+      hh = g;
+      g = f;
+      f = e;
+      e = d + t1 | 0;
+      d = c;
+      c = b;
+      b = a;
+      a = t1 + t2 | 0;
+    }
+    h[0] += a;
+    h[1] += b;
+    h[2] += c;
+    h[3] += d;
+    h[4] += e;
+    h[5] += f;
+    h[6] += g;
+    h[7] += hh;
+  }
+  return h;
+}
+function sha256Hex(text) {
+  return Array.from(sha256Words(text), (x) => x.toString(16).padStart(8, "0")).join("");
+}
+function seedStream(seed) {
+  let block = 0, at = 8;
+  let words = new Uint32Array(8);
+  return () => {
+    if (at === 8) {
+      words = sha256Words(seed + ":" + block++);
+      at = 0;
+    }
+    return words[at++] / 4294967296;
+  };
+}
+function isWideSeed(seed) {
+  return typeof seed === "string" && /^[0-9a-f]{32,128}$/.test(seed);
+}
+function parseSeed(text) {
+  if (typeof text === "number") return text;
+  return isWideSeed(text) && !/^\d{1,10}$/.test(text) ? text : Number(text);
+}
 
 // packages/engine/src/scoring.ts
 function decompose(counts, need) {
@@ -217,6 +352,8 @@ var Game = class _Game {
     __publicField(this, "phase", "idle");
     __publicField(this, "handCount", 0);
     __publicField(this, "handSeed", 0);
+    __publicField(this, "commit", null);
+    // SHA-256 of a wide seed, shown to players before the deal
     __publicField(this, "setup", null);
     __publicField(this, "log", []);
     __publicField(this, "dice", []);
@@ -249,7 +386,7 @@ var Game = class _Game {
     __publicField(this, "drawCtx", null);
     __publicField(this, "dealQueue", []);
     __publicField(this, "disconnected", []);
-    this.rngState = (opts.seed ?? Math.floor(Math.random() * 2 ** 32)) >>> 0;
+    this.rngState = (typeof opts.seed === "number" ? opts.seed : Math.floor(Math.random() * 2 ** 32)) >>> 0;
     this.minFaan = opts.minFaan ?? 3;
     this.dealer = opts.dealer ?? 0;
   }
@@ -270,9 +407,21 @@ var Game = class _Game {
   // ---- Hand set-up ----
   // Shuffle and build the walls. With a seed the hand is fully determined by it;
   // without one the generator simply carries on from the previous hand.
+  // A number is a small seed for solo play and tests. A string is a wide seed
+  // from the server: unguessable, and committed to by its hash (see rng.ts).
   startHand(seed) {
-    if (seed !== void 0) this.rngState = seed >>> 0;
-    this.handSeed = this.rngState;
+    let rand;
+    if (typeof seed === "string") {
+      if (!isWideSeed(seed)) throw new Error("a text seed must be 32 to 128 lowercase hex characters");
+      this.handSeed = seed;
+      this.commit = sha256Hex(seed);
+      rand = seedStream(seed);
+    } else {
+      if (seed !== void 0) this.rngState = seed >>> 0;
+      this.handSeed = this.rngState;
+      this.commit = null;
+      rand = () => this.rand();
+    }
     this.setup = {
       minFaan: this.minFaan,
       dealer: this.dealer,
@@ -285,15 +434,15 @@ var Game = class _Game {
     this.log = [];
     const order = Array.from({ length: 144 }, (_, i) => i);
     for (let i = 143; i > 0; i--) {
-      const j = Math.floor(this.rand() * (i + 1));
+      const j = Math.floor(rand() * (i + 1));
       [order[i], order[j]] = [order[j], order[i]];
     }
-    this.dice = [0, 0, 0].map(() => 1 + Math.floor(this.rand() * 6));
+    this.dice = [0, 0, 0].map(() => 1 + Math.floor(rand() * 6));
     this.diceTotal = this.dice[0] + this.dice[1] + this.dice[2];
     this.breakWall = breakWallFor(this.dealer, this.diceTotal);
     const ids = Array.from({ length: 144 }, (_, i) => i);
     for (let i = 143; i > 0; i--) {
-      const j = Math.floor(this.rand() * (i + 1));
+      const j = Math.floor(rand() * (i + 1));
       [ids[i], ids[j]] = [ids[j], ids[i]];
     }
     this.pid = ids;
@@ -340,7 +489,8 @@ var Game = class _Game {
       streak: this.streak,
       dice: this.dice.slice(),
       scores: this.scores.slice(),
-      minFaan: this.minFaan
+      minFaan: this.minFaan,
+      ...this.commit ? { commit: this.commit } : {}
     };
   }
   nextHand(seed) {
@@ -799,8 +949,9 @@ var Game = class _Game {
   }
   // Everything seat p may see, and nothing else: other players' concealed tiles
   // are a count, the wall is a count. Pass p = -1 for a spectator's view.
-  view(p) {
-    const over = this.phase === "over";
+  // What seat p may see. `all` shows every hand: for replays of finished hands only, never sent to a player mid-hand.
+  view(p, all = false) {
+    const over = this.phase === "over" || all;
     return {
       seat: p,
       hand: this.handCount,
@@ -825,7 +976,9 @@ var Game = class _Game {
       lastDiscard: this.lastDiscard ? { p: this.lastDiscard.p, tile: this.pid[this.lastDiscard.uid] } : null,
       claim: this.claim ? { kind: this.claim.kind, from: this.claim.from, tile: this.tile(this.claim.uid) } : null,
       options: p >= 0 ? this.legalActions(p) : null,
-      result: this.resultView()
+      result: this.resultView(),
+      commit: this.commit,
+      ...this.phase === "over" ? { seed: this.handSeed } : {}
     };
   }
   // ---- Saving, restoring and replaying ----
@@ -886,6 +1039,10 @@ var ClientTable = class _ClientTable {
     __publicField(this, "options", null);
     __publicField(this, "result", null);
     __publicField(this, "seed", null);
+    __publicField(this, "commit", null);
+    // hash of the seed, shown before the deal
+    __publicField(this, "dealChecked", null);
+    // once the hand is over: does the seed match the hash shown before it?
     __publicField(this, "discardCount", 0);
     __publicField(this, "kinds", new Array(144).fill(-1));
     __publicField(this, "pids", new Array(144).fill(-1));
@@ -949,6 +1106,8 @@ var ClientTable = class _ClientTable {
     this.options = null;
     this.result = null;
     this.seed = null;
+    this.commit = null;
+    this.dealChecked = null;
     this.discardCount = 0;
   }
   setDice(dice) {
@@ -960,6 +1119,7 @@ var ClientTable = class _ClientTable {
     switch (ev.e) {
       case "start":
         this.resetHand();
+        this.commit = ev.commit ?? null;
         this.handCount = ev.hand;
         this.dealer = ev.dealer;
         this.roundWind = ev.roundWind;
@@ -1058,6 +1218,7 @@ var ClientTable = class _ClientTable {
         this.result = { ...r, tile: tileId };
         this.scores = ev.scores.slice();
         this.seed = ev.seed;
+        this.dealChecked = this.commit ? sha256Hex(String(ev.seed)) === this.commit : null;
         this.claim = null;
         this.options = null;
         this.phase = "over";
@@ -1078,6 +1239,11 @@ var ClientTable = class _ClientTable {
     t.minFaan = v.minFaan;
     t.scores = v.scores.slice();
     if (v.dice.length) t.setDice(v.dice);
+    t.commit = v.commit ?? null;
+    if (v.seed !== void 0) {
+      t.seed = v.seed;
+      t.dealChecked = t.commit ? sha256Hex(String(v.seed)) === t.commit : null;
+    }
     const wall = IDENTITY.slice();
     for (let i = 0; i < v.wall.tail; i++) takeTail(wall, (k) => k);
     wall.splice(0, v.wall.head);
@@ -1938,6 +2104,24 @@ var NetDriver = class {
     this.onStatus?.("closed");
   }
 };
+
+// packages/engine/src/replay.ts
+function replayHand(log) {
+  const g = new Game({ minFaan: log.setup.minFaan, dealer: log.setup.dealer });
+  g.roundWind = log.setup.roundWind;
+  g.dealerPasses = log.setup.dealerPasses;
+  g.streak = log.setup.streak;
+  g.scores = log.setup.scores.slice();
+  g.handCount = log.setup.handCount;
+  const steps = [];
+  const first = [g.startHand(log.seed), ...g.advance()];
+  steps.push({ index: 0, by: null, action: null, events: first, view: g.view(-1, true) });
+  log.actions.forEach(([p, action], i) => {
+    const events = [...g.apply(p, action), ...g.advance()];
+    steps.push({ index: i + 1, by: p, action, events, view: g.view(-1, true) });
+  });
+  return { steps, result: g.view(-1).result, scores: g.scores.slice(), commit: typeof log.seed === "string" ? sha256Hex(log.seed) : null };
+}
 export {
   ALL_KINDS,
   BONUS,
@@ -1969,12 +2153,18 @@ export {
   isHonor,
   isSuited,
   isThirteenOrphans,
+  isWideSeed,
   isWind,
   kindName,
   kindOf,
   mulberry32,
+  parseSeed,
   pungShanten,
+  replayHand,
   scoreHand,
+  seedStream,
+  sha256Hex,
+  sha256Words,
   shanten,
   step,
   suitOf,

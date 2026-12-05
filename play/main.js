@@ -475,6 +475,25 @@ function showResult() {
     s.insertAdjacentHTML('beforeend', `<tr><td>${WIND_CHARS[game.seatWind(p)]} ${esc(NAMES[p])}</td><td><span class="${d > 0 ? 'plus' : d < 0 ? 'minus' : ''}">${d > 0 ? '+' : ''}${d}</span> &nbsp; ${game.scores[p]}</td></tr>`);
   }
   body.append(h3, s);
+  if (game.commit) {
+    // Online hands: the server showed this hash before dealing and the seed now, so the deal could not have been changed.
+    const fair = document.createElement('details'); fair.className = 'fair';
+    const ok = game.dealChecked === true;
+    const sum = document.createElement('summary'); sum.textContent = ok ? 'Fair deal checked ✓' : 'Fair deal check failed';
+    if (!ok) sum.classList.add('minus');
+    const note = document.createElement('p'); note.className = 'hint';
+    note.textContent = ok
+      ? 'Before this hand was dealt the server sent the hash below. The seed it has now revealed matches that hash, and the whole deal is drawn from that seed, so the tiles were fixed before anyone played.'
+      : 'The seed revealed for this hand does not match the hash sent before the deal. Please report this hand.';
+    const rows = document.createElement('table');
+    for (const [label, value] of [['Hash before the deal', game.commit], ['Seed after the hand', String(game.seed)]]) {
+      const tr = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td');
+      a.textContent = label; b.textContent = value; b.className = 'mono';
+      tr.append(a, b); rows.append(tr);
+    }
+    fair.append(sum, note, rows);
+    body.append(fair);
+  }
   return new Promise((resolve, reject) => {
     const id = run, dlg = $('result');
     $('again').onclick = () => { dlg.close(); id === run ? resolve() : reject(new Cancelled()); };

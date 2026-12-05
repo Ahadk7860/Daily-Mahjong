@@ -50,7 +50,7 @@ export interface ResultView {
 
 // Engine events carry everything; `Game.redact` strips what a seat may not see.
 export type GameEvent =
-  | { e: 'start'; hand: number; dealer: number; roundWind: number; dealerPasses: number; streak: number; dice: number[]; scores: number[]; minFaan: number }
+  | { e: 'start'; hand: number; dealer: number; roundWind: number; dealerPasses: number; streak: number; dice: number[]; scores: number[]; minFaan: number; commit?: string }   // commit: SHA-256 of the hand's seed, online only
   | { e: 'deal'; p: number; n: number; tiles?: Tile[] }
   | { e: 'flower'; p: number; tile: Tile; src: 'hand' | 'head' | 'tail' }
   | { e: 'draw'; p: number; tail: boolean; replacement?: boolean; last?: boolean; tile?: Tile }
@@ -59,7 +59,7 @@ export type GameEvent =
   | { e: 'claim'; p: number; type: 'chow' | 'pung' | 'kong'; from: number; tiles: Tile[]; claimed: number }
   | { e: 'kong'; p: number; kind: number; tiles: Tile[] }
   | { e: 'addkong'; p: number; kind: number; tile: Tile }
-  | { e: 'end'; result: ResultView; scores: number[]; hands: Tile[][]; seed: number; next: { dealer: number; roundWind: number; dealerPasses: number; streak: number } };
+  | { e: 'end'; result: ResultView; scores: number[]; hands: Tile[][]; seed: number | string; next: { dealer: number; roundWind: number; dealerPasses: number; streak: number } };
 
 export interface SeatView {
   count: number;                                 // concealed tiles held
@@ -88,6 +88,8 @@ export interface PlayerView {
   claim: { kind: 'discard' | 'rob'; from: number; tile: Tile } | null;
   options: Options | null;
   result: ResultView | null;
+  commit?: string | null;                        // SHA-256 of this hand's seed, published before the deal (online)
+  seed?: number | string;                        // the seed itself, only once the hand is over
 }
 
 export interface HandSetup {
@@ -103,7 +105,7 @@ export interface HandSetup {
 // Enough to rebuild a hand exactly: the seed, where the table stood, and what the players did.
 export interface HandLog {
   v: string;
-  seed: number;
+  seed: number | string;
   setup: HandSetup;
   actions: [p: number, action: Action][];
 }
