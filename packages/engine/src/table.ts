@@ -267,10 +267,7 @@ export class Table {
     this.io.onHandEnd?.({ handNo: g.handCount, log: g.handLog(), result: view.result!, deltas: g.result!.deltas.slice(), scores: g.scores.slice(),
       dealer: g.dealer, roundWind: g.roundWind, startedAt: this.startedAt, endedAt: this.io.now() });
     if (this.config.maxHands && this.handsPlayed >= this.config.maxHands) {
-      this.over = true;
-      const standings = this.standings();
-      for (let p = 0; p < 4; p++) this.io.send(p, { t: 'over', seq: ++this.seq[p], standings });
-      this.io.onOver?.(standings);
+      this.finish();
       return;
     }
     for (const s of this.seats) s.ready = s.kind === 'bot';
@@ -323,6 +320,19 @@ export class Table {
     if (!connected) this.maybeNext();
   }
 
+  // A player who is not here when their table starts (a tournament no-show) is played for from the first move,
+  // rather than holding the table for a full clock.
+  markAway(p: number): void {
+    const seat = this.seats[p];
+    if (!seat || seat.kind !== 'human' || seat.connected || seat.away) return;
+    seat.away = true;
+    this.sendSeats();
+    if (!this.begun || this.over || this.paused) return;
+    if (this.game.phase === 'discard' && this.game.turn === p) this.enter();
+    else if (this.game.phase === 'claim' && this.game.legalActions(p)) this.after(this.config.awayMs, () => this.auto(p, this.awayAction(p)));
+    else this.maybeNext();
+  }
+
   // Hand a seat to a bot or back to a person (rooms: a player who left for good, or reclaimed their seat).
   setSeat(p: number, setup: SeatSetup): void {
     const s = this.seats[p];
@@ -347,6 +357,22 @@ export class Table {
     if (!this.begun || this.over || this.paused || this.game.phase !== 'over') return;
     if (hold) this.clearTimers();
     else { this.armNext(); this.maybeNext(); }
+  }
+
+  // Tournament round cap: the hand in play is the last one. Between hands, the session ends now.
+  endAfterHand(): void {
+    if (this.over || !this.begun) return;
+    this.config = { ...this.config, maxHands: Math.max(1, this.handsPlayed + (this.game.phase === 'over' ? 0 : 1)) };
+    if (this.game.phase !== 'over') return;
+    this.clearTimers();
+    this.finish();
+  }
+
+  private finish(): void {
+    this.over = true;
+    const standings = this.standings();
+    for (let p = 0; p < 4; p++) this.io.send(p, { t: 'over', seq: ++this.seq[p], standings });
+    this.io.onOver?.(standings);
   }
 
   pause(): void { this.paused = true; this.clearTimers(); }

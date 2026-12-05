@@ -214,3 +214,60 @@ export function openCreateDialog({ api, token, defaults = {} }) {
     dlg.showModal();
   });
 }
+
+/** Tournament standings: opens by itself between rounds and at the end; a toolbar button brings it back during play. */
+export function createTournamentUI() {
+  ensureStyle();
+  const dlg = el('dialog', { className: 'lobby' });
+  dlg.setAttribute('aria-label', 'Tournament standings');
+  document.body.append(dlg);
+  const button = el('button', { type: 'button', textContent: 'Standings', onclick: () => { render(); if (!dlg.open) dlg.showModal(); } });
+  document.querySelector('.tools')?.prepend(button);
+  let last = null;
+  let endsAt = 0;
+  let tick = null;
+
+  const clock = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  const WINDS = ['East', 'South', 'West', 'North'];
+
+  function headline(t) {
+    if (t.state === 'cancelled') return 'This event was cancelled: too few players checked in. Paid entries are refunded.';
+    if (t.state === 'done') return t.you ? `Finished. You placed ${t.you.place} of ${t.players}.` : 'Finished.';
+    if (t.state === 'break') return `Round ${t.round} is over. ${t.round >= t.rounds ? 'The final table' : `Round ${t.round + 1}`} starts in ${clock(endsAt - Date.now())}.`;
+    const where = t.table !== null ? ` You are at table ${t.table}, ${WINDS[t.seat]} seat.` : t.you ? ' Your table has finished; waiting for the others.' : '';
+    return (t.state === 'final' ? 'Final table.' : `Round ${t.round} of ${t.rounds}.`) + where;
+  }
+
+  function render() {
+    const t = last;
+    if (!t) return;
+    const table = el('table');
+    const line = r => el('tr', { className: r.you ? 'total' : '' }, el('td', { textContent: `${r.place}. ${r.name}${r.you ? ' (you)' : ''}` }),
+      el('td', { textContent: `${r.points} pts · ${r.raw > 0 ? '+' : ''}${r.raw}` }));
+    for (const r of t.top) table.append(line(r));
+    if (t.you && !t.top.some(r => r.you)) table.append(el('tr', {}, el('td', { textContent: '…' }), el('td')), line(t.you));
+    const status = el('p', { textContent: headline(t) });
+    status.setAttribute('role', 'status');
+    dlg.replaceChildren(el('h2', { textContent: t.name }), status,
+      el('h3', { textContent: t.state === 'done' ? 'Final places' : 'Standings' }), table,
+      el('p', { className: 'hint', textContent: 'Points: 4 for first at your table each round, 2 for second, 1 for third. The second number is raw points.' }),
+      el('div', { className: 'row' }, el('button', { type: 'button', textContent: 'Close', onclick: () => dlg.close() })));
+  }
+
+  return {
+    update(t) {
+      const was = last;
+      last = t;
+      endsAt = Date.now() + (t.nextInMs ?? 0);
+      clearInterval(tick);
+      if (t.state === 'break') tick = setInterval(render, 1000);
+      render();
+      const resting = t.state === 'break' || t.state === 'done' || t.state === 'cancelled';
+      // Open when play stops; get out of the way when a new round begins.
+      if (resting && (!was || was.state !== t.state) && !dlg.open) {
+        for (const open of document.querySelectorAll('dialog[open]')) open.close();
+        dlg.showModal();
+      } else if (!resting && was && was.round !== t.round && dlg.open) dlg.close();
+    },
+  };
+}

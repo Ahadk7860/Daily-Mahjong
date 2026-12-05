@@ -509,6 +509,8 @@ function roomLink(code, share = false) {
 }
 
 let lobby = null;
+let lobbyModule = null;
+let tournament = null;
 
 function session() {
   ++run;
@@ -525,10 +527,12 @@ function session() {
     driver.onMessage = msg => {
       // The lobby is not part of the hand being played back: show it at once.
       if (msg.t === 'lobby') { lobby?.update(msg.room); return; }
+      if (msg.t === 'tournament') { (tournament ??= lobbyModule.createTournamentUI()).update(msg.tour); return; }
       if (msg.t === 'error' && msg.code === 'lobby') { lobby?.error(msg.message); return; }
       queue.push(msg); pump();
     };
     import('./lobby.js').then(m => {
+      lobbyModule = m;
       lobby = m.createLobbyUI({
         send: op => net.lobby(op),
         link: roomLink(ROOM, true),

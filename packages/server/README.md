@@ -79,6 +79,30 @@ back the moment they return. In the lobby an absent player's seat is freed after
 still there if the host has gone. Each session is its own game in the database with all four seats, so it shows in
 every player's history. Lobbies are saved to Redis and survive deploys like tables do.
 
+## Tournaments
+
+A `Tournament` coordinator runs each event unattended. Every 30 s the server asks the database for tournaments whose
+start time has come (status `registration` or `check_in`); paid entries that did not check in become no-shows, and the
+checked-in players are the field. Fewer than the event's minimum: the event is cancelled.
+
+- **Tables of four.** House bots make the field up to a multiple of four; they sit at the last table, score, and never place.
+- **Qualifying:** 3 rounds of 8 hands (per-event `format`), with an optional time cap that lets the hand in play finish.
+  Round 1 is seated at random; later rounds by standings (top four together, next four together). Seats turn by one each
+  round so winds rotate.
+- **Standings:** 4, 2, 1, 0 placement points per table round. Ties: total raw points, fewest points lost, largest hand in
+  faan, earliest registration. A tie on raw score at one table goes to the seat nearer the first dealer.
+- **Final table:** the top four play 8 more hands and carry over 50% of their qualifying points (0 to 100%, per event).
+  Places 1 to 4 come from the final, 5 and below from qualifying.
+- **Small fields:** under 8 players there is one round of 16 hands and no final.
+- **Cap:** 64 tables (256 players) per event.
+
+Players connect with the event code (`EV` + the first 8 characters of the tournament id) as the room. The server seats
+them at their table each round on the same connection and sends a `tournament` message (round, their table and seat,
+the top 20 and their own line) at most every 5 s and at every round change. `GET /tournaments/<code>` returns the full
+standings with a 10 s cache header for the public page. Results (place and points per entry) and the event status are
+written back at the end; prizes are worked out by the payouts flow. The coordinator is saved to Redis and survives a
+deploy or crash like tables do.
+
 ## Deploys
 
 Do not deploy while a tournament is live. A deploy mid-hand is safe (see the tests) but every player sees a short reconnect.

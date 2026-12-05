@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { WebSocket } from 'ws';
 import { Game, PROTOCOL_VERSION } from '@daily-mahjong/engine';
-import type { Action, ClientMsg, HandLog, LobbyView, PromptInfo, ServerMsg, Standing, TableConfig, Tile } from '@daily-mahjong/engine';
+import type { Action, ClientMsg, HandLog, LobbyView, PromptInfo, ServerMsg, Standing, TableConfig, Tile, TournamentView } from '@daily-mahjong/engine';
 import { GameServer, MemoryBackend, MemoryStore } from '../src/index.ts';
 import type { ServerOptions, Store, TableRoom, User } from '../src/index.ts';
 
@@ -43,6 +43,7 @@ export class Player {
   closed: { code: number; reason: string } | null = null;
   auto = true;
   lobby: LobbyView | null = null;
+  tour: TournamentView | null = null;
   between = false;           // the last hand is over and the next has not begun
   opened = false;
   private user: User;
@@ -85,6 +86,9 @@ export class Player {
       if (this.between && this.auto) this.send({ t: 'next' });
     } else if (msg.t === 'lobby') {
       this.lobby = msg.room;
+      return;
+    } else if (msg.t === 'tournament') {
+      this.tour = msg.tour;
       return;
     } else {
       assert.equal(msg.seq, this.seq + 1, 'messages arrive in order with nothing missing');
