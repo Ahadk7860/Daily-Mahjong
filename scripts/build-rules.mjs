@@ -3,6 +3,9 @@
 //   admin/money.js    prize and settlement sums, for the admin console
 // The site has no build step on its host, so the bundles are committed;
 // `--check` fails when one is out of date with its source.
+// The bundles are minified (about a third fewer bytes over the wire after compression). Exported
+// names are kept as they are; for a readable copy while debugging, run with `--readable`
+// (do not commit that output, `--check` compares against the minified form).
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -11,6 +14,7 @@ const bundles = [
   { out: 'admin/money.js', entry: 'packages/server/src/admin-bundle.ts', from: 'packages/payouts/src and packages/server/src/settle.ts', target: 'es2022' },
 ];
 const check = process.argv.includes('--check');
+const readable = process.argv.includes('--readable');
 let stale = false;
 for (const b of bundles) {
   const result = await build({
@@ -19,6 +23,7 @@ for (const b of bundles) {
     format: 'esm',
     target: b.target,
     write: false,
+    minify: !readable,
     legalComments: 'none',
     banner: { js: '// Generated from ' + b.from + ' by `npm run build`. Do not edit by hand.' },
   });
