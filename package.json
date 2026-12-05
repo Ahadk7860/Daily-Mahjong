@@ -1,0 +1,19 @@
+{
+  "name": "daily-mahjong",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p packages/payouts/tsconfig.json",
+    "test": "node --test \"packages/*/test/*.test.ts\" && node tests/hands/run.mjs && node tests/neon.test.cjs",
+    "build": "node scripts/build-rules.mjs",
+    "check:build": "node scripts/build-rules.mjs --check",
+    "simulate": "node packages/engine/test/simulate.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.28.0",
+    "typescript": "^5.7.0"
+  }
+}

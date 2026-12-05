@@ -2,12 +2,12 @@
 // and 144 tile meshes whose faces come from the tile art in images/tiles
 // (Neon and After Dark sets). Units are centimetres; the felt is y = 0.
 import * as THREE from 'three';
-import { ALL_KINDS, kindOf } from '../rules/engine.js';
+import { ALL_KINDS } from '../rules/engine.js';
 
 export const TILE = { w: 3.0, h: 4.0, d: 2.0, r: 0.6 };
 const PITCH = 3.04;
 const FELT = 85;              // playing surface, edge to edge
-const HUMAN = 1;
+let HUMAN = 1;                // the seat this player sits in; the camera looks from here
 
 // Two ways to lay the same game on the table.
 //  render:  follows the Higgsfield reference render. After the deal the live wall
@@ -49,6 +49,7 @@ const Q_UP = new THREE.Quaternion().setFromAxisAngle(X, -Math.PI / 2);     // fa
 const Q_DOWN = new THREE.Quaternion().setFromAxisAngle(X, Math.PI / 2);    // face down
 const Q_STAND = new THREE.Quaternion();                                     // standing, face toward its owner
 const seatQuat = [0, 1, 2, 3].map(p => new THREE.Quaternion().setFromAxisAngle(Y, (p - HUMAN) * Math.PI / 2));
+function seatFrom(p) { HUMAN = p; seatQuat.forEach((q, i) => q.setFromAxisAngle(Y, (i - HUMAN) * Math.PI / 2)); }
 
 const clamp01 = v => Math.min(1, Math.max(0, v));
 const ease = k => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
@@ -306,13 +307,14 @@ export class TableView {
     this.sideMat = new THREE.MeshPhysicalMaterial({ ...common, roughness: 0.22, clearcoat: 0.8 });
     this.tiles = [];
     for (let uid = 0; uid < 144; uid++) {
-      const mesh = new THREE.Mesh(geo, [this.faceMats[kindOf(uid)], this.backMat, this.sideMat]);
+      // A tile has no face until the table reveals it to this seat.
+      const mesh = new THREE.Mesh(geo, [this.sideMat, this.backMat, this.sideMat]);
       mesh.castShadow = true; mesh.receiveShadow = true;
       mesh.userData.uid = uid;
       mesh.visible = false;
       this.scene.add(mesh);
       this.tiles.push({ uid, mesh, tp: new THREE.Vector3(0, -50, 0), tq: new THREE.Quaternion(), ts: 1, fromP: new THREE.Vector3(), fromQ: new THREE.Quaternion(), fromS: 1,
-        t0: 0, dur: 0, arc: 0, active: false, placed: false });
+        t0: 0, dur: 0, arc: 0, active: false, placed: false, kind: -1 });
     }
   }
 
@@ -455,7 +457,7 @@ export class TableView {
   // One player's row along their edge of the table, left to right from their seat:
   // flowers (face-up), the standing hand, a slot for the tile just drawn, then melds.
   _row(game, p, ui, cfg) {
-    const byKind = (a, b) => kindOf(a) - kindOf(b) || a - b;
+    const byKind = (a, b) => game.kindOf(a) - game.kindOf(b) || a - b;
     const jd = game.justDrew && game.justDrew.p === p ? game.justDrew.uid : null;
     const hand = game.hands[p].filter(u => u !== jd).sort(byKind);
     const flowers = game.flowers[p], melds = game.melds[p];
@@ -491,10 +493,21 @@ export class TableView {
     }
   }
 
+  // Turn the table so seat p is the near edge.
+  setSeat(p) {
+    if (p === HUMAN) return;
+    seatFrom(p);
+    for (const t of this.tiles) t.placed = false;
+  }
+
   // Lay every tile where the game state says it is. Tiles glide to new places.
   // ui: { selected, hover, reveal, stagger }
   sync(game, ui = {}) {
     if (!game.wall) return;
+    for (const t of this.tiles) {
+      const k = game.kindOf(t.uid);
+      if (k !== t.kind) { t.kind = k; t.mesh.material = [k >= 0 ? this.faceMats[k] : this.sideMat, this.backMat, this.sideMat]; }
+    }
     const L = this.layout, stagger = ui.stagger || 0;
     const dealt = game.phase !== 'deal' && game.phase !== 'flowers';
     if (L.wall.regroup && dealt && game.wall.length && (!this.wallRing || this.wallRing.hand !== game.handCount)) this._regroupWall(game);
