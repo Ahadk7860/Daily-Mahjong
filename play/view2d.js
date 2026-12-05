@@ -97,6 +97,9 @@ export class FlatView {
     window.addEventListener('resize', () => this.resize());
   }
 
+  // Place tiles without their glide (used when the page swaps views mid-game).
+  setInstant(on) { this.board.classList.toggle('instant', !!on); }
+
   get layout() { return this._layout || LAYOUTS.render; }
   setLayout() { /* the 2.5D table has one layout: the one its background was rendered for */ }
   setCameraMode() {}

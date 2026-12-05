@@ -9,7 +9,7 @@ let state, timer, flight;
 const human = 1;
 function image(id) {
  const img = document.createElement('img');
- img.src = '../tiles/'+id+'.webp';
+ img.src = '../../tiles/'+id+'.webp';
  img.alt = id.replace('-', ' ');
  return img;
 }

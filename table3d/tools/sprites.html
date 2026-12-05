@@ -41,7 +41,7 @@ function grab(W, H) {
 
 // The empty table: no tiles, dice or lamp shade (its light stays).
 window.renderTable = async (setName, W, H) => {
-  const view = window.view = window.view || new TableView(canvas, { instant: true, manual: true, alpha: true, look: 'classic' });
+  const view = window.view = window.view || new TableView(canvas, { instant: true, manual: true, alpha: true });
   await view.setTileSet(setName);
   aim(view, W, H);
   for (const t of view.tiles) t.mesh.visible = false;

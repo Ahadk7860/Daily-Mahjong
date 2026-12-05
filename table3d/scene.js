@@ -5,26 +5,19 @@ import * as THREE from 'three';
 import { ALL_KINDS } from '../rules/engine.js';
 
 import { TILE, LAYOUTS, layoutTable } from './layout.js';
-import manifest from '../play/assets/manifest.js';
 import atlas3d from './assets/atlas3d.js';
 export { TILE, LAYOUTS };
 const FELT = 85;              // playing surface, edge to edge
 let HUMAN = 1;                // the seat this player sits in; the camera looks from here
 
-// Each set is one picture: 42 faces and the back in a 7 x 7 grid. The classic look uses the whole-tile
-// pictures from tools/pack_sprites.py; the premium look uses faces cropped inside the designed rim
-// (table3d/tools/make_atlas3d.py) and builds the pillow edge, lacquered body and rim lines in 3D.
+// Each set is one picture: 42 faces and the back in a 7 x 7 grid, cut inside the designed tile's rim
+// (table3d/tools/make_atlas3d.py); the mesh builds the pillow edge, lacquered body and rim lines itself.
 // body: the lacquered back layer; front/back: the thin lines at the face rim and the back edge.
 const asset = f => new URL(`assets/${f}`, import.meta.url).href;
 export const TILE_SETS = {
-  neon: { label: 'Neon', atlas: asset(manifest.sets.neon.atlas), side: 0x0e3a3b, sideEmissive: 0x031f20, glow: 0.2,
-    faces3d: asset(atlas3d.sets.neon), body: '#0c3536', bodyDeep: '#061c1d', front: '#ff2d78', back: '#22f2f0', lineGlow: 1.7, faceGlow: 0.03 },
-  'after-dark': { label: 'After Dark', atlas: asset(manifest.sets['after-dark'].atlas), side: 0x7a0f07, sideEmissive: 0x1a0200, glow: 0.07,
-    faces3d: asset(atlas3d.sets['after-dark']), body: '#86140a', bodyDeep: '#4a0703', front: '#b3200f', back: '#5a0904', lineGlow: 0, faceGlow: 0.02 },
+  neon: { label: 'Neon', faces3d: asset(atlas3d.sets.neon), body: '#0c3536', bodyDeep: '#061c1d', front: '#ff2d78', back: '#22f2f0', lineGlow: 1.7, faceGlow: 0.03 },
+  'after-dark': { label: 'After Dark', faces3d: asset(atlas3d.sets['after-dark']), body: '#86140a', bodyDeep: '#4a0703', front: '#b3200f', back: '#5a0904', lineGlow: 0, faceGlow: 0.02 },
 };
-// The look of the room and tiles. 'premium' is the default; 'classic' is the look before Dec 2026
-// (open /play/?view=3d&look=classic, or set look: 'classic' in the saved settings, to go back).
-export const LOOKS = { premium: { label: 'Premium' }, classic: { label: 'Classic' } };
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
 const Q_UP = new THREE.Quaternion().setFromAxisAngle(X, -Math.PI / 2);     // face up, readable by its owner
@@ -49,30 +42,6 @@ function canvasTexture(size, draw, repeat) {
 
 // Small deterministic generator so the felt and wood look the same on every load.
 function prng(seed) { let a = seed; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; }
-
-function feltTexture() {
-  return canvasTexture([512, 512], (g, w, h) => {
-    const r = prng(7);
-    g.fillStyle = '#1f5640'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 220; i++) {
-      const x = r() * w, y = r() * h, rad = 20 + r() * 70;
-      const dark = r() < 0.5;
-      for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) {
-        const grad = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, rad);
-        grad.addColorStop(0, dark ? 'rgba(8,30,22,0.16)' : 'rgba(52,110,84,0.13)');
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = grad;
-        g.fillRect(x + dx - rad, y + dy - rad, rad * 2, rad * 2);
-      }
-    }
-    const img = g.getImageData(0, 0, w, h), d = img.data;
-    for (let i = 0; i < d.length; i += 4) {
-      const n = (r() - 0.5) * 26;
-      d[i] += n * 0.6; d[i + 1] += n; d[i + 2] += n * 0.7;
-    }
-    g.putImageData(img, 0, 0);
-  }, [2.6, 2.6]);
-}
 
 function woodTexture() {
   return canvasTexture([1024, 1024], (g, w, h) => {
@@ -107,51 +76,17 @@ function roundedRect(w, h, r) {
   return s;
 }
 
-// One tile body: a rounded slab with softened edges. Triangles are regrouped so
-// material 0 is the face (+z), 1 the back (-z) and 2 the sides, and the face and
-// back carry flat UVs that map the whole tile picture onto them.
-function tileGeometry() {
-  const { w, h, d, r } = TILE, b = 0.17;
-  const src = new THREE.ExtrudeGeometry(roundedRect(w - 2 * b, h - 2 * b, r - b), {
-    depth: d - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 3, curveSegments: 6 });
-  src.translate(0, 0, -(d - 2 * b) / 2);
-  const pos = src.getAttribute('position'), nor = src.getAttribute('normal');
-  const buckets = [[], [], []];
-  for (let i = 0; i < pos.count; i += 3) {
-    const nz = (nor.getZ(i) + nor.getZ(i + 1) + nor.getZ(i + 2)) / 3;
-    buckets[nz > 0.5 ? 0 : nz < -0.5 ? 1 : 2].push(i);
-  }
-  const P = [], N = [], U = [];
-  const g = new THREE.BufferGeometry();
-  let start = 0;
-  buckets.forEach((tris, group) => {
-    for (const i of tris) for (let v = i; v < i + 3; v++) {
-      const x = pos.getX(v), y = pos.getY(v);
-      P.push(x, y, pos.getZ(v)); N.push(nor.getX(v), nor.getY(v), nor.getZ(v));
-      const u = (x + w / 2) / w;
-      U.push(group === 1 ? 1 - u : u, (y + h / 2) / h);
-    }
-    g.addGroup(start, tris.length * 3, group);
-    start += tris.length * 3;
-  });
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
-  src.dispose();
-  return g;
-}
-
-// The premium tile: a deeper pillow edge like the designed art. Material 0 is the face and its
+// One tile: a deeper pillow edge like the designed art. Material 0 is the face and its
 // rounded edge (mapped flat, so the art wraps over the pillow), 1 the back, 2 the sides, whose
 // v coordinate runs from the back edge (0) to the face rim (1) for the body and rim-line texture.
-function premiumTileGeometry() {
+function tileGeometry() {
   const { w, h, d, r } = TILE, b = 0.3;
   // The outline as points with no repeated start/end point, which would pinch the bevel at one corner.
-  const pts = roundedRect(w - 2 * b, h - 2 * b, r - b * 0.6).getPoints(8)
+  const pts = roundedRect(w - 2 * b, h - 2 * b, r - b * 0.6).getPoints(5)
     .filter((p, i, a) => i === 0 || p.distanceTo(a[i - 1]) > 1e-5);
   if (pts.length > 1 && pts[0].distanceTo(pts[pts.length - 1]) < 1e-5) pts.pop();
   const src = new THREE.ExtrudeGeometry(new THREE.Shape(pts), {
-    depth: d - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 5, curveSegments: 1 });
+    depth: d - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 3, curveSegments: 1 });
   src.translate(0, 0, -(d - 2 * b) / 2);
   src.computeBoundingBox();
   const bb = src.boundingBox, bw = bb.max.x - bb.min.x, bh = bb.max.y - bb.min.y;
@@ -194,7 +129,7 @@ function premiumTileGeometry() {
   return g;
 }
 
-// The side of a premium tile, top of the picture = face rim. A lacquered body with a thin line at
+// The side of a tile, top of the picture = face rim. A lacquered body with a thin line at
 // the rim and one at the back edge; emit=true draws only the lines, for the glow.
 function sideTexture(cfg, emit) {
   const t = canvasTexture([4, 256], (g, w, h) => {
@@ -241,7 +176,7 @@ function roomTexture() {
   });
 }
 
-function feltTextureFine() {
+function feltTexture() {
   return canvasTexture([1024, 1024], (g, w, h) => {
     const r = prng(7);
     g.fillStyle = '#1a4b38'; g.fillRect(0, 0, w, h);
@@ -287,10 +222,8 @@ const DIE_UP = {
 };
 
 export class TableView {
-  constructor(canvas, { instant = false, alpha = false, manual = false, look = 'premium' } = {}) {
+  constructor(canvas, { instant = false, alpha = false, manual = false } = {}) {
     this.canvas = canvas;
-    this.look = LOOKS[look] ? look : 'premium';
-    const premium = this.look === 'premium';
     this.instant = instant;
     this.now = 0;
     this.onTileClick = null;
@@ -302,26 +235,25 @@ export class TableView {
     this.layoutName = 'render';
 
     const renderer = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha, powerPreference: 'high-performance' });
-    // Premium renders at least 1.5x on standard screens so edges and tile art stay crisp; the table
-    // only redraws while something moves, and degrade() steps this down on a slow machine.
+    // Resolution adapts to the machine: it starts at 1.5x on standard screens (crisp edges) and at
+    // most 1.5x on high-density ones, then _adapt() steps it down while frames run slow and back up
+    // when there is room. The table only redraws while something moves.
     const dpr = window.devicePixelRatio || 1;
-    this.pixelRatio = premium ? Math.min(2, Math.max(dpr, 1.5)) : Math.min(dpr, 2);
+    this.maxRatio = Math.min(1.5, Math.max(dpr, 1.25));
+    this.pixelRatio = this.maxRatio;
+    this.slow = [];
     renderer.setPixelRatio(this.pixelRatio);
-    renderer.toneMapping = premium ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = premium ? 1.0 : 1.15;
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.0;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     this.maxAniso = renderer.capabilities.getMaxAnisotropy();
 
     const scene = this.scene = new THREE.Scene();
-    scene.background = premium ? roomTexture() : canvasTexture([64, 512], (g, w, h) => {
-      const grad = g.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, '#1c0f07'); grad.addColorStop(0.35, '#0d0705'); grad.addColorStop(1, '#050303');
-      g.fillStyle = grad; g.fillRect(0, 0, w, h);
-    });
-    scene.environment = this._environment(premium);
-    scene.environmentIntensity = premium ? 1.0 : 0.8;
+    scene.background = roomTexture();
+    scene.environment = this._environment();
+    scene.environmentIntensity = 1.0;
 
     this.camera = new THREE.PerspectiveCamera(LAYOUTS.render.cam.fov, 1, 5, 600);
     this.rig = { az: 0, pol: LAYOUTS.render.cam.pol, dist: 1, tz: LAYOUTS.render.cam.tz, mode: 'seat', dragAz: 0, dragPol: 0 };
@@ -336,13 +268,13 @@ export class TableView {
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this._last = performance.now();
-    if (!manual) renderer.setAnimationLoop(t => this._frame(t));
+    if (!manual) this.setRunning(true);
   }
 
   // A dim room with one warm lamp overhead, used only for reflections.
-  _environment(premium) {
+  _environment() {
     const env = new THREE.Scene();
-    if (premium) {
+    {
       // Window strips and sconces for long streaks on the lacquer, and faint neon signs.
       for (const [x, z, ry] of [[-150, -40, Math.PI / 2], [150, 40, -Math.PI / 2]]) {
         const strip = new THREE.Mesh(new THREE.PlaneGeometry(160, 26), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 0.95, 0.65) }));
@@ -378,13 +310,12 @@ export class TableView {
   }
 
   _table() {
-    const premium = this.look === 'premium';
-    const felt = new THREE.Mesh(new THREE.PlaneGeometry(FELT + 1.5, FELT + 1.5), new THREE.MeshStandardMaterial({ map: premium ? feltTextureFine() : feltTexture(), roughness: 1, metalness: 0 }));
+    const felt = new THREE.Mesh(new THREE.PlaneGeometry(FELT + 1.5, FELT + 1.5), new THREE.MeshStandardMaterial({ map: feltTexture(), roughness: 1, metalness: 0 }));
     felt.rotation.x = -Math.PI / 2; felt.receiveShadow = true;
     this.scene.add(felt);
     const ring = roundedRect(FELT + 12, FELT + 12, 7);
     ring.holes.push(roundedRect(FELT + 0.2, FELT + 0.2, 1.6));
-    const wood = new THREE.MeshPhysicalMaterial({ map: woodTexture(), roughness: 0.42, clearcoat: premium ? 0.9 : 0.7, clearcoatRoughness: premium ? 0.15 : 0.3 });
+    const wood = new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.3 });
     const rimGeo = new THREE.ExtrudeGeometry(ring, { depth: 2.3, bevelEnabled: true, bevelSize: 0.75, bevelThickness: 0.75, bevelSegments: 4, curveSegments: 10 });
     // Run the grain along each side of the frame, meeting in mitres at the corners.
     const rp = rimGeo.getAttribute('position'), ruv = rimGeo.getAttribute('uv');
@@ -400,7 +331,7 @@ export class TableView {
     const apron = new THREE.Mesh(new THREE.BoxGeometry(FELT + 10, 14, FELT + 10), new THREE.MeshStandardMaterial({ color: 0x2a140a, roughness: 0.6 }));
     apron.position.y = -7.3;
     this.scene.add(apron);
-    if (premium) {
+    {
       // A thin brass inlay where the felt meets the walnut.
       const inlay = roundedRect(FELT + 1.6, FELT + 1.6, 1.9);
       inlay.holes.push(roundedRect(FELT + 0.6, FELT + 0.6, 1.5));
@@ -425,7 +356,7 @@ export class TableView {
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 120), new THREE.MeshStandardMaterial({ color: 0x120a06 }));
     cord.position.y = 73;
     lamp.add(shade, glow, cord);
-    if (this.look === 'premium') {
+    {
       // A soft halo round the lamp, drawn as one flat picture rather than a costly blur pass.
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTexture([128, 128], (g, w) => {
         const grad = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
@@ -441,14 +372,14 @@ export class TableView {
   }
 
   _tiles() {
-    const premium = this.look === 'premium';
-    const geo = premium ? premiumTileGeometry() : tileGeometry();
-    const common = premium ? { roughness: 0.34, clearcoat: 0.9, clearcoatRoughness: 0.12 } : { roughness: 0.3, clearcoat: 0.55, clearcoatRoughness: 0.22 };
-    this.faceMats = ALL_KINDS.map(() => new THREE.MeshPhysicalMaterial({ ...common, emissive: 0xffffff, emissiveIntensity: 0 }));
-    this.backMat = new THREE.MeshPhysicalMaterial({ ...common, emissive: 0xffffff, emissiveIntensity: 0 });
-    this.sideMat = new THREE.MeshPhysicalMaterial({ ...common, roughness: 0.22, clearcoat: premium ? 1 : 0.8, clearcoatRoughness: premium ? 0.08 : 0.22 });
-    // A face not yet revealed to this seat: plain ivory in the premium look, the body colour in classic.
-    this.blankMat = premium ? new THREE.MeshPhysicalMaterial({ ...common, color: 0xe7ad72 }) : this.sideMat;
+    const geo = tileGeometry();
+    // Standard (not clearcoat) materials: a glossy finish from the room reflections at about half the cost.
+    const common = { roughness: 0.26 };
+    this.faceMats = ALL_KINDS.map(() => new THREE.MeshStandardMaterial({ ...common, emissive: 0xffffff, emissiveIntensity: 0 }));
+    this.backMat = new THREE.MeshStandardMaterial({ ...common, emissive: 0xffffff, emissiveIntensity: 0 });
+    this.sideMat = new THREE.MeshStandardMaterial({ roughness: 0.14 });
+    // A face not yet revealed to this seat: plain ivory.
+    this.blankMat = new THREE.MeshStandardMaterial({ ...common, color: 0xe7ad72 });
     this.tiles = [];
     for (let uid = 0; uid < 144; uid++) {
       // A tile has no face until the table reveals it to this seat.
@@ -463,7 +394,7 @@ export class TableView {
   }
 
   _dice() {
-    const mats = DIE_FACES.map(n => new THREE.MeshPhysicalMaterial({ map: dieTexture(n), roughness: 0.25, clearcoat: 0.6 }));
+    const mats = DIE_FACES.map(n => new THREE.MeshStandardMaterial({ map: dieTexture(n), roughness: 0.25 }));
     const geo = new THREE.BoxGeometry(1.6, 1.6, 1.6);
     this.dice = [0, 1, 2].map(() => {
       const mesh = new THREE.Mesh(geo, mats);
@@ -490,11 +421,10 @@ export class TableView {
 
   async loadSet(name) {
     if (this.sets[name]) return this.sets[name];
-    const cfg = TILE_SETS[name], premium = this.look === 'premium';
-    const base = await new THREE.TextureLoader().loadAsync(premium ? cfg.faces3d : cfg.atlas);
+    const cfg = TILE_SETS[name];
+    const base = await new THREE.TextureLoader().loadAsync(cfg.faces3d);
     // One upload: each face is a window onto the same picture. Premium cells carry a gutter.
-    const [cw, ch] = premium ? atlas3d.cell : [base.image.width / 7, base.image.height / 7];
-    const pad = premium ? atlas3d.pad : 0, W = 7 * cw, H = 7 * ch;
+    const [cw, ch] = atlas3d.cell, pad = atlas3d.pad, W = 7 * cw, H = 7 * ch;
     const cell = i => {
       const t = base.clone();
       t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.maxAniso;
@@ -504,21 +434,17 @@ export class TableView {
       return t;
     };
     const set = { faces: ALL_KINDS.map((_, i) => cell(i)), back: cell(ALL_KINDS.length) };
-    if (premium) { set.side = sideTexture(cfg, false); set.sideGlow = sideTexture(cfg, true); set.side.anisotropy = set.sideGlow.anisotropy = this.maxAniso; }
+    set.side = sideTexture(cfg, false); set.sideGlow = sideTexture(cfg, true); set.side.anisotropy = set.sideGlow.anisotropy = this.maxAniso;
     return (this.sets[name] = set);
   }
 
   async setTileSet(name) {
     const set = await this.loadSet(name);
     const cfg = TILE_SETS[name];
-    this.faceMats.forEach((m, k) => { m.map = set.faces[k]; m.emissiveMap = set.faces[k]; m.emissiveIntensity = cfg.glow; m.needsUpdate = true; });
-    this.backMat.map = set.back; this.backMat.emissiveMap = set.back; this.backMat.emissiveIntensity = cfg.glow * 0.6; this.backMat.needsUpdate = true;
-    if (set.side) {
-      this.faceMats.forEach(m => { m.emissiveIntensity = cfg.faceGlow; });
-      this.backMat.emissiveIntensity = cfg.faceGlow;
-      Object.assign(this.sideMat, { map: set.side, emissiveMap: set.sideGlow, emissiveIntensity: cfg.lineGlow });
-      this.sideMat.color.setHex(0xffffff); this.sideMat.emissive.setHex(0xffffff); this.sideMat.needsUpdate = true;
-    } else { this.sideMat.color.setHex(cfg.side); this.sideMat.emissive.setHex(cfg.sideEmissive); }
+    this.faceMats.forEach((m, k) => { m.map = set.faces[k]; m.emissiveMap = set.faces[k]; m.emissiveIntensity = cfg.faceGlow; m.needsUpdate = true; });
+    this.backMat.map = set.back; this.backMat.emissiveMap = set.back; this.backMat.emissiveIntensity = cfg.faceGlow; this.backMat.needsUpdate = true;
+    Object.assign(this.sideMat, { map: set.side, emissiveMap: set.sideGlow, emissiveIntensity: cfg.lineGlow });
+    this.sideMat.emissive.setHex(0xffffff); this.sideMat.needsUpdate = true;
     this.setName = name;
     for (const t of this.tiles) t.mesh.visible = true;
     this.dirty = true;
@@ -536,6 +462,7 @@ export class TableView {
   setLayout(name) { if (LAYOUTS[name]) { this.layoutName = name; this.lamp.position.fromArray(LAYOUTS[name].lamp); this.dirty = true; } }
 
   setCameraMode(mode) { this.rig.mode = mode; this.dirty = true; }
+  setInstant(on) { this.instant = !!on; this.dirty = true; }
 
   _updateCamera(dt) {
     const r = this.rig, cam = this.layout.cam, k = this.instant ? 1 : 1 - Math.exp(-dt * 0.007);
@@ -689,9 +616,11 @@ export class TableView {
     }
     if (this._updateCamera(dt)) moving = true;
     // Redraw only while something moves; a still table costs nothing.
-    if (!moving && !this.rig.dragAz && !this.rig.dragPol) return;
+    if (!moving && !this.rig.dragAz && !this.rig.dragPol) { this.movedLast = false; return; }
     this.renderer.render(this.scene, this.camera);
     this.frames = (this.frames || 0) + 1;
+    if (this.movedLast && !this.instant) this._adapt(dt);
+    this.movedLast = true;
   }
 
   // How long until a tile that was just moved touches down, for the table sounds (its arc ends at the very end of the glide).
@@ -700,16 +629,39 @@ export class TableView {
     return t && t.active ? Math.max(0, t.t0 + t.dur * 0.96 - this.now) : 0;
   }
 
-  // Step quality down once on a slow machine: standard resolution and a smaller shadow map.
+  // Run or stop the draw loop: a hidden 3D table (the player switched to 2.5D) costs nothing.
+  setRunning(on) {
+    if (on === this.running) return;
+    this.running = on;
+    this.renderer.setAnimationLoop(on ? t => this._frame(t) : null);
+    if (on) { this._last = performance.now(); this.slow = []; this.resize(); }
+  }
+
+  // Keep frames smooth: while the table is moving, average the time between frames. Above ~24 ms
+  // (under ~40 fps) drop the resolution a step, down to 1x and a smaller shadow map; with plenty
+  // of headroom step it back up. Returns false once there is nothing left to lower.
+  _adapt(dt) {
+    const s = this.slow;
+    s.push(dt);
+    if (s.length < 24) return;
+    const avg = s.reduce((a, b) => a + b, 0) / s.length;
+    s.length = 0;
+    if (avg > 24) this.degrade();
+    else if (avg < 13 && this.pixelRatio < this.maxRatio && !this.floor) this._setRatio(Math.min(this.maxRatio, this.pixelRatio + 0.25));
+  }
+
+  _setRatio(r) { this.pixelRatio = r; this.renderer.setPixelRatio(r); this.resize(); }
+
   degrade() {
-    if (this.degraded) return false;
-    this.degraded = true;
-    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
-    this.renderer.setPixelRatio(this.pixelRatio);
-    this.spot.shadow.mapSize.set(1024, 1024);
-    this.spot.shadow.map?.dispose(); this.spot.shadow.map = null;
-    this.resize();
-    return true;
+    if (this.pixelRatio > 1) { this._setRatio(Math.max(1, this.pixelRatio - 0.25)); return true; }
+    if (this.spot.shadow.mapSize.x > 1024) {
+      this.floor = true;
+      this.spot.shadow.mapSize.set(1024, 1024);
+      this.spot.shadow.map?.dispose(); this.spot.shadow.map = null;
+      this.dirty = true;
+      return true;
+    }
+    return false;
   }
 
   get busy() { return this.tiles.some(t => t.active) || this.dice.some(d => d.active); }

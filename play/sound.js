@@ -1,4 +1,4 @@
-// Table sounds for every mahjong view (/play/ 2.5D and 3D, solo and online, and the /table/ practice page).
+// Table sounds for every mahjong view (/play/ 2.5D and 3D, solo and online).
 //
 // Nothing is downloaded: every sound is synthesised in the page the first time the player
 // clicks or presses a key (browsers keep audio locked until then). Each hit is built from
