@@ -100,8 +100,21 @@ Players connect with the event code (`EV` + the first 8 characters of the tourna
 them at their table each round on the same connection and sends a `tournament` message (round, their table and seat,
 the top 20 and their own line) at most every 5 s and at every round change. `GET /tournaments/<code>` returns the full
 standings with a 10 s cache header for the public page. Results (place and points per entry) and the event status are
-written back at the end; prizes are worked out by the payouts flow. The coordinator is saved to Redis and survives a
-deploy or crash like tables do.
+written back at the end. The coordinator is saved to Redis and survives a deploy or crash like tables do.
+
+### Settlement
+
+When an event finishes, the server settles it with `packages/payouts` (`src/settle.ts`): it reads the event's money
+settings and ledger, counts paid entries (a paid no-show stays in the pool, a ticket counts as paid), takes the house
+cut, applies the guarantee, and splits the pool by the payout table. It then calls `record_settlement`, which writes
+the `house_cut`, `added`, `overlay` and pending `prize` ledger rows and each entry's `prize_cents` in one transaction
+and refuses to commit unless the event's ledger nets to zero. Every row has an idempotency key, so a repeat writes
+nothing twice. Players see their prize on the standings sheet.
+
+The app never moves money: a prize row means "owed". The organizer pays from the settlement sheet and marks it sent.
+If the ledger and the result disagree (for example a finisher with no paid entry) nothing is written, the placings
+are still saved, and the organizer settles from the admin console once the ledger is put right. A free event with no
+added money has nothing to settle.
 
 ## Deploys
 

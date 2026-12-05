@@ -243,7 +243,7 @@ export function createTournamentUI() {
     if (!t) return;
     const table = el('table');
     const line = r => el('tr', { className: r.you ? 'total' : '' }, el('td', { textContent: `${r.place}. ${r.name}${r.you ? ' (you)' : ''}` }),
-      el('td', { textContent: `${r.points} pts · ${r.raw > 0 ? '+' : ''}${r.raw}` }));
+      el('td', { textContent: `${r.points} pts · ${r.raw > 0 ? '+' : ''}${r.raw}${r.prize ? ` · $${(r.prize / 100).toFixed(2)}` : ''}` }));
     for (const r of t.top) table.append(line(r));
     if (t.you && !t.top.some(r => r.you)) table.append(el('tr', {}, el('td', { textContent: '…' }), el('td')), line(t.you));
     const status = el('p', { textContent: headline(t) });
