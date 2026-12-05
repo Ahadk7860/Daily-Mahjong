@@ -21,6 +21,8 @@ export interface LobbyRecord {
   session: number;
   standings: Standing[] | null;
   createdAt: number;
+  ask?: boolean;               // the host approves each newcomer
+  removed?: string[];          // taken out or turned away by the host: they need the host's yes to sit again
 }
 
 export interface LobbyHost {
@@ -32,6 +34,11 @@ export interface LobbyHost {
   // Put the table away (after a session, or before another).
   closeTable(lobby: Lobby): Promise<void>;
   setHold(lobby: Lobby, hold: boolean): void;
+  // During a game: give a bot's seat to a player and connect them to the table. False if the seat cannot be taken.
+  takeSeat(lobby: Lobby, seat: number, user: User): boolean;
+  // During a game: a bot plays the seat from now on and its player is disconnected from the table.
+  dropSeat(lobby: Lobby, seat: number): void;
+  renameSeat(lobby: Lobby, seat: number, name: string): void;
   seatLeftMs: number;          // in the lobby, a seat whose player has gone is freed after this long
 }
 
@@ -56,6 +63,12 @@ export function cleanRules(input: unknown, base: RoomRules = DEFAULT_RULES): Roo
   };
 }
 
+// A name typed by a player: one line of ordinary text, at most 20 characters.
+export function cleanName(input: unknown): string {
+  if (typeof input !== 'string') return '';
+  return input.normalize('NFKC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 20).trim();
+}
+
 const key = (code: string) => `lobby:${code}`;
 
 export class Lobby {
@@ -70,6 +83,12 @@ export class Lobby {
   standings: Standing[] | null = null;
   lastActive: number;
   closed = false;
+  ask = false;
+  removed: string[] = [];
+  joined = false;                                // someone has opened this room since it was made or loaded
+  requests: { key: number; user: User }[] = [];  // people asking the host for a seat (kept only while they are here)
+  private admitted = new Set<string>();          // people the host has said yes to
+  private nextKey = 1;
   members = new Map<Conn, User>();               // everyone connected to this room, seated or waiting
   private host: LobbyHost;
   private writes: Promise<void> = Promise.resolve();
@@ -86,6 +105,8 @@ export class Lobby {
     this.paused = rec.paused;
     this.session = rec.session;
     this.standings = rec.standings;
+    this.ask = rec.ask === true;
+    this.removed = rec.removed ?? [];
     this.host = host;
     this.lastActive = host.now();
   }
@@ -114,7 +135,7 @@ export class Lobby {
   save(): void {
     if (this.closed) return;
     const rec: LobbyRecord = { code: this.code, hostId: this.hostId, rules: this.rules, seats: this.seats, state: this.state, paused: this.paused,
-      session: this.session, standings: this.standings, createdAt: this.createdAt };
+      session: this.session, standings: this.standings, createdAt: this.createdAt, ask: this.ask, removed: this.removed };
     const json = JSON.stringify(rec);
     this.queue(() => this.host.store.set(key(this.code), json));
   }
@@ -132,8 +153,43 @@ export class Lobby {
     const seats: LobbySeat[] = this.seats.map((s, i) => s.kind === 'human'
       ? { kind: 'human', name: s.user.name, ready: s.ready, connected: this.here(s.user.id), host: s.user.id === this.hostId }
       : { kind: s.kind, name: s.kind === 'bot' ? BOT_NAMES[i] : '', ready: s.kind === 'bot', connected: s.kind === 'bot', host: false });
-    return { code: this.code, state: this.state, you: this.seatOf(user.id), host: user.id === this.hostId, rules: this.rules, seats,
-      paused: this.paused, session: this.session, standings: this.standings };
+    const isHost = user.id === this.hostId;
+    const seated = new Set(this.seats.map(s => s.kind === 'human' ? s.user.id : ''));
+    const watching = new Set([...this.members.values()].map(u => u.id).filter(id => !seated.has(id))).size;
+    return { code: this.code, state: this.state, you: this.seatOf(user.id), host: isHost, rules: this.rules, seats,
+      paused: this.paused, session: this.session, standings: this.standings, name: user.name, ask: this.ask,
+      pending: this.requests.some(r => r.user.id === user.id), requests: isHost ? this.requests.map(r => ({ key: r.key, name: r.user.name })) : [], watching };
+  }
+
+  // May this person sit without asking? The host always; otherwise anyone, unless the host approves newcomers or took them out.
+  private allowed(userId: string): boolean {
+    return userId === this.hostId || this.admitted.has(userId) || (!this.ask && !this.removed.includes(userId));
+  }
+
+  private request(user: User): void {
+    if (this.requests.some(r => r.user.id === user.id) || this.requests.length >= 12) return;
+    this.requests.push({ key: this.nextKey++, user });
+  }
+
+  // Seat a newcomer wherever there is room: an empty seat (then a bot's) in the lobby, a bot's seat mid-game.
+  private place(user: User, want = -1): number {
+    if (this.state === 'lobby') {
+      let seat = want >= 0 ? want : this.seats.findIndex(s => s.kind === 'empty');
+      if (seat < 0) seat = this.seats.findIndex(s => s.kind === 'bot');
+      if (seat < 0 || this.seats[seat].kind === 'human') return -1;
+      this.seats[seat] = { kind: 'human', user, ready: false };
+      return seat;
+    }
+    if (this.state !== 'playing' || this.busy) return -1;
+    const seat = want >= 0 ? want : this.seats.findIndex(s => s.kind === 'bot');
+    if (seat < 0 || this.seats[seat].kind !== 'bot') return -1;
+    this.seats[seat] = { kind: 'human', user, ready: true };
+    if (!this.host.takeSeat(this, seat, user)) { this.seats[seat] = { kind: 'bot' }; return -1; }
+    return seat;
+  }
+
+  private tell(userId: string, message: string): void {
+    for (const [conn, u] of this.members) if (u.id === userId) conn.send({ t: 'error', code: 'lobby', message });
   }
 
   broadcast(): void {
@@ -143,18 +199,17 @@ export class Lobby {
   // A connection arrives. Returns the player's seat, or -1 if they are waiting for one.
   join(conn: Conn, user: User): number {
     this.lastActive = this.host.now();
+    this.joined = true;
     this.members.set(conn, user);
     const timer = this.leaving.get(user.id);
     if (timer) { clearTimeout(timer); this.leaving.delete(user.id); }
     let seat = this.seatOf(user.id);
     if (seat >= 0) {
       const s = this.seats[seat] as Extract<SeatRec, { kind: 'human' }>;
+      if (s.user.name !== user.name && this.state === 'playing') this.host.renameSeat(this, seat, user.name);
       s.user = user;                               // pick up a changed display name
-    } else if (this.state === 'lobby') {
-      seat = this.seats.findIndex(s => s.kind === 'empty');
-      if (seat < 0) seat = this.seats.findIndex(s => s.kind === 'bot');
-      if (seat >= 0) this.seats[seat] = { kind: 'human', user, ready: false };
-    }
+    } else if (!this.allowed(user.id)) this.request(user);
+    else seat = this.place(user);
     this.save();
     this.broadcast();
     return seat;
@@ -166,21 +221,37 @@ export class Lobby {
     if (!user) return;
     this.members.delete(conn);
     if (this.closed) return;
-    if (this.state === 'lobby' && !this.here(user.id) && this.seatOf(user.id) >= 0) {
-      this.leaving.set(user.id, setTimeout(() => { this.leaving.delete(user.id); if (this.state === 'lobby' && !this.here(user.id)) this.vacate(user.id); }, this.host.seatLeftMs));
+    if (!this.here(user.id)) {
+      this.requests = this.requests.filter(r => r.user.id !== user.id);
+      // In the lobby a seat is held for a moment in case it was a refresh. A host who stays away mid-game hands the room on.
+      if (this.seatOf(user.id) >= 0 && (this.state === 'lobby' || user.id === this.hostId)) {
+        this.leaving.set(user.id, setTimeout(() => {
+          this.leaving.delete(user.id);
+          if (this.here(user.id)) return;
+          if (this.state === 'lobby') this.vacate(user.id);
+          else if (user.id === this.hostId && this.passHost(true)) { this.save(); this.broadcast(); }
+        }, this.host.seatLeftMs));
+      }
     }
     this.broadcast();
   }
 
+  // The room passes to a seated player who is still here (or, in the lobby, to anyone seated).
+  private passHost(onlyHere = false): boolean {
+    const others = this.seats.filter((s): s is Extract<SeatRec, { kind: 'human' }> => s.kind === 'human' && s.user.id !== this.hostId);
+    const next = others.find(s => this.here(s.user.id)) ?? (onlyHere ? undefined : others[0]);
+    if (!next) return false;
+    this.hostId = next.user.id;
+    return true;
+  }
+
+  // Give up a seat: empty in the lobby, a bot's during a game.
   private vacate(userId: string): void {
     const seat = this.seatOf(userId);
     if (seat < 0) return;
-    this.seats[seat] = { kind: 'empty' };
-    if (userId === this.hostId) {
-      // The room passes to whoever is still here.
-      const next = this.seats.find(s => s.kind === 'human' && this.here(s.user.id)) ?? this.seats.find(s => s.kind === 'human');
-      if (next && next.kind === 'human') this.hostId = next.user.id;
-    }
+    if (this.state === 'playing') { this.seats[seat] = { kind: 'bot' }; this.host.dropSeat(this, seat); }
+    else this.seats[seat] = this.state === 'finished' ? { kind: 'bot' } : { kind: 'empty' };
+    if (userId === this.hostId) this.passHost();
     this.save();
     this.broadcast();
   }
@@ -204,12 +275,79 @@ export class Lobby {
         break;
       }
       case 'sit': {
-        if (!inLobby) return 'The game has already started';
         if (!validSeat(op.seat)) return 'No such seat';
         if (this.seats[op.seat].kind === 'human') return 'That seat is taken';
-        const mine: SeatRec = seat >= 0 ? this.seats[seat] : { kind: 'human', user, ready: false };
-        if (seat >= 0) this.seats[seat] = { kind: 'empty' };
+        if (seat < 0) {
+          // A newcomer: straight in, or a request the host answers.
+          if (!this.allowed(user.id)) { this.request(user); break; }
+          if (this.state === 'finished') return 'Seats open again when the host starts another game';
+          if (this.place(user, op.seat) < 0) return this.state === 'playing' ? 'Only a bot\'s seat can be taken during a game' : 'That seat is taken';
+          break;
+        }
+        if (!inLobby) return 'Seats are fixed once the game starts';
+        const mine = this.seats[seat];
+        this.seats[seat] = { kind: 'empty' };
         this.seats[op.seat] = mine;
+        break;
+      }
+      case 'name': {
+        const name = cleanName(op.name);
+        if (!name) return 'Type a name first';
+        if (!user.guest) return 'Change your name on your account page';
+        for (const u of this.members.values()) if (u.id === user.id) u.name = name;
+        for (const r of this.requests) if (r.user.id === user.id) r.user.name = name;
+        if (seat >= 0) {
+          (this.seats[seat] as Extract<SeatRec, { kind: 'human' }>).user.name = name;
+          if (this.state === 'playing') this.host.renameSeat(this, seat, name);
+        }
+        break;
+      }
+      case 'ask': {
+        if (!isHost) return 'Only the host can change who may join';
+        this.ask = op.on === true;
+        if (!this.ask) {
+          // The door is open again: everyone waiting comes in, except people the host took out.
+          for (const r of [...this.requests]) {
+            if (this.removed.includes(r.user.id)) continue;
+            this.requests = this.requests.filter(x => x !== r);
+            this.place(r.user);
+          }
+        }
+        break;
+      }
+      case 'admit': {
+        if (!isHost) return 'Only the host can let players in';
+        const r = this.requests.find(x => x.key === op.key);
+        if (!r) return 'That request has gone';
+        this.requests = this.requests.filter(x => x !== r);
+        if (op.ok === true) {
+          this.admitted.add(r.user.id);
+          this.removed = this.removed.filter(id => id !== r.user.id);
+          if (this.place(r.user) < 0) this.tell(r.user.id, this.state === 'finished' ? 'You are in. You get a seat when the host starts another game.' : 'You are in. Take a seat when one opens.');
+        } else {
+          if (!this.removed.includes(r.user.id)) this.removed = [...this.removed, r.user.id].slice(-50);
+          this.tell(r.user.id, 'The host did not let you in.');
+        }
+        break;
+      }
+      case 'kick': {
+        if (!isHost) return 'Only the host can remove players';
+        if (!validSeat(op.seat)) return 'No such seat';
+        const s = this.seats[op.seat];
+        if (s.kind !== 'human' || s.user.id === user.id) return 'No player to remove in that seat';
+        const gone = s.user.id;
+        this.admitted.delete(gone);
+        if (!this.removed.includes(gone)) this.removed = [...this.removed, gone].slice(-50);
+        this.vacate(gone);
+        this.tell(gone, 'The host removed you from the table.');
+        return null;
+      }
+      case 'host': {
+        if (!isHost) return 'Only the host can hand the room over';
+        if (!validSeat(op.seat)) return 'No such seat';
+        const s = this.seats[op.seat];
+        if (s.kind !== 'human' || s.user.id === user.id) return 'Pick another player to be host';
+        this.hostId = s.user.id;
         break;
       }
       case 'move': {
@@ -262,9 +400,11 @@ export class Lobby {
         this.host.setHold(this, this.paused);
         break;
       }
-      case 'again': {
-        if (!isHost) return 'Only the host can start another game';
-        if (this.state !== 'finished') return 'The game is not over yet';
+      case 'again':
+      case 'stop': {
+        if (!isHost) return op.op === 'stop' ? 'Only the host can end the game' : 'Only the host can start another game';
+        if (op.op === 'again' && this.state !== 'finished') return 'The game is not over yet';
+        if (op.op === 'stop' && this.state !== 'playing') return 'No game is running';
         this.busy = true;
         try { await this.host.closeTable(this); } finally { this.busy = false; }
         this.state = 'lobby';
@@ -272,15 +412,15 @@ export class Lobby {
         for (const s of this.seats) if (s.kind === 'human') s.ready = false;
         // Anyone who was waiting for a seat gets a bot's place.
         for (const u of new Set(this.members.values())) {
-          if (this.seatOf(u.id) >= 0) continue;
+          if (this.seatOf(u.id) >= 0 || !this.allowed(u.id)) continue;
           const free = this.seats.findIndex(s => s.kind === 'bot');
           if (free >= 0) this.seats[free] = { kind: 'human', user: u, ready: false };
         }
         break;
       }
       case 'leave': {
-        if (!inLobby) return 'Close the page to leave; a bot will cover your seat';
-        this.vacate(user.id);
+        this.requests = this.requests.filter(r => r.user.id !== user.id);
+        if (seat >= 0) this.vacate(user.id); else { this.save(); this.broadcast(); }
         return null;
       }
       default:

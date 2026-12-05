@@ -248,6 +248,38 @@ export class TableRoom {
     }, this.leaveMs);
   }
 
+  // Rooms with friends: someone arriving mid-game takes over a bot's seat, hand and all.
+  takeSeat(seat: number, user: User): boolean {
+    if (this.closed || this.table.over || this.users[seat] !== null) return false;
+    this.users[seat] = user.id;
+    this.subs[seat] = null;
+    this.table.setSeat(seat, { name: user.name, kind: 'human' });
+    this.table.setConnected(seat, false);                     // until their connection is attached
+    this.save();
+    return true;
+  }
+
+  // The reverse: a player leaves for good (or the host removes them) and a bot plays on. Returns their connection, if any.
+  releaseSeat(seat: number): Conn | null {
+    if (this.closed || this.users[seat] === null) return null;
+    this.clearLeave(seat);
+    const conn = this.conns[seat];
+    this.conns[seat] = null;
+    this.users[seat] = null;
+    this.subs[seat] = null;
+    if (!this.table.over) this.table.setSeat(seat, { name: BOT_NAMES[seat], kind: 'bot', skill: this.botSkill });
+    this.save();
+    return conn;
+  }
+
+  rename(seat: number, name: string): void {
+    if (this.closed || this.users[seat] === null) return;
+    if (this.subs[seat] !== null) { this.subs[seat] = name; this.table.seats[seat].name = `${name} (bot)`; }
+    else this.table.seats[seat].name = name;
+    this.table.setConnected(seat, !!this.conns[seat]);        // tells every seat the new name
+    this.save();
+  }
+
   // Returns an error message for the player, or null.
   act(seat: number, action: Action): string | null {
     this.lastActive = this.hooks.now();

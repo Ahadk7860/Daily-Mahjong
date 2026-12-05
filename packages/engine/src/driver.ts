@@ -87,7 +87,8 @@ export class LocalDriver implements Driver {
 export interface NetOptions {
   url: string;                                   // wss://…/ws
   room: string;
-  token: () => string | Promise<string>;         // a fresh session token for each connect
+  token: () => string | Promise<string>;         // a fresh session token for each connect; '' asks the server for a guest pass
+  name?: () => string;                           // the name a guest plays under
   WebSocket?: typeof WebSocket;
 }
 
@@ -124,7 +125,8 @@ export class NetDriver implements Driver {
     const ws = this.ws = new WS(this.opts.url);
     ws.onopen = () => {
       // The token travels in the first message, never in the URL, so it stays out of logs.
-      this.send({ t: 'hello', v: PROTOCOL_VERSION, token, room: this.opts.room, seq: this.seq });
+      const name = this.opts.name?.();
+      this.send({ t: 'hello', v: PROTOCOL_VERSION, token, room: this.opts.room, seq: this.seq, ...(name ? { name } : {}) });
       this.ping = setInterval(() => this.send({ t: 'ping' }), 15000);
     };
     ws.onmessage = e => { if (ws === this.ws) this.receive(String(e.data)); };

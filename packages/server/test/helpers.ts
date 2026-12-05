@@ -46,6 +46,8 @@ export class Player {
   tour: TournamentView | null = null;
   between = false;           // the last hand is over and the next has not begun
   opened = false;
+  pass: string | null = null;        // set to '' to arrive with no session and be given a guest pass; the pass is then kept here
+  guestName: string | null = null;
   private user: User;
   private url: string;
   private room: string;
@@ -61,7 +63,7 @@ export class Player {
     const ws = this.ws = new WebSocket(this.url, { origin });
     ws.on('open', () => {
       this.opened = true;
-      if (hello) this.send({ t: 'hello', v: PROTOCOL_VERSION, token: token(this.user), room: this.room, seq: 0, ...hello });
+      if (hello) this.send({ t: 'hello', v: PROTOCOL_VERSION, token: this.pass ?? token(this.user), room: this.room, seq: 0, ...hello });
     });
     ws.on('message', data => { if (ws === this.ws) this.receive(JSON.parse(String(data))); });
     ws.on('close', (code, reason) => { if (ws === this.ws) this.closed = { code, reason: String(reason) }; });
@@ -76,6 +78,7 @@ export class Player {
     this.msgs.push(msg);
     if (msg.t === 'error') { this.errors.push(msg); return; }
     if (msg.t === 'pong' || msg.t === 'reload') return;
+    if (msg.t === 'guest') { this.pass = msg.token; this.guestName = msg.name; return; }
     if (msg.t === 'snapshot') {
       this.seq = msg.seq;
       this.seat = msg.view.seat;

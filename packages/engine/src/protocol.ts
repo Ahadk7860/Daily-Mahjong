@@ -147,6 +147,11 @@ export interface LobbyView {
   paused: boolean;                               // the host has paused between hands
   session: number;                               // how many sessions this room has played
   standings: Standing[] | null;                  // the last finished session
+  name: string;                                  // your own name as the room shows it
+  ask: boolean;                                  // the host approves each newcomer before they sit
+  pending: boolean;                              // you have asked for a seat and the host has not answered
+  requests: { key: number; name: string }[];     // host only: who is asking for a seat
+  watching: number;                              // people here without a seat
 }
 
 export type LobbyOp =
@@ -158,7 +163,13 @@ export type LobbyOp =
   | { op: 'start' }                              // host, once at least one player is ready
   | { op: 'pause'; paused: boolean }             // host, takes effect between hands
   | { op: 'again' }                              // host, after a session: back to the lobby with the same seats
-  | { op: 'leave' };
+  | { op: 'leave' }
+  | { op: 'name'; name: string }                 // change your own name
+  | { op: 'ask'; on: boolean }                   // host: approve newcomers before they sit
+  | { op: 'admit'; key: number; ok: boolean }    // host: answer a request for a seat
+  | { op: 'kick'; seat: number }                 // host: take a player out of a seat
+  | { op: 'host'; seat: number }                 // host: hand the room to another player
+  | { op: 'stop' };                              // host: end the game in play and go back to the lobby
 
 // ---- Tournaments ----
 
@@ -186,12 +197,14 @@ export type ServerMsg =
   | { t: 'over'; seq: number; standings: Standing[] }
   | { t: 'tournament'; tour: TournamentView }      // not numbered
   | { t: 'lobby'; room: LobbyView }                // not numbered: always the whole lobby
+  | { t: 'guest'; token: string; name: string }    // not numbered: a guest pass for a visitor who arrived without a session
   | { t: 'error'; code: string; message: string }
   | { t: 'pong' }
   | { t: 'reload'; v: number };                  // the client's protocol version is out of date
 
 export type ClientMsg =
-  | { t: 'hello'; v: number; token: string; room: string; seq: number }
+  // token '' asks for a guest pass (rooms with friends only); name is the name a guest plays under
+  | { t: 'hello'; v: number; token: string; room: string; seq: number; name?: string }
   | { t: 'act'; a: Action }
   | { t: 'next' }
   | ({ t: 'lobby' } & LobbyOp)

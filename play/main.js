@@ -5,7 +5,7 @@
 // sends it the same messages either way, and it keeps a ClientTable, tells the
 // view what changed, and sends back what the player chose.
 // Test switches: ?auto=1 (a bot plays your seat) ?speed=0 (no pauses) ?seed=7 ?hands=5
-// Online: ?room=CODE (&server=wss://host/ws)   View: ?view=3d or ?view=2d
+// Online: ?room=CODE (&server=wss://host/ws), ?new makes a room at once   View: ?view=3d or ?view=2d
 import { ClientTable, LocalDriver, NetDriver, kindName, WINDS, WIND_CHARS, PAY } from '../rules/engine.js';
 import { FlatView, TILE_SETS, faceStyle } from './view2d.js';
 import { LAYOUTS } from '../table3d/layout.js';
@@ -16,7 +16,7 @@ const AUTO = params.has('auto');
 const SPEED = params.has('speed') ? Number(params.get('speed')) : 1;
 const MAX_HANDS = Number(params.get('hands') || 0);
 const STOP_AT = Number(params.get('stopAt') || 0);   // freeze after this many discards (for screenshots)
-const ROOM = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '') || null;
+let ROOM = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '') || null;
 // Where the game server lives: ?server=wss://host/ws, or <meta name="mahjong8:game-server">, or MAHJONG8_CONFIG.gameServer.
 const SERVER = params.get('server') || window.MAHJONG8_CONFIG?.gameServer || document.querySelector('meta[name="mahjong8:game-server"]')?.content || '';
 const WS_URL = SERVER || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
@@ -578,21 +578,39 @@ function showResult() {
   });
 }
 
-// The player's session token for the game server. Local play can pass ?token=dev:<id>:<name>;
-// otherwise the account library signs the visitor in (as a guest if need be) and keeps the token fresh.
+// Who the player is to the game server.
+//  - Local play can pass ?token=dev:<id>:<name>.
+//  - Someone signed in on this browser plays as their account (and tournaments always need one).
+//  - Anyone else plays rooms with friends on a guest pass: nothing to sign up for and nothing to load. The server
+//    hands the pass out with the first reply; it is kept here so a refresh or a later visit is the same person.
+const guest = { token: '', name: '' };
+try { Object.assign(guest, JSON.parse(localStorage.getItem('mahjong-guest') || '{}')); } catch { /* storage may be unavailable */ }
+const saveGuest = () => { try { localStorage.setItem('mahjong-guest', JSON.stringify({ token: guest.token, name: guest.name })); } catch { /* ignore */ } };
+const givenToken = () => { try { return params.get('token') || localStorage.getItem('mahjong-token') || ''; } catch { return params.get('token') || ''; } };
+function hasAccount() {
+  try { for (let i = 0; i < localStorage.length; i++) if (/^sb-.+-auth-token$/.test(localStorage.key(i))) return true; } catch { /* no storage, no account */ }
+  return false;
+}
+const needsAccount = () => /^EV[A-Z0-9]+$/.test(ROOM || '');
+const guestMode = () => !window.mahjongToken && !givenToken() && !hasAccount() && !needsAccount();
 let account = null;
 async function sessionToken() {
   if (window.mahjongToken) return window.mahjongToken();
-  const given = params.get('token') || localStorage.getItem('mahjong-token');
+  const given = givenToken();
   if (given) return given;
-  account ??= (async () => {
-    const a = await (await import('../lib/account/index.js')).initAccount();
-    await a.auth.ready();
-    return a;
-  })();
-  const { data } = await (await account).supabase.auth.getSession();
-  if (!data?.session) throw new Error('Not signed in');
-  return data.session.access_token;
+  if (hasAccount() || needsAccount()) {
+    try {
+      account ??= (async () => {
+        const a = await (await import('../lib/account/index.js')).initAccount();
+        await a.auth.ready();
+        return a;
+      })();
+      const { data } = await (await account).supabase.auth.getSession();
+      if (data?.session) return data.session.access_token;
+    } catch (e) { account = null; if (needsAccount()) throw e; }
+    if (needsAccount()) throw new Error('Not signed in');
+  }
+  return guest.token;          // '' asks the server for a guest pass
 }
 
 // The address of a room on this page, keeping any ?server= or ?token= in use.
@@ -606,6 +624,49 @@ function roomLink(code, share = false) {
 let lobby = null;
 let lobbyModule = null;
 let tournament = null;
+let freshRoom = false;         // this visitor has just made the room they are in
+
+// One click: make a room and walk into it, with no page load in between.
+let making = null;
+function makeRoom() {
+  return making ??= (async () => {
+    const { createRoom } = await import('./lobby.js');
+    const rules = { minFaan: settings.faan, botLevel: settings.skill ? 1 : 0, tiles: settings.tiles };
+    const ask = async () => createRoom({ api: API_URL, token: await sessionToken(), name: guest.name, rules });
+    let made;
+    try { made = await ask(); } catch (e) {
+      // A guest pass the server no longer honours: start again as a new guest.
+      if (e.code !== 'bad_token' || !guest.token) throw e;
+      guest.token = ''; saveGuest();
+      made = await ask();
+    }
+    if (made.token) { guest.token = made.token; saveGuest(); }
+    return made.code;
+  })();
+}
+
+async function openRoom() {
+  if (ROOM) return;
+  const buttons = [$('friends'), $('friends2')];
+  for (const b of buttons) b.disabled = true;
+  setStatus('Making your table…');
+  try {
+    const code = await makeRoom().finally(() => { making = null; });
+    if (ROOM) return;
+    ROOM = code;
+    freshRoom = true;
+    history.replaceState(null, '', roomLink(code));
+    if ($('start').open) $('start').close();
+    $('newgame').hidden = $('friends').hidden = $('friends2').hidden = true;
+    session();
+  } catch (e) {
+    setStatus(e.message || 'The room could not be made.');
+    const box = $('error');
+    box.textContent = e.message || 'The room could not be made. Try again in a moment.';
+    box.style.display = 'block';
+    setTimeout(() => { box.style.display = 'none'; }, 6000);
+  } finally { for (const b of buttons) b.disabled = false; }
+}
 
 function session() {
   ++run;
@@ -617,11 +678,14 @@ function session() {
   if ($('result').open) $('result').close();
   game = null;
   if (ROOM) {
-    const net = driver = new NetDriver({ url: WS_URL, room: ROOM, token: sessionToken });
+    const net = driver = new NetDriver({ url: WS_URL, room: ROOM, token: sessionToken, name: () => guest.name });
     driver.onStatus = s => { if (s === 'reconnecting') setStatus('Connection lost. Reconnecting…'); else if (s === 'connecting') setStatus('Joining the table…'); };
     driver.onMessage = msg => {
       // The lobby is not part of the hand being played back: show it at once.
       if (msg.t === 'lobby') { lobby?.update(msg.room); return; }
+      if (msg.t === 'guest') { guest.token = msg.token; saveGuest(); return; }
+      // A guest pass the server no longer honours: the next try arrives as a new guest.
+      if (msg.t === 'error' && msg.code === 'bad_token' && guest.token && guestMode()) { guest.token = ''; saveGuest(); return; }
       if (msg.t === 'tournament') { (tournament ??= lobbyModule.createTournamentUI()).update(msg.tour); return; }
       if (msg.t === 'error' && msg.code === 'lobby') { lobby?.error(msg.message); return; }
       queue.push(msg); pump();
@@ -631,6 +695,9 @@ function session() {
       lobby = m.createLobbyUI({
         send: op => net.lobby(op),
         link: roomLink(ROOM, true),
+        fresh: freshRoom,
+        canRename: guestMode(),
+        onName: name => { guest.name = name; saveGuest(); },
         // A newcomer with no preference of their own sees the room's tile set.
         onRules: async rules => { if (!hadSettings && TILE_SETS[rules.tiles] && rules.tiles !== settings.tiles) { settings.tiles = rules.tiles; tilesLabel(); await view.setTileSet(settings.tiles); hud(); } },
         onPlaying: () => { if ($('result').open) $('result').close(); },
@@ -708,11 +775,9 @@ if (ROOM) $('newgame').hidden = true;
 // Rooms with friends are offered once the page knows where the game server is.
 if (SERVER && !ROOM) {
   $('friends').hidden = $('friends2').hidden = false;
-  $('friends').onclick = $('friends2').onclick = async () => {
-    const { openCreateDialog } = await import('./lobby.js');
-    const code = await openCreateDialog({ api: API_URL, token: sessionToken, defaults: { minFaan: settings.faan, botLevel: settings.skill ? 1 : 0, tiles: settings.tiles } });
-    if (code) location.assign(roomLink(code));
-  };
+  $('friends').onclick = $('friends2').onclick = () => openRoom();
+  // /play/?new: the request leaves now, while the table art is still loading.
+  if (params.has('new')) makeRoom().catch(() => {});
 }
 
 function openStart() {
@@ -746,7 +811,9 @@ function openStart() {
     refresh();
     loaded();
     if (!is3d) prefetch3d();
-    if (AUTO || ROOM || params.has('seed')) session(); else openStart();
+    if (AUTO || ROOM || params.has('seed')) session();
+    else if (SERVER && params.has('new')) { openStart(); await openRoom(); }
+    else openStart();
   } catch (e) { loaded(); fail(e); }
 })();
 

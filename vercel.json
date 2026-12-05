@@ -3,6 +3,8 @@
   "framework": null,
   "outputDirectory": ".",
   "redirects": [
+    { "source": "/r/:code", "destination": "/play/?room=:code", "permanent": false },
+    { "source": "/new", "destination": "/play/?new", "permanent": false },
     {
       "source": "/table",
       "destination": "/play/",
