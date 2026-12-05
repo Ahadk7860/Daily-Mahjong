@@ -400,8 +400,10 @@ begin
   return v_new;
 end $$;
 
--- Adds a ledger row (refund, prize, adjustment, house_cut, overlay, ticket) with an initial
--- status. Pass p_idempotency_key to make retries safe, e.g. 'prize:<tournament>:<user>'.
+-- Adds a ledger row with a signed amount (see the sign convention in the tournaments
+-- migration; refunds, prizes and house cut are negative). Initial status defaults to 'pending'
+-- for prizes and 'confirmed' otherwise, as in the payouts package. Pass p_idempotency_key to
+-- make retries safe, e.g. 'prize:<tournament>:<user>'.
 create function public.staff_add_ledger(
   p_type            public.ledger_type,
   p_amount_cents    bigint,
@@ -410,7 +412,7 @@ create function public.staff_add_ledger(
   p_entry_id        uuid default null,
   p_note            text default null,
   p_external_ref    text default null,
-  p_status          public.ledger_status default 'pending',
+  p_status          public.ledger_status default null,
   p_idempotency_key text default null
 ) returns public.ledger
 language plpgsql security definer set search_path = '' as $$
@@ -432,9 +434,10 @@ begin
     return v_row;
   end if;
   insert into public.ledger_status_events (ledger_id, status, external_ref, actor_id)
-  values (v_row.id, p_status, p_external_ref, v_uid);
-  perform app.audit('ledger.add', 'ledger:' || v_row.id, null,
-                    to_jsonb(v_row) || jsonb_build_object('status', p_status));
+  values (v_row.id, coalesce(p_status, case when p_type = 'prize' then 'pending'
+                                             else 'confirmed' end::public.ledger_status),
+          p_external_ref, v_uid);
+  perform app.audit('ledger.add', 'ledger:' || v_row.id, null, to_jsonb(v_row));
   return v_row;
 end $$;
 
@@ -451,9 +454,6 @@ begin
   select status into v_old from public.ledger_current where id = p_ledger_id;
   if not found then
     raise exception 'ledger row not found' using errcode = 'P0002';
-  end if;
-  if v_old = 'void' then
-    raise exception 'ledger row is void; add an adjustment instead' using errcode = '55000';
   end if;
   insert into public.ledger_status_events (ledger_id, status, external_ref, note, actor_id)
   values (p_ledger_id, p_status, p_external_ref, p_note, v_uid);

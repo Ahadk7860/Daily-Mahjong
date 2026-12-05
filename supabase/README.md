@@ -53,8 +53,10 @@ status) and the internal `app.*` tables.
 * Venmo handle unique across accounts. 18+ checked from the birth date at tournament entry.
 * `record_hand()` is idempotent on (game, hand number), requires deltas summing to zero, and
   requires `seed_hash = sha256(seed)`.
-* Money is integer cents. `amount_cents` is positive and the `type` gives direction, except
-  `adjustment`, which is signed.
+* Money is integer cents, signed the same way as `packages/payouts` (`ledger.ts`): money in to
+  the event is positive (`entry`, `ticket`, `added`, `overlay`), money out is negative (`refund`,
+  `prize`, `house_cut`), `adjustment` is either and needs a note. A settled event nets to zero.
+  Status moves follow the package too: pending → confirmed | sent, sent → received.
 
 ## Functions
 
@@ -72,7 +74,7 @@ Staff (audited, aal2): `staff_create_tournament`, `staff_set_tournament_status`,
 `staff_set_ledger_status`, `staff_review_flag`, `admin_set_role` (admin only).
 
 Views: `ledger_current` (each ledger row with its latest status) and `tournament_balances`
-(entries + tickets − refunds − (prizes + house cut − overlay); zero means balanced).
+(per-type totals and `net_cents`, matching `eventBalance()` in the payouts package).
 
 ## Guests and upgrades
 

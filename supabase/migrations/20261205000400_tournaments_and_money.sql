@@ -4,16 +4,17 @@
 -- status (pending -> confirmed -> sent -> received) is a separate append-only event stream, so
 -- no ledger row is ever updated. Corrections are new 'adjustment' rows with a note.
 --
--- Amount convention: amount_cents is always positive and the type says the direction, except
--- 'adjustment', which is signed (+ money in to the house, - money out).
+-- Amount convention (same as packages/payouts/src/ledger.ts): signed from the event's prize
+-- account. Money in is positive (entry, ticket, added, overlay); money out is negative (refund,
+-- prize, house_cut); adjustment is either sign and needs a note. A settled event sums to zero.
 
 create type public.tournament_status as enum
   ('draft', 'registration', 'check_in', 'running', 'final_table', 'completed', 'cancelled');
 create type public.entry_status as enum
   ('registered', 'paid', 'checked_in', 'withdrawn', 'refunded', 'no_show');
 create type public.ledger_type as enum
-  ('entry', 'refund', 'prize', 'adjustment', 'house_cut', 'overlay', 'ticket');
-create type public.ledger_status as enum ('pending', 'confirmed', 'sent', 'received', 'void');
+  ('entry', 'ticket', 'added', 'overlay', 'refund', 'prize', 'house_cut', 'adjustment');
+create type public.ledger_status as enum ('pending', 'confirmed', 'sent', 'received');
 
 create table public.tournaments (
   id              uuid primary key default gen_random_uuid(),
@@ -81,7 +82,11 @@ create table public.ledger (
   created_by      uuid references auth.users (id) on delete set null,
   created_at      timestamptz not null default now(),
   constraint ledger_amount_sign check (
-    (type = 'adjustment' and amount_cents <> 0) or (type <> 'adjustment' and amount_cents > 0)
+    case
+      when type in ('entry', 'ticket', 'added', 'overlay') then amount_cents > 0
+      when type in ('refund', 'prize', 'house_cut') then amount_cents < 0
+      else amount_cents <> 0
+    end
   ),
   constraint ledger_adjustment_reason check (type <> 'adjustment' or note is not null)
 );
@@ -98,6 +103,27 @@ create table public.ledger_status_events (
   at           timestamptz not null default now()
 );
 create index ledger_status_events_ledger_idx on public.ledger_status_events (ledger_id, id desc);
+
+-- Allowed status moves (same as the payouts package): the first event sets the starting status;
+-- after that pending -> confirmed | sent, sent -> received. Nothing else.
+create function app.ledger_status_guard() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_from public.ledger_status;
+begin
+  perform 1 from public.ledger where id = new.ledger_id for update;
+  select se.status into v_from from public.ledger_status_events se
+  where se.ledger_id = new.ledger_id order by se.id desc limit 1;
+  if v_from is not null and not (
+       (v_from = 'pending' and new.status in ('confirmed', 'sent'))
+    or (v_from = 'sent' and new.status = 'received')) then
+    raise exception 'cannot move ledger row % from % to %', new.ledger_id, v_from, new.status
+      using errcode = '55000';
+  end if;
+  return new;
+end $$;
+create trigger ledger_status_guard before insert on public.ledger_status_events
+  for each row execute function app.ledger_status_guard();
 
 create table public.payment_imports (
   id            uuid primary key default gen_random_uuid(),
@@ -135,23 +161,22 @@ left join lateral (
   limit 1
 ) e on true;
 
--- Per-event balance: entries + tickets - refunds = prizes + house cut - overlay.
--- Void rows are excluded. Adjustments are shown separately and are not part of the check.
+-- Per-event balance, as eventBalance() in the payouts package: magnitudes per type, and the
+-- signed net, which is zero once the event is settled.
 create view public.tournament_balances with (security_invoker = true) as
 select t.id as tournament_id,
-       coalesce(sum(l.amount_cents) filter (where l.type = 'entry'), 0)      as entries_cents,
-       coalesce(sum(l.amount_cents) filter (where l.type = 'ticket'), 0)     as tickets_cents,
-       coalesce(sum(l.amount_cents) filter (where l.type = 'refund'), 0)     as refunds_cents,
-       coalesce(sum(l.amount_cents) filter (where l.type = 'prize'), 0)      as prizes_cents,
-       coalesce(sum(l.amount_cents) filter (where l.type = 'house_cut'), 0)  as house_cut_cents,
-       coalesce(sum(l.amount_cents) filter (where l.type = 'overlay'), 0)    as overlay_cents,
-       coalesce(sum(l.amount_cents) filter (where l.type = 'adjustment'), 0) as adjustments_cents,
-       ( coalesce(sum(l.amount_cents) filter (where l.type in ('entry', 'ticket')), 0)
-       - coalesce(sum(l.amount_cents) filter (where l.type = 'refund'), 0) )
-     - ( coalesce(sum(l.amount_cents) filter (where l.type in ('prize', 'house_cut')), 0)
-       - coalesce(sum(l.amount_cents) filter (where l.type = 'overlay'), 0) ) as difference_cents
+       coalesce(sum(l.amount_cents) filter (where l.type = 'entry'), 0)        as entries_cents,
+       coalesce(sum(l.amount_cents) filter (where l.type = 'ticket'), 0)       as tickets_cents,
+       coalesce(sum(l.amount_cents) filter (where l.type = 'added'), 0)        as added_cents,
+       coalesce(sum(l.amount_cents) filter (where l.type = 'overlay'), 0)      as overlay_cents,
+       -coalesce(sum(l.amount_cents) filter (where l.type = 'refund'), 0)      as refunds_cents,
+       -coalesce(sum(l.amount_cents) filter (where l.type = 'prize'), 0)       as prizes_cents,
+       -coalesce(sum(l.amount_cents) filter (where l.type = 'house_cut'), 0)   as house_cut_cents,
+       coalesce(sum(l.amount_cents) filter (where l.type = 'adjustment'), 0)   as adjustments_cents,
+       coalesce(sum(l.amount_cents), 0)                                        as net_cents,
+       coalesce(sum(l.amount_cents), 0) = 0                                    as balanced
 from public.tournaments t
-left join public.ledger_current l on l.tournament_id = t.id and l.status <> 'void'
+left join public.ledger l on l.tournament_id = t.id
 group by t.id;
 
 -- ---------------------------------------------------------------------------------------------

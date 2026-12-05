@@ -225,18 +225,27 @@ begin
   e := public.staff_confirm_payment(e.id, 'venmo', 'TX1');
   assert (select count(*) from public.ledger) = 1, 'confirm is idempotent';
   assert (select status from public.ledger_current) = 'confirmed', 'ledger confirmed';
-  l := public.staff_add_ledger('prize', 1500, '00000000-0000-0000-0000-00000000000b', tid,
-                               null, null, null, 'pending', 'prize:test');
+  l := public.staff_add_ledger('prize', -1500, '00000000-0000-0000-0000-00000000000b', tid,
+                               null, null, null, null, 'prize:test');
+  assert (select status from public.ledger_current where id = l.id) = 'pending', 'prize pending';
   perform public.staff_set_ledger_status(l.id, 'sent', 'VENMO-123');
-  l := public.staff_add_ledger('prize', 1500, '00000000-0000-0000-0000-00000000000b', tid,
-                               null, null, null, 'pending', 'prize:test');
+  l := public.staff_add_ledger('prize', -1500, '00000000-0000-0000-0000-00000000000b', tid,
+                               null, null, null, null, 'prize:test');
   assert (select count(*) from public.ledger where type = 'prize') = 1, 'idempotency key';
-  perform public.staff_add_ledger('house_cut', 200, null, tid);
-  assert (select difference_cents from public.tournament_balances where tournament_id = tid)
-         = 2000 - 1500 - 200, 'balance view';
+  perform public.staff_add_ledger('house_cut', -200, null, tid);
+  assert (select net_cents from public.tournament_balances where tournament_id = tid)
+         = 2000 - 1500 - 200, 'balance net';
+  assert (select prizes_cents from public.tournament_balances where tournament_id = tid) = 1500,
+    'balance magnitudes';
+  perform public.staff_add_ledger('adjustment', -300, null, tid, null, 'rounding test');
+  assert (select balanced from public.tournament_balances where tournament_id = tid), 'balanced';
   assert (select count(*) from public.audit_log) >= 4, 'staff actions audited';
 end $$;
 select t.throws($$select public.staff_add_ledger('adjustment', -100)$$, 'ledger_adjustment_reason');
+select t.throws($$select public.staff_add_ledger('prize', 100)$$, 'ledger_amount_sign');
+select t.throws($$select public.staff_set_ledger_status(
+                  (select id from public.ledger where type = 'house_cut'), 'sent')$$,
+                'cannot move');
 select t.throws($$select public.admin_set_role('00000000-0000-0000-0000-00000000000a', 'organizer')$$,
                 'full account');
 select public.admin_set_role('00000000-0000-0000-0000-00000000000c', 'organizer');
