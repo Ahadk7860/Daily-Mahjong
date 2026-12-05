@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Applies the migrations and runs the SQL tests on a throwaway database in a plain Postgres
+# (15+), using a stub of Supabase's auth schema. For the real thing, use `supabase db reset`
+# and `psql "$DB_URL" -f supabase/tests/rls_test.sql`.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+db="${TEST_DB:-mahjong8_test}"
+psql_cmd=(psql -v ON_ERROR_STOP=1 -q -X)
+"${psql_cmd[@]}" -d postgres -c "drop database if exists $db" -c "create database $db"
+"${psql_cmd[@]}" -d "$db" -f "$here/supabase_stub.sql"
+for f in "$here"/../migrations/*.sql; do
+  echo "migrate $(basename "$f")"
+  "${psql_cmd[@]}" -d "$db" -f "$f"
+done
+"${psql_cmd[@]}" -d "$db" -f "$here/../seed.sql"
+"${psql_cmd[@]}" -d "$db" -f "$here/rls_test.sql"
