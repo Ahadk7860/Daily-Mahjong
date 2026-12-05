@@ -1,5 +1,6 @@
 // Controller for the table page. The 2.5D table is the default view; the 3D
-// "Enhanced table" loads only when chosen. It never touches the rules engine: a driver
+// "Enhanced table" loads only when chosen, and the two swap in place mid-game: both draw
+// the same ClientTable, so switching never touches the hand being played. It never touches the rules engine: a driver
 // (LocalDriver for offline practice, NetDriver for a room on the game server)
 // sends it the same messages either way, and it keeps a ClientTable, tells the
 // view what changed, and sends back what the player chose.
@@ -22,7 +23,7 @@ const WS_URL = SERVER || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${l
 const API_URL = WS_URL.replace(/^ws/, 'http').replace(/\/ws\/?$/, '');
 let HUMAN = 1;
 let NAMES = ['Jo', 'You', 'Leon', 'May'];
-// Table sounds live in ../table/sound.js. A long catch-up backlog plays silently.
+// Table sounds live in ./sound.js. A long catch-up backlog plays silently.
 const sound = { play: (...a) => { try { if (typeof tableSound !== 'undefined' && (queue.length <= 14 || dealing)) tableSound.play(...a); } catch { /* sound is optional */ } } };
 // Where a seat sits from this player's chair (0 you, 1 right, 2 across, 3 left), and how long until a tile lands on screen,
 // so each knock is heard where and when the tile arrives.
@@ -41,9 +42,10 @@ function fail(e) {
 window.addEventListener('error', e => fail(e.error || e.message));
 window.addEventListener('unhandledrejection', e => { if (!(e.reason instanceof Cancelled)) fail(e.reason); });
 
-const settings = { tiles: 'neon', layout: 'render', faan: 3, skill: 1, view: '2d', large: false, look: 'premium' };
+const settings = { tiles: 'neon', layout: 'render', faan: 3, skill: 1, view: '2d', large: false };
 let hadSettings = false;
 try { const saved = localStorage.getItem('mahjong3d'); hadSettings = !!saved; Object.assign(settings, JSON.parse(saved || '{}')); } catch { /* storage may be unavailable */ }
+delete settings.look;            // the old classic/premium 3D choice; there is one 3D look now
 for (const k of ['tiles', 'layout', 'faan', 'skill']) if (params.has(k)) settings[k] = k === 'tiles' || k === 'layout' ? params.get(k) : Number(params.get(k));
 if (!TILE_SETS[settings.tiles]) settings.tiles = 'neon';
 if (!LAYOUTS[settings.layout]) settings.layout = 'render';
@@ -69,24 +71,81 @@ function hardwareGraphics() {
 }
 const forced = params.get('view');
 const canEnhance = forced === '3d' || hardwareGraphics();
-let view = null;
-if (forced === '3d' || (forced !== '2d' && settings.view === '3d' && canEnhance)) {
-  try {
+
+// ---- Loading screen ----
+// Shows real progress while the chosen table's art is fetched, then fades out. Nothing waits on purpose.
+const loader = { steps: 0, done: 0 };
+function step(promise) {
+  loader.steps++;
+  const bar = $('loadbar');
+  return Promise.resolve(promise).finally(() => { loader.done++; if (bar) bar.style.transform = `scaleX(${loader.done / loader.steps})`; });
+}
+function loaded() {
+  const el = $('loading');
+  if (!el) return;
+  el.classList.add('done');
+  setTimeout(() => el.remove(), 260);
+}
+
+// ---- The two views ----
+// The 2.5D table always exists. The 3D table is built the first time it is wanted (its code and
+// art are prefetched while the player is idle) and then kept: switching back and forth only
+// shows one and stops the other's drawing.
+const flat = new FlatView($('stage2d'), { instant: SPEED === 0 });
+flat.setLarge(settings.large);
+flat.zoomNames = kindName;
+let view = flat;
+let is3d = false;
+let table3d = null;
+function load3d() {
+  table3d ??= (async () => {
     const { TableView } = await import('../table3d/scene.js');
-    document.documentElement.dataset.view = '3d';
-    // ?look=classic brings back the 3D look from before the premium update, and is remembered.
-    if (params.get('look')) { settings.look = params.get('look') === 'classic' ? 'classic' : 'premium'; save(); }
-    view = new TableView($('stage'), { instant: SPEED === 0, look: settings.look });
-  } catch (e) { console.warn('3D table unavailable, using the standard table', e); }
+    const v = new TableView($('stage'), { instant: SPEED === 0 });
+    v.setRunning(false);
+    await v.setTileSet(settings.tiles);
+    return v;
+  })();
+  table3d.catch(() => { table3d = null; });
+  return table3d;
 }
-if (!view) {
-  document.documentElement.dataset.view = '2d';
-  view = new FlatView($('stage2d'), { instant: SPEED === 0 });
-  view.setLarge(settings.large);
-  view.zoomNames = kindName;
+// Warm the 3D code and art in the browser's cache without building anything.
+function prefetch3d() {
+  if (!canEnhance || table3d) return;
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 1500));
+  idle(() => {
+    import('../table3d/scene.js').then(m => fetch(m.TILE_SETS[settings.tiles].faces3d)).catch(() => {});
+  }, { timeout: 4000 });
 }
-const is3d = document.documentElement.dataset.view === '3d';
-view.setLayout(settings.layout);
+
+// Show the same moment of the same game in the other view, without animating anything there.
+async function useView(name) {
+  const want3d = name === '3d';
+  let next = flat;
+  if (want3d) {
+    try { next = await load3d(); } catch (e) { console.warn('3D table unavailable, using the standard table', e); next = flat; }
+  }
+  if (next.setName !== settings.tiles) await next.setTileSet(settings.tiles);
+  next.setLayout(settings.layout);
+  next.setSeat(HUMAN);
+  next.onTileClick = tileClicked;
+  next.onHover = hovered;
+  const prev = view;
+  view = next;
+  is3d = next !== flat;
+  document.documentElement.dataset.view = is3d ? '3d' : '2d';
+  if (prev !== next) prev.setRunning?.(false);
+  next.setRunning?.(true);
+  next.resize();
+  if (window.__mj) window.__mj.view = view;
+  next.setInstant(true);
+  for (const d of next.dice) d.mesh.visible = false;
+  if (game && game.dice.length && game.phase !== 'deal' && game.phase !== 'idle') next.rollDice(game.dice, game.dealer);
+  if (game && game.wall) refresh();
+  // Let one frame show the new positions before tiles animate again.
+  requestAnimationFrame(() => requestAnimationFrame(() => next.setInstant(SPEED === 0)));
+  viewButtons();
+  return is3d;
+}
 
 const DENSE = (window.devicePixelRatio || 1) > 1.3;       // sharper face art on high-density screens only
 function faceEl(kind, cls) {
@@ -219,8 +278,7 @@ function tileClicked(uid) {
   const btn = $('discard');
   if (btn) { btn.disabled = false; btn.textContent = `Discard ${kindName(game.kindOf(uid))}`; }
 }
-view.onTileClick = tileClicked;
-view.onHover = uid => { ui.hover = pending && pending.kind === 'turn' ? uid : null; if (game && game.wall) view.sync(game, ui); };
+function hovered(uid) { ui.hover = pending && pending.kind === 'turn' ? uid : null; if (game && game.wall) view.sync(game, ui); }
 
 window.addEventListener('keydown', e => {
   if (!pending || document.querySelector('dialog[open]')) return;
@@ -392,18 +450,19 @@ async function play(ev) {
   }
 }
 
-// If the 3D table cannot keep up in its first seconds, go back to the standard table for good.
+// The 3D table lowers its own resolution while frames run slow. If even its lightest setting cannot
+// keep up in the first seconds of a deal, swap to the standard table in place (same game) and remember.
 let speedChecked = false;
 function watchSpeed() {
   if (!is3d || speedChecked || forced === '3d' || SPEED === 0) return;
   speedChecked = true;
-  const f0 = view.frames || 0, t0 = performance.now();
+  const v = view, f0 = v.frames || 0, t0 = performance.now();
   setTimeout(() => {
-    const fps = ((view.frames || 0) - f0) / ((performance.now() - t0) / 1000);
-    if (fps >= 24) return;
-    // First try a lighter render of the same table; only if that is still slow, use the standard table.
-    if (view.degrade?.()) { speedChecked = false; watchSpeed(); return; }
-    settings.view = '2d'; save(); location.replace(location.pathname + location.search);
+    if (view !== v) return;
+    const fps = ((v.frames || 0) - f0) / ((performance.now() - t0) / 1000);
+    if (fps >= 20) return;
+    if (v.degrade()) { speedChecked = false; watchSpeed(); return; }
+    settings.view = '2d'; save(); useView('2d');
   }, 3500);
 }
 
@@ -599,6 +658,7 @@ $('layout').onclick = () => {
   settings.layout = names[(names.indexOf(settings.layout) + 1) % names.length];
   save(); tilesLabel();
   view.setLayout(settings.layout);
+  flat.setLayout(settings.layout);
   for (const d of view.dice) d.mesh.visible = false;
   if (game && game.dice.length && !dealing && game.phase !== 'deal' && game.phase !== 'idle') view.rollDice(game.dice, game.dealer);
   refresh();
@@ -614,24 +674,32 @@ for (const el of document.querySelectorAll('#start .face')) Object.assign(el.sty
 $('view').onclick = () => {
   const top = view.rig.mode !== 'top';
   view.setCameraMode(top ? 'top' : 'seat');
-  $('view').textContent = top ? 'Seat view' : 'Top view';
+  viewButtons();
 };
+function viewButtons() {
+  $('view').textContent = view.rig.mode === 'top' ? 'Seat view' : 'Top view';
+  $('enhanced').textContent = is3d ? 'Standard table' : 'Enhanced table';
+}
 $('large').onclick = () => {
   settings.large = !settings.large;
   save();
   $('large').setAttribute('aria-pressed', String(settings.large));
-  view.setLarge?.(settings.large);
+  flat.setLarge(settings.large);
   if (game) refresh();
 };
 $('large').setAttribute('aria-pressed', String(settings.large));
 if (canEnhance) {
-  $('enhanced').hidden = false;
-  $('enhanced').textContent = is3d ? 'Standard table' : 'Enhanced table';
-  $('enhanced').onclick = () => {
+  const btn = $('enhanced');
+  btn.hidden = false;
+  // Start building the 3D table as soon as the pointer heads for the button.
+  btn.addEventListener('pointerenter', () => { if (!is3d) load3d().catch(() => {}); }, { once: true });
+  btn.onclick = async () => {
+    if (btn.disabled) return;
+    btn.disabled = true;
+    if (!is3d && !table3d) btn.textContent = 'Loading 3D…';
     settings.view = is3d ? '2d' : '3d';
     save();
-    params.delete('view');
-    location.replace(location.pathname + (params.size ? `?${params}` : ''));
+    try { await useView(settings.view); } finally { btn.disabled = false; viewButtons(); }
   };
 }
 $('help').onclick = () => $('guide').showModal();
@@ -668,12 +736,22 @@ function openStart() {
 (async function boot() {
   try {
     tilesLabel();
-    await view.setTileSet(settings.tiles);
+    const want3d = forced === '3d' || (forced !== '2d' && settings.view === '3d' && canEnhance);
+    // The table's art (and, for 3D, the 3D code) load in parallel behind the loading screen.
+    await step(want3d ? load3d().catch(() => null) : null);
+    await step(useView(want3d ? '3d' : '2d'));
     // Show built walls behind the start sheet.
     game = new ClientTable(HUMAN);
     game.apply({ e: 'start', hand: 0, dealer: 0, roundWind: 0, dealerPasses: 0, streak: 0, dice: [1, 2, 3], scores: [0, 0, 0, 0], minFaan: settings.faan });
     refresh();
-    $('loading').remove();
+    loaded();
+    if (!is3d) prefetch3d();
     if (AUTO || ROOM || params.has('seed')) session(); else openStart();
-  } catch (e) { $('loading').remove(); fail(e); }
+  } catch (e) { loaded(); fail(e); }
 })();
+
+// Repeat visits load from the device: a small service worker keeps the table's art, code and
+// fonts once fetched (see sw.js). Skipped on localhost (unless ?sw) so development always sees fresh files.
+if ('serviceWorker' in navigator && (params.has('sw') || !/^(localhost|127\.)/.test(location.hostname)) && !params.has('nosw')) {
+  addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}

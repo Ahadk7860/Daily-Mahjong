@@ -1,3 +1,7 @@
 # Short room links for static hosts that read a _redirects file (Cloudflare Pages, Netlify).
 # The link that works on every host is /play/?room=CODE.
 /r/:code  /play/?room=:code  302
+# The old flat practice table now lives in archive/flat-table/ (kept for a possible mobile layout).
+/table      /play/  302
+/table/*    /play/  302
+/archive/*  /play/  302
