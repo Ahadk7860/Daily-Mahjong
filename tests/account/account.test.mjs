@@ -5,7 +5,7 @@ import { fakeSupabase, memoryStorage, fakeLocation } from './fake-supabase.mjs';
 import { createAuth } from '../../lib/account/auth.js';
 import { createProfiles, ageOn, validateDisplayName } from '../../lib/account/profiles.js';
 import { deriveStats, createStats } from '../../lib/account/stats.js';
-import { resolveConfig } from '../../lib/account/config.js';
+import { resolveConfig, PRODUCTION_CONFIG, LOCAL_SUPABASE_URL } from '../../lib/account/config.js';
 import { verifyTurnstileToken } from '../../lib/account/turnstile-server.js';
 import { createTokenSource } from '../../lib/account/turnstile.js';
 import { toAccountError } from '../../lib/account/errors.js';
@@ -167,6 +167,15 @@ test('resolveConfig: options > global', () => {
   assert.equal(c.supabaseAnonKey, 'override');
   assert.equal(c.turnstileSiteKey, null);
   delete globalThis.MAHJONG8_CONFIG;
+});
+
+test('resolveConfig: falls back to the live project only when no URL is given', () => {
+  const c = resolveConfig();
+  assert.deepEqual([c.supabaseUrl, c.supabaseAnonKey, c.turnstileSiteKey],
+    [PRODUCTION_CONFIG.supabaseUrl, PRODUCTION_CONFIG.supabaseAnonKey, PRODUCTION_CONFIG.turnstileSiteKey]);
+  const local = resolveConfig({ supabaseUrl: LOCAL_SUPABASE_URL, supabaseAnonKey: 'local' });
+  assert.equal(local.turnstileSiteKey, null);
+  assert.equal(local.supabaseAnonKey, 'local');
 });
 
 test('verifyTurnstileToken checks success, action and hostname', async () => {
