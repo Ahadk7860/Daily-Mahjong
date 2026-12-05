@@ -41,6 +41,7 @@ Static site, no server, bot play in the browser.
 | `instrument-serif.ttf` | Brand font |
 | `images/renders/hk-table-hero-render.png` | Higgsfield photoreal table render (art-direction reference) |
 | `images/tiles/neon/{front,left,right}/*.png` | Full-size Hong Kong Neon 3D tile set, 43 tiles × 3 angles, 480 × 600 PNG (see `images/README.md`) |
+| `images/tiles/after-dark/{front,left,right}/*.png` | Full-size Hong Kong After Dark 3D tile set (red backs and sides), 43 tiles × 3 angles, 480 × 600 PNG |
 
 Tile file names (use these as texture ids): `dots-1..9`, `bamboo-1..9`, `characters-1..9`, `winds-east|south|west|north`, `dragons-red|green|white`, `flowers-plum|orchid|bamboo|chrysanthemum`, `seasons-spring|summer|autumn|winter`, `tile-back`.
 

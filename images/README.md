@@ -8,9 +8,16 @@ Reference art and source assets for Daily Mahjong / Mahjong Kings. The game itse
 | --- | --- |
 | `hk-table-hero-render.png` | Photoreal Hong Kong mahjong table, 2688 × 1520, generated in Higgsfield (5 Dec 2026). Art-direction reference for the 3D table: felt, walnut rim, two-layer ivory/green tiles, warm pendant light, three dice. Note: its discards sit between the walls and the hands; per `docs/MAHJONG-3D-TABLE-PRD.md`, discards belong inside the wall square. |
 
-## tiles/neon/
+## Tile sets
 
-The Hong Kong Neon 3D tile set: 43 tiles (42 faces + `tile-back`), each rendered from three angles, 480 × 600 PNG with transparency.
+Two full Hong Kong tile sets. Each has 43 tiles (42 faces + `tile-back`), rendered from three angles, 480 × 600 PNG with transparency.
+
+| Set | Folder | Look |
+| --- | --- | --- |
+| Neon | `tiles/neon/` | Ivory faces, dark teal back, pink-red and cyan neon edge glow (the art in `../tiles/` is this set, downsized) |
+| After Dark | `tiles/after-dark/` | Ivory faces, deep red lacquered sides, red felt-textured back |
+
+Each set has the same three angle folders:
 
 | Folder | View | Use it for |
 | --- | --- | --- |
@@ -27,4 +34,4 @@ File names match `../tiles/` and `table/game.js` ids:
 - Seasons: `seasons-spring`, `seasons-summer`, `seasons-autumn`, `seasons-winter`
 - Back: `tile-back`
 
-Example: `images/tiles/neon/front/dragons-red.png`.
+Examples: `images/tiles/neon/front/dragons-red.png`, `images/tiles/after-dark/left/winds-east.png`.
