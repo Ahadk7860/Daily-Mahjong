@@ -1,8 +1,9 @@
 """Build the 3D table's tile textures from the full-size tile art.
 
 Reads   images/tiles/<set>/front/*.png   (480 x 600, transparent margin)
-Writes  table3d/assets/tiles/<set>/*.webp (300 x 400, cropped to the tile, corners
+Writes  table3d/assets/src/<set>/*.webp (300 x 400, cropped to the tile, corners
         filled with the set's body colour so the texture maps cleanly onto a mesh).
+These are sources only: tools/pack_sprites.py packs them into the atlases the pages load.
 Run from the repo root:  python3 table3d/tools/make_textures.py
 """
 from pathlib import Path
@@ -13,7 +14,7 @@ SETS = {'neon': (9, 40, 41), 'after-dark': (110, 14, 6)}   # body colour behind 
 root = Path(__file__).resolve().parents[2]
 for name, body in SETS.items():
     src = root / 'images' / 'tiles' / name / 'front'
-    out = root / 'table3d' / 'assets' / 'tiles' / name
+    out = root / 'table3d' / 'assets' / 'src' / name
     out.mkdir(parents=True, exist_ok=True)
     box = None
     for png in sorted(src.glob('*.png')):

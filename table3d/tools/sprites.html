@@ -1,0 +1,114 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Sprite renderer for the 2.5D table</title>
+<!-- Dev tool. Renders the empty table and one blank tile in every pose from the 3D scene,
+     through the 2.5D table's long lens. Driven by tools/render-sprites.cjs. -->
+<canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { TableView, TILE_SETS } from '../scene.js';
+import { TILE, LAYOUTS } from '../layout.js';
+
+const L = LAYOUTS.render, cam = L.flat;
+const canvas = document.getElementById('c');
+
+function aim(view, W, H) {
+  view.renderer.setPixelRatio(1);
+  view.renderer.setSize(W, H, false);
+  const c = view.camera;
+  c.fov = cam.fov; c.aspect = W / H; c.near = 20; c.far = 800;
+  const s = Math.sin(cam.pol), k = Math.cos(cam.pol);
+  c.position.set(0, cam.dist * k, cam.tz + cam.dist * s);
+  c.up.set(0, 1, 0);
+  c.lookAt(0, 0, cam.tz);
+  c.updateProjectionMatrix();
+  c.updateMatrixWorld(true);
+}
+
+const project = (view, v, W, H) => {
+  const p = v.clone().project(view.camera);
+  return [(p.x * 0.5 + 0.5) * W, (1 - (p.y * 0.5 + 0.5)) * H];
+};
+
+function grab(W, H) {
+  const out = document.createElement('canvas');
+  out.width = W; out.height = H;
+  const g = out.getContext('2d');
+  g.drawImage(canvas, 0, 0);
+  return { out, g };
+}
+
+// The empty table: no tiles, dice or lamp shade (its light stays).
+window.renderTable = async (setName, W, H) => {
+  const view = window.view = window.view || new TableView(canvas, { instant: true, manual: true, alpha: true });
+  await view.setTileSet(setName);
+  aim(view, W, H);
+  for (const t of view.tiles) t.mesh.visible = false;
+  for (const d of view.dice) d.mesh.visible = false;
+  view.ring.visible = false;
+  view.lamp.visible = false;
+  view.renderer.render(view.scene, view.camera);
+  const vp = new THREE.Matrix4().multiplyMatrices(view.camera.projectionMatrix, view.camera.matrixWorldInverse);
+  return { png: grab(W, H).out.toDataURL('image/png'), vp: vp.elements.slice() };
+};
+
+// One blank tile per pose, on a clear background, cropped, with where its centre
+// and the four corners of its face land in the crop.
+window.renderPoses = async (setName, W, H) => {
+  const view = window.view;
+  await view.setTileSet(setName);
+  aim(view, W, H);
+  const hidden = [];
+  view.scene.traverse(o => { if (o.isMesh && o.visible) { o.visible = false; hidden.push(o); } });
+  const saved = view.scene.background;
+  view.scene.background = null;
+  view.renderer.setClearColor(0x000000, 0);
+  const tile = view.tiles[0];
+  tile.mesh.visible = true;
+  tile.mesh.castShadow = false;
+  const cream = new THREE.MeshPhysicalMaterial({ color: 0xefe6d2, roughness: 0.3, clearcoat: 0.55, clearcoatRoughness: 0.22 });
+  const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
+  const poses = {};
+  for (let r = 0; r < 4; r++) {
+    const seat = new THREE.Quaternion().setFromAxisAngle(Y, r * Math.PI / 2);
+    const row = r === 0 ? L.own : L.opp;
+    const lean = r === 0 ? row.lean : 0;
+    const defs = {
+      up: { q: new THREE.Quaternion().setFromAxisAngle(X, -Math.PI / 2), y: TILE.d / 2, z: L.discard.rows[r][0] },
+      down: { q: new THREE.Quaternion().setFromAxisAngle(X, Math.PI / 2), y: TILE.d / 2, z: L.wall.z },
+      stand: { q: new THREE.Quaternion().setFromAxisAngle(X, -lean), y: (TILE.h / 2) * Math.cos(lean) + (TILE.d / 2) * Math.sin(lean), z: row.z, lean },
+    };
+    for (const [name, d] of Object.entries(defs)) {
+      const pos = new THREE.Vector3(0, d.y + 0.01, d.z).applyQuaternion(seat);
+      const quat = seat.clone().multiply(d.q);
+      tile.mesh.position.copy(pos); tile.mesh.quaternion.copy(quat); tile.mesh.scale.setScalar(1);
+      tile.mesh.material = [cream, view.backMat, view.sideMat];
+      tile.mesh.updateMatrixWorld(true);
+      view.renderer.render(view.scene, view.camera);
+      const { out, g } = grab(W, H);
+      const data = g.getImageData(0, 0, W, H).data;
+      let x0 = W, y0 = H, x1 = 0, y1 = 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (data[(y * W + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      x0 -= 2; y0 -= 2; x1 += 3; y1 += 3;
+      const crop = document.createElement('canvas');
+      crop.width = x1 - x0; crop.height = y1 - y0;
+      crop.getContext('2d').drawImage(out, -x0, -y0);
+      const centre = project(view, pos, W, H);
+      const corner = (cx, cy) => project(view, new THREE.Vector3(cx * TILE.w / 2, cy * TILE.h / 2, TILE.d / 2).applyQuaternion(quat).add(pos), W, H);
+      // Face corners in picture order: top-left, top-right, bottom-left.
+      const quad = [corner(-1, 1), corner(1, 1), corner(-1, -1)].map(c => [c[0] - x0, c[1] - y0]);
+      const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(quat);
+      const toCam = view.camera.position.clone().sub(pos).normalize();
+      const clipW = pos.clone().applyMatrix4(view.camera.matrixWorldInverse).z * -1;
+      poses[`${name}${r}`] = { png: crop.toDataURL('image/png'), w: crop.width, h: crop.height, ax: centre[0] - x0, ay: centre[1] - y0, quad,
+        faceVisible: normal.dot(toCam) > 0.05, depth: clipW };
+    }
+  }
+  for (const o of hidden) o.visible = true;
+  view.scene.background = saved;
+  tile.mesh.visible = false;
+  return poses;
+};
+window.ready = true;
+</script>
