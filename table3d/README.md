@@ -13,6 +13,8 @@ and it hands back to the standard 2.5D table if its first seconds run slowly. `/
 | `layout.js` | Where every tile sits, in centimetres. Shared with the 2.5D table so both views agree. |
 | `scene.js` | The table, lamp, dice and 144 tile meshes; lays tiles out from the table state and animates them. A tile gets its face only when it is revealed to this seat. |
 | `assets/<set>-atlas.<hash>.webp` | All 42 faces and the back in one picture per set (built by `tools/pack_sprites.py`) |
+| `assets/<set>-faces3d.<hash>.webp`, `assets/atlas3d.js` | The premium look's faces: each cut inside the designed tile's rim, with gutters (built by `tools/make_atlas3d.py`) |
+| `tools/make_atlas3d.py` | Builds the premium atlases straight from `images/tiles/<set>/front/` |
 | `assets/src/<set>/` | Source textures for the packer, built from `images/tiles/<set>/front/` by `tools/make_textures.py`. No page loads these. |
 | `tools/sprites.html` | Renders the 2.5D table's background and tile bodies from this scene |
 | `vendor/` | three.js r170 (MIT) |
@@ -28,4 +30,17 @@ and it hands back to the standard 2.5D table if its first seconds run slowly. `/
   `docs/MAHJONG-3D-TABLE-PRD.md`).
 
 Tile sets (Neon, After Dark) and layouts switch live from the top bar.
+
+## Looks (and how to roll back)
+
+- **Premium** (default since Dec 2026) matches the designed tiles in `images/tiles/`: the face art is cut
+  inside the designed rim and wrapped over a deeper 3D pillow edge, the body is lacquered teal (Neon) or
+  red (After Dark), and Neon tiles carry the pink face rim and cyan back-edge lines of the art. The room
+  has a panelled backdrop with soft lights, a brass inlay round the felt, a lamp halo and glossier wood.
+  It renders at 1.5x on standard screens for sharper edges; if the first seconds run slowly it first
+  drops to standard resolution and a smaller shadow map, and only then falls back to the 2.5D table.
+- **Classic** is the 3D look from before. Open `/play/?view=3d&look=classic` to switch back; the choice
+  is remembered on that browser (`&look=premium` to return). To make classic the default for everyone,
+  change `look: 'premium'` to `look: 'classic'` in the settings defaults at the top of `play/main.js` (browsers that already saved a choice keep it).
+- `tools/sprites.html` always renders the classic look, so the 2.5D table's art does not change.
 
