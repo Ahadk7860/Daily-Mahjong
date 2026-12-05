@@ -662,6 +662,8 @@ export class GameServer {
     const room = s.room;
     if (!room || room.closed) {
       if (s.lobby || s.tour) s.send({ t: 'error', code: 'no_table', message: 'No game is running' });
+      // The table is being saved for a restart or a move: this message crossed with the hang-up.
+      else if (room || this.draining) this.reject(s, 1013, 'moving', 'The table is moving. Reconnecting…');
       else this.reject(s, 4401, 'no_hello', 'Say hello first');
       return;
     }

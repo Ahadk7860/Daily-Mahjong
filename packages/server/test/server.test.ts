@@ -5,8 +5,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PROTOCOL_VERSION } from '@daily-mahjong/engine';
 import type { ServerMsg } from '@daily-mahjong/engine';
+import { MemoryStore } from '../src/index.ts';
 import type { User } from '../src/index.ts';
-import { Player, boot, choose, replays, restartMidGame, seatsFor, totals, until, users, watchForLeaks } from './helpers.ts';
+import { Player, boot, choose, replays, restartMidGame, seatsFor, sleep, totals, until, users, watchForLeaks } from './helpers.ts';
 
 test('four signed-in players finish 20 hands; every hand is recorded once and replays', async () => {
   const { server, backend, store, url } = await boot();
@@ -204,4 +205,23 @@ test('a table nobody touches is closed and forgotten', async () => {
   assert.deepEqual(await store.smembers('rooms'), []);
   assert.equal(backend.games.get(room.gameId)!.status, 'abandoned');
   await server.drain();
+});
+
+test('a move that crosses with a restart is told to reconnect, not to sign in again', async () => {
+  class SlowStore extends MemoryStore {
+    slow = false;
+    async set(key: string, value: string) { if (this.slow) await sleep(150); return super.set(key, value); }
+  }
+  const store = new SlowStore();
+  const { server, url } = await boot({ store });
+  await server.createRoom({ id: 'CROSS1', kind: 'room', seats: seatsFor(4), config: { maxHands: 1, turnMs: 0, claimMs: 0 } });
+  const players = users.map(u => new Player(url, 'CROSS1', u, false).connect());
+  await Promise.all(players.map(p => p.synced()));
+  store.slow = true;
+  const drained = server.drain();
+  await sleep(30);
+  players[0].send({ t: 'next' });
+  await drained;
+  for (const p of players) assert.ok([1012, 1013].includes((await p.gone()).code), 'closed as a restart');
+  for (const p of players) assert.deepEqual(p.errors.filter(e => e.code !== 'moving'), []);
 });

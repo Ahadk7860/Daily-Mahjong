@@ -141,6 +141,21 @@ Each flag has a key, so the same finding is stored once.
 
 Do not deploy while a tournament is live. A deploy mid-hand is safe (see the tests) but every player sees a short reconnect.
 
+## Load test
+
+`node packages/server/scripts/load-test.ts` runs many tables of simulated players against a real server in its own
+process, with the trouble a live night brings: players who think, connections that drop, a player who lets the clock
+run out, and the server restarting or being killed mid-hand.
+
+```sh
+TABLES=50 MINUTES=60 FLAKY=0.1 RESTARTS=2 CRASHES=1 node packages/server/scripts/load-test.ts
+```
+
+It uses `REDIS_URL` if set, else starts a local `redis-server`, else runs in memory and skips the restarts. It prints
+hands played, decision latency, rejoin times, server memory and event-loop lag, and exits 1 if anything a player
+would notice went wrong: a table that stopped, a message lost or out of order, a legal move refused, points that do
+not sum to zero, or slow answers. `REPORT=file.json` saves the result.
+
 ## Tests
 
 `npm test` runs everything against real sockets on a spare port: four players through 20 hands, a cheating client, a
