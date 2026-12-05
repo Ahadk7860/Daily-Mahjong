@@ -14,6 +14,7 @@ import type { LobbyHost } from './lobby.ts';
 import { TableRoom } from './room.ts';
 import { Tournament, tournamentCode } from './tournament.ts';
 import { planSettlement } from './settle.ts';
+import { addressFingerprint } from './integrity.ts';
 import type { Entrant, TournamentHost, TournamentSpec } from './tournament.ts';
 import type { Conn, RoomHooks, RoomKind, SeatSpec } from './room.ts';
 import type { Store } from './store.ts';
@@ -30,6 +31,8 @@ export interface ServerOptions {
   idleCloseMs?: number;                    // a table nobody has touched for this long is closed
   finishedKeepMs?: number;                 // how long a finished table stays so players can read the result
   leaseMs?: number;
+  trustProxy?: boolean;                    // the host's proxy sets x-real-ip / x-forwarded-for
+  watchAddresses?: boolean;                // tests: compare addresses even with origins ['*']
   settleRetryMs?: number;                  // wait between tries when a settlement cannot be written
   resumeDelayMs?: number;                  // after a rebuild, wait this long for players before the clocks restart
   roomLeaveMs?: number;                    // rooms with friends: a player gone this long is covered by a bot
@@ -59,6 +62,7 @@ interface Socket extends Conn {
   lobby: Lobby | null;
   tour: Tournament | null;
   seat: number;
+  address: string;                         // a fingerprint of where the connection came from, never the address itself
   tokens: number;                          // rate limit: messages left in this second's bucket
   refilled: number;
 }
@@ -71,8 +75,9 @@ export class GameServer {
   draining = false;
   // Tournament play (and tests) listen here.
   onHandEnd: ((room: TableRoom, summary: HandSummary) => void) | null = null;
+  private addressSalt = randomUUID();      // fingerprints from one run cannot be matched to another's
   onRoomOver: ((room: TableRoom, standings: Standing[]) => void) | null = null;
-  private opts: Required<Omit<ServerOptions, 'backend' | 'store' | 'origins' | 'tableConfig' | 'quiet'>> & ServerOptions;
+  private opts: Required<Omit<ServerOptions, 'backend' | 'store' | 'origins' | 'tableConfig' | 'quiet' | 'trustProxy' | 'watchAddresses'>> & ServerOptions;
   private http: Server;
   private wss: WebSocketServer;
   private sockets = new Set<Socket>();
@@ -95,7 +100,10 @@ export class GameServer {
         socket.destroy();
         return;
       }
-      this.wss.handleUpgrade(req, socket, head, ws => this.accept(ws));
+      // Behind a host's proxy the caller's address is in a header the proxy sets; only believed when told there is one.
+      const real = this.opts.trustProxy ? String(req.headers['x-real-ip'] ?? String(req.headers['x-forwarded-for'] ?? '').split(',').pop() ?? '').trim() : '';
+      const address = addressFingerprint(real || req.socket.remoteAddress || '', this.addressSalt);
+      this.wss.handleUpgrade(req, socket, head, ws => this.accept(ws, address));
     });
   }
 
@@ -299,6 +307,8 @@ export class GameServer {
       },
       setStatus: (id, status) => backend.setTournamentStatus(id, status),
       saveResults: (id, results) => backend.saveTournamentResults(id, results),
+      seatingHistory: () => backend.seatingHistory(Date.now() - 90 * 86400000),
+      saveFlags: flags => backend.saveFlags(flags),
       settle: async (id, finishers) => {
         const money = await backend.tournamentMoney(id);
         const plan = money && planSettlement(id, money, finishers, new Date().toISOString());
@@ -363,6 +373,7 @@ export class GameServer {
         this.tourOf(room.id)?.handEnded(room.id, summary);
         this.onHandEnd?.(room, summary);
       },
+      onResponse: (room, seat, ms) => this.tourOf(room.id)?.responded(room.id, seat, ms),
       onOver: (room, standings) => {
         this.opts.backend.finishGame(room.gameId, 'finished').catch(err => this.log('error', 'finishGame failed', { room: room.id, error: String(err) }));
         this.lobbies.get(room.id)?.finished(standings);
@@ -553,10 +564,10 @@ export class GameServer {
 
   // ---- Connections ----
 
-  private accept(ws: WebSocket): void {
+  private accept(ws: WebSocket, address = ''): void {
     const { maxMessagesPerSecond } = this.opts;
     const s: Socket = {
-      ws, user: null, room: null, lobby: null, tour: null, seat: -1, tokens: maxMessagesPerSecond, refilled: Date.now(),
+      ws, user: null, room: null, lobby: null, tour: null, seat: -1, address, tokens: maxMessagesPerSecond, refilled: Date.now(),
       send: (msg: ServerMsg) => {
         if (ws.readyState !== 1) return;
         if (ws.bufferedAmount > 1 << 20) { ws.terminate(); return; }   // a reader this far behind is gone
@@ -611,6 +622,7 @@ export class GameServer {
         // A tournament: standings for everyone, and a seat at this round's table for those playing.
         s.tour = tour;
         tour.join(s, user);
+        if (s.address && (this.opts.watchAddresses ?? !this.opts.origins.includes('*'))) tour.seen(user.id, s.address);
         const at = tour.placeOf(user.id);
         const table = at ? await this.findRoom(at.slot.code) : null;
         if (s.ws.readyState !== 1 || !at || !table || table === 'busy' || table.closed) return;

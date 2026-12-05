@@ -1783,12 +1783,14 @@ var Table = class _Table {
     if (this.over || this.paused || !this.begun) return "The table is not running";
     if (this.seats[p]?.kind !== "human") return "Not a player seat";
     if (!this.game.legalActions(p)) return "Not your move";
+    const ownTurn = this.game.phase !== "claim", took = this.io.now() - this.since;
     try {
       this.perform(p, action);
     } catch (e) {
       if (e instanceof IllegalAction) return e.message;
       throw e;
     }
+    if (ownTurn) this.io.onResponse?.(p, took);
     return null;
   }
   // Ready for the next hand.

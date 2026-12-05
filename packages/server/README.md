@@ -33,6 +33,7 @@ node packages/server/src/main.ts
 | `SUPABASE_URL` | The Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server only. Never ship it to a browser |
 | `SUPABASE_JWT_SECRET` | Only for a project still on legacy shared-secret (HS256) tokens |
+| `TRUST_PROXY=1` | The host's proxy sets `x-real-ip`. On by default on Railway. Used only to compare entrants' addresses |
 | `DEV_AUTH=1` | Local play without Supabase |
 
 `GET /healthz` reports rooms, sockets, hands waiting in the outbox and failed writes. Use it as the Railway health check.
@@ -120,6 +121,21 @@ The app never moves money: a prize row means "owed". The organizer pays from the
 If the ledger and the result disagree (for example a finisher with no paid entry) nothing is written, the placings
 are still saved, and the organizer settles from the admin console once the ledger is put right. A free event with no
 added money has nothing to settle.
+
+### Integrity flags
+
+While an event runs the coordinator keeps a small tally (`src/integrity.ts`) and, at the finish, writes anything
+unusual to the `flags` table for a person to review. Nothing is ever banned or changed automatically.
+
+| Flag | Raised when |
+| --- | --- |
+| `deal_in_pattern` | A player dealt in to the same opponent 3+ times, and chance explains it less than 1% of the time |
+| `passed_win` | A player declined a win on the same opponent's discard twice or more (found by replaying each hand) |
+| `shared_ip` | Two or more entrants connected from the same address. Only a salted fingerprint is kept, never the address |
+| `timing_pattern` | 30+ decisions with almost no variation in response time, or nearly all under a quarter of a second |
+| `seating_pattern` | Two players drawn to the same first-round table across the last 90 days far more often than chance |
+
+Each flag has a key, so the same finding is stored once.
 
 ## Deploys
 

@@ -7,6 +7,7 @@ import type { HandSummary } from '@daily-mahjong/engine';
 import type { Entrant, TournamentResult, TournamentSpec } from './tournament.ts';
 import type { SettlementPlan, TournamentMoney } from './settle.ts';
 import type { LedgerRow } from '@daily-mahjong/payouts';
+import type { Flag, PastSeating } from './integrity.ts';
 
 export type TournamentStatus = 'running' | 'final_table' | 'completed' | 'cancelled';
 
@@ -53,6 +54,16 @@ export interface Backend {
   tournamentMoney(id: string): Promise<TournamentMoney | null>;
   // Writes a settlement's ledger rows and each entry's prize in one step. Safe to repeat.
   saveSettlement(plan: SettlementPlan): Promise<void>;
+  // First-round tables of tournaments since `since`, for the seating check.
+  seatingHistory(since: number): Promise<PastSeating[]>;
+  // Adds to the organizer's review queue. A finding already stored (same key) is not stored again.
+  saveFlags(flags: Flag[]): Promise<void>;
+}
+
+function groupSeating(tables: { tournamentId: string; table: string[] }[]): PastSeating[] {
+  const by = new Map<string, string[][]>();
+  for (const t of tables) by.set(t.tournamentId, [...(by.get(t.tournamentId) ?? []), t.table]);
+  return [...by].map(([tournamentId, list]) => ({ tournamentId, tables: list }));
 }
 
 export function handRecord(gameId: string, s: HandSummary): HandRecord {
@@ -151,6 +162,17 @@ export class MemoryBackend implements Backend {
       ledger.push({ id: `${plan.tournamentId}:${seq}`, seq, tournamentId: plan.tournamentId, userId: r.userId, type: r.type, amountCents: r.amountCents, status: r.status, externalRef: null, note: r.note, createdBy: 'system', createdAt: new Date().toISOString(), idempotencyKey: r.idempotencyKey });
     }
     t.prizes = new Map(plan.awards.map(a => [a.userId, a.amountCents]));
+  }
+
+  flags: Flag[] = [];
+
+  async seatingHistory(_since: number): Promise<PastSeating[]> {
+    return groupSeating([...this.games.values()].filter(g => g.tournamentId && g.round === 1).map(g => ({ tournamentId: g.tournamentId!, table: g.seats.map(s => s.userId ?? 'bot:') })));
+  }
+
+  async saveFlags(flags: Flag[]): Promise<void> {
+    if (this.failWrites) throw new Error('database unavailable');
+    for (const f of flags) if (!this.flags.some(x => x.key === f.key)) this.flags.push(f);
   }
 }
 
@@ -298,5 +320,17 @@ export class SupabaseBackend implements Backend {
       p_prizes: plan.awards.map(a => ({ user_id: a.userId, prize_cents: a.amountCents })),
       p_summary: { pool: plan.pool, table: plan.table },
     });
+  }
+
+  async seatingHistory(since: number): Promise<PastSeating[]> {
+    const from = encodeURIComponent(new Date(since).toISOString());
+    const rows = await this.rest('GET', 'games?kind=eq.tournament&round=eq.1&created_at=gte.' + from + '&select=tournament_id,game_seats(user_id)&limit=20000') as
+      { tournament_id: string; game_seats: { user_id: string | null }[] }[];
+    return groupSeating(rows.map(r => ({ tournamentId: r.tournament_id, table: r.game_seats.map(s => s.user_id ?? 'bot:') })));
+  }
+
+  async saveFlags(flags: Flag[]): Promise<void> {
+    if (!flags.length) return;
+    await this.rest('POST', 'flags?on_conflict=dedupe_key', flags.map(f => ({ kind: f.kind, user_ids: f.userIds, tournament_id: f.tournamentId, evidence: f.evidence, dedupe_key: f.key })), 'resolution=ignore-duplicates');
   }
 }
