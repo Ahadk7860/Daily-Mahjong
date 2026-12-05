@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { ClientTable, Table, mulberry32 } from '../../rules/engine.js';
 import { LAYOUTS, layoutTable } from '../../table3d/layout.js';
 import M from '../../play/assets/manifest.js';
+import A3 from '../../table3d/assets/atlas3d.js';
+import { existsSync } from 'node:fs';
 
 const e = M.vp, [SW, SH] = M.stage;
 const COS = [1, 0, -1, 0], SIN = [0, 1, 0, -1];
@@ -18,7 +20,12 @@ test('the art manifest has every pose and both tile sets', () => {
   for (let r = 0; r < 4; r++) assert.equal(M.poses[`up${r}`].face, true);
   assert.equal(M.poses.stand0.face, true, 'your own standing tiles show their faces');
   for (const r of [1, 2, 3]) assert.equal(M.poses[`stand${r}`].face, false, 'other hands show backs');
-  for (const set of ['neon', 'after-dark']) for (const k of ['bodies1', 'bodies2', 'faces1', 'faces2', 'atlas']) assert.match(M.sets[set][k], /\.[0-9a-f]{8}\.webp$/);
+  for (const set of ['neon', 'after-dark']) for (const k of ['bodies1', 'bodies2', 'faces1', 'faces2']) assert.match(M.sets[set][k], /\.[0-9a-f]{8}\.webp$/);
+  // The 3D table's atlases (table3d/tools/make_atlas3d.py) exist for both sets.
+  for (const set of ['neon', 'after-dark']) {
+    assert.match(A3.sets[set], /\.[0-9a-f]{8}\.webp$/);
+    assert.ok(existsSync(new URL(`../../table3d/assets/${A3.sets[set]}`, import.meta.url)), `${set} 3D atlas file`);
+  }
   assert.equal(M.kinds.length, 42);
 });
 
