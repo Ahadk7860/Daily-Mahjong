@@ -12,6 +12,8 @@ import type { Backend, GameSpec, HandRecord, User } from './backend.ts';
 import { Lobby, cleanRules, newRoomCode } from './lobby.ts';
 import type { LobbyHost } from './lobby.ts';
 import { TableRoom } from './room.ts';
+import { Tournament, tournamentCode } from './tournament.ts';
+import type { Entrant, TournamentHost, TournamentSpec } from './tournament.ts';
 import type { Conn, RoomHooks, RoomKind, SeatSpec } from './room.ts';
 import type { Store } from './store.ts';
 
@@ -30,6 +32,8 @@ export interface ServerOptions {
   resumeDelayMs?: number;                  // after a rebuild, wait this long for players before the clocks restart
   roomLeaveMs?: number;                    // rooms with friends: a player gone this long is covered by a bot
   maxLobbies?: number;
+  tournamentPollMs?: number;               // how often to look for tournaments due to start; 0 = never
+  tournamentStartMs?: number;              // a tournament table starts once everyone is seated, or after this long
   quiet?: boolean;
 }
 
@@ -51,6 +55,7 @@ interface Socket extends Conn {
   user: User | null;
   room: TableRoom | null;
   lobby: Lobby | null;
+  tour: Tournament | null;
   seat: number;
   tokens: number;                          // rate limit: messages left in this second's bucket
   refilled: number;
@@ -60,6 +65,7 @@ export class GameServer {
   readonly instance = randomUUID();
   readonly rooms = new Map<string, TableRoom>();
   readonly lobbies = new Map<string, Lobby>();
+  readonly tournaments = new Map<string, Tournament>();
   draining = false;
   // Tournament play (and tests) listen here.
   onHandEnd: ((room: TableRoom, summary: HandSummary) => void) | null = null;
@@ -71,12 +77,13 @@ export class GameServer {
   private loading = new Map<string, Promise<'ok' | 'busy' | 'none'>>();
   private created = new Map<string, number[]>();     // user id -> when they made rooms, for the per-account limit
   private timers: ReturnType<typeof setInterval>[] = [];
-  private flushing: Promise<void> | null = null;
+  private flushing: Promise<void> = Promise.resolve();
+  private saving = new Set<Promise<void>>();
   private stats = { handsRecorded: 0, writeFailures: 0, rejected: 0 };
 
   constructor(opts: ServerOptions) {
     this.opts = { helloMs: 5000, maxMessagesPerSecond: 20, maxMessageBytes: 2048, outboxRetryMs: 30000, idleCloseMs: 30 * 60000,
-      finishedKeepMs: 10 * 60000, leaseMs: 30000, resumeDelayMs: 5000, roomLeaveMs: 60000, maxLobbies: 500, ...opts };
+      finishedKeepMs: 10 * 60000, leaseMs: 30000, resumeDelayMs: 5000, roomLeaveMs: 60000, maxLobbies: 500, tournamentPollMs: 30000, tournamentStartMs: 15000, ...opts };
     this.http = createServer((req, res) => this.handleHttp(req, res));
     this.wss = new WebSocketServer({ noServer: true, maxPayload: this.opts.maxMessageBytes });
     this.http.on('upgrade', (req, socket, head) => {
@@ -103,6 +110,10 @@ export class GameServer {
     this.timers.push(setInterval(() => void this.flushOutbox(), outboxRetryMs));
     this.timers.push(setInterval(() => void this.renewLeases(), leaseMs / 3));
     this.timers.push(setInterval(() => void this.sweep(), Math.min(60000, leaseMs)));
+    if (this.opts.tournamentPollMs) {
+      this.timers.push(setInterval(() => void this.checkTournaments(), this.opts.tournamentPollMs));
+      void this.checkTournaments();
+    }
     void this.flushOutbox();
     void this.sweep();
     const addr = this.http.address();
@@ -115,14 +126,16 @@ export class GameServer {
     if (this.draining) return;
     this.draining = true;
     for (const t of this.timers) clearInterval(t);
-    const codes = new Set([...this.rooms.keys(), ...this.lobbies.keys()]);
+    const codes = new Set([...this.rooms.keys(), ...this.lobbies.keys(), ...this.tournaments.keys()]);
     await Promise.all([...codes].map(async code => {
       await this.rooms.get(code)?.suspend();
       await this.lobbies.get(code)?.suspend();
+      await this.tournaments.get(code)?.suspend();
       await this.opts.store.release(`owner:${code}`, this.instance);
     }));
     this.rooms.clear();
     this.lobbies.clear();
+    this.tournaments.clear();
     await this.flushOutbox();
     for (const s of this.sockets) s.close(1012, 'The server is restarting');
     await new Promise<void>(resolve => { this.wss.close(() => resolve()); });
@@ -135,8 +148,10 @@ export class GameServer {
     for (const t of this.timers) clearInterval(t);
     for (const room of this.rooms.values()) { await room.flushed(); room.abandon(); }
     for (const lobby of this.lobbies.values()) { await lobby.flushed(); lobby.abandon(); }
+    for (const tour of this.tournaments.values()) { await tour.flushed(); tour.abandon(); }
     this.rooms.clear();
     this.lobbies.clear();
+    this.tournaments.clear();
     for (const s of this.sockets) s.ws.terminate();
     await new Promise<void>(resolve => { this.wss.close(() => resolve()); });
     await new Promise<void>(resolve => { this.http.close(() => resolve()); this.http.closeAllConnections?.(); });
@@ -158,6 +173,15 @@ export class GameServer {
       return;
     }
     if (path === '/rooms') { await this.handleCreate(req, res); return; }
+    const tour = /^\/tournaments\/([A-Za-z0-9]{1,20})$/.exec(path);
+    if (req.method === 'GET' && tour) {
+      // Public standings. Cached for ten seconds at the edge, so no page ever polls the database.
+      const t = this.tournaments.get(tour[1].toUpperCase());
+      res.writeHead(t ? 200 : 404, { 'content-type': 'application/json', 'cache-control': 'public, max-age=10', 'access-control-allow-origin': '*' });
+      res.end(JSON.stringify(t ? { code: t.code, name: t.spec.name, state: t.state, round: t.round, rounds: t.small ? 1 : t.format.rounds,
+        standings: t.standings().map(r => ({ place: r.place, name: r.name, points: r.points, raw: r.raw })) } : { error: 'not_found' }));
+      return;
+    }
     res.writeHead(404, { 'content-type': 'application/json' });
     res.end('{"error":"not_found"}');
   }
@@ -234,6 +258,75 @@ export class GameServer {
     };
   }
 
+  // ---- Tournaments ----
+
+  private tourOf(roomId: string): Tournament | undefined {
+    const cut = roomId.indexOf('-R');
+    return cut > 0 ? this.tournaments.get(roomId.slice(0, cut)) : undefined;
+  }
+
+  private tournamentHost(): TournamentHost {
+    const { backend } = this.opts;
+    return {
+      store: this.opts.store,
+      now: Date.now,
+      log: (level, msg, data) => this.log(level, msg, data),
+      openTable: async (t, slot, seats, hands) => {
+        const room = await this.createRoom({
+          id: slot.code, kind: 'tournament', startAfterMs: this.opts.tournamentStartMs,
+          seats: seats.map(user => user ? { user } : { user: null, skill: 1 }),
+          config: { maxHands: hands, minFaan: t.format.minFaan },
+          tournament: { id: t.spec.id, round: t.round, tableNo: slot.no },
+        });
+        for (const s of this.sockets) {
+          if (s.tour !== t || !s.user) continue;
+          const seat = slot.players.indexOf(s.user.id);
+          if (seat < 0) continue;
+          s.room = room;
+          s.seat = seat;
+          room.attach(seat, s, s.user.name);
+        }
+      },
+      closeTable: code => this.closeLobbyTable(code),
+      capTable: code => this.rooms.get(code)?.table.endAfterHand(),
+      tableResult: async code => {
+        const room = await this.findRoom(code);
+        if (room === 'busy') return undefined;
+        if (!room) return null;
+        return room.table.over ? room.table.standings() : undefined;
+      },
+      setStatus: (id, status) => backend.setTournamentStatus(id, status),
+      saveResults: (id, results) => backend.saveTournamentResults(id, results),
+    };
+  }
+
+  // Start an event now. The scheduler calls this when a tournament's start time comes.
+  async startTournament(spec: TournamentSpec, entrants: Entrant[]): Promise<Tournament> {
+    const code = tournamentCode(spec.id);
+    const live = this.tournaments.get(code);
+    if (live) return live;
+    if (await this.opts.store.get(`tour:${code}`) || !await this.opts.store.acquire(`owner:${code}`, this.instance, this.opts.leaseMs)) throw new Error('That tournament is already running');
+    const pending = Tournament.start(spec, entrants, {
+      ...this.tournamentHost(),
+      // Tables open while start() is still running: make the tournament findable from its first table on.
+      openTable: async (t, slot, seats, hands) => { this.tournaments.set(code, t); await this.tournamentHost().openTable(t, slot, seats, hands); },
+    });
+    const t = await pending;
+    this.tournaments.set(code, t);
+    return t;
+  }
+
+  private async checkTournaments(): Promise<void> {
+    if (this.draining) return;
+    try {
+      for (const spec of await this.opts.backend.dueTournaments(Date.now())) {
+        const code = tournamentCode(spec.id);
+        if (this.tournaments.has(code) || await this.opts.store.get(`tour:${code}`)) continue;
+        await this.startTournament(spec, await this.opts.backend.tournamentEntrants(spec.id));
+      }
+    } catch (err) { this.log('error', 'tournament check failed', { error: String(err) }); }
+  }
+
   // Put a lobby's table away while its players stay connected to the lobby.
   private async closeLobbyTable(code: string): Promise<void> {
     const room = this.rooms.get(code);
@@ -253,11 +346,13 @@ export class GameServer {
       log: (level, msg, data) => this.log(level, msg, data),
       onHandEnd: (room, summary) => {
         void this.enqueueHand(handRecord(room.gameId, summary));
+        this.tourOf(room.id)?.handEnded(room.id, summary);
         this.onHandEnd?.(room, summary);
       },
       onOver: (room, standings) => {
         this.opts.backend.finishGame(room.gameId, 'finished').catch(err => this.log('error', 'finishGame failed', { room: room.id, error: String(err) }));
         this.lobbies.get(room.id)?.finished(standings);
+        this.tourOf(room.id)?.tableOver(room.id, standings).catch(err => this.log('error', 'tournament table result failed', { room: room.id, error: String(err) }));
         this.onRoomOver?.(room, standings);
       },
     };
@@ -284,7 +379,7 @@ export class GameServer {
   // Make sure whatever is saved under this code (a lobby, a table, or both) is in memory here.
   // 'busy' means another live process still runs it: the client should try again shortly.
   private ensure(code: string): Promise<'ok' | 'busy' | 'none'> {
-    if (this.rooms.has(code) || this.lobbies.has(code)) return Promise.resolve('ok');
+    if (this.rooms.has(code) || this.lobbies.has(code) || this.tournaments.has(code)) return Promise.resolve('ok');
     if (this.draining) return Promise.resolve('busy');
     let pending = this.loading.get(code);
     if (!pending) {
@@ -296,10 +391,17 @@ export class GameServer {
 
   private async adopt(code: string): Promise<'ok' | 'busy' | 'none'> {
     const { store, leaseMs, resumeDelayMs } = this.opts;
-    if (!await store.get(`room:${code}`) && !await store.get(`lobby:${code}`)) return 'none';
+    if (!await store.get(`room:${code}`) && !await store.get(`lobby:${code}`) && !await store.get(`tour:${code}`)) return 'none';
     if (!await store.acquire(`owner:${code}`, this.instance, leaseMs)) return 'busy';
     const lobby = await Lobby.load(code, this.lobbyHost());
     const room = await TableRoom.load(code, this.hooks());
+    const tour = await Tournament.load(code, this.tournamentHost());
+    if (tour) {
+      this.tournaments.set(code, tour);
+      this.log('info', 'tournament rebuilt', { tournament: tour.spec.id, state: tour.state, round: tour.round });
+      setTimeout(() => { tour.resume().catch(err => this.log('error', 'tournament resume failed', { tournament: tour.spec.id, error: String(err) })); }, resumeDelayMs);
+      return 'ok';
+    }
     if (!lobby && !room) { await store.release(`owner:${code}`, this.instance); return 'none'; }
     if (lobby) this.lobbies.set(code, lobby);
     if (room) {
@@ -315,19 +417,25 @@ export class GameServer {
     return await this.ensure(id) === 'busy' ? 'busy' : this.rooms.get(id) ?? null;
   }
 
+  async findTournament(id: string): Promise<Tournament | 'busy' | null> {
+    return await this.ensure(id) === 'busy' ? 'busy' : this.tournaments.get(id) ?? null;
+  }
+
   async findLobby(id: string): Promise<Lobby | 'busy' | null> {
     return await this.ensure(id) === 'busy' ? 'busy' : this.lobbies.get(id) ?? null;
   }
 
   private async renewLeases(): Promise<void> {
-    for (const code of new Set([...this.rooms.keys(), ...this.lobbies.keys()])) {
+    for (const code of new Set([...this.rooms.keys(), ...this.lobbies.keys(), ...this.tournaments.keys()])) {
       try {
         if (!await this.opts.store.acquire(`owner:${code}`, this.instance, this.opts.leaseMs)) {
           this.log('warn', 'room taken over by another process', { room: code });
           this.rooms.get(code)?.abandon();
           this.lobbies.get(code)?.abandon();
+          this.tournaments.get(code)?.abandon();
           this.rooms.delete(code);
           this.lobbies.delete(code);
+          this.tournaments.delete(code);
         }
       } catch (err) { this.log('error', 'lease renewal failed', { room: code, error: String(err) }); }
     }
@@ -342,6 +450,7 @@ export class GameServer {
       const finished = room.overAt !== null && now - room.overAt > this.opts.finishedKeepMs;
       const idle = now - room.lastActive > this.opts.idleCloseMs;
       if (!finished && !idle) continue;
+      if (this.tourOf(room.id)) continue;                        // the tournament puts its own tables away
       const lobby = this.lobbies.get(room.id);
       if (lobby) {
         // The room itself lives on: only the table is put away.
@@ -363,8 +472,15 @@ export class GameServer {
       await this.opts.store.release(`owner:${lobby.code}`, this.instance);
       this.log('info', 'lobby closed', { room: lobby.code });
     }
+    for (const tour of [...this.tournaments.values()]) {
+      if (tour.doneAt === null || now - tour.doneAt <= this.opts.finishedKeepMs * 3) continue;
+      this.tournaments.delete(tour.code);
+      for (const s of this.sockets) if (s.tour === tour) s.tour = null;
+      await tour.destroy();
+      await this.opts.store.release(`owner:${tour.code}`, this.instance);
+    }
     try {
-      const saved = new Set([...await this.opts.store.smembers('rooms'), ...await this.opts.store.smembers('lobbies')]);
+      const saved = new Set([...await this.opts.store.smembers('tours'), ...await this.opts.store.smembers('rooms'), ...await this.opts.store.smembers('lobbies')]);
       for (const code of saved) if (!this.draining) await this.ensure(code);
     } catch (err) { this.log('error', 'sweep failed', { error: String(err) }); }
   }
@@ -374,20 +490,32 @@ export class GameServer {
   // A finished hand waits in the store until the database confirms it, so an outage loses nothing.
   private async enqueueHand(hand: HandRecord): Promise<void> {
     const key = `outbox:${hand.p_game_id}:${hand.p_hand_no}`;
-    try {
+    const saved = (async () => {
       await this.opts.store.set(key, JSON.stringify(hand));
       await this.opts.store.sadd('outbox', key);
+    })();
+    this.saving.add(saved);
+    try {
+      await saved;
     } catch (err) {
+      this.saving.delete(saved);
       // The store is down too: try the database directly rather than drop the hand.
       this.log('error', 'outbox save failed', { key, error: String(err) });
       try { await this.opts.backend.recordHand(hand); this.stats.handsRecorded++; } catch (e) { this.stats.writeFailures++; this.log('error', 'hand lost', { key, hand, error: String(e) }); }
       return;
     }
+    this.saving.delete(saved);
     await this.flushOutbox();
   }
 
+  // Send everything waiting in the outbox. Passes run one after another, and each starts only
+  // once the hands that have just ended are safely in the outbox, so a caller that waits for
+  // this (a deploy draining, a test) knows every hand finished so far has been tried.
   flushOutbox(): Promise<void> {
-    this.flushing ??= this.flushOnce().finally(() => { this.flushing = null; });
+    this.flushing = this.flushing.then(async () => {
+      await Promise.allSettled([...this.saving]);
+      await this.flushOnce();
+    });
     return this.flushing;
   }
 
@@ -414,7 +542,7 @@ export class GameServer {
   private accept(ws: WebSocket): void {
     const { maxMessagesPerSecond } = this.opts;
     const s: Socket = {
-      ws, user: null, room: null, lobby: null, seat: -1, tokens: maxMessagesPerSecond, refilled: Date.now(),
+      ws, user: null, room: null, lobby: null, tour: null, seat: -1, tokens: maxMessagesPerSecond, refilled: Date.now(),
       send: (msg: ServerMsg) => {
         if (ws.readyState !== 1) return;
         if (ws.bufferedAmount > 1 << 20) { ws.terminate(); return; }   // a reader this far behind is gone
@@ -423,7 +551,7 @@ export class GameServer {
       close: (code: number, reason: string) => { try { ws.close(code, reason); } catch { ws.terminate(); } },
     };
     this.sockets.add(s);
-    const helloTimer = setTimeout(() => { if (!s.room && !s.lobby) this.reject(s, 4401, 'no_hello', 'No sign-in received'); }, this.opts.helloMs);
+    const helloTimer = setTimeout(() => { if (!s.room && !s.lobby && !s.tour) this.reject(s, 4401, 'no_hello', 'No sign-in received'); }, this.opts.helloMs);
     let busy: Promise<void> = Promise.resolve();
     ws.on('message', (data, isBinary) => {
       const now = Date.now();
@@ -441,6 +569,7 @@ export class GameServer {
       this.sockets.delete(s);
       s.room?.detach(s.seat, s);
       s.lobby?.leave(s);
+      s.tour?.leave(s);
     });
     ws.on('error', () => ws.terminate());      // oversized frames arrive here; the close handler tidies up
   }
@@ -454,13 +583,28 @@ export class GameServer {
   private async handle(s: Socket, msg: ClientMsg): Promise<void> {
     if (msg.t === 'ping') { s.send({ t: 'pong' }); return; }
     if (msg.t === 'hello') {
-      if (s.room || s.lobby || s.user) { this.reject(s, 4400, 'bad_message', 'Already signed in'); return; }
+      if (s.room || s.lobby || s.tour || s.user) { this.reject(s, 4400, 'bad_message', 'Already signed in'); return; }
       if (msg.v !== PROTOCOL_VERSION) { s.send({ t: 'reload', v: PROTOCOL_VERSION }); s.close(4426, 'Reload for the latest version'); return; }
       if (typeof msg.token !== 'string' || typeof msg.room !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(msg.room)) { this.reject(s, 4400, 'bad_message', 'Bad hello'); return; }
       const user = await this.opts.backend.verify(msg.token).catch(() => null);
       if (!user) { this.reject(s, 4401, 'bad_token', 'Please sign in again'); return; }
       s.user = user;
       const code = msg.room.toUpperCase();
+      const tour = /^EV[A-Z0-9]{1,12}$/.test(code) ? await this.findTournament(code) : null;
+      if (s.ws.readyState !== 1) return;
+      if (tour === 'busy') { this.reject(s, 1013, 'moving', 'The tournament is moving. Reconnecting…'); return; }
+      if (tour && !tour.closed) {
+        // A tournament: standings for everyone, and a seat at this round's table for those playing.
+        s.tour = tour;
+        tour.join(s, user);
+        const at = tour.placeOf(user.id);
+        const table = at ? await this.findRoom(at.slot.code) : null;
+        if (s.ws.readyState !== 1 || !at || !table || table === 'busy' || table.closed) return;
+        s.room = table;
+        s.seat = at.seat;
+        table.attach(at.seat, s, user.name);
+        return;
+      }
       const lobby = await this.findLobby(code);
       if (s.ws.readyState !== 1) return;
       if (lobby === 'busy') { this.reject(s, 1013, 'moving', 'The table is moving. Reconnecting…'); return; }
@@ -491,7 +635,7 @@ export class GameServer {
     }
     const room = s.room;
     if (!room || room.closed) {
-      if (s.lobby) s.send({ t: 'error', code: 'no_table', message: 'No game is running' });
+      if (s.lobby || s.tour) s.send({ t: 'error', code: 'no_table', message: 'No game is running' });
       else this.reject(s, 4401, 'no_hello', 'Say hello first');
       return;
     }

@@ -4,14 +4,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
-import { connect } from 'node:net';
+import { connect, createServer } from 'node:net';
 import { RedisStore } from '../src/index.ts';
 import { restartMidGame, sleep } from './helpers.ts';
 
 let url = process.env.REDIS_URL ?? '';
 let child: ChildProcess | null = null;
 if (!url && spawnSync('redis-server', ['--version']).status === 0) {
-  const port = 20000 + Math.floor(Math.random() * 20000);
+  // Ask the system for a free port rather than guessing one.
+  const port = await new Promise<number>(resolve => {
+    const probe = createServer();
+    probe.listen(0, '127.0.0.1', () => { const { port } = probe.address() as { port: number }; probe.close(() => resolve(port)); });
+  });
   child = spawn('redis-server', ['--port', String(port), '--save', '', '--appendonly', 'no', '--bind', '127.0.0.1'], { stdio: 'ignore' });
   url = `redis://127.0.0.1:${port}`;
   // Wait until it answers.

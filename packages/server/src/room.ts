@@ -190,6 +190,8 @@ export class TableRoom {
     this.startTimer = null;
     if (this.started || this.closed) return;
     this.started = true;
+    // Anyone not here yet is played for until they arrive.
+    for (let p = 0; p < 4; p++) if (this.users[p] !== null && !this.conns[p]) this.table.markAway(p);
     this.table.start();
   }
 

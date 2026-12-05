@@ -4,6 +4,9 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import type { HandSummary } from '@daily-mahjong/engine';
+import type { Entrant, TournamentResult, TournamentSpec } from './tournament.ts';
+
+export type TournamentStatus = 'running' | 'final_table' | 'completed' | 'cancelled';
 
 export interface User { id: string; name: string; guest: boolean }
 
@@ -38,6 +41,12 @@ export interface Backend {
   createGame(spec: GameSpec): Promise<string>;                 // returns the game id
   recordHand(hand: HandRecord): Promise<void>;                 // must be safe to call twice for the same hand
   finishGame(gameId: string, status: 'finished' | 'abandoned'): Promise<void>;
+  // Tournaments whose start time has come and that have not been started yet.
+  dueTournaments(now: number): Promise<TournamentSpec[]>;
+  // Closes check-in (paid entries that did not check in become no-shows) and returns who is playing.
+  tournamentEntrants(id: string): Promise<Entrant[]>;
+  setTournamentStatus(id: string, status: TournamentStatus): Promise<void>;
+  saveTournamentResults(id: string, results: TournamentResult[]): Promise<void>;
 }
 
 export function handRecord(gameId: string, s: HandSummary): HandRecord {
@@ -98,6 +107,24 @@ export class MemoryBackend implements Backend {
   async finishGame(gameId: string, status: 'finished' | 'abandoned'): Promise<void> {
     const g = this.games.get(gameId);
     if (g) g.status = status;
+  }
+
+  tournaments = new Map<string, { spec: TournamentSpec; startAt: number; status: string; entrants: Entrant[]; results: TournamentResult[] }>();
+
+  async dueTournaments(now: number): Promise<TournamentSpec[]> {
+    return [...this.tournaments.values()].filter(t => (t.status === 'registration' || t.status === 'check_in') && t.startAt <= now).map(t => t.spec);
+  }
+
+  async tournamentEntrants(id: string): Promise<Entrant[]> { return this.tournaments.get(id)?.entrants ?? []; }
+
+  async setTournamentStatus(id: string, status: TournamentStatus): Promise<void> {
+    const t = this.tournaments.get(id);
+    if (t) t.status = status;
+  }
+
+  async saveTournamentResults(id: string, results: TournamentResult[]): Promise<void> {
+    const t = this.tournaments.get(id);
+    if (t) t.results = results;
   }
 }
 
@@ -182,5 +209,43 @@ export class SupabaseBackend implements Backend {
 
   async finishGame(gameId: string, status: 'finished' | 'abandoned'): Promise<void> {
     await this.rest('PATCH', `games?id=eq.${encodeURIComponent(gameId)}`, { status, ended_at: new Date().toISOString() });
+  }
+
+  async dueTournaments(now: number): Promise<TournamentSpec[]> {
+    const rows = await this.rest('GET', `tournaments?status=in.(registration,check_in)&start_at=lte.${encodeURIComponent(new Date(now).toISOString())}&select=id,name,min_players,max_players,format`) as
+      { id: string; name: string; min_players: number; max_players: number; format: Record<string, unknown> | null }[];
+    const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined;
+    return rows.map(r => {
+      const f = r.format ?? {};
+      const format: TournamentSpec['format'] = {};
+      const set = <K extends keyof TournamentSpec['format']>(k: K, v: number | undefined) => { if (v !== undefined) format[k] = v; };
+      set('rounds', num(f.rounds));
+      set('handsPerRound', num(f.hands_per_round));
+      set('finalHands', num(f.final_hands));
+      set('carryOverPct', num(f.carry_over_pct));
+      set('minFaan', num(f.min_faan));
+      const cap = num(f.round_cap_minutes), brk = num(f.break_minutes);
+      set('roundCapMs', cap === undefined ? undefined : cap * 60000);
+      set('breakMs', brk === undefined ? undefined : brk * 60000);
+      return { id: r.id, name: r.name, minPlayers: r.min_players, maxPlayers: r.max_players, format };
+    });
+  }
+
+  async tournamentEntrants(id: string): Promise<Entrant[]> {
+    const t = encodeURIComponent(id);
+    await this.rest('PATCH', `entries?tournament_id=eq.${t}&status=eq.paid`, { status: 'no_show' });
+    const rows = await this.rest('GET', `entries?tournament_id=eq.${t}&status=eq.checked_in&select=id,user_id,registered_at,profiles(display_name)&order=registered_at`) as
+      { id: string; user_id: string; registered_at: string; profiles: { display_name: string } | null }[];
+    return rows.map(r => ({ entryId: r.id, userId: r.user_id, name: r.profiles?.display_name ?? 'Player', registeredAt: Date.parse(r.registered_at) }));
+  }
+
+  async setTournamentStatus(id: string, status: TournamentStatus): Promise<void> {
+    await this.rest('PATCH', `tournaments?id=eq.${encodeURIComponent(id)}`, { status });
+  }
+
+  async saveTournamentResults(_id: string, results: TournamentResult[]): Promise<void> {
+    for (let i = 0; i < results.length; i += 8) {
+      await Promise.all(results.slice(i, i + 8).map(r => this.rest('PATCH', `entries?id=eq.${encodeURIComponent(r.entryId)}`, { place: r.place, points: r.points })));
+    }
   }
 }

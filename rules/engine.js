@@ -1594,10 +1594,7 @@ var Table = class _Table {
       endedAt: this.io.now()
     });
     if (this.config.maxHands && this.handsPlayed >= this.config.maxHands) {
-      this.over = true;
-      const standings = this.standings();
-      for (let p = 0; p < 4; p++) this.io.send(p, { t: "over", seq: ++this.seq[p], standings });
-      this.io.onOver?.(standings);
+      this.finish();
       return;
     }
     for (const s of this.seats) s.ready = s.kind === "bot";
@@ -1646,6 +1643,18 @@ var Table = class _Table {
     if (connected && wasAway && this.game.phase === "discard" && this.game.turn === p) this.enter();
     if (!connected) this.maybeNext();
   }
+  // A player who is not here when their table starts (a tournament no-show) is played for from the first move,
+  // rather than holding the table for a full clock.
+  markAway(p) {
+    const seat = this.seats[p];
+    if (!seat || seat.kind !== "human" || seat.connected || seat.away) return;
+    seat.away = true;
+    this.sendSeats();
+    if (!this.begun || this.over || this.paused) return;
+    if (this.game.phase === "discard" && this.game.turn === p) this.enter();
+    else if (this.game.phase === "claim" && this.game.legalActions(p)) this.after(this.config.awayMs, () => this.auto(p, this.awayAction(p)));
+    else this.maybeNext();
+  }
   // Hand a seat to a bot or back to a person (rooms: a player who left for good, or reclaimed their seat).
   setSeat(p, setup) {
     const s = this.seats[p];
@@ -1673,6 +1682,20 @@ var Table = class _Table {
       this.armNext();
       this.maybeNext();
     }
+  }
+  // Tournament round cap: the hand in play is the last one. Between hands, the session ends now.
+  endAfterHand() {
+    if (this.over || !this.begun) return;
+    this.config = { ...this.config, maxHands: Math.max(1, this.handsPlayed + (this.game.phase === "over" ? 0 : 1)) };
+    if (this.game.phase !== "over") return;
+    this.clearTimers();
+    this.finish();
+  }
+  finish() {
+    this.over = true;
+    const standings = this.standings();
+    for (let p = 0; p < 4; p++) this.io.send(p, { t: "over", seq: ++this.seq[p], standings });
+    this.io.onOver?.(standings);
   }
   pause() {
     this.paused = true;

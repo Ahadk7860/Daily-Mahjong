@@ -158,12 +158,31 @@ export type LobbyOp =
   | { op: 'again' }                              // host, after a session: back to the lobby with the same seats
   | { op: 'leave' };
 
+// ---- Tournaments ----
+
+export interface TournamentRow { place: number; name: string; points: number; raw: number; you: boolean }
+
+export interface TournamentView {
+  code: string;
+  name: string;
+  state: 'round' | 'break' | 'final' | 'done' | 'cancelled';
+  round: number;                                 // 1-based; the final is rounds + 1
+  rounds: number;                                // qualifying rounds
+  players: number;
+  table: number | null;                          // your table this round, if you are playing
+  seat: number | null;
+  nextInMs: number | null;                       // during a break: time until the next round
+  top: TournamentRow[];                          // the leaders
+  you: TournamentRow | null;                     // your own line, wherever you stand
+}
+
 export type ServerMsg =
   | { t: 'snapshot'; seq: number; view: PlayerView; seats: SeatInfo[]; prompt: PromptInfo | null; handsPlayed: number; maxHands: number; over: Standing[] | null }
   | { t: 'event'; seq: number; ev: GameEvent }
   | ({ t: 'prompt'; seq: number } & PromptInfo)
   | { t: 'seats'; seq: number; seats: SeatInfo[] }
   | { t: 'over'; seq: number; standings: Standing[] }
+  | { t: 'tournament'; tour: TournamentView }      // not numbered
   | { t: 'lobby'; room: LobbyView }                // not numbered: always the whole lobby
   | { t: 'error'; code: string; message: string }
   | { t: 'pong' }
