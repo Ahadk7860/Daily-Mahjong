@@ -8,3 +8,4 @@ export * from './client.ts';
 export * from './bot.ts';
 export * from './table.ts';
 export * from './driver.ts';
+export * from './replay.ts';

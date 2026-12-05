@@ -5,6 +5,7 @@
 // Tiles here have local ids: the wall position (0-143) each physical tile
 // started at, which everyone at the table can see. A local id only gets a
 // face once the server reveals that tile to this seat.
+import { sha256Hex } from './rng.ts';
 import { breakWallFor, takeHead, takeTail, wallSlot } from './wall.ts';
 import type { WallSlot } from './wall.ts';
 import type { GameEvent, Options, PlayerView, ResultView, Tile } from './protocol.ts';
@@ -45,7 +46,9 @@ export class ClientTable {
   claim: { kind: 'discard' | 'rob'; from: number; uid: number } | null = null;
   options: Options | null = null;
   result: (Omit<ResultView, 'tile'> & { tile: number | null }) | null = null;
-  seed: number | null = null;
+  seed: number | string | null = null;
+  commit: string | null = null;        // hash of the seed, shown before the deal
+  dealChecked: boolean | null = null;  // once the hand is over: does the seed match the hash shown before it?
   discardCount = 0;
 
   private kinds: number[] = new Array(144).fill(-1);
@@ -106,6 +109,8 @@ export class ClientTable {
     this.options = null;
     this.result = null;
     this.seed = null;
+    this.commit = null;
+    this.dealChecked = null;
     this.discardCount = 0;
   }
 
@@ -119,6 +124,7 @@ export class ClientTable {
     switch (ev.e) {
       case 'start':
         this.resetHand();
+        this.commit = ev.commit ?? null;
         this.handCount = ev.hand;
         this.dealer = ev.dealer;
         this.roundWind = ev.roundWind;
@@ -210,6 +216,7 @@ export class ClientTable {
         this.result = { ...r, tile: tileId };
         this.scores = ev.scores.slice();
         this.seed = ev.seed;
+        this.dealChecked = this.commit ? sha256Hex(String(ev.seed)) === this.commit : null;
         this.claim = null;
         this.options = null;
         this.phase = 'over';
@@ -231,6 +238,8 @@ export class ClientTable {
     t.minFaan = v.minFaan;
     t.scores = v.scores.slice();
     if (v.dice.length) t.setDice(v.dice);
+    t.commit = v.commit ?? null;
+    if (v.seed !== undefined) { t.seed = v.seed; t.dealChecked = t.commit ? sha256Hex(String(v.seed)) === t.commit : null; }
     // Which wall positions are left follows from how many tiles came off each end.
     const wall = IDENTITY.slice();
     for (let i = 0; i < v.wall.tail; i++) takeTail(wall, k => k);

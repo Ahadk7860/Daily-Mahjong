@@ -44,7 +44,7 @@ export interface TableIO {
   now(): number;
   setTimer(fn: () => void, ms: number): unknown;
   clearTimer(handle: unknown): void;
-  seed(): number;              // a fresh seed for each hand, from a secure source on the server
+  seed(): number | string;     // a fresh seed for each hand; on the server a wide one (64 hex characters) from a secure source
   random(): number;            // bot thinking times and casual-bot choices; never the deal
   onAction?(handNo: number, index: number, p: number, action: Action): void;
   onHandStart?(handNo: number, log: HandLog): void;

@@ -2,7 +2,7 @@
 // class runs every table on the server and the offline practice table in the
 // browser. A hand is its seed plus the ordered actions the players took.
 import { countKinds, isBonus, kindOf } from './tiles.ts';
-import { step } from './rng.ts';
+import { isWideSeed, seedStream, sha256Hex, step } from './rng.ts';
 import { PAY, scoreHand } from './scoring.ts';
 import type { Score, ScoreContext } from './scoring.ts';
 import { breakWallFor, takeHead, takeTail, wallSlot } from './wall.ts';
@@ -48,7 +48,7 @@ export type Decision = { type: 'win' | 'kong' | 'pung' | 'pass' } | { type: 'cho
 type Phase = PlayerView['phase'];
 interface NextDeal { dealer: number; roundWind: number; dealerPasses: number; streak: number }
 
-export interface GameOptions { seed?: number; minFaan?: number; dealer?: number }
+export interface GameOptions { seed?: number | string; minFaan?: number; dealer?: number }
 
 export class Game {
   rngState: number;
@@ -61,7 +61,8 @@ export class Game {
   phase: Phase = 'idle';
   handCount = 0;
 
-  handSeed = 0;
+  handSeed: number | string = 0;
+  commit: string | null = null;   // SHA-256 of a wide seed, shown to players before the deal
   setup: HandSetup | null = null;
   log: [number, Action][] = [];
   dice: number[] = [];
@@ -94,7 +95,7 @@ export class Game {
   disconnected: number[] = [];   // seats played by autoPlay(): tournament seats whose player has dropped
 
   constructor(opts: GameOptions = {}) {
-    this.rngState = (opts.seed ?? Math.floor(Math.random() * 2 ** 32)) >>> 0;
+    this.rngState = (typeof opts.seed === 'number' ? opts.seed : Math.floor(Math.random() * 2 ** 32)) >>> 0;
     this.minFaan = opts.minFaan ?? 3;
     this.dealer = opts.dealer ?? 0;
   }
@@ -113,24 +114,36 @@ export class Game {
 
   // Shuffle and build the walls. With a seed the hand is fully determined by it;
   // without one the generator simply carries on from the previous hand.
-  startHand(seed?: number): GameEvent {
-    if (seed !== undefined) this.rngState = seed >>> 0;
-    this.handSeed = this.rngState;
+  // A number is a small seed for solo play and tests. A string is a wide seed
+  // from the server: unguessable, and committed to by its hash (see rng.ts).
+  startHand(seed?: number | string): GameEvent {
+    let rand: () => number;
+    if (typeof seed === 'string') {
+      if (!isWideSeed(seed)) throw new Error('a text seed must be 32 to 128 lowercase hex characters');
+      this.handSeed = seed;
+      this.commit = sha256Hex(seed);
+      rand = seedStream(seed);
+    } else {
+      if (seed !== undefined) this.rngState = seed >>> 0;
+      this.handSeed = this.rngState;
+      this.commit = null;
+      rand = () => this.rand();
+    }
     this.setup = { minFaan: this.minFaan, dealer: this.dealer, roundWind: this.roundWind, dealerPasses: this.dealerPasses,
       streak: this.streak, scores: this.scores.slice(), handCount: this.handCount };
     this.log = [];
     const order = Array.from({ length: 144 }, (_, i) => i);
     for (let i = 143; i > 0; i--) {
-      const j = Math.floor(this.rand() * (i + 1));
+      const j = Math.floor(rand() * (i + 1));
       [order[i], order[j]] = [order[j], order[i]];
     }
-    this.dice = [0, 0, 0].map(() => 1 + Math.floor(this.rand() * 6));
+    this.dice = [0, 0, 0].map(() => 1 + Math.floor(rand() * 6));
     this.diceTotal = this.dice[0] + this.dice[1] + this.dice[2];
     this.breakWall = breakWallFor(this.dealer, this.diceTotal);
     // A fresh public id for every tile, so an id says nothing about the face.
     const ids = Array.from({ length: 144 }, (_, i) => i);
     for (let i = 143; i > 0; i--) {
-      const j = Math.floor(this.rand() * (i + 1));
+      const j = Math.floor(rand() * (i + 1));
       [ids[i], ids[j]] = [ids[j], ids[i]];
     }
     this.pid = ids;
@@ -165,10 +178,10 @@ export class Game {
     for (let i = 0; i < 4; i++) this.dealQueue.push([(this.dealer + i) % 4, 1]);
     this.dealQueue.push([this.dealer, 1]);
     return { e: 'start', hand: this.handCount, dealer: this.dealer, roundWind: this.roundWind, dealerPasses: this.dealerPasses,
-      streak: this.streak, dice: this.dice.slice(), scores: this.scores.slice(), minFaan: this.minFaan };
+      streak: this.streak, dice: this.dice.slice(), scores: this.scores.slice(), minFaan: this.minFaan, ...(this.commit ? { commit: this.commit } : {}) };
   }
 
-  nextHand(seed?: number): GameEvent {
+  nextHand(seed?: number | string): GameEvent {
     if (this.next) Object.assign(this, this.next);
     this.next = null;
     return this.startHand(seed);
@@ -610,8 +623,9 @@ export class Game {
 
   // Everything seat p may see, and nothing else: other players' concealed tiles
   // are a count, the wall is a count. Pass p = -1 for a spectator's view.
-  view(p: number): PlayerView {
-    const over = this.phase === 'over';
+  // What seat p may see. `all` shows every hand: for replays of finished hands only, never sent to a player mid-hand.
+  view(p: number, all = false): PlayerView {
+    const over = this.phase === 'over' || all;
     return {
       seat: p,
       hand: this.handCount,
@@ -637,6 +651,8 @@ export class Game {
       claim: this.claim ? { kind: this.claim.kind, from: this.claim.from, tile: this.tile(this.claim.uid) } : null,
       options: p >= 0 ? this.legalActions(p) : null,
       result: this.resultView(),
+      commit: this.commit,
+      ...(this.phase === 'over' ? { seed: this.handSeed } : {}),
     };
   }
 

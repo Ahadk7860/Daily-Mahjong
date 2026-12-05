@@ -51,6 +51,11 @@ node packages/server/src/main.ts
   hangs up; clients reconnect and the new process rebuilds each table from the saved hand start plus its actions.
   After a crash the same rebuild happens once the dead process's 30 s lease on the table runs out. A lease per table
   stops two processes running the same table during a deploy overlap.
+- **Provable deals:** each hand is dealt from a fresh 256-bit seed from the operating system. The deal is drawn from
+  SHA-256(seed:0), SHA-256(seed:1), ... so nobody can work the wall out from the tiles they hold. Players get
+  SHA-256(seed) in the `start` event before the deal and the seed in the `end` event; the client checks one against
+  the other and shows the result on the hand's result sheet. The seed and hash are stored with the hand, and
+  `Game.fromLog` rebuilds the hand from them.
 - **Finished hands:** written to an outbox in Redis, then to Postgres through `record_hand`, retried every 30 s until
   confirmed. The write is keyed on (game, hand number), so a retry never counts twice.
 - **Idle tables:** closed after 30 minutes without a move; finished tables are kept 10 minutes so players can read the result.
@@ -125,8 +130,3 @@ Do not deploy while a tournament is live. A deploy mid-hand is safe (see the tes
 `npm test` runs everything against real sockets on a spare port: four players through 20 hands, a cheating client, a
 dropped browser, an absent player, a deploy, a crash, a database outage, and the Supabase calls against a stand-in for
 its HTTP API. The Redis tests use `REDIS_URL` if set (CI), else a local `redis-server`, else they are skipped.
-
-## Known limits
-
-- Seeds are 32 bits (the engine's generator). Before real-money tournaments this should move to a wider seed, so a
-  player cannot search for the seed that matches their own tiles.

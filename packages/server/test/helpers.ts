@@ -1,7 +1,7 @@
 // Shared by the server tests: a spare-port server and a scripted browser.
 import assert from 'node:assert/strict';
 import { WebSocket } from 'ws';
-import { Game, PROTOCOL_VERSION } from '@daily-mahjong/engine';
+import { Game, PROTOCOL_VERSION, parseSeed } from '@daily-mahjong/engine';
 import type { Action, ClientMsg, HandLog, LobbyView, PromptInfo, ServerMsg, Standing, TableConfig, Tile, TournamentView } from '@daily-mahjong/engine';
 import { GameServer, MemoryBackend, MemoryStore } from '../src/index.ts';
 import type { ServerOptions, Store, TableRoom, User } from '../src/index.ts';
@@ -161,7 +161,7 @@ export function watchForLeaks(room: TableRoom): { checked: number } {
 export function replays(backend: MemoryBackend): void {
   for (const h of backend.hands.values()) {
     const r = h.p_result as { setup: HandLog['setup'] };
-    const g = Game.fromLog({ v: h.p_engine_version, seed: Number(h.p_seed), setup: r.setup, actions: h.p_actions as HandLog['actions'] });
+    const g = Game.fromLog({ v: h.p_engine_version, seed: parseSeed(h.p_seed), setup: r.setup, actions: h.p_actions as HandLog['actions'] });
     assert.equal(g.phase, 'over');
     assert.deepEqual(g.result!.deltas, h.p_deltas, `hand ${h.p_hand_no} replays to the recorded result`);
     assert.equal(h.p_deltas.reduce((a, b) => a + b, 0), 0);
