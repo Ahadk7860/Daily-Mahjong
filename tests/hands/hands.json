@@ -1,0 +1,3603 @@
+{
+ "version": 1,
+ "about": "Fixed test hands for the Mahjong8 house rules. See docs/rules/HOUSE_RULES.md and tests/hands/README.md. Changing any expected value is a rules change.",
+ "hands": [
+  {
+   "id": "S01",
+   "kind": "score",
+   "title": "Common hand, concealed, discard win: 2 faan is below the minimum",
+   "hand": "1d 2d 3d 4b 5b 6b 7c 8c 9c 2d 3d 4d 5c 5c",
+   "winTile": "4d",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 2,
+    "parts": [
+     "Common hand (all chows)",
+     "Concealed hand"
+    ],
+    "legal": false
+   }
+  },
+  {
+   "id": "S02",
+   "kind": "score",
+   "title": "Common hand, concealed, self-draw",
+   "hand": "1d 2d 3d 4b 5b 6b 7c 8c 9c 2d 3d 4d 5c 5c",
+   "winTile": "4d",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "self",
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 3,
+    "parts": [
+     "Common hand (all chows)",
+     "Concealed hand",
+     "Self-draw"
+    ],
+    "legal": true,
+    "deltas": [
+     -16,
+     48,
+     -16,
+     -16
+    ]
+   }
+  },
+  {
+   "id": "S03",
+   "kind": "score",
+   "title": "Common hand, concealed, no flowers",
+   "hand": "1d 2d 3d 4b 5b 6b 7c 8c 9c 2d 3d 4d 5c 5c",
+   "winTile": "4d",
+   "melds": [],
+   "flowers": "",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 3,
+    "parts": [
+     "Common hand (all chows)",
+     "Concealed hand",
+     "No flowers"
+    ],
+    "legal": true,
+    "deltas": [
+     -16,
+     32,
+     -8,
+     -8
+    ]
+   }
+  },
+  {
+   "id": "S04",
+   "kind": "score",
+   "title": "Seat flower (South = orchid)",
+   "hand": "1d 2d 3d 4b 5b 6b 7c 8c 9c 2d 3d 4d 5c 5c",
+   "winTile": "4d",
+   "melds": [],
+   "flowers": "f2",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 3,
+    "parts": [
+     "Common hand (all chows)",
+     "Concealed hand",
+     "Seat flower"
+    ],
+    "legal": true,
+    "deltas": [
+     -16,
+     32,
+     -8,
+     -8
+    ]
+   }
+  },
+  {
+   "id": "S05",
+   "kind": "score",
+   "title": "Seat season (South = summer)",
+   "hand": "1d 2d 3d 4b 5b 6b 7c 8c 9c 2d 3d 4d 5c 5c",
+   "winTile": "4d",
+   "melds": [],
+   "flowers": "s2",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 3,
+    "parts": [
+     "Common hand (all chows)",
+     "Concealed hand",
+     "Seat season"
+    ],
+    "legal": true,
+    "deltas": [
+     -16,
+     32,
+     -8,
+     -8
+    ]
+   }
+  },
+  {
+   "id": "S06",
+   "kind": "score",
+   "title": "Seat flower and seat season",
+   "hand": "1d 2d 3d 4b 5b 6b 7c 8c 9c 2d 3d 4d 5c 5c",
+   "winTile": "4d",
+   "melds": [],
+   "flowers": "f2 s2",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 4,
+    "parts": [
+     "Common hand (all chows)",
+     "Concealed hand",
+     "Seat flower",
+     "Seat season"
+    ],
+    "legal": true,
+    "deltas": [
+     -32,
+     64,
+     -16,
+     -16
+    ]
+   }
+  },
+  {
+   "id": "S07",
+   "kind": "score",
+   "title": "All four flowers",
+   "hand": "1d 2d 3d 4b 5b 6b 7c 8c 9c 2d 3d 4d 5c 5c",
+   "winTile": "4d",
+   "melds": [],
+   "flowers": "f1 f2 f3 f4",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 4,
+    "parts": [
+     "Common hand (all chows)",
+     "Concealed hand",
+     "All four flowers"
+    ],
+    "legal": true,
+    "deltas": [
+     -32,
+     64,
+     -16,
+     -16
+    ]
+   }
+  },
+  {
+   "id": "S08",
+   "kind": "score",
+   "title": "All eight flowers and seasons is not a special win, just 2 + 2",
+   "hand": "1d 2d 3d 4b 5b 6b 7c 8c 9c 2d 3d 4d 5c 5c",
+   "winTile": "4d",
+   "melds": [],
+   "flowers": "f1 f2 f3 f4 s1 s2 s3 s4",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 6,
+    "parts": [
+     "Common hand (all chows)",
+     "Concealed hand",
+     "All four flowers",
+     "All four seasons"
+    ],
+    "legal": true,
+    "deltas": [
+     -64,
+     128,
+     -32,
+     -32
+    ]
+   }
+  },
+  {
+   "id": "S09",
+   "kind": "score",
+   "title": "Four flowers, none of them the seat's, score nothing",
+   "hand": "1d 2d 3d 4b 5b 6b 7c 8c 9c 2d 3d 4d 5c 5c",
+   "winTile": "4d",
+   "melds": [],
+   "flowers": "f1 f3 s1 s3",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 2,
+    "parts": [
+     "Common hand (all chows)",
+     "Concealed hand"
+    ],
+    "legal": false
+   }
+  },
+  {
+   "id": "S10",
+   "kind": "score",
+   "title": "Exposed chow loses the concealed faan",
+   "hand": "4b 5b 6b 7c 8c 9c 2d 3d 4d 5c 5c",
+   "winTile": "5c",
+   "melds": [
+    "chow 1d"
+   ],
+   "flowers": "f2",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 2,
+    "parts": [
+     "Common hand (all chows)",
+     "Seat flower"
+    ],
+    "legal": false
+   }
+  },
+  {
+   "id": "S11",
+   "kind": "score",
+   "title": "Exposed chow, self-draw, no flowers",
+   "hand": "4b 5b 6b 7c 8c 9c 2d 3d 4d 5c 5c",
+   "winTile": "5c",
+   "melds": [
+    "chow 1d"
+   ],
+   "flowers": "",
+   "seat": "S",
+   "round": "E",
+   "win": "self",
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 3,
+    "parts": [
+     "Common hand (all chows)",
+     "Self-draw",
+     "No flowers"
+    ],
+    "legal": true,
+    "deltas": [
+     -16,
+     48,
+     -16,
+     -16
+    ]
+   }
+  },
+  {
+   "id": "S12",
+   "kind": "score",
+   "title": "Dragon pair does not stop a common hand",
+   "hand": "1d 2d 3d 4b 5b 6b 7c 8c 9c 2d 3d 4d rd rd",
+   "winTile": "rd",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 2,
+    "parts": [
+     "Common hand (all chows)",
+     "Concealed hand"
+    ],
+    "legal": false
+   },
+   "note": "Some tables deny the common hand with a valued pair; ours does not."
+  },
+  {
+   "id": "S13",
+   "kind": "score",
+   "title": "Chicken hand: complete, 0 faan, not a legal win at 3",
+   "hand": "7c 8c 9c 3d 4d 5d 9b 9b",
+   "winTile": "9b",
+   "melds": [
+    "chow 1d",
+    "pung 5b"
+   ],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 0,
+    "parts": [],
+    "legal": false
+   }
+  },
+  {
+   "id": "S14",
+   "kind": "score",
+   "title": "Chicken hand in a 0-faan casual room",
+   "hand": "7c 8c 9c 3d 4d 5d 9b 9b",
+   "winTile": "9b",
+   "melds": [
+    "chow 1d",
+    "pung 5b"
+   ],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 0,
+   "expect": {
+    "complete": true,
+    "faan": 0,
+    "parts": [],
+    "legal": true,
+    "deltas": [
+     -2,
+     4,
+     -1,
+     -1
+    ]
+   }
+  },
+  {
+   "id": "S15",
+   "kind": "score",
+   "title": "2-faan hand in a 1-faan casual room",
+   "hand": "4b 5b 6b 7c 8c 9c 2d 3d 4d 5c 5c",
+   "winTile": "5c",
+   "melds": [
+    "chow 1d"
+   ],
+   "flowers": "f2",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 1,
+   "expect": {
+    "complete": true,
+    "faan": 2,
+    "parts": [
+     "Common hand (all chows)",
+     "Seat flower"
+    ],
+    "legal": true,
+    "deltas": [
+     -8,
+     16,
+     -4,
+     -4
+    ]
+   }
+  },
+  {
+   "id": "S16",
+   "kind": "score",
+   "title": "Red dragon pung, concealed, no flowers",
+   "hand": "rd rd rd 1d 2d 3d 4b 5b 6b 7c 8c 9c 5c 5c",
+   "winTile": "5c",
+   "melds": [],
+   "flowers": "",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 3,
+    "parts": [
+     "Red dragon pung",
+     "Concealed hand",
+     "No flowers"
+    ],
+    "legal": true,
+    "deltas": [
+     -16,
+     32,
+     -8,
+     -8
+    ]
+   }
+  },
+  {
+   "id": "S17",
+   "kind": "score",
+   "title": "Two exposed dragon pungs and the seat flower",
+   "hand": "1d 2d 3d 4b 5b 6b 5c 5c",
+   "winTile": "5c",
+   "melds": [
+    "pung gd",
+    "pung wd"
+   ],
+   "flowers": "f2",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 3,
+    "parts": [
+     "Green dragon pung",
+     "White dragon pung",
+     "Seat flower"
+    ],
+    "legal": true,
+    "deltas": [
+     -16,
+     32,
+     -8,
+     -8
+    ]
+   }
+  },
+  {
+   "id": "S18",
+   "kind": "score",
+   "title": "Exposed seat wind pung, self-draw",
+   "hand": "1d 2d 3d 4b 5b 6b 7c 8c 9c 5c 5c",
+   "winTile": "5c",
+   "melds": [
+    "pung sw"
+   ],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "self",
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 2,
+    "parts": [
+     "Seat wind (South) pung",
+     "Self-draw"
+    ],
+    "legal": false
+   }
+  },
+  {
+   "id": "S19",
+   "kind": "score",
+   "title": "Round wind pung",
+   "hand": "ew ew ew 1d 2d 3d 4b 5b 6b 7c 8c 9c 5c 5c",
+   "winTile": "5c",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 2,
+    "parts": [
+     "Round wind (East) pung",
+     "Concealed hand"
+    ],
+    "legal": false
+   }
+  },
+  {
+   "id": "S20",
+   "kind": "score",
+   "title": "East player, East round: the East pung counts twice",
+   "hand": "ew ew ew 1d 2d 3d 4b 5b 6b 7c 8c 9c 5c 5c",
+   "winTile": "5c",
+   "melds": [],
+   "flowers": "f2",
+   "seat": "E",
+   "round": "E",
+   "win": "discard",
+   "from": 3,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 3,
+    "parts": [
+     "Seat wind (East) pung",
+     "Round wind (East) pung",
+     "Concealed hand"
+    ],
+    "legal": true,
+    "deltas": [
+     32,
+     -8,
+     -8,
+     -16
+    ]
+   }
+  },
+  {
+   "id": "S21",
+   "kind": "score",
+   "title": "A wind that is neither seat nor round scores nothing",
+   "hand": "nw nw nw 1d 2d 3d 4b 5b 6b 7c 8c 9c 5c 5c",
+   "winTile": "5c",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "self",
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 2,
+    "parts": [
+     "Self-draw",
+     "Concealed hand"
+    ],
+    "legal": false
+   }
+  },
+  {
+   "id": "S22",
+   "kind": "score",
+   "title": "Small three dragons, concealed",
+   "hand": "rd rd rd gd gd gd wd wd 1d 2d 3d 5b 6b 7b",
+   "winTile": "7b",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 6,
+    "parts": [
+     "Small three dragons",
+     "Concealed hand"
+    ],
+    "legal": true,
+    "deltas": [
+     -64,
+     128,
+     -32,
+     -32
+    ]
+   }
+  },
+  {
+   "id": "S23",
+   "kind": "score",
+   "title": "Small three dragons, exposed (replaces the single dragon pungs)",
+   "hand": "wd wd 1d 2d 3d 2c 3c 4c",
+   "winTile": "4c",
+   "melds": [
+    "pung rd",
+    "pung gd"
+   ],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 5,
+    "parts": [
+     "Small three dragons"
+    ],
+    "legal": true,
+    "deltas": [
+     -48,
+     96,
+     -24,
+     -24
+    ]
+   }
+  },
+  {
+   "id": "S24",
+   "kind": "score",
+   "title": "Big three dragons, concealed",
+   "hand": "rd rd rd gd gd gd wd wd wd 1d 2d 3d 5b 5b",
+   "winTile": "5b",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 9,
+    "parts": [
+     "Big three dragons",
+     "Concealed hand"
+    ],
+    "legal": true,
+    "deltas": [
+     -192,
+     384,
+     -96,
+     -96
+    ]
+   }
+  },
+  {
+   "id": "S25",
+   "kind": "score",
+   "title": "Big three dragons with half flush",
+   "hand": "2d 3d 4d 7d 7d",
+   "winTile": "7d",
+   "melds": [
+    "pung rd",
+    "pung gd",
+    "pung wd"
+   ],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 11,
+    "parts": [
+     "Big three dragons",
+     "Half flush"
+    ],
+    "legal": true,
+    "deltas": [
+     -256,
+     512,
+     -128,
+     -128
+    ]
+   }
+  },
+  {
+   "id": "S26",
+   "kind": "score",
+   "title": "Small four winds keeps the seat and round wind pungs",
+   "hand": "ew ew ew sw sw sw ww ww ww nw nw 1d 2d 3d",
+   "winTile": "3d",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 12,
+    "parts": [
+     "Small four winds",
+     "Seat wind (South) pung",
+     "Round wind (East) pung",
+     "Half flush",
+     "Concealed hand"
+    ],
+    "legal": true,
+    "deltas": [
+     -256,
+     512,
+     -128,
+     -128
+    ]
+   }
+  },
+  {
+   "id": "S27",
+   "kind": "score",
+   "title": "Big four winds (limit)",
+   "hand": "ew ew ew sw sw sw ww ww ww nw nw nw 5d 5d",
+   "winTile": "5d",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 13,
+    "parts": [
+     "Big four winds",
+     "Seat wind (South) pung",
+     "Round wind (East) pung",
+     "Four concealed pungs",
+     "Half flush",
+     "Concealed hand"
+    ],
+    "legal": true,
+    "deltas": [
+     -256,
+     512,
+     -128,
+     -128
+    ]
+   }
+  },
+  {
+   "id": "S28",
+   "kind": "score",
+   "title": "All honors, self-drawn (limit)",
+   "hand": "ew ew ew sw sw sw ww ww ww rd rd rd gd gd",
+   "winTile": "gd",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "self",
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 13,
+    "parts": [
+     "Red dragon pung",
+     "Seat wind (South) pung",
+     "Round wind (East) pung",
+     "Four concealed pungs",
+     "All honors",
+     "Self-draw",
+     "Concealed hand"
+    ],
+    "legal": true,
+    "deltas": [
+     -256,
+     768,
+     -256,
+     -256
+    ]
+   }
+  },
+  {
+   "id": "S29",
+   "kind": "score",
+   "title": "All honors with exposed pungs (capped at 13)",
+   "hand": "sw sw sw wd wd wd gd gd",
+   "winTile": "gd",
+   "melds": [
+    "pung ew",
+    "pung nw"
+   ],
+   "flowers": "f1",
+   "seat": "W",
+   "round": "E",
+   "win": "discard",
+   "from": 1,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 13,
+    "parts": [
+     "White dragon pung",
+     "Round wind (East) pung",
+     "All pungs",
+     "All honors"
+    ],
+    "legal": true,
+    "deltas": [
+     -128,
+     -256,
+     512,
+     -128
+    ]
+   }
+  },
+  {
+   "id": "S30",
+   "kind": "score",
+   "title": "All pungs, exposed",
+   "hand": "7c 7c 7c 9d 9d 9d 3b 3b",
+   "winTile": "9d",
+   "melds": [
+    "pung 2d",
+    "pung 5b"
+   ],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 3,
+    "parts": [
+     "All pungs"
+    ],
+    "legal": true,
+    "deltas": [
+     -16,
+     32,
+     -8,
+     -8
+    ]
+   }
+  },
+  {
+   "id": "S31",
+   "kind": "score",
+   "title": "All pungs: a pung finished by a discard is not concealed",
+   "hand": "2d 2d 2d 5b 5b 5b 7c 7c 7c 9d 9d 9d 3b 3b",
+   "winTile": "9d",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 4,
+    "parts": [
+     "All pungs",
+     "Concealed hand"
+    ],
+    "legal": true,
+    "deltas": [
+     -32,
+     64,
+     -16,
+     -16
+    ]
+   }
+  },
+  {
+   "id": "S32",
+   "kind": "score",
+   "title": "Four concealed pungs: discard completes the pair",
+   "hand": "2d 2d 2d 5b 5b 5b 7c 7c 7c 9d 9d 9d 3b 3b",
+   "winTile": "3b",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 9,
+    "parts": [
+     "Four concealed pungs",
+     "Concealed hand"
+    ],
+    "legal": true,
+    "deltas": [
+     -192,
+     384,
+     -96,
+     -96
+    ]
+   }
+  },
+  {
+   "id": "S33",
+   "kind": "score",
+   "title": "Four concealed pungs, self-drawn",
+   "hand": "2d 2d 2d 5b 5b 5b 7c 7c 7c 9d 9d 9d 3b 3b",
+   "winTile": "9d",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "self",
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 10,
+    "parts": [
+     "Four concealed pungs",
+     "Self-draw",
+     "Concealed hand"
+    ],
+    "legal": true,
+    "deltas": [
+     -256,
+     768,
+     -256,
+     -256
+    ]
+   }
+  },
+  {
+   "id": "S34",
+   "kind": "score",
+   "title": "Four concealed pungs including a concealed kong",
+   "hand": "5b 5b 5b 7c 7c 7c 9d 9d 9d 3b 3b",
+   "winTile": "3b",
+   "melds": [
+    "ckong 2d"
+   ],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "self",
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 10,
+    "parts": [
+     "Four concealed pungs",
+     "Self-draw",
+     "Concealed hand"
+    ],
+    "legal": true,
+    "deltas": [
+     -256,
+     768,
+     -256,
+     -256
+    ]
+   }
+  },
+  {
+   "id": "S35",
+   "kind": "score",
+   "title": "All pungs, half flush, round wind",
+   "hand": "3d 3d 3d 6d 6d 6d 8d 8d 8d rd rd",
+   "winTile": "8d",
+   "melds": [
+    "pung ew"
+   ],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 7,
+    "parts": [
+     "Round wind (East) pung",
+     "All pungs",
+     "Half flush"
+    ],
+    "legal": true,
+    "deltas": [
+     -96,
+     192,
+     -48,
+     -48
+    ]
+   }
+  },
+  {
+   "id": "S36",
+   "kind": "score",
+   "title": "All pungs, full flush",
+   "hand": "1b 1b 1b 3b 3b 3b 5b 5b 5b 7b 7b 7b 9b 9b",
+   "winTile": "7b",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 11,
+    "parts": [
+     "All pungs",
+     "Full flush",
+     "Concealed hand"
+    ],
+    "legal": true,
+    "deltas": [
+     -256,
+     512,
+     -128,
+     -128
+    ]
+   }
+  },
+  {
+   "id": "S37",
+   "kind": "score",
+   "title": "All terminals, concealed",
+   "hand": "1d 1d 1d 9d 9d 9d 1b 1b 1b 9c 9c 9c 1c 1c",
+   "winTile": "1c",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 11,
+    "parts": [
+     "All terminals",
+     "Concealed hand"
+    ],
+    "legal": true,
+    "deltas": [
+     -256,
+     512,
+     -128,
+     -128
+    ]
+   }
+  },
+  {
+   "id": "S38",
+   "kind": "score",
+   "title": "All terminals, exposed",
+   "hand": "9d 9d 9d 1c 1c 1c 9c 9c",
+   "winTile": "1c",
+   "melds": [
+    "pung 1d",
+    "pung 9b"
+   ],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 10,
+    "parts": [
+     "All terminals"
+    ],
+    "legal": true,
+    "deltas": [
+     -256,
+     512,
+     -128,
+     -128
+    ]
+   }
+  },
+  {
+   "id": "S39",
+   "kind": "score",
+   "title": "Terminals and honors: scored as all pungs only",
+   "hand": "1d 1d 1d 9b 9b 9b ew ew ew nw nw nw 9c 9c",
+   "winTile": "1d",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 5,
+    "parts": [
+     "Round wind (East) pung",
+     "All pungs",
+     "Concealed hand"
+    ],
+    "legal": true,
+    "deltas": [
+     -48,
+     96,
+     -24,
+     -24
+    ]
+   },
+   "note": "Mixed terminals (terminals plus honors) is not a separate pattern in our table."
+  },
+  {
+   "id": "S40",
+   "kind": "score",
+   "title": "Half flush with chows and a dragon pung",
+   "hand": "1b 2b 3b 4b 5b 6b 7b 8b 9b gd gd gd nw nw",
+   "winTile": "nw",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 5,
+    "parts": [
+     "Green dragon pung",
+     "Half flush",
+     "Concealed hand"
+    ],
+    "legal": true,
+    "deltas": [
+     -48,
+     96,
+     -24,
+     -24
+    ]
+   }
+  },
+  {
+   "id": "S41",
+   "kind": "score",
+   "title": "Half flush, exposed",
+   "hand": "7c 8c 9c ww ww ww sw sw",
+   "winTile": "sw",
+   "melds": [
+    "chow 2c",
+    "chow 5c"
+   ],
+   "flowers": "f1",
+   "seat": "N",
+   "round": "E",
+   "win": "discard",
+   "from": 2,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 3,
+    "parts": [
+     "Half flush"
+    ],
+    "legal": true,
+    "deltas": [
+     -8,
+     -8,
+     -16,
+     32
+    ]
+   }
+  },
+  {
+   "id": "S42",
+   "kind": "score",
+   "title": "Full flush, all chows, concealed",
+   "hand": "1d 2d 3d 3d 4d 5d 5d 6d 7d 7d 8d 9d 2d 2d",
+   "winTile": "9d",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 9,
+    "parts": [
+     "Common hand (all chows)",
+     "Full flush",
+     "Concealed hand"
+    ],
+    "legal": true,
+    "deltas": [
+     -192,
+     384,
+     -96,
+     -96
+    ]
+   }
+  },
+  {
+   "id": "S43",
+   "kind": "score",
+   "title": "Full flush, exposed",
+   "hand": "6c 7c 8c 9c 9c 9c 2c 2c",
+   "winTile": "2c",
+   "melds": [
+    "chow 1c",
+    "pung 5c"
+   ],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 7,
+    "parts": [
+     "Full flush"
+    ],
+    "legal": true,
+    "deltas": [
+     -96,
+     192,
+     -48,
+     -48
+    ]
+   }
+  },
+  {
+   "id": "S44",
+   "kind": "score",
+   "title": "Best split wins: 111 222 333 read as three chows",
+   "hand": "1d 1d 1d 2d 2d 2d 3d 3d 3d 4d 4d 5d 6d 7d",
+   "winTile": "4d",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 9,
+    "parts": [
+     "Common hand (all chows)",
+     "Full flush",
+     "Concealed hand"
+    ],
+    "legal": true,
+    "deltas": [
+     -192,
+     384,
+     -96,
+     -96
+    ]
+   }
+  },
+  {
+   "id": "S45",
+   "kind": "score",
+   "title": "Nine gates shape: scored as a full flush only",
+   "hand": "1d 1d 1d 2d 3d 4d 5d 5d 6d 7d 8d 9d 9d 9d",
+   "winTile": "5d",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 8,
+    "parts": [
+     "Full flush",
+     "Concealed hand"
+    ],
+    "legal": true,
+    "deltas": [
+     -128,
+     256,
+     -64,
+     -64
+    ]
+   },
+   "note": "Nine gates is not a pattern in our table."
+  },
+  {
+   "id": "S46",
+   "kind": "score",
+   "title": "North seat flower and season",
+   "hand": "1d 2d 3d 4b 5b 6b 7c 8c 9c 2d 3d 4d 5c 5c",
+   "winTile": "4d",
+   "melds": [],
+   "flowers": "f4 s4",
+   "seat": "N",
+   "round": "E",
+   "win": "discard",
+   "from": 2,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 4,
+    "parts": [
+     "Common hand (all chows)",
+     "Concealed hand",
+     "Seat flower",
+     "Seat season"
+    ],
+    "legal": true,
+    "deltas": [
+     -16,
+     -16,
+     -32,
+     64
+    ]
+   }
+  },
+  {
+   "id": "S47",
+   "kind": "score",
+   "title": "East seat flower and season",
+   "hand": "1d 2d 3d 4b 5b 6b 7c 8c 9c 2d 3d 4d 5c 5c",
+   "winTile": "4d",
+   "melds": [],
+   "flowers": "f1 s1",
+   "seat": "E",
+   "round": "E",
+   "win": "discard",
+   "from": 3,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 4,
+    "parts": [
+     "Common hand (all chows)",
+     "Concealed hand",
+     "Seat flower",
+     "Seat season"
+    ],
+    "legal": true,
+    "deltas": [
+     64,
+     -16,
+     -16,
+     -32
+    ]
+   }
+  },
+  {
+   "id": "S48",
+   "kind": "score",
+   "title": "South round: the South pung is the round wind for West",
+   "hand": "sw sw sw 1d 2d 3d 4b 5b 6b 7c 8c 9c 5c 5c",
+   "winTile": "5c",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "W",
+   "round": "S",
+   "win": "discard",
+   "from": 1,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 2,
+    "parts": [
+     "Round wind (South) pung",
+     "Concealed hand"
+    ],
+    "legal": false
+   }
+  },
+  {
+   "id": "S49",
+   "kind": "score",
+   "title": "South player, South round: double wind",
+   "hand": "sw sw sw 1d 2d 3d 4b 5b 6b 7c 8c 9c 5c 5c",
+   "winTile": "5c",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "S",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 3,
+    "parts": [
+     "Seat wind (South) pung",
+     "Round wind (South) pung",
+     "Concealed hand"
+    ],
+    "legal": true,
+    "deltas": [
+     -16,
+     32,
+     -8,
+     -8
+    ]
+   }
+  },
+  {
+   "id": "S50",
+   "kind": "score",
+   "title": "All four seasons on a chicken hand",
+   "hand": "7c 8c 9c 3d 4d 5d 9b 9b",
+   "winTile": "9b",
+   "melds": [
+    "chow 1d",
+    "pung 5b"
+   ],
+   "flowers": "s1 s2 s3 s4",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 2,
+    "parts": [
+     "All four seasons"
+    ],
+    "legal": false
+   }
+  },
+  {
+   "id": "S51",
+   "kind": "score",
+   "title": "Thirteen orphans on a discard",
+   "hand": "1d 9d 1b 9b 1c 9c ew sw ww nw rd gd wd 9b",
+   "winTile": "9b",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 13,
+    "parts": [
+     "Thirteen orphans"
+    ],
+    "legal": true,
+    "deltas": [
+     -256,
+     512,
+     -128,
+     -128
+    ]
+   }
+  },
+  {
+   "id": "S52",
+   "kind": "score",
+   "title": "Thirteen orphans, self-drawn with flowers (no extras listed)",
+   "hand": "1d 9d 1b 9b 1c 9c ew sw ww nw rd gd wd 9b",
+   "winTile": "9b",
+   "melds": [],
+   "flowers": "f2 s2",
+   "seat": "S",
+   "round": "E",
+   "win": "self",
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 13,
+    "parts": [
+     "Thirteen orphans"
+    ],
+    "legal": true,
+    "deltas": [
+     -256,
+     768,
+     -256,
+     -256
+    ]
+   }
+  },
+  {
+   "id": "S53",
+   "kind": "score",
+   "title": "Thirteen orphans missing the white dragon is not a win",
+   "hand": "1d 9d 1b 9b 9b 9b 1c 9c ew sw ww nw rd gd",
+   "winTile": "gd",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "minFaan": 3,
+   "expect": {
+    "complete": false,
+    "faan": 0,
+    "parts": [],
+    "legal": false
+   }
+  },
+  {
+   "id": "S54",
+   "kind": "score",
+   "title": "Heavenly hand",
+   "hand": "1d 2d 3d 4b 5b 6b 7c 8c 9c 2d 3d 4d 5c 5c",
+   "winTile": "4d",
+   "melds": [],
+   "flowers": "f2",
+   "seat": "E",
+   "round": "E",
+   "win": "self",
+   "heavenly": true,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 13,
+    "parts": [
+     "Heavenly hand",
+     "Common hand (all chows)",
+     "Self-draw",
+     "Concealed hand"
+    ],
+    "legal": true,
+    "deltas": [
+     768,
+     -256,
+     -256,
+     -256
+    ]
+   }
+  },
+  {
+   "id": "S55",
+   "kind": "score",
+   "title": "All kongs",
+   "hand": "9d 9d",
+   "winTile": "9d",
+   "melds": [
+    "kong 2d",
+    "kong 5b",
+    "ckong 7c",
+    "kong ew"
+   ],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "self",
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 13,
+    "parts": [
+     "Round wind (East) pung",
+     "All kongs",
+     "All pungs",
+     "Self-draw"
+    ],
+    "legal": true,
+    "deltas": [
+     -256,
+     768,
+     -256,
+     -256
+    ]
+   }
+  },
+  {
+   "id": "S56",
+   "kind": "score",
+   "title": "Three kongs score nothing by themselves",
+   "hand": "1d 2d 3d 9d 9d",
+   "winTile": "9d",
+   "melds": [
+    "kong 2d",
+    "kong 5b",
+    "ckong 7c"
+   ],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "self",
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 1,
+    "parts": [
+     "Self-draw"
+    ],
+    "legal": false
+   },
+   "note": "Kongs carry no faan of their own; only all kongs is a pattern."
+  },
+  {
+   "id": "S57",
+   "kind": "score",
+   "title": "Last tile of the wall, self-drawn",
+   "hand": "1d 2d 3d 4b 5b 6b 7c 8c 9c 2d 3d 4d 5c 5c",
+   "winTile": "4d",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "self",
+   "lastTile": true,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 4,
+    "parts": [
+     "Common hand (all chows)",
+     "Self-draw",
+     "Concealed hand",
+     "Last tile of the wall"
+    ],
+    "legal": true,
+    "deltas": [
+     -32,
+     96,
+     -32,
+     -32
+    ]
+   }
+  },
+  {
+   "id": "S58",
+   "kind": "score",
+   "title": "Last discard",
+   "hand": "1d 2d 3d 4b 5b 6b 7c 8c 9c 2d 3d 4d 5c 5c",
+   "winTile": "4d",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "lastTile": true,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 3,
+    "parts": [
+     "Common hand (all chows)",
+     "Concealed hand",
+     "Last discard"
+    ],
+    "legal": true,
+    "deltas": [
+     -16,
+     32,
+     -8,
+     -8
+    ]
+   }
+  },
+  {
+   "id": "S59",
+   "kind": "score",
+   "title": "Win on a kong replacement",
+   "hand": "1d 2d 3d 4c 5c 6c 7c 8c 9c 9d 9d",
+   "winTile": "9d",
+   "melds": [
+    "ckong 5b"
+   ],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "self",
+   "kongDraw": true,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 3,
+    "parts": [
+     "Self-draw",
+     "Concealed hand",
+     "Win on a kong replacement"
+    ],
+    "legal": true,
+    "deltas": [
+     -16,
+     48,
+     -16,
+     -16
+    ]
+   }
+  },
+  {
+   "id": "S60",
+   "kind": "score",
+   "title": "Robbing a kong",
+   "hand": "1d 2d 3d 4b 5b 6b 7c 8c 9c 2d 3d 4d 5c 5c",
+   "winTile": "4d",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "robKong": true,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 3,
+    "parts": [
+     "Common hand (all chows)",
+     "Concealed hand",
+     "Robbing the kong"
+    ],
+    "legal": true,
+    "deltas": [
+     -16,
+     32,
+     -8,
+     -8
+    ]
+   }
+  },
+  {
+   "id": "S61",
+   "kind": "score",
+   "title": "Thirteen orphans by robbing a kong",
+   "hand": "1d 9d 1b 9b 1c 9c ew sw ww nw rd gd wd 9b",
+   "winTile": "9b",
+   "melds": [],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "discard",
+   "from": 0,
+   "robKong": true,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 13,
+    "parts": [
+     "Thirteen orphans"
+    ],
+    "legal": true,
+    "deltas": [
+     -256,
+     512,
+     -128,
+     -128
+    ]
+   }
+  },
+  {
+   "id": "S62",
+   "kind": "score",
+   "title": "Kong replacement that is also the last tile",
+   "hand": "1d 2d 3d 4c 5c 6c 7c 8c 9c 9d 9d",
+   "winTile": "9d",
+   "melds": [
+    "ckong 5b"
+   ],
+   "flowers": "f1",
+   "seat": "S",
+   "round": "E",
+   "win": "self",
+   "lastTile": true,
+   "kongDraw": true,
+   "minFaan": 3,
+   "expect": {
+    "complete": true,
+    "faan": 4,
+    "parts": [
+     "Self-draw",
+     "Concealed hand",
+     "Win on a kong replacement",
+     "Last tile of the wall"
+    ],
+    "legal": true,
+    "deltas": [
+     -32,
+     96,
+     -32,
+     -32
+    ]
+   }
+  },
+  {
+   "id": "M01",
+   "kind": "payment",
+   "title": "3 faan, discard win: discarder pays double, others single",
+   "faan": 3,
+   "winner": 1,
+   "win": "discard",
+   "from": 0,
+   "expect": {
+    "deltas": [
+     -16,
+     32,
+     -8,
+     -8
+    ]
+   }
+  },
+  {
+   "id": "M02",
+   "kind": "payment",
+   "title": "5 faan, discard win: discarder pays double, others single",
+   "faan": 5,
+   "winner": 1,
+   "win": "discard",
+   "from": 0,
+   "expect": {
+    "deltas": [
+     -48,
+     96,
+     -24,
+     -24
+    ]
+   }
+  },
+  {
+   "id": "M03",
+   "kind": "payment",
+   "title": "7 faan, discard win: discarder pays double, others single",
+   "faan": 7,
+   "winner": 1,
+   "win": "discard",
+   "from": 0,
+   "expect": {
+    "deltas": [
+     -96,
+     192,
+     -48,
+     -48
+    ]
+   }
+  },
+  {
+   "id": "M04",
+   "kind": "payment",
+   "title": "8 faan, discard win: discarder pays double, others single",
+   "faan": 8,
+   "winner": 1,
+   "win": "discard",
+   "from": 0,
+   "expect": {
+    "deltas": [
+     -128,
+     256,
+     -64,
+     -64
+    ]
+   }
+  },
+  {
+   "id": "M05",
+   "kind": "payment",
+   "title": "9 faan, discard win: discarder pays double, others single",
+   "faan": 9,
+   "winner": 1,
+   "win": "discard",
+   "from": 0,
+   "expect": {
+    "deltas": [
+     -192,
+     384,
+     -96,
+     -96
+    ]
+   }
+  },
+  {
+   "id": "M06",
+   "kind": "payment",
+   "title": "10 faan, discard win: discarder pays double, others single",
+   "faan": 10,
+   "winner": 1,
+   "win": "discard",
+   "from": 0,
+   "expect": {
+    "deltas": [
+     -256,
+     512,
+     -128,
+     -128
+    ]
+   }
+  },
+  {
+   "id": "M07",
+   "kind": "payment",
+   "title": "11 faan, discard win: discarder pays double, others single",
+   "faan": 11,
+   "winner": 1,
+   "win": "discard",
+   "from": 0,
+   "expect": {
+    "deltas": [
+     -256,
+     512,
+     -128,
+     -128
+    ]
+   },
+   "note": "Payment table tops out at 10 faan today, so 11-13 pay the same as 10. Open question for the owner, see docs/rules/ENGINE_FINDINGS.md."
+  },
+  {
+   "id": "M08",
+   "kind": "payment",
+   "title": "12 faan, discard win: discarder pays double, others single",
+   "faan": 12,
+   "winner": 1,
+   "win": "discard",
+   "from": 0,
+   "expect": {
+    "deltas": [
+     -256,
+     512,
+     -128,
+     -128
+    ]
+   },
+   "note": "Payment table tops out at 10 faan today, so 11-13 pay the same as 10. Open question for the owner, see docs/rules/ENGINE_FINDINGS.md."
+  },
+  {
+   "id": "M09",
+   "kind": "payment",
+   "title": "13 faan, discard win: discarder pays double, others single",
+   "faan": 13,
+   "winner": 1,
+   "win": "discard",
+   "from": 0,
+   "expect": {
+    "deltas": [
+     -256,
+     512,
+     -128,
+     -128
+    ]
+   },
+   "note": "Payment table tops out at 10 faan today, so 11-13 pay the same as 10. Open question for the owner, see docs/rules/ENGINE_FINDINGS.md."
+  },
+  {
+   "id": "M10",
+   "kind": "payment",
+   "title": "3 faan, self-draw: all three pay double",
+   "faan": 3,
+   "winner": 1,
+   "win": "self",
+   "expect": {
+    "deltas": [
+     -16,
+     48,
+     -16,
+     -16
+    ]
+   }
+  },
+  {
+   "id": "M11",
+   "kind": "payment",
+   "title": "13 faan, self-draw: all three pay double",
+   "faan": 13,
+   "winner": 1,
+   "win": "self",
+   "expect": {
+    "deltas": [
+     -256,
+     768,
+     -256,
+     -256
+    ]
+   }
+  },
+  {
+   "id": "P01",
+   "kind": "play",
+   "title": "Robbing a kong: West wins on South's added kong, South pays double",
+   "rig": {
+    "dealer": 0,
+    "turn": 1,
+    "phase": "discard",
+    "wall": "2b 3b 4b",
+    "tail": "6c",
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b",
+     "5b 1c 2c 3c 4d 5d 6d 7b 8b 9b 9c",
+     "1d 2d 3d 4c 5c 6c 7c 8c 9c 3b 4b 9d 9d",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd"
+    ],
+    "melds": [
+     [],
+     [
+      "pung 5b"
+     ],
+     [],
+     []
+    ],
+    "flowers": [
+     "",
+     "",
+     "f1",
+     ""
+    ]
+   },
+   "steps": [
+    {
+     "do": "kong",
+     "p": 1,
+     "tile": "5b"
+    },
+    {
+     "check": "claimOptions",
+     "expect": {
+      "0": null,
+      "2": {
+       "win": true
+      },
+      "3": null
+     }
+    },
+    {
+     "do": "claims",
+     "decisions": {
+      "2": "win"
+     },
+     "expect": {
+      "type": "win",
+      "q": 2
+     }
+    }
+   ],
+   "expect": {
+    "result": {
+     "type": "win",
+     "winner": 2,
+     "from": 1,
+     "faan": 3,
+     "parts": [
+      "Common hand (all chows)",
+      "Concealed hand",
+      "Robbing the kong"
+     ],
+     "deltas": [
+      -8,
+      -16,
+      32,
+      -8
+     ]
+    },
+    "next": {
+     "dealer": 1
+    }
+   }
+  },
+  {
+   "id": "P02",
+   "kind": "play",
+   "title": "Robbing a kong, two players can rob: nearest seat after the kong wins",
+   "rig": {
+    "dealer": 0,
+    "turn": 1,
+    "phase": "discard",
+    "wall": "2b 3b 4b",
+    "tail": "6c",
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b",
+     "5b 1c 2c 3c 4d 5d 6d 7b 8b 9b 9c",
+     "1d 2d 3d 4c 5c 6c 7c 8c 9c 3b 4b 9d 9d",
+     "4d 5d 6d 7d 8d 9d 2c 3c 4c 6b 7b ew ew"
+    ],
+    "melds": [
+     [],
+     [
+      "pung 5b"
+     ],
+     [],
+     []
+    ],
+    "flowers": [
+     "",
+     "",
+     "f1",
+     "f2"
+    ]
+   },
+   "steps": [
+    {
+     "do": "kong",
+     "p": 1,
+     "tile": "5b"
+    },
+    {
+     "check": "claimOptions",
+     "expect": {
+      "2": {
+       "win": true
+      },
+      "3": {
+       "win": true
+      }
+     }
+    },
+    {
+     "do": "claims",
+     "decisions": {
+      "2": "win",
+      "3": "win"
+     },
+     "expect": {
+      "type": "win",
+      "q": 2
+     }
+    }
+   ],
+   "expect": {
+    "result": {
+     "type": "win",
+     "winner": 2,
+     "from": 1,
+     "faan": 3,
+     "parts": [
+      "Common hand (all chows)",
+      "Concealed hand",
+      "Robbing the kong"
+     ],
+     "deltas": [
+      -8,
+      -16,
+      32,
+      -8
+     ]
+    }
+   }
+  },
+  {
+   "id": "P03",
+   "kind": "play",
+   "title": "Robbing a kong passed: the kong stands and South draws a replacement",
+   "rig": {
+    "dealer": 0,
+    "turn": 1,
+    "phase": "discard",
+    "wall": "2b 3b 4b",
+    "tail": "6c",
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b",
+     "5b 1c 2c 3c 4d 5d 6d 7b 8b 9b 9c",
+     "1d 2d 3d 4c 5c 6c 7c 8c 9c 3b 4b 9d 9d",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd"
+    ],
+    "melds": [
+     [],
+     [
+      "pung 5b"
+     ],
+     [],
+     []
+    ],
+    "flowers": [
+     "",
+     "",
+     "f1",
+     ""
+    ]
+   },
+   "steps": [
+    {
+     "do": "kong",
+     "p": 1,
+     "tile": "5b"
+    },
+    {
+     "do": "claims",
+     "decisions": {},
+     "expect": {
+      "type": "none"
+     }
+    },
+    {
+     "check": "state",
+     "expect": {
+      "phase": "draw",
+      "turn": 1
+     }
+    },
+    {
+     "do": "draw"
+    },
+    {
+     "check": "state",
+     "expect": {
+      "phase": "discard",
+      "turn": 1,
+      "meldTypes": {
+       "1": [
+        "kong"
+       ]
+      },
+      "handSize": {
+       "1": 11
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "P04",
+   "kind": "play",
+   "title": "No robbing a concealed kong",
+   "rig": {
+    "dealer": 0,
+    "turn": 1,
+    "phase": "discard",
+    "wall": "2b 3b",
+    "tail": "6c",
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b",
+     "5b 5b 5b 5b 1c 2c 3c 4d 5d 6d 7b 8b 9b 9c",
+     "1d 2d 3d 4c 5c 6c 7c 8c 9c 3b 4b 9d 9d",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd"
+    ],
+    "flowers": [
+     "",
+     "",
+     "f1",
+     ""
+    ]
+   },
+   "steps": [
+    {
+     "do": "kong",
+     "p": 1,
+     "tile": "5b"
+    },
+    {
+     "check": "state",
+     "expect": {
+      "phase": "draw",
+      "turn": 1
+     }
+    },
+    {
+     "do": "draw"
+    },
+    {
+     "check": "state",
+     "expect": {
+      "phase": "discard",
+      "turn": 1,
+      "meldTypes": {
+       "1": [
+        "kong"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "P05",
+   "kind": "play",
+   "title": "No robbing when the robbed hand is under the minimum",
+   "rig": {
+    "dealer": 0,
+    "turn": 1,
+    "phase": "discard",
+    "wall": "2b 3b 4b",
+    "tail": "6c",
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b",
+     "5b 1c 2c 3c 4d 5d 6d 7b 8b 9b 9c",
+     "4c 5c 6c 7c 8c 9c 3b 4b 9d 9d",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd"
+    ],
+    "melds": [
+     [],
+     [
+      "pung 5b"
+     ],
+     [
+      "chow 1d"
+     ],
+     []
+    ],
+    "flowers": [
+     "",
+     "",
+     "f1",
+     ""
+    ]
+   },
+   "steps": [
+    {
+     "do": "kong",
+     "p": 1,
+     "tile": "5b"
+    },
+    {
+     "check": "state",
+     "expect": {
+      "phase": "draw",
+      "turn": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "P06",
+   "kind": "play",
+   "title": "Win on the replacement for a concealed kong",
+   "rig": {
+    "dealer": 0,
+    "turn": 0,
+    "phase": "discard",
+    "wall": "1b 1b",
+    "tail": "9d",
+    "hands": [
+     "7c 7c 7c 7c 1d 2d 3d 4b 5b 6b 2c 3c 4c 9d",
+     "2c 5c 3b 6b 7d ew sw ww nw rd gd wd 1b",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd",
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b"
+    ],
+    "flowers": [
+     "f2",
+     "",
+     "",
+     ""
+    ]
+   },
+   "steps": [
+    {
+     "do": "kong",
+     "p": 0,
+     "tile": "7c"
+    },
+    {
+     "do": "draw"
+    },
+    {
+     "do": "selfWin",
+     "p": 0
+    }
+   ],
+   "expect": {
+    "result": {
+     "type": "win",
+     "winner": 0,
+     "from": null,
+     "faan": 3,
+     "parts": [
+      "Self-draw",
+      "Concealed hand",
+      "Win on a kong replacement"
+     ],
+     "deltas": [
+      48,
+      -16,
+      -16,
+      -16
+     ]
+    },
+    "next": {
+     "dealer": 0
+    }
+   }
+  },
+  {
+   "id": "P07",
+   "kind": "play",
+   "title": "Kong claimed from a discard, then win on the replacement: everyone pays as a self-draw",
+   "rig": {
+    "dealer": 0,
+    "turn": 1,
+    "phase": "discard",
+    "wall": "1b 1b",
+    "tail": "9d",
+    "hands": [
+     "7c 7c 7c 1d 2d 3d 4b 5b 6b 2c 3c 4c 9d",
+     "2c 5c 3b 6b 7d ew sw ww nw rd gd wd 1b 7c",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd",
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b"
+    ]
+   },
+   "steps": [
+    {
+     "do": "discard",
+     "p": 1,
+     "tile": "7c"
+    },
+    {
+     "check": "claimOptions",
+     "expect": {
+      "0": {
+       "kong": true,
+       "pung": true
+      }
+     }
+    },
+    {
+     "do": "claims",
+     "decisions": {
+      "0": "kong"
+     },
+     "expect": {
+      "type": "kong",
+      "q": 0
+     }
+    },
+    {
+     "do": "draw"
+    },
+    {
+     "do": "selfWin",
+     "p": 0
+    }
+   ],
+   "expect": {
+    "result": {
+     "type": "win",
+     "winner": 0,
+     "from": null,
+     "faan": 3,
+     "parts": [
+      "Self-draw",
+      "No flowers",
+      "Win on a kong replacement"
+     ],
+     "deltas": [
+      48,
+      -16,
+      -16,
+      -16
+     ]
+    }
+   }
+  },
+  {
+   "id": "P08",
+   "kind": "play",
+   "title": "Flower drawn as a kong replacement: the next replacement still counts as a kong win",
+   "rig": {
+    "dealer": 0,
+    "turn": 0,
+    "phase": "discard",
+    "wall": "1b 1b",
+    "tail": "f3 9d",
+    "hands": [
+     "7c 7c 7c 7c 1d 2d 3d 4b 5b 6b 2c 3c 4c 9d",
+     "2c 5c 3b 6b 7d ew sw ww nw rd gd wd 1b",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd",
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b"
+    ],
+    "flowers": [
+     "f2",
+     "",
+     "",
+     ""
+    ]
+   },
+   "steps": [
+    {
+     "do": "kong",
+     "p": 0,
+     "tile": "7c"
+    },
+    {
+     "do": "draw",
+     "expect": {
+      "type": "flower"
+     }
+    },
+    {
+     "do": "draw",
+     "expect": {
+      "type": "draw"
+     }
+    },
+    {
+     "do": "selfWin",
+     "p": 0
+    }
+   ],
+   "expect": {
+    "result": {
+     "type": "win",
+     "winner": 0,
+     "from": null,
+     "faan": 3,
+     "parts": [
+      "Self-draw",
+      "Concealed hand",
+      "Win on a kong replacement"
+     ],
+     "deltas": [
+      48,
+      -16,
+      -16,
+      -16
+     ]
+    }
+   }
+  },
+  {
+   "id": "P09",
+   "kind": "play",
+   "title": "Flower drawn in normal play: win on its replacement is a plain self-draw",
+   "rig": {
+    "dealer": 0,
+    "turn": 1,
+    "phase": "draw",
+    "wall": "s2 1b",
+    "tail": "9d",
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b",
+     "1d 2d 3d 4b 5b 6b 2c 3c 4c 7c 8c 9c 9d",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd",
+     "2c 5c 3b 6b 7d ew sw ww nw rd gd wd 1b"
+    ]
+   },
+   "steps": [
+    {
+     "do": "draw",
+     "expect": {
+      "type": "flower"
+     }
+    },
+    {
+     "do": "draw",
+     "expect": {
+      "type": "draw"
+     }
+    },
+    {
+     "do": "selfWin",
+     "p": 1
+    }
+   ],
+   "expect": {
+    "result": {
+     "type": "win",
+     "winner": 1,
+     "from": null,
+     "faan": 4,
+     "parts": [
+      "Common hand (all chows)",
+      "Self-draw",
+      "Concealed hand",
+      "Seat season"
+     ],
+     "deltas": [
+      -32,
+      96,
+      -32,
+      -32
+     ]
+    },
+    "next": {
+     "dealer": 1
+    }
+   }
+  },
+  {
+   "id": "P10",
+   "kind": "play",
+   "title": "Last tile of the wall, self-drawn",
+   "rig": {
+    "dealer": 0,
+    "turn": 1,
+    "phase": "draw",
+    "wall": "9d",
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b",
+     "1d 2d 3d 4b 5b 6b 2c 3c 4c 7c 8c 9c 9d",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd",
+     "2c 5c 3b 6b 7d ew sw ww nw rd gd wd 1b"
+    ],
+    "flowers": [
+     "",
+     "f1",
+     "",
+     ""
+    ]
+   },
+   "steps": [
+    {
+     "do": "draw"
+    },
+    {
+     "do": "selfWin",
+     "p": 1
+    }
+   ],
+   "expect": {
+    "result": {
+     "type": "win",
+     "winner": 1,
+     "from": null,
+     "faan": 4,
+     "parts": [
+      "Common hand (all chows)",
+      "Self-draw",
+      "Concealed hand",
+      "Last tile of the wall"
+     ],
+     "deltas": [
+      -32,
+      96,
+      -32,
+      -32
+     ]
+    }
+   }
+  },
+  {
+   "id": "P11",
+   "kind": "play",
+   "title": "Last discard: only a win may claim it, no pung",
+   "rig": {
+    "dealer": 0,
+    "turn": 0,
+    "phase": "discard",
+    "wall": "",
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b 9d",
+     "9d 9d 5c 3b 6b 7d ew sw ww nw rd gd wd",
+     "1d 2d 3d 4b 5b 6b 2c 3c 4c 7c 8c 9c 9d",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd"
+    ],
+    "flowers": [
+     "",
+     "",
+     "f1",
+     ""
+    ]
+   },
+   "steps": [
+    {
+     "do": "discard",
+     "p": 0,
+     "tile": "9d"
+    },
+    {
+     "check": "claimOptions",
+     "expect": {
+      "1": null,
+      "2": {
+       "win": true,
+       "pung": false
+      }
+     }
+    },
+    {
+     "do": "claims",
+     "decisions": {
+      "1": "pung",
+      "2": "win"
+     },
+     "expect": {
+      "type": "win",
+      "q": 2
+     }
+    }
+   ],
+   "expect": {
+    "result": {
+     "type": "win",
+     "winner": 2,
+     "from": 0,
+     "faan": 3,
+     "parts": [
+      "Common hand (all chows)",
+      "Concealed hand",
+      "Last discard"
+     ],
+     "deltas": [
+      -16,
+      -8,
+      32,
+      -8
+     ]
+    }
+   }
+  },
+  {
+   "id": "P12",
+   "kind": "play",
+   "title": "Last discard unclaimed: the hand is a draw and the dealer keeps the deal",
+   "rig": {
+    "dealer": 0,
+    "turn": 0,
+    "phase": "discard",
+    "wall": "",
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b 9d",
+     "9d 9d 5c 3b 6b 7d ew sw ww nw rd gd wd",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd",
+     "2c 5c 3b 6b 7d ew sw ww nw rd gd wd 1b"
+    ],
+    "flowers": [
+     "",
+     "",
+     "f1",
+     ""
+    ]
+   },
+   "steps": [
+    {
+     "do": "discard",
+     "p": 0,
+     "tile": "9d"
+    },
+    {
+     "check": "claimOptions",
+     "expect": {
+      "1": null
+     }
+    },
+    {
+     "do": "claims",
+     "decisions": {},
+     "expect": {
+      "type": "exhausted"
+     }
+    }
+   ],
+   "expect": {
+    "result": {
+     "type": "draw",
+     "deltas": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "next": {
+     "dealer": 0
+    }
+   }
+  },
+  {
+   "id": "P13",
+   "kind": "play",
+   "title": "Empty wall on a draw: the hand is a draw",
+   "rig": {
+    "dealer": 0,
+    "turn": 1,
+    "phase": "draw",
+    "wall": "",
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b",
+     "2c 5c 3b 6b 7d ew sw ww nw rd gd wd 1b",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd",
+     "1d 2d 3d 4b 5b 6b 2c 3c 4c 7c 8c 9c 9d"
+    ]
+   },
+   "steps": [
+    {
+     "do": "draw",
+     "expect": {
+      "type": "exhausted"
+     }
+    }
+   ],
+   "expect": {
+    "result": {
+     "type": "draw",
+     "deltas": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "next": {
+     "dealer": 0
+    }
+   }
+  },
+  {
+   "id": "P14",
+   "kind": "play",
+   "title": "Two players can win on one discard: the nearest seat after the discarder wins",
+   "rig": {
+    "dealer": 0,
+    "turn": 0,
+    "phase": "discard",
+    "wall": "1c 1c",
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b 9d",
+     "1d 2d 3d 4b 5b 6b 2c 3c 4c 7c 8c 9c 9d",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd",
+     "1b 2b 3b 4d 5d 6d 5c 6c 7c 7d 8d 8b 8b"
+    ]
+   },
+   "steps": [
+    {
+     "do": "discard",
+     "p": 0,
+     "tile": "9d"
+    },
+    {
+     "check": "claimOptions",
+     "expect": {
+      "1": {
+       "win": true
+      },
+      "3": {
+       "win": true
+      }
+     }
+    },
+    {
+     "do": "claims",
+     "decisions": {
+      "1": "win",
+      "3": "win"
+     },
+     "expect": {
+      "type": "win",
+      "q": 1
+     }
+    }
+   ],
+   "expect": {
+    "result": {
+     "type": "win",
+     "winner": 1,
+     "from": 0,
+     "faan": 3,
+     "parts": [
+      "Common hand (all chows)",
+      "Concealed hand",
+      "No flowers"
+     ],
+     "deltas": [
+      -16,
+      32,
+      -8,
+      -8
+     ]
+    }
+   }
+  },
+  {
+   "id": "P15",
+   "kind": "play",
+   "title": "Double win claim wrapping past East: North discards, South beats West",
+   "rig": {
+    "dealer": 0,
+    "turn": 3,
+    "phase": "discard",
+    "wall": "1c 1c",
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b",
+     "1d 2d 3d 4b 5b 6b 2c 3c 4c 7c 8c 9c 9d",
+     "1b 2b 3b 4d 5d 6d 5c 6c 7c 7d 8d 8b 8b",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd 9d"
+    ]
+   },
+   "steps": [
+    {
+     "do": "discard",
+     "p": 3,
+     "tile": "9d"
+    },
+    {
+     "do": "claims",
+     "decisions": {
+      "1": "win",
+      "2": "win"
+     },
+     "expect": {
+      "type": "win",
+      "q": 1
+     }
+    }
+   ],
+   "expect": {
+    "result": {
+     "type": "win",
+     "winner": 1,
+     "from": 3,
+     "faan": 3,
+     "parts": [
+      "Common hand (all chows)",
+      "Concealed hand",
+      "No flowers"
+     ],
+     "deltas": [
+      -8,
+      32,
+      -8,
+      -16
+     ]
+    }
+   }
+  },
+  {
+   "id": "P16",
+   "kind": "play",
+   "title": "A win beats a pung from a nearer seat",
+   "rig": {
+    "dealer": 0,
+    "turn": 0,
+    "phase": "discard",
+    "wall": "1b 1b",
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b 9d",
+     "9d 9d 5c 3b 6b 7d ew sw ww nw rd gd wd",
+     "1d 2d 3d 4b 5b 6b 2c 3c 4c 7c 8c 9c 9d",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd"
+    ]
+   },
+   "steps": [
+    {
+     "do": "discard",
+     "p": 0,
+     "tile": "9d"
+    },
+    {
+     "check": "claimOptions",
+     "expect": {
+      "1": {
+       "pung": true
+      },
+      "2": {
+       "win": true
+      }
+     }
+    },
+    {
+     "do": "claims",
+     "decisions": {
+      "1": "pung",
+      "2": "win"
+     },
+     "expect": {
+      "type": "win",
+      "q": 2
+     }
+    }
+   ],
+   "expect": {
+    "result": {
+     "type": "win",
+     "winner": 2,
+     "from": 0,
+     "faan": 3,
+     "parts": [
+      "Common hand (all chows)",
+      "Concealed hand",
+      "No flowers"
+     ],
+     "deltas": [
+      -16,
+      -8,
+      32,
+      -8
+     ]
+    }
+   }
+  },
+  {
+   "id": "P17",
+   "kind": "play",
+   "title": "A pung beats a chow",
+   "rig": {
+    "dealer": 0,
+    "turn": 0,
+    "phase": "discard",
+    "wall": "1b 1b",
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b 3d",
+     "1d 2d 5c 3b 6b 7d ew sw ww nw rd gd wd",
+     "3d 3d 3c 6c 9c 4b 7b 2d 8d ew sw ww nw",
+     "1b 2b 3b 4d 5d 6d 5c 6c 7c 7d 8d 8b 8b"
+    ]
+   },
+   "steps": [
+    {
+     "do": "discard",
+     "p": 0,
+     "tile": "3d"
+    },
+    {
+     "check": "claimOptions",
+     "expect": {
+      "1": {
+       "chow": true
+      },
+      "2": {
+       "pung": true
+      }
+     }
+    },
+    {
+     "do": "claims",
+     "decisions": {
+      "1": {
+       "type": "chow",
+       "kinds": "1d 2d"
+      },
+      "2": "pung"
+     },
+     "expect": {
+      "type": "pung",
+      "q": 2
+     }
+    },
+    {
+     "check": "state",
+     "expect": {
+      "phase": "discard",
+      "turn": 2,
+      "meldTypes": {
+       "2": [
+        "pung"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "P18",
+   "kind": "play",
+   "title": "Chow only from the player on your left",
+   "rig": {
+    "dealer": 0,
+    "turn": 0,
+    "phase": "discard",
+    "wall": "1b 1b",
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b 3d",
+     "1d 2d 5c 3b 6b 7d ew sw ww nw rd gd wd",
+     "3d 3d 3c 6c 9c 4b 7b 2d 8d ew sw ww nw",
+     "1b 2b 3b 4d 5d 6d 5c 6c 7c 7d 8d 8b 8b"
+    ]
+   },
+   "steps": [
+    {
+     "do": "discard",
+     "p": 0,
+     "tile": "3d"
+    },
+    {
+     "check": "claimOptions",
+     "expect": {
+      "1": {
+       "chow": true
+      },
+      "3": {
+       "chow": false
+      }
+     }
+    },
+    {
+     "do": "claims",
+     "decisions": {
+      "1": {
+       "type": "chow",
+       "kinds": "1d 2d"
+      }
+     },
+     "expect": {
+      "type": "chow",
+      "q": 1
+     }
+    },
+    {
+     "check": "state",
+     "expect": {
+      "phase": "discard",
+      "turn": 1,
+      "meldTypes": {
+       "1": [
+        "chow"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "P19",
+   "kind": "play",
+   "title": "A 2-faan hand cannot win at the 3-faan minimum",
+   "rig": {
+    "dealer": 0,
+    "turn": 0,
+    "phase": "discard",
+    "wall": "1b 1b",
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b 9d",
+     "2c 5c 3b 6b 7d ew sw ww nw rd gd wd 1b",
+     "1d 2d 3d 4b 5b 6b 2c 3c 4c 7c 8c 9c 9d",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd"
+    ],
+    "flowers": [
+     "",
+     "",
+     "f1",
+     ""
+    ]
+   },
+   "steps": [
+    {
+     "do": "discard",
+     "p": 0,
+     "tile": "9d"
+    },
+    {
+     "check": "claimOptions",
+     "expect": {
+      "2": null
+     }
+    },
+    {
+     "do": "claims",
+     "decisions": {
+      "2": "win"
+     },
+     "expect": {
+      "type": "none"
+     }
+    },
+    {
+     "check": "state",
+     "expect": {
+      "phase": "draw",
+      "turn": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "P20",
+   "kind": "play",
+   "title": "The same 2-faan hand wins in a 1-faan casual room",
+   "rig": {
+    "dealer": 0,
+    "turn": 0,
+    "phase": "discard",
+    "wall": "1b 1b",
+    "minFaan": 1,
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b 9d",
+     "2c 5c 3b 6b 7d ew sw ww nw rd gd wd 1b",
+     "1d 2d 3d 4b 5b 6b 2c 3c 4c 7c 8c 9c 9d",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd"
+    ],
+    "flowers": [
+     "",
+     "",
+     "f1",
+     ""
+    ]
+   },
+   "steps": [
+    {
+     "do": "discard",
+     "p": 0,
+     "tile": "9d"
+    },
+    {
+     "do": "claims",
+     "decisions": {
+      "2": "win"
+     },
+     "expect": {
+      "type": "win",
+      "q": 2
+     }
+    }
+   ],
+   "expect": {
+    "result": {
+     "type": "win",
+     "winner": 2,
+     "from": 0,
+     "faan": 2,
+     "parts": [
+      "Common hand (all chows)",
+      "Concealed hand"
+     ],
+     "deltas": [
+      -8,
+      -4,
+      16,
+      -4
+     ]
+    }
+   }
+  },
+  {
+   "id": "P21",
+   "kind": "play",
+   "title": "Passing on a win: play moves to the next player's draw",
+   "rig": {
+    "dealer": 0,
+    "turn": 0,
+    "phase": "discard",
+    "wall": "1b 1b",
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b 9d",
+     "2c 5c 3b 6b 7d ew sw ww nw rd gd wd 1b",
+     "1d 2d 3d 4b 5b 6b 2c 3c 4c 7c 8c 9c 9d",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd"
+    ]
+   },
+   "steps": [
+    {
+     "do": "discard",
+     "p": 0,
+     "tile": "9d"
+    },
+    {
+     "check": "claimOptions",
+     "expect": {
+      "2": {
+       "win": true
+      }
+     }
+    },
+    {
+     "do": "claims",
+     "decisions": {
+      "2": "pass"
+     },
+     "expect": {
+      "type": "none"
+     }
+    },
+    {
+     "check": "state",
+     "expect": {
+      "phase": "draw",
+      "turn": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "P22",
+   "kind": "play",
+   "title": "Heavenly hand: the dealer is complete before the first discard",
+   "rig": {
+    "dealer": 0,
+    "turn": 0,
+    "phase": "discard",
+    "firstTurn": true,
+    "wall": "1b 1b",
+    "hands": [
+     "1d 2d 3d 4b 5b 6b 2c 3c 4c 7c 8c 9c 9d 9d",
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b",
+     "2c 5c 3b 6b 7d ew sw ww nw rd gd wd 1b",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd"
+    ],
+    "flowers": [
+     "f2",
+     "",
+     "",
+     ""
+    ]
+   },
+   "steps": [
+    {
+     "do": "selfWin",
+     "p": 0
+    }
+   ],
+   "expect": {
+    "result": {
+     "type": "win",
+     "winner": 0,
+     "from": null,
+     "faan": 13,
+     "parts": [
+      "Heavenly hand",
+      "Common hand (all chows)",
+      "Self-draw",
+      "Concealed hand"
+     ],
+     "deltas": [
+      768,
+      -256,
+      -256,
+      -256
+     ]
+    }
+   }
+  },
+  {
+   "id": "P23",
+   "kind": "play",
+   "title": "Flower replaced during the deal, then a heavenly hand with the seat flower",
+   "rig": {
+    "dealer": 0,
+    "turn": 0,
+    "phase": "flowers",
+    "firstTurn": true,
+    "wall": "1b 1b",
+    "tail": "9d",
+    "hands": [
+     "f1 1d 2d 3d 4b 5b 6b 2c 3c 4c 7c 8c 9c 9d",
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b",
+     "2c 5c 3b 6b 7d ew sw ww nw rd gd wd 1b",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd"
+    ]
+   },
+   "steps": [
+    {
+     "do": "flowers"
+    },
+    {
+     "check": "state",
+     "expect": {
+      "phase": "discard",
+      "turn": 0,
+      "handSize": {
+       "0": 14
+      },
+      "flowerCount": {
+       "0": 1
+      }
+     }
+    },
+    {
+     "do": "selfWin",
+     "p": 0
+    }
+   ],
+   "expect": {
+    "result": {
+     "type": "win",
+     "winner": 0,
+     "from": null,
+     "faan": 13,
+     "parts": [
+      "Heavenly hand",
+      "Common hand (all chows)",
+      "Self-draw",
+      "Concealed hand",
+      "Seat flower"
+     ],
+     "deltas": [
+      768,
+      -256,
+      -256,
+      -256
+     ]
+    }
+   }
+  },
+  {
+   "id": "P24",
+   "kind": "play",
+   "title": "Heavenly hand right after a hand won on the last tile carries no stale bonus",
+   "rig": {
+    "dealer": 0,
+    "turn": 1,
+    "phase": "draw",
+    "wall": "9d",
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b",
+     "1d 2d 3d 4b 5b 6b 2c 3c 4c 7c 8c 9c 9d",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd",
+     "2c 5c 3b 6b 7d ew sw ww nw rd gd wd 1b"
+    ],
+    "flowers": [
+     "",
+     "f1",
+     "",
+     ""
+    ]
+   },
+   "steps": [
+    {
+     "do": "draw"
+    },
+    {
+     "do": "selfWin",
+     "p": 1
+    },
+    {
+     "do": "nextHand",
+     "rig": {
+      "turn": 1,
+      "phase": "discard",
+      "firstTurn": true,
+      "wall": "1b 1b",
+      "hands": [
+       "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b",
+       "1d 2d 3d 4b 5b 6b 2c 3c 4c 7c 8c 9c 9d 9d",
+       "2c 5c 3b 6b 7d ew sw ww nw rd gd wd 1b",
+       "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd"
+      ],
+      "flowers": [
+       "",
+       "f1",
+       "",
+       ""
+      ]
+     }
+    },
+    {
+     "do": "selfWin",
+     "p": 1
+    }
+   ],
+   "expect": {
+    "result": {
+     "type": "win",
+     "winner": 1,
+     "from": null,
+     "faan": 13,
+     "parts": [
+      "Heavenly hand",
+      "Common hand (all chows)",
+      "Self-draw",
+      "Concealed hand",
+      "Seat flower"
+     ],
+     "deltas": [
+      -256,
+      768,
+      -256,
+      -256
+     ]
+    },
+    "next": {
+     "dealer": 1
+    }
+   }
+  },
+  {
+   "id": "P25",
+   "kind": "play",
+   "title": "Deal passes after the fourth dealer loses: the round wind moves to South",
+   "rig": {
+    "dealer": 3,
+    "dealerPasses": 3,
+    "turn": 0,
+    "phase": "draw",
+    "wall": "9d 1b",
+    "hands": [
+     "1d 2d 3d 4b 5b 6b 2c 3c 4c 7c 8c 9c 9d",
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b",
+     "2c 5c 3b 6b 7d ew sw ww nw rd gd wd 1b",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd"
+    ]
+   },
+   "steps": [
+    {
+     "do": "draw"
+    },
+    {
+     "do": "selfWin",
+     "p": 0
+    }
+   ],
+   "expect": {
+    "result": {
+     "type": "win",
+     "winner": 0,
+     "from": null,
+     "faan": 4,
+     "parts": [
+      "Common hand (all chows)",
+      "Self-draw",
+      "Concealed hand",
+      "No flowers"
+     ],
+     "deltas": [
+      96,
+      -32,
+      -32,
+      -32
+     ]
+    },
+    "next": {
+     "dealer": 0,
+     "roundWind": 1
+    }
+   }
+  },
+  {
+   "id": "P26",
+   "kind": "play",
+   "title": "Disconnected seat (tournament) passes a winning discard",
+   "pending": "Phase 2: disconnected-seat play is not in the engine yet",
+   "rig": {
+    "dealer": 0,
+    "turn": 0,
+    "phase": "discard",
+    "wall": "1b 1b",
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b 9d",
+     "2c 5c 3b 6b 7d ew sw ww nw rd gd wd 1b",
+     "1d 2d 3d 4b 5b 6b 2c 3c 4c 7c 8c 9c 9d",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd"
+    ],
+    "disconnected": [
+     2
+    ]
+   },
+   "steps": [
+    {
+     "do": "discard",
+     "p": 0,
+     "tile": "9d"
+    },
+    {
+     "do": "auto"
+    },
+    {
+     "check": "state",
+     "expect": {
+      "phase": "draw",
+      "turn": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "P27",
+   "kind": "play",
+   "title": "Disconnected seat (tournament) discards its drawn winning tile",
+   "pending": "Phase 2: disconnected-seat play is not in the engine yet",
+   "rig": {
+    "dealer": 0,
+    "turn": 2,
+    "phase": "draw",
+    "wall": "9d 1b",
+    "hands": [
+     "1c 4c 2b 8b 6d ew sw ww nw rd gd wd 9b",
+     "2c 5c 3b 6b 7d ew sw ww nw rd gd wd 1b",
+     "1d 2d 3d 4b 5b 6b 2c 3c 4c 7c 8c 9c 9d",
+     "3c 6c 9c 4b 7b 2d 8d ew sw ww nw rd gd"
+    ],
+    "disconnected": [
+     2
+    ]
+   },
+   "steps": [
+    {
+     "do": "draw"
+    },
+    {
+     "do": "auto"
+    },
+    {
+     "check": "state",
+     "expect": {
+      "phase": "claim"
+     }
+    },
+    {
+     "check": "lastDiscard",
+     "expect": {
+      "p": 2,
+      "tile": "9d"
+     }
+    }
+   ]
+  }
+ ]
+}
