@@ -36,7 +36,7 @@ Static site, no server, bot play in the browser.
 | --- | --- |
 | `index.html`, `hero.webp` | Landing page |
 | `table/index.html`, `table/game.js` (224 lines), `table/sound.js` | Overhead table (DOM/CSS), game logic, synthesised wooden sounds |
-| `room/index.html`, `room/room.css`, `room/room.webp` | Seated view with photographic backdrop; reuses `table/game.js` |
+| ~~`room/index.html`, `room/room.css`, `room/room.webp`~~ | Seated view with photographic backdrop. Removed Dec 2026 at the owner's request. |
 | `tiles/*.webp` | **The tile art package:** 42 faces + `tile-back.webp` |
 | `instrument-serif.ttf` | Brand font |
 | `images/renders/hk-table-hero-render.png` | Higgsfield photoreal table render (art-direction reference) |
