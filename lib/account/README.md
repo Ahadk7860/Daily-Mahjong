@@ -6,6 +6,11 @@ Pages or `python3 -m http.server`.
 
 ## Wiring it in
 
+With no settings at all, the modules use the live project (`PRODUCTION_CONFIG` in `config.js`:
+Supabase URL, publishable key and Turnstile site key, all public by design). A page only needs
+the meta tags below to point somewhere else, such as a local `supabase start` stack, which then
+gets no production defaults.
+
 ```html
 <meta name="mahjong8:supabase-url" content="https://<ref>.supabase.co">
 <meta name="mahjong8:supabase-anon-key" content="<anon or publishable key>">
