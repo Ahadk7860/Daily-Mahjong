@@ -7,6 +7,21 @@
 <meta name="theme-color" content="#101716">
 <title>Organizer console · Daily Mahjong</title>
 <link rel="stylesheet" href="admin.css">
+<!-- Fetch the console's modules side by side instead of one after another as each import is found. -->
+<link rel="modulepreload" href="money.js">
+<link rel="modulepreload" href="../rules/engine.js">
+<link rel="modulepreload" href="ui.js">
+<link rel="modulepreload" href="data.js">
+<link rel="modulepreload" href="../lib/account/index.js">
+<link rel="modulepreload" href="../lib/account/client.js">
+<link rel="modulepreload" href="../lib/account/config.js">
+<link rel="modulepreload" href="../lib/account/errors.js">
+<link rel="modulepreload" href="../lib/account/auth.js">
+<link rel="modulepreload" href="../lib/account/profiles.js">
+<link rel="modulepreload" href="../lib/account/stats.js">
+<link rel="modulepreload" href="../lib/account/tournaments.js">
+<link rel="modulepreload" href="../lib/account/turnstile.js">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 </head>
 <body>
 <div id="app" aria-live="polite"><p class="loading">Loading…</p></div>

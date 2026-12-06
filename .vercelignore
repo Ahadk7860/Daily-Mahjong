@@ -1,0 +1,15 @@
+# Kept out of the Vercel deployment: no page loads anything from these folders. Everything a page
+# uses (assets/, tiles/, play/, table3d/, rules/, lib/, admin/, learn/, neon/) is still deployed,
+# and so are package.json and packages/, so the host's install step sees the same project.
+
+# Source art for the tile atlases (about 90 MB of PNG). The table loads the packed atlases in
+# play/assets/ and table3d/assets/ instead.
+/images
+/table3d/assets/src
+
+# Database migrations, tests, art tools and notes.
+/supabase
+/tests
+/tools
+/docs
+/.github

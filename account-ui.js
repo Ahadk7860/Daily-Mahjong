@@ -3,8 +3,11 @@
 // Loaded as a module next to marketing.js. It takes over the [data-account] buttons and the
 // #account-dialog: Google, email link, and, once signed in, the player's name and sign-out.
 // Visitors who only browse are not signed in as guests here; the practice table does that.
-
-import { initAccount } from '/lib/account/index.js';
+//
+// lib/account (and supabase-js from its CDN) is not needed to show the page, so it loads only
+// when it has work to do: at once when a sign-in link just brought the player back or this
+// browser holds a full (non-guest) session whose name belongs in the header, otherwise the
+// first time the visitor reaches for Log in / Sign up.
 
 const dialog = document.querySelector('#account-dialog');
 const nav = document.querySelector('.account-nav');
@@ -40,21 +43,51 @@ let profile = null;
 let mode = 'login';
 let notice = null;   // { kind: 'ok' | 'error', text }
 
-const accountReady = (async () => {
+// True when this browser may hold something lib/account must act on right away: a full account's
+// saved session (supabase-js keeps it under sb-<project>-auth-token), a sign-in that is half way
+// through its redirect, or a guest merge waiting to finish. A guest session alone changes nothing
+// on these pages, so it does not count.
+function hasSavedAccount() {
   try {
-    account = await initAccount({ turnstileContainer: '#account-turnstile' });
-    const state = await account.auth.ready({ guest: false });
-    if (state.error) notice = { kind: 'error', text: say(state.error) };
-    account.auth.onChange(() => refresh());
-    await refresh();
-    if (returning || state.error) open('login');
-    return account;
-  } catch (error) {
-    console.error('[account]', error);
-    notice = { kind: 'error', text: 'Sign-in is unavailable right now. You can still play as a guest.' };
-    return null;
-  }
-})();
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key === 'mahjong8:pending-guest-merge') return true;
+      if (!/^sb-.+-auth-token/.test(key)) continue;
+      if (!key.endsWith('-auth-token')) return true;          // e.g. the PKCE code verifier
+      let saved;
+      try { saved = JSON.parse(localStorage.getItem(key)); } catch { return true; }
+      if (saved && saved.user?.is_anonymous !== true) return true;
+    }
+  } catch { /* storage blocked: nothing saved */ }
+  return false;
+}
+
+let accountPromise = null;
+// Loads lib/account once. Resolves to the account, or null when sign-in cannot load (the next
+// call tries again).
+function ensureAccount() {
+  accountPromise ??= (async () => {
+    try {
+      const { initAccount } = await import('/lib/account/index.js');
+      const ready = await initAccount({ turnstileContainer: '#account-turnstile' });
+      const state = await ready.auth.ready({ guest: false });
+      account = ready;
+      if (state.error) notice = { kind: 'error', text: say(state.error) };
+      account.auth.onChange(() => refresh());
+      await refresh();
+      if (returning || state.error) open('login');
+      else if (dialog.open && state.signedIn && !state.isGuest) open('account');
+      return account;
+    } catch (error) {
+      console.error('[account]', error);
+      accountPromise = null;
+      notice = { kind: 'error', text: 'Sign-in is unavailable right now. You can still play as a guest.' };
+      if (dialog.open) render();
+      return null;
+    }
+  })();
+  return accountPromise;
+}
 
 async function refresh() {
   const state = account?.auth.state();
@@ -75,8 +108,8 @@ function renderNav(state) {
     );
   } else {
     nav.replaceChildren(
-      el('button', { class: 'button button-outline', onclick: () => open('login') }, 'Log in'),
-      el('button', { class: 'button button-jade', onclick: () => open('signup') }, 'Sign up'),
+      el('button', { class: 'button button-outline', onclick: () => openFrom('login') }, 'Log in'),
+      el('button', { class: 'button button-jade', onclick: () => openFrom('signup') }, 'Sign up'),
     );
   }
 }
@@ -120,7 +153,7 @@ function renderSignIn() {
   const signup = mode === 'signup';
   const google = el('button', { class: 'button button-jade account-wide', type: 'button' }, 'Continue with Google');
   google.addEventListener('click', busy(google, 'Opening Google…', async () => {
-    await accountReady;
+    await ensureAccount();
     if (!account) throw new Error('Sign-in is unavailable right now.');
     await account.auth.signInWithGoogle();
   }));
@@ -130,7 +163,7 @@ function renderSignIn() {
   const send = el('button', { class: 'button button-outline account-wide', type: 'submit' }, 'Email me a link');
   const form = el('form', { class: 'account-form' }, email, send);
   form.addEventListener('submit', busy(send, 'Sending…', async () => {
-    await accountReady;
+    await ensureAccount();
     if (!account) throw new Error('Sign-in is unavailable right now.');
     await account.auth.sendEmailLink(email.value);
     notice = { kind: 'ok', text: `Check ${email.value.trim()} for a sign-in link. It works once and expires in an hour.` };
@@ -150,7 +183,7 @@ function renderSignIn() {
       signup ? 'Already have an account? ' : 'New here? ',
       el('button', { class: 'text-link', type: 'button', onclick: () => { notice = null; open(signup ? 'login' : 'signup'); } },
         signup ? 'Log in' : 'Sign up')),
-    el('a', { class: 'text-link dialog-dismiss', href: '/table/' }, 'Or play a practice game as a guest ↗'),
+    el('a', { class: 'text-link dialog-dismiss', href: '/play/' }, 'Or play a practice game as a guest ↗'),
   ));
 }
 
@@ -183,18 +216,27 @@ function renderAccount() {
       ? 'This is the name other players see at the table and on the standings.'
       : `Signed in${emailAddress ? ` as ${emailAddress}` : ''}. Change your table name below.`),
     form,
-    el('a', { class: 'button button-outline account-wide', href: '/table/' }, 'Go to the table ↗'),
+    el('a', { class: 'button button-outline account-wide', href: '/play/' }, 'Go to the table ↗'),
     out,
   ));
 }
 
-// The Log in / Sign up buttons and the banner link.
+// The Log in / Sign up buttons and the banner link. Reaching for one starts loading sign-in, so
+// it is usually ready by the time the sheet is open.
+const warm = () => { ensureAccount(); };
+function openFrom(kind) {
+  notice = null;
+  ensureAccount();
+  const state = account?.auth.state();
+  open(state?.signedIn && !state.isGuest ? 'account' : kind);
+}
 for (const button of triggers) {
-  button.addEventListener('click', (event) => {
-    event.preventDefault();
-    notice = null;
-    const state = account?.auth.state();
-    open(state?.signedIn && !state.isGuest ? 'account' : button.dataset.account);
-  });
+  button.addEventListener('click', (event) => { event.preventDefault(); openFrom(button.dataset.account); });
+}
+for (const target of [...triggers, nav].filter(Boolean)) {
+  for (const type of ['pointerenter', 'focusin', 'touchstart']) {
+    target.addEventListener(type, warm, { once: true, passive: true });
+  }
 }
 renderNav(null);
+if (returning || hasSavedAccount()) ensureAccount();
