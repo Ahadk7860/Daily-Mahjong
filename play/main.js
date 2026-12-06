@@ -53,7 +53,8 @@ delete settings.look;            // the old classic/premium 3D choice; there is 
 for (const k of ['tiles', 'layout', 'faan', 'skill']) if (params.has(k)) settings[k] = k === 'tiles' || k === 'layout' ? params.get(k) : Number(params.get(k));
 if (!TILE_SETS[settings.tiles]) settings.tiles = 'neon';
 if (!LAYOUTS[settings.layout]) settings.layout = 'render';
-const save = () => { try { localStorage.setItem('mahjong3d', JSON.stringify(settings)); } catch { /* ignore */ } };
+let settingsSync = null;         // set further down, once we know whether this browser holds an account
+const save = () => { try { localStorage.setItem('mahjong3d', JSON.stringify(settings)); } catch { /* ignore */ } settingsSync?.changed(); };
 
 class Cancelled extends Error {}
 let run = 0;
@@ -605,18 +606,25 @@ function hasAccount() {
 const needsAccount = () => /^EV[A-Z0-9]+$/.test(ROOM || '');
 const guestMode = () => !window.mahjongToken && !givenToken() && !hasAccount() && !needsAccount();
 let account = null;
+const getAccount = () => (account ??= (async () => {
+  const a = await (await import('../lib/account/index.js')).initAccount();
+  await a.auth.ready();
+  return a;
+})());
+// Signed in on this browser: table settings are kept on the account too, so they follow the player.
+// Left until the table has had time to load, and never for a visitor without an account.
+if (hasAccount() && !params.get('token')) {
+  setTimeout(() => import('./account-settings.js')
+    .then(m => { settingsSync = m.startSettingsSync({ settings, hadSettings, getAccount: () => getAccount().catch(e => { account = null; throw e; }) }); })
+    .catch(e => console.warn('[settings] sync unavailable', e)), 4000);
+}
 async function sessionToken() {
   if (window.mahjongToken) return window.mahjongToken();
   const given = givenToken();
   if (given) return given;
   if (hasAccount() || needsAccount()) {
     try {
-      account ??= (async () => {
-        const a = await (await import('../lib/account/index.js')).initAccount();
-        await a.auth.ready();
-        return a;
-      })();
-      const { data } = await (await account).supabase.auth.getSession();
+      const { data } = await (await getAccount()).supabase.auth.getSession();
       if (data?.session) return data.session.access_token;
     } catch (e) { account = null; if (needsAccount()) throw e; }
     if (needsAccount()) throw new Error('Not signed in');
