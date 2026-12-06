@@ -69,7 +69,7 @@ reset role;
 -- ---------- B edits own profile ----------
 select t.claims('00000000-0000-0000-0000-00000000000b');
 set local role authenticated;
-update public.profiles set display_name = 'Bamboo_Bee', avatar = 'koi'
+update public.profiles set display_name = 'Bamboo-Bee', avatar = 'koi'
   where id = '00000000-0000-0000-0000-00000000000b';
 update public.profiles set display_name = 'Hijacked'
   where id = '00000000-0000-0000-0000-00000000000c';
@@ -78,7 +78,7 @@ update public.profiles_private set venmo_handle = '@Bamboo-Bee', birth_date = '1
   where user_id = '00000000-0000-0000-0000-00000000000b';
 do $$ begin
   assert (select display_name from public.profiles
-          where id = '00000000-0000-0000-0000-00000000000b') = 'Bamboo_Bee', 'own name updated';
+          where id = '00000000-0000-0000-0000-00000000000b') = 'Bamboo-Bee', 'own name updated';
   assert (select display_name from public.profiles
           where id = '00000000-0000-0000-0000-00000000000c') <> 'Hijacked', 'cannot rename others';
   assert (select count(*) from public.profiles_private) = 1, 'only own private row visible';
@@ -87,7 +87,7 @@ do $$ begin
 end $$;
 select t.throws($$update public.profiles set is_guest = true
                   where id = '00000000-0000-0000-0000-00000000000b'$$, 'permission denied');
-select t.throws($$update public.profiles set display_name = 'Adm1n_Bob'
+select t.throws($$update public.profiles set display_name = 'Adm1n-Bob'
                   where id = '00000000-0000-0000-0000-00000000000b'$$, 'not allowed');
 select t.throws($$update public.profiles set display_name = 'x'
                   where id = '00000000-0000-0000-0000-00000000000b'$$, 'display_name_format');
@@ -316,14 +316,16 @@ end $$;
 -- ---------- the Nightly 7 arena ----------
 reset role;
 do $$
-declare n int; t0 public.tournaments;
+declare n int; made int; t0 public.tournaments;
 begin
-  assert public.ensure_nightly_tournaments(7) = 7, 'a week of nightly events is created';
+  -- Seven, or six when tonight's start has already passed (this test runs at any hour).
+  made := public.ensure_nightly_tournaments(7);
+  assert made in (6, 7), 'a week of nightly events is created';
   assert public.ensure_nightly_tournaments(7) = 0, 'and only once';
   select count(*) into n from public.tournaments where name = 'Nightly 7'
     and to_char(start_at at time zone 'America/Los_Angeles', 'HH24:MI') = '19:00' and status = 'registration'
     and format->>'kind' = 'arena' and entry_cents = 0;
-  assert n = 7, 'each starts at 7 PM Pacific, free, as an arena';
+  assert n = made, 'each starts at 7 PM Pacific, free, as an arena';
   assert app.format_int('{"join_minutes": 25}', 'join_minutes', 40) = 25, 'format_int reads a number';
   assert app.format_int('{"join_minutes": "x"}', 'join_minutes', 40) = 40, 'format_int falls back';
 end $$;

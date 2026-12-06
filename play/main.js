@@ -699,6 +699,15 @@ let freshRoom = false;         // this visitor has just made the room they are i
 
 // One click: make a room and walk into it, with no page load in between.
 let making = null;
+// Arriving from the Friends page (/play/?new&invite=<player>): once the room has its code, the
+// friend gets an invite in their mailbox. Signed-in players only; a failure never blocks the room.
+const INVITE = params.get('invite');
+let invited = false;
+function inviteFromLink(code) {
+  if (!INVITE || invited || !hasAccount()) return;
+  invited = true;
+  getAccount().then(a => a.friends.inviteToTable(INVITE, code)).catch(e => console.warn('[invite] not sent', e));
+}
 function makeRoom() {
   return making ??= (async () => {
     if (PEER) return makePeerRoom();
@@ -724,6 +733,7 @@ async function openRoom() {
   setStatus('Making your table…');
   try {
     const code = await makeRoom().finally(() => { making = null; });
+    inviteFromLink(code);
     if (ROOM) return;
     ROOM = code;
     freshRoom = true;

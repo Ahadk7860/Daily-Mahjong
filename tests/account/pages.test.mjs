@@ -39,8 +39,9 @@ test('settings: the newer copy wins between this device and the account', () => 
 });
 
 test('profile: the name rule and the picture list', () => {
-  assert.deepEqual(checkProfile({ displayName: '  Lucky_8 ', avatar: 'winds-east' }),
-    { values: { displayName: 'Lucky_8', avatar: 'winds-east' }, errors: {} });
+  assert.deepEqual(checkProfile({ displayName: '  Lucky-8 ', avatar: 'winds-east' }),
+    { values: { displayName: 'Lucky-8', avatar: 'winds-east' }, errors: {} });
+  for (const bad of ['Lucky_8', '-Lucky', 'Lucky-', 'Lu--cky', 'Lücky', 'a.b']) assert.ok(checkProfile({ displayName: bad }).errors.displayName, bad);
   assert.ok(checkProfile({ displayName: 'ab' }).errors.displayName);
   assert.ok(checkProfile({ displayName: 'has space' }).errors.displayName);
   assert.ok(checkProfile({ displayName: 'x'.repeat(17) }).errors.displayName);
