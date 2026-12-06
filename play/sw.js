@@ -4,7 +4,7 @@
 // - Everything else the table loads (its HTML and code) goes to the network first, so a new deploy
 //   is picked up at once, and falls back to the cached copy when the network is down or slow.
 // Other pages and other sites are left alone. Bump VERSION to drop every cached file.
-const VERSION = 'table-v1';
+const VERSION = 'table-v2';
 const SAME = self.location.origin;
 const KEEP = /\.[0-9a-f]{8}\.(webp|png|jpg)$|\/table3d\/vendor\/|\.ttf$/;
 const TABLE = /^\/(play|table3d|rules)\//;
@@ -14,6 +14,25 @@ self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     for (const k of await caches.keys()) if (k !== VERSION) await caches.delete(k);
     await self.clients.claim();
+  })());
+});
+
+// The page sends what it loaded before this worker was in charge; keep the files we would have kept.
+self.addEventListener('message', e => {
+  const urls = Array.isArray(e.data?.keep) ? e.data.keep : [];
+  e.waitUntil((async () => {
+    const cache = await caches.open(VERSION);
+    for (const u of urls) {
+      try {
+        const url = new URL(u);
+        if (url.origin !== SAME || url.pathname.endsWith('/sw.js')) continue;
+        if (!KEEP.test(url.pathname) && !TABLE.test(url.pathname)) continue;
+        const key = KEEP.test(url.pathname) ? url.origin + url.pathname : u;
+        if (await cache.match(key)) continue;
+        const res = await fetch(key);
+        if (res.ok) await cache.put(key, res);
+      } catch { /* skip that file */ }
+    }
   })());
 });
 

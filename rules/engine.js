@@ -1923,6 +1923,7 @@ var LocalDriver = class {
     __publicField(this, "seat");
     __publicField(this, "table");
     __publicField(this, "closed", false);
+    __publicField(this, "restored");
     const seat = this.seat = opts.seat ?? 1;
     const speed = opts.speed ?? 1;
     const names = opts.names ?? ["Jo", "You", "Leon", "May"];
@@ -1941,7 +1942,7 @@ var LocalDriver = class {
       nextMs: opts.auto ? 1 : 0,
       awayPolicy: "bot"
     };
-    this.table = new Table(seats, config, {
+    const io = {
       send: (p, msg) => {
         if (p === seat) queueMicrotask(() => {
           if (!this.closed) this.onMessage?.(msg);
@@ -1952,7 +1953,9 @@ var LocalDriver = class {
       clearTimer: (h) => clearTimeout(h),
       seed: () => Math.floor(seeds() * 2 ** 32),
       random: Math.random
-    });
+    };
+    this.restored = !!opts.state;
+    this.table = opts.state ? Table.restore(opts.state, io) : new Table(seats, config, io);
   }
   start() {
     this.onStatus?.("open");
@@ -1960,7 +1963,14 @@ var LocalDriver = class {
     queueMicrotask(() => {
       if (!this.closed) this.onMessage?.(first);
     });
-    this.table.start();
+    if (this.restored) {
+      this.table.setConnected(this.seat, true);
+      this.table.resume();
+    } else this.table.start();
+  }
+  // Everything needed to carry on this table later with { state }.
+  save() {
+    return this.table.serialize();
   }
   act(action) {
     const error = this.table.act(this.seat, action);
