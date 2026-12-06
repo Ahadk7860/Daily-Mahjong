@@ -131,10 +131,10 @@
   "derived": {
     "hero/cloud-mahjong/wordmark-on.webp": "Lettering cropped to its alpha bounds, scaled (no stretch, 0.575) and centred in the existing surround's empty frame on the same 3840x1648 canvas as assets/dragon-fascia-on.webp, so both layers share one coordinate system. Lossless WebP.",
     "hero/cloud-mahjong/storefront-desktop-*.webp": "Storefront, 16:9. The sign box sits at left 21.25%, top 2.4%, width 57.5% of the scene (home.css .scene variables).",
-    "hero/cloud-mahjong/storefront-mobile-*.webp": "Art-directed crop x 17%-83% of the storefront; sign at left 6.44%, width 87.1%.",
     "scenes/welcome/foreground-rail-*.webp": "Bottom 45% of the Opening Hand with alpha cut along the rail's top contour (degree-4 fit to the felt/wood edge, 3 px feather) and a 7% fade at the bottom. Same pixels as the backplate, so no seam.",
     "branding/cloud-mahjong/*": "icon.png 512 px tall, icon-256/128/64, favicon-32/180, wordmark.png 1600 wide, wordmark-480, lockup.png 200 px tall, all true alpha.",
     "unchanged": "assets/dragon-fascia-on.webp (dragon, frame, 九龙, 麻雀館, 欢迎) is reused as is.",
-    "scenes/play/tournament.webp": "Tournament card job scaled to 960x717, WebP q86."
+    "scenes/play/tournament.webp": "Tournament card job scaled to 960x717, WebP q86.",
+    "hero/cloud-mahjong/wall-mobile-*.webp": "Phones (760 px and under) show the sign alone on the plain jade wall from the previous design: centre crop of assets/jade-wall.webp, 10:9. Sign at left 3%, top 27%, width 94%."
   }
 }

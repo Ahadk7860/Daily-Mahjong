@@ -143,8 +143,9 @@
   .home .site-header{padding:12px 16px}
   .home .navbar-icon{width:28px;height:38px}
   .home .tournament-banner{font-size:13px;padding:10px 16px}
-  .scene{--sign-left:6.44%;--sign-top:2.4%;--sign-width:87.1%;width:100%;aspect-ratio:2535/2160}
-  .scene:after{background:linear-gradient(transparent 84%,var(--brand-ink))}
+  /* Phones: the sign alone on the plain jade wall, no storefront photo. */
+  .scene{--sign-left:3%;--sign-top:27%;--sign-width:94%;width:100%;aspect-ratio:10/9}
+  .scene:after{background:linear-gradient(#06110e66,transparent 22%,transparent 72%,var(--brand-ink))}
   .scene{margin-bottom:96px}
   .home .hero-actions{top:calc(100% + 10px);transform:translateX(-50%);width:max-content}
   .home .neon-replay{right:auto;left:50%;bottom:auto;top:calc(100% + 70px);transform:translateX(-50%)}
