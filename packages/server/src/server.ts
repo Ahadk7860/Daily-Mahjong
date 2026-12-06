@@ -184,6 +184,10 @@ export class GameServer {
     if (this.opts.pingMs) this.timers.push(setInterval(() => this.checkSockets(), this.opts.pingMs));
     if (this.opts.tournamentPollMs) {
       this.timers.push(setInterval(() => void this.checkTournaments(), this.opts.tournamentPollMs));
+      // The Nightly 7 puts itself on the schedule: a week of events, topped up every hour.
+      const nightly = () => { if (!this.draining) this.opts.backend.ensureNightly(7).then(n => { if (n) this.log('info', 'nightly events created', { created: n }); }, err => this.log('error', 'nightly events not created', { error: String(err) })); };
+      nightly();
+      this.timers.push(setInterval(nightly, 3600000));
       void this.checkTournaments();
     }
     void this.flushOutbox();
@@ -402,6 +406,7 @@ export class GameServer {
       },
       setStatus: (id, status) => backend.setTournamentStatus(id, status),
       saveResults: (id, results) => backend.saveTournamentResults(id, results),
+      entrants: id => backend.arenaEntrants(id),
       seatingHistory: () => backend.seatingHistory(Date.now() - 90 * 86400000),
       saveFlags: flags => backend.saveFlags(flags),
       settle: async (id, finishers) => {
@@ -441,7 +446,7 @@ export class GameServer {
       for (const spec of await this.opts.backend.dueTournaments(Date.now())) {
         const code = tournamentCode(spec.id);
         if (this.tournaments.has(code) || await this.opts.store.get(`tour:${code}`)) continue;
-        await this.startTournament(spec, await this.opts.backend.tournamentEntrants(spec.id));
+        await this.startTournament(spec, spec.format.kind === 'arena' ? await this.opts.backend.arenaEntrants(spec.id) : await this.opts.backend.tournamentEntrants(spec.id));
       }
     } catch (err) { this.log('error', 'tournament check failed', { error: String(err) }); }
   }

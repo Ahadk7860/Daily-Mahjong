@@ -342,6 +342,14 @@ export function createTournamentUI() {
   function headline(t) {
     if (t.state === 'cancelled') return 'This event was cancelled: too few players checked in. Paid entries are refunded.';
     if (t.state === 'done') return t.you ? `Finished. You placed ${t.you.place} of ${t.players}.` : 'Finished.';
+    if (t.state === 'arena') {
+      const a = t.arena ?? {};
+      const left = endsAt - Date.now();
+      if (t.table !== null) return `You are at table ${t.table}, ${WINDS[t.seat]} seat. New matches start for another ${clock(left)}.`;
+      if (!a.entered) return left > 0 ? 'You are watching. Join from the tournaments page to play; joining is open for another ' + clock(left) + '.' : 'You are watching. Joining has closed.';
+      if (left <= 0) return 'No more matches start now. The standings are final when the last tables finish.';
+      return `Finding your next table… New matches start for another ${clock(left)}.`;
+    }
     if (t.state === 'break') return `Round ${t.round} is over. ${t.round >= t.rounds ? 'The final table' : `Round ${t.round + 1}`} starts in ${clock(endsAt - Date.now())}.`;
     const where = t.table !== null ? ` You are at table ${t.table}, ${WINDS[t.seat]} seat.` : t.you ? ' Your table has finished; waiting for the others.' : '';
     return (t.state === 'final' ? 'Final table.' : `Round ${t.round} of ${t.rounds}.`) + where;
@@ -351,15 +359,17 @@ export function createTournamentUI() {
     const t = last;
     if (!t) return;
     const table = el('table');
-    const line = r => el('tr', { className: r.you ? 'total' : '' }, el('td', { textContent: `${r.place}. ${r.name}${r.you ? ' (you)' : ''}` }),
-      el('td', { textContent: `${r.points} pts · ${r.raw > 0 ? '+' : ''}${r.raw}${r.prize ? ` · $${(r.prize / 100).toFixed(2)}` : ''}` }));
+    const line = r => el('tr', { className: r.you ? 'total' : '' }, el('td', { textContent: `${r.place}. ${r.name}${r.fire ? ' 🔥' : ''}${r.you ? ' (you)' : ''}` }),
+      el('td', { textContent: `${r.points} pts${r.matches !== undefined ? ` · ${r.matches} played` : ''} · ${r.raw > 0 ? '+' : ''}${r.raw}${r.prize ? ` · $${(r.prize / 100).toFixed(2)}` : ''}` }));
     for (const r of t.top) table.append(line(r));
     if (t.you && !t.top.some(r => r.you)) table.append(el('tr', {}, el('td', { textContent: '…' }), el('td')), line(t.you));
     const status = el('p', { textContent: headline(t) });
     status.setAttribute('role', 'status');
     dlg.replaceChildren(el('h2', { textContent: t.name }), status,
       el('h3', { textContent: t.state === 'done' ? 'Final places' : 'Standings' }), table,
-      el('p', { className: 'hint', textContent: 'Points: 4 for first at your table each round, 2 for second, 1 for third. The second number is raw points.' }),
+      el('p', { className: 'hint', textContent: t.arena
+        ? `Points: 4 for first in a match, 2 for second, 1 for third. After two firsts in a row, each further first counts double (🔥). Play ${t.arena.minMatches} matches to be eligible for prizes. The last number is raw points.`
+        : 'Points: 4 for first at your table each round, 2 for second, 1 for third. The second number is raw points.' }),
       el('div', { className: 'row' }, el('button', { type: 'button', textContent: 'Close', onclick: () => dlg.close() })));
   }
 
@@ -367,9 +377,9 @@ export function createTournamentUI() {
     update(t) {
       const was = last;
       last = t;
-      endsAt = Date.now() + (t.nextInMs ?? 0);
+      endsAt = Date.now() + (t.state === 'arena' ? t.arena?.joinInMs ?? 0 : t.nextInMs ?? 0);
       clearInterval(tick);
-      if (t.state === 'break') tick = setInterval(render, 1000);
+      if (t.state === 'break' || t.state === 'arena') tick = setInterval(() => { if (dlg.open) render(); }, 1000);
       render();
       const resting = t.state === 'break' || t.state === 'done' || t.state === 'cancelled';
       // Open when play stops; get out of the way when a new round begins.
@@ -377,6 +387,15 @@ export function createTournamentUI() {
         for (const open of document.querySelectorAll('dialog[open]')) open.close();
         dlg.showModal();
       } else if (!resting && was && was.round !== t.round && dlg.open) dlg.close();
+      // Arena: the standings come up between your matches and get out of the way when you are seated again.
+      if (t.state === 'arena') {
+        const seated = t.table !== null, wasSeated = !!was && was.table !== null;
+        // (A few seconds late after a match, so the last hand's result can be read first.)
+        const show = () => { if (last?.state === 'arena' && last.table === null && !dlg.open) { for (const open of document.querySelectorAll('dialog[open]')) open.close(); render(); dlg.showModal(); } };
+        if (!seated && !was) show();
+        else if (!seated && wasSeated) setTimeout(show, 6000);
+        else if (seated && !wasSeated && dlg.open) dlg.close();
+      }
     },
   };
 }

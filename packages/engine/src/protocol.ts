@@ -173,12 +173,12 @@ export type LobbyOp =
 
 // ---- Tournaments ----
 
-export interface TournamentRow { place: number; name: string; points: number; raw: number; you: boolean; prize?: number }   // prize: cents owed, once the event is settled
+export interface TournamentRow { place: number; name: string; points: number; raw: number; you: boolean; prize?: number; matches?: number; fire?: boolean }   // prize: cents owed, once the event is settled
 
 export interface TournamentView {
   code: string;
   name: string;
-  state: 'round' | 'break' | 'final' | 'done' | 'cancelled';
+  state: 'round' | 'break' | 'final' | 'arena' | 'done' | 'cancelled';
   round: number;                                 // 1-based; the final is rounds + 1
   rounds: number;                                // qualifying rounds
   players: number;
@@ -187,6 +187,8 @@ export interface TournamentView {
   nextInMs: number | null;                       // during a break: time until the next round
   top: TournamentRow[];                          // the leaders
   you: TournamentRow | null;                     // your own line, wherever you stand
+  // Arena events only. joinInMs: time left to join and to start new matches. nextInMs: your pause before the next match (null while playing or once joining has closed).
+  arena?: { joinInMs: number; endsInMs: number; entered: boolean; minMatches: number; matchHands: number; nextInMs: number | null };
 }
 
 export type ServerMsg =

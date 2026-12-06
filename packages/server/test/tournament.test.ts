@@ -2,7 +2,7 @@
 // run unattended over real sockets.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MemoryBackend, MemoryStore, compareRows, finalScore, seatTables, tablePlaces, tournamentCode } from '../src/index.ts';
+import { MemoryBackend, MemoryStore, arenaPoints, compareRows, finalScore, pickTable, seatTables, tablePlaces, tournamentCode } from '../src/index.ts';
 import type { Entrant, PlayerRow, TournamentSpec, User } from '../src/index.ts';
 import { Player, boot, replays, sleep, until } from './helpers.ts';
 
@@ -207,5 +207,110 @@ test('a tournament survives a deploy between and during rounds', async () => {
   assert.equal(backend.tournaments.get(s.id)!.results.length, 8);
   assert.equal(backend.hands.size, 2 * 3 * 2 + 2);
   assert.equal(again.players.reduce((n, p) => n + p.points, 0), 7 * 2 * 2);
+  await b.server.drain();
+});
+
+// ---- Arena (the Nightly 7) ----
+
+test('arena points: 4 / 2 / 1 / 0, and a first place on a streak of two or more counts double', () => {
+  assert.deepEqual([1, 2, 3, 4].map(p => arenaPoints(p, 0)), [4, 2, 1, 0]);
+  assert.equal(arenaPoints(1, 1), 4);
+  assert.equal(arenaPoints(1, 2), 8);
+  assert.equal(arenaPoints(1, 5), 8);
+  assert.equal(arenaPoints(2, 5), 2, 'only a first place is doubled');
+});
+
+test('arena seating takes the longest-waiting players and avoids a repeat of the last table when it can', () => {
+  assert.deepEqual(pickTable(['a', 'b', 'c', 'd', 'e'], () => []), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(pickTable(['a', 'b', 'c', 'd', 'e', 'f', 'g'], id => id === 'a' ? ['b', 'c', 'd'] : []), ['a', 'e', 'f', 'g']);
+  assert.deepEqual(pickTable(['a', 'b', 'c', 'd'], id => id === 'a' ? ['b', 'c', 'd'] : []), ['a', 'b', 'c', 'd'], 'no choice: the same four play again');
+  assert.deepEqual(pickTable(['a', 'b'], () => []), ['a', 'b']);
+  assert.deepEqual(pickTable([], () => []), []);
+});
+
+const arena = (id: string, format: TournamentSpec['format'] = {}): TournamentSpec =>
+  spec(id, { kind: 'arena', arenaMs: 4000, joinMs: 2500, matchHands: 1, botFillMs: 300, restMs: 30, minMatches: 2, tickMs: 40, entrantPollMs: 100, ...format });
+
+test('an arena seats players match after match, lets a late entrant in, fills with bots and finishes on its own', async () => {
+  const { server, backend, url } = await boot({ tournamentPollMs: 25, tournamentStartMs: 300 });
+  const us = people(7);
+  const s = arena('abab1111-0000-4000-8000-00000000000a');
+  // Six are entered at the start; the seventh enters once it is running. Nobody checks in.
+  backend.tournaments.set(s.id, { spec: s, startAt: Date.now(), status: 'registration', entrants: entrants(us.slice(0, 6)), results: [] });
+  const code = tournamentCode(s.id);
+  await until('the scheduler to start the arena', () => server.tournaments.has(code));
+  const tour = server.tournaments.get(code)!;
+  assert.equal(tour.state, 'arena');
+  assert.equal(backend.tournaments.get(s.id)!.status, 'running');
+  const players = us.slice(0, 6).map(u => new Player(url, code, u).connect());
+  await until('the first matches to start', () => tour.matchNo >= 1 && players.filter(p => p.seat >= 0).length >= 4);
+  // Four are seated at once; the two left over wait for the bot fill, then play with two house bots.
+  await until('the leftover players to get a table with bots', () => tour.matchNo >= 2, 5000);
+  backend.tournaments.get(s.id)!.entrants = entrants(us);
+  const late = new Player(url, code, us[6]).connect();
+  await until('the late entrant to be let in', () => tour.players.some(p => p.id === us[6].id), 5000);
+  await until('the arena to finish', () => tour.state === 'done', 60000);
+  await server.flushOutbox();
+  const saved = backend.tournaments.get(s.id)!;
+  assert.equal(saved.status, 'completed');
+  assert.ok(tour.matchNo >= 3, `several matches were played (${tour.matchNo})`);
+  const played = tour.players.filter(p => (p.matches ?? 0) > 0);
+  assert.equal(saved.results.length, played.length, 'everyone who finished a match has a place');
+  assert.deepEqual(saved.results.map(r => r.place), played.map((_, i) => i + 1));
+  // Players short of the minimum number of matches come after everyone who has it.
+  const order = saved.results.map(r => tour.players.find(p => p.id === r.userId)!);
+  const firstShort = order.findIndex(p => (p.matches ?? 0) < 2);
+  if (firstShort >= 0) assert.ok(order.slice(firstShort).every(p => (p.matches ?? 0) < 2));
+  assert.ok(tour.players.every(p => !p.bot), 'house bots never enter the standings');
+  assert.equal(tour.tables.length, 0);
+  assert.ok(late.tour?.arena, 'players are told it is an arena');
+  await server.drain();
+});
+
+test('an arena with nobody entered still starts, takes a late entrant, and ends cleanly', async () => {
+  const { server, backend, url } = await boot({ tournamentPollMs: 25, tournamentStartMs: 300 });
+  const [u] = people(1);
+  const s = arena('abab2222-0000-4000-8000-00000000000b', { joinMs: 1500, minMatches: 1 });
+  backend.tournaments.set(s.id, { spec: s, startAt: Date.now(), status: 'registration', entrants: [], results: [] });
+  const code = tournamentCode(s.id);
+  await until('the scheduler to start the arena', () => server.tournaments.has(code));
+  const tour = server.tournaments.get(code)!;
+  backend.tournaments.get(s.id)!.entrants = entrants([u]);
+  const p = new Player(url, code, u).connect();
+  await until('a table with three house bots', () => p.seat >= 0, 5000);
+  await until('the arena to finish', () => tour.state === 'done', 60000);
+  assert.equal(backend.tournaments.get(s.id)!.status, 'completed');
+  assert.equal(backend.tournaments.get(s.id)!.results.length, 1);
+  await server.drain();
+});
+
+test('an arena survives a deploy: points, streaks and the clock carry over', async () => {
+  const store = new MemoryStore();
+  const backend = new MemoryBackend();
+  const a = await boot({ store, backend, tournamentPollMs: 0, tournamentStartMs: 300 });
+  const us = people(4);
+  const s = arena('abab3333-0000-4000-8000-00000000000c', { joinMs: 3000 });
+  backend.tournaments.set(s.id, { spec: s, startAt: 0, status: 'registration', entrants: entrants(us), results: [] });
+  const tour = await a.server.startTournament(s, entrants(us));
+  const code = tour.code;
+  let players = us.map(u => new Player(a.url, code, u).connect());
+  await until('a match to finish', () => tour.players.some(p => (p.matches ?? 0) >= 1), 20000);
+  await tour.flushed();
+  const before = JSON.stringify(tour.players.map(p => [p.id, p.points, p.matches]));
+  const startedAt = tour.startedAt;
+  await a.server.drain();
+  for (const p of players) await p.gone();
+
+  const b = await boot({ store, backend, tournamentPollMs: 0, tournamentStartMs: 300, resumeDelayMs: 30 });
+  players = us.map(u => new Player(b.url, code, u).connect());
+  await until('the arena to be rebuilt', () => b.server.tournaments.has(code));
+  const again = b.server.tournaments.get(code)!;
+  assert.equal(again.startedAt, startedAt);
+  for (const [id, points, matches] of JSON.parse(before) as [string, number, number][]) {
+    const p = again.players.find(x => x.id === id)!;
+    assert.ok(p.points >= points && (p.matches ?? 0) >= matches, 'nothing earned before the deploy is lost');
+  }
+  await until('the arena to finish', () => again.state === 'done', 60000);
+  assert.equal(backend.tournaments.get(s.id)!.status, 'completed');
   await b.server.drain();
 });
