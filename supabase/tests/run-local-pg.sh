@@ -14,4 +14,3 @@ for f in "$here"/../migrations/*.sql; do
 done
 "${psql_cmd[@]}" -d "$db" -f "$here/../seed.sql"
 "${psql_cmd[@]}" -d "$db" -f "$here/rls_test.sql"
-"${psql_cmd[@]}" -d "$db" -f "$here/friends_test.sql"

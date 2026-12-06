@@ -114,7 +114,7 @@ test('profile errors map to stable codes', async () => {
     profiles_private: { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "profiles_private_venmo_key"' } },
   } });
   const profiles = createProfiles(sb);
-  await assert.rejects(profiles.updateProfile({ displayName: 'Taken-Name' }), { code: 'name_taken' });
+  await assert.rejects(profiles.updateProfile({ displayName: 'Taken_Name' }), { code: 'name_taken' });
   await assert.rejects(profiles.updateProfile({ displayName: 'no' }), { code: 'name_invalid' });
   await assert.rejects(profiles.updatePrivate({ venmoHandle: '@someone-else' }), { code: 'venmo_taken' });
   assert.throws(() => validateDisplayName('has space'), { code: 'name_invalid' });

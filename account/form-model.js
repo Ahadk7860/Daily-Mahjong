@@ -100,21 +100,10 @@ export const AVATARS = Object.freeze([
 export const avatarTile = (id) => (AVATARS.find((a) => a.id === id) ?? AVATARS[0]).tile;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const NAME_RE = /^(?=.{3,16}$)[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/;
+const NAME_RE = /^[A-Za-z0-9_]{3,16}$/;
 const VENMO_RE = /^[A-Za-z0-9_-]{5,30}$/;
 const trimmed = (v) => String(v ?? '').trim();
 const orNull = (v) => (trimmed(v) === '' ? null : trimmed(v));
-
-/** Why a username is not acceptable, in the player's words; null when it is fine. */
-export function nameProblem(name) {
-  const n = String(name ?? '');
-  if (n.length < 3) return 'Too short. Use at least 3 characters.';
-  if (n.length > 16) return 'Too long. Use 16 characters or fewer.';
-  if (/[^A-Za-z0-9-]/.test(n)) return 'Use only letters, numbers and dashes.';
-  if (/^-|-$/.test(n)) return 'A username cannot start or end with a dash.';
-  if (/--/.test(n)) return 'Use one dash at a time.';
-  return null;
-}
 
 export const isGuestName = (name) => !name || /^Guest[a-z0-9]{6}$/i.test(name);
 
@@ -126,7 +115,7 @@ export const isGuestName = (name) => !name || /^Guest[a-z0-9]{6}$/i.test(name);
 export function checkProfile(form) {
   const errors = {};
   const displayName = trimmed(form.displayName);
-  if (!NAME_RE.test(displayName)) errors.displayName = nameProblem(displayName);
+  if (!NAME_RE.test(displayName)) errors.displayName = 'Use 3 to 16 letters, numbers or underscores.';
   const avatar = trimmed(form.avatar) || AVATARS[0].id;
   if (!AVATARS.some((a) => a.id === avatar)) errors.avatar = 'Pick one of the pictures.';
   return { values: { displayName, avatar }, errors };
@@ -195,8 +184,7 @@ export function differs(a, b) {
 export const ACCOUNT_MESSAGES = Object.freeze({
   name_taken: 'That name is taken. Try another.',
   name_not_allowed: 'That name is not allowed. Try another.',
-  name_invalid: 'Use 3 to 16 letters, numbers or dashes.',
-  name_change_limit: 'You can change your username once every 30 days.',
+  name_invalid: 'Use 3 to 16 letters, numbers or underscores.',
   avatar_invalid: 'Pick one of the pictures.',
   venmo_taken: 'That Venmo name is already on another account.',
   venmo_invalid: 'Venmo names are 5 to 30 letters, numbers, dashes or underscores.',
