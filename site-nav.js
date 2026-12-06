@@ -8,6 +8,8 @@
 //
 // Sign-in belongs to account-ui.js; this file only follows its `account:change` event.
 
+// Play links need an account: this sends signed-out visitors to sign up first.
+import '/lib/require-account.js';
 import { eventLine } from '/site-nav-model.js';
 import { avatarTile, isGuestName } from '/account/form-model.js';
 import { languageSwitch } from '/i18n.js';

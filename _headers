@@ -39,3 +39,8 @@
   X-Robots-Tag: noindex, nofollow
   Referrer-Policy: no-referrer
   Cache-Control: private, no-cache
+
+# The Nightly 7 calendar file.
+/calendar/*
+  Content-Type: text/calendar; charset=utf-8
+  Cache-Control: public, max-age=3600

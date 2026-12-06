@@ -2,7 +2,8 @@
 //
 // Loaded as a module next to marketing.js. It takes over the [data-account] buttons and the
 // #account-dialog: Google, email link, and, once signed in, the player's name and sign-out.
-// Visitors who only browse are not signed in as guests here; the practice table does that.
+// Visitors who only browse are not signed in. Sign up has its own page (/join/), and every way
+// to play needs an account (lib/require-account.js).
 //
 // lib/account (and supabase-js from its CDN) is not needed to show the page, so it loads only
 // when it has work to do: at once when a sign-in link just brought the player back or this
@@ -104,6 +105,12 @@ async function refresh() {
   }
   renderNav(state);
   if (dialog.open) render();
+  // A new account made from the Log in sheet still gets its welcome email (once; see signup.js).
+  if (state?.signedIn && !state.isGuest) {
+    import('/lib/notify/signup.js')
+      .then((m) => m.finishSignup(account, { lang: document.documentElement.dataset.lang || 'en' }))
+      .catch((error) => console.warn('[account] welcome', error));
+  }
   // Other scripts on the page (the tournaments list) follow sign-in through this event.
   document.dispatchEvent(new CustomEvent('account:change', { detail: { account, state, profile } }));
 }
@@ -194,9 +201,8 @@ function renderSignIn() {
     el('div', { id: 'account-turnstile', class: 'account-turnstile' }),
     el('p', { class: 'account-switch' },
       signup ? 'Already have an account? ' : 'New here? ',
-      el('button', { class: 'text-link', type: 'button', onclick: () => { notice = null; open(signup ? 'login' : 'signup'); } },
+      el('button', { class: 'text-link', type: 'button', onclick: () => { notice = null; if (signup) open('login'); else toSignup(); } },
         signup ? 'Log in' : 'Sign up')),
-    el('a', { class: 'text-link dialog-dismiss', href: '/play/' }, 'Or play a practice game as a guest ↗'),
   ));
   if (typing) email.focus();
 }
@@ -243,9 +249,16 @@ function renderAccount() {
 const warm = () => { ensureAccount(); };
 function openFrom(kind) {
   notice = null;
-  ensureAccount();
   const state = account?.auth.state();
-  open(state?.signedIn && !state.isGuest ? 'account' : kind);
+  const signedIn = state?.signedIn && !state.isGuest;
+  // Signing up happens on its own page, which also offers the calendar and text reminders.
+  if (kind === 'signup' && !signedIn) return toSignup();
+  ensureAccount();
+  open(signedIn ? 'account' : kind);
+}
+// To the sign-up page, coming back here afterwards.
+function toSignup(next = location.pathname + location.search + location.hash) {
+  location.href = `/join/?next=${encodeURIComponent(next)}`;
 }
 for (const button of triggers) {
   button.addEventListener('click', (event) => { event.preventDefault(); openFrom(button.dataset.account); });
@@ -256,7 +269,7 @@ for (const target of [...triggers, nav].filter(Boolean)) {
   }
 }
 // For other scripts on the page: load sign-in, or open the Log in / Sign up sheet.
-globalThis.dailyMahjongAccount = { ensure: ensureAccount, open: openFrom };
+globalThis.dailyMahjongAccount = { ensure: ensureAccount, open: openFrom, signup: toSignup };
 // The Account page saved a new name or picture: show it in the header too.
 document.addEventListener('account:profile', (event) => {
   if (!event.detail?.profile || !account) return;

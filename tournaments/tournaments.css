@@ -58,3 +58,10 @@
 @media(max-width:900px){.tour-grid{grid-template-columns:minmax(0,1fr)}.tour-featured{grid-template-columns:minmax(0,1fr)}.tour-featured-art{display:none}.tour-featured-action{align-items:stretch}}
 @media(max-width:600px){.tour-main{padding-top:36px}.tour-featured{padding:26px 22px}.tour-hide-s{display:none}.tour-table{font-size:14px}.tour-table td,.tour-table th{padding-inline:4px}.tour-tabs{width:100%}.tour-tabs button{flex:1}}
 .tour-leave[hidden],.tour-notice[hidden],.tour-card[hidden]{display:none!important}
+
+.tour-cal{text-align:center;margin-top:4px}
+.tour-cal summary{list-style:none;cursor:pointer;font-size:13px;padding:4px 0}
+.tour-cal summary::-webkit-details-marker{display:none}
+.tour-cal .cal-buttons{justify-content:center;margin:10px 0 0}
+.cal-buttons{display:flex;gap:10px;flex-wrap:wrap}
+.cal-buttons .button{min-height:42px;padding:9px 18px;font-size:13px}

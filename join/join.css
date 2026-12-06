@@ -1,0 +1,30 @@
+/* The sign-up page. Builds on marketing.css, account-ui.css and account/pages.css. */
+.join-main{padding-top:56px;padding-bottom:120px;display:flex;justify-content:center}
+.join-card{width:min(520px,100%);background:#0b1c13;border:1px solid #6e9e7766;border-radius:14px;padding:44px 44px 36px;box-shadow:0 30px 120px #0008}
+.join-card .brand-seal{margin-bottom:22px}
+.join-title{font:clamp(44px,6vw,56px)/1.02 Instrument,Georgia,serif;letter-spacing:-1px;font-weight:400;margin:0 0 14px}
+.join-lead{color:#acbda9;font-size:16px;margin:0 0 22px}
+.join-back{color:#d9e7d4;font-size:14px;margin:-10px 0 22px;padding:10px 14px;border-radius:8px;background:#12291c}
+.join-card .account-wide{margin-top:12px}
+.join-card .account-or{text-align:center;margin:16px 0 4px;font-size:13px;color:#7f9884}
+.join-opts{border:1px solid #9fd5af2e;border-radius:10px;padding:16px 18px 6px;margin:0 0 20px}
+.join-opts legend{font-size:12px;font-weight:600;letter-spacing:1.6px;color:#87dca8;padding:0 6px}
+.join-check{display:grid;grid-template-columns:22px 1fr;gap:12px;align-items:start;margin:4px 0 12px;cursor:pointer}
+.join-check input{width:20px;height:20px;margin:3px 0 0;accent-color:var(--brand-accent);cursor:pointer}
+.join-check b{display:block;font-size:15px;color:#f1ebd8;font-weight:600}
+.join-check small{display:block;font-size:13px;color:#93a897;line-height:1.5;margin-top:2px}
+.join-phone{margin:0 0 14px 34px}
+.join-phone input{width:100%;min-height:46px;border-radius:10px;border:1px solid #6e9e7780;background:#06110e;color:#f1ebd8;padding:10px 14px;font-size:16px}
+.join-phone input:focus-visible{outline:3px solid var(--brand-accent);outline-offset:2px}
+.join-phone input[aria-invalid=true]{border-color:#e08a78}
+.join-fine{font-size:12px!important;line-height:1.55;color:#8fa593!important;margin:8px 0 0}
+.join-fine a{text-decoration:underline;text-underline-offset:2px}
+.join-card .account-notice{font-size:14px;border-radius:8px;padding:10px 14px;margin-top:16px}
+.join-card .account-notice-ok{background:#123a24;color:#bfeccd}
+.join-card .account-notice-error{background:#3a1715;color:#f3c2b8}
+.join-card .account-switch{font-size:14px;margin:22px 0 0;color:#acbda9}
+.join-done-list{list-style:none;padding:0;margin:0 0 22px;display:grid;gap:10px}
+.join-done-list li{background:#12291c;border-radius:8px;padding:12px 14px;font-size:15px;color:#d9e7d4}
+.cal-buttons{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 18px}
+.cal-buttons .button{min-height:44px;padding:10px 20px;font-size:14px}
+@media(max-width:760px){.join-main{padding-top:28px}.join-card{padding:32px 22px 28px;border-radius:12px}.join-phone{margin-left:0}}

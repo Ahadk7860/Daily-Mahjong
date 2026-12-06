@@ -7,6 +7,7 @@
 // row for a night yet, the night still shows, from the fixed schedule, with joining not open yet.
 
 import { resolveConfig } from '/lib/account/config.js';
+import { calendarButtons } from '/lib/calendar-ui.js';
 
 const ZONE = 'America/Los_Angeles';
 const HOUR = 3600e3;
@@ -148,7 +149,9 @@ async function load() {
 // Arriving from "Join tonight" on the home page (/tournaments/?join=tonight): carry on as if the
 // Join button here had been pressed. A visitor without an account gets the sign-up sheet, and
 // the join completes once they are in.
-let wantJoin = new URLSearchParams(location.search).get('join') === 'tonight';
+// /tournaments/?join=<event id> (back from sign-up) joins that event.
+const joinParam = new URLSearchParams(location.search).get('join');
+let wantJoin = !!joinParam;
 async function autoJoin() {
   if (!wantJoin) return;
   wantJoin = false;
@@ -156,7 +159,7 @@ async function autoJoin() {
   const api = globalThis.dailyMahjongAccount;
   if (!account && api) { try { await api.ensure(); } catch { /* the sheet reports it */ } }
   if (account) await loadMine();
-  const ev = featured();
+  const ev = joinParam === 'tonight' ? featured() : (events.find((e) => e.id === joinParam) ?? featured());
   if (ev?.id && action(ev).kind === 'join') join(ev);
 }
 
@@ -234,8 +237,14 @@ async function join(ev) {
   if (busy || !ev.id) return;
   const api = globalThis.dailyMahjongAccount;
   if (!account) {
-    sessionStorage.setItem('tournament:join', ev.id);       // carry on after sign-in, even across an email link
-    if (api) { api.open('signup'); api.ensure(); } else note('Sign-in is still loading. Try again in a moment.', true);
+    // Joining needs an account. With one saved in this browser, wait for it to load; without,
+    // sign up first and come back to finish the join (/tournaments/?join=<id>).
+    if (globalThis.cloudMahjongGate?.hasFullAccount() && api) {
+      sessionStorage.setItem('tournament:join', ev.id);
+      api.ensure();
+      return;
+    }
+    location.href = `/join/?next=${encodeURIComponent(`/tournaments/?join=${ev.id}`)}`;
     return;
   }
   busy = true;
@@ -403,3 +412,6 @@ load();
 setInterval(() => renderFeatured(Date.now()), 1000);
 setInterval(render, 30e3);
 setInterval(() => { load(); if (account) loadMine(); }, 60e3);
+
+// "Add to my calendar": the Nightly 7 every night, in Google Calendar or as an .ics file.
+document.querySelector('#featured-cal')?.replaceChildren(calendarButtons());

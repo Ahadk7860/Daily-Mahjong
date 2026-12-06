@@ -3,6 +3,7 @@
 
 import { el, hasSavedSession } from '/account/dom.js';
 import { avatarTile, isGuestName } from '/account/form-model.js';
+import { calendarButtons } from '/lib/calendar-ui.js';
 import { tonight, nightsInARow, recentResults, calendarFile, ordinal } from '/home/home-model.js';
 
 const root = document.querySelector('#home-root');
@@ -21,7 +22,7 @@ function tonightCard() {
   const detail = el('p', { class: 'home-tonight-detail' });
   const when = el('p', { class: 'home-tonight-when' });
   const main = el('a', { class: 'button button-jade button-large' });
-  const calendar = el('a', { class: 'button button-quiet', download: 'nightly-7.ics' }, 'Add to calendar');
+  const calendar = el('a', { class: 'button button-quiet', download: 'nightly-7.ics' }, 'Add tonight to calendar');
   const manage = el('a', { class: 'text-link', href: '/tournaments/' }, 'See the field and rules');
   const last = el('p', { class: 'home-tonight-last' });
   const node = el('section', { class: 'home-tonight', 'aria-live': 'polite', 'aria-label': 'Tonight’s tournament' },
@@ -66,7 +67,11 @@ function render() {
         el('nav', { 'aria-label': 'Play' }, el('ul', { class: 'home-rows' },
           row('/play/', 'Practice', 'A quick game against bots, any time'),
           row('/new', 'Play with friends', 'Open a private table and share the link'),
-          row('/tournaments/', 'Tournaments', 'Schedule, standings and rules')))),
+          row('/tournaments/', 'Tournaments', 'Schedule, standings and rules'))),
+        el('section', { class: 'acct-card home-cal', 'aria-labelledby': 'home-cal' },
+          el('h2', { id: 'home-cal' }, 'Never miss the Nightly 7'),
+          el('p', { class: 'acct-card-note' }, 'Add it to your calendar once and it repeats every night at 7 PM Pacific.'),
+          calendarButtons())),
       el('div', {},
         el('section', { class: 'acct-card', 'aria-labelledby': 'home-results' },
           el('h2', { id: 'home-results' }, 'Your results'),
