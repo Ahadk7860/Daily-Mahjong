@@ -1,14 +1,15 @@
 // The sign-up page (/join/). Every way to play needs an account, so play links send visitors here
 // with ?next=<where they were going> (lib/require-account.js), and they go back there once in.
 //
-// Sign-up offers two reminders, both unticked until the player ticks them: the Nightly 7 on their
-// calendar, and a text before it starts (with a phone number and the consent wording below).
-// The choices wait in this browser (and in the email link's user metadata) until the account
-// exists, then lib/notify/signup.js saves them and asks for the welcome email.
+// Two steps, each with one reminder that starts unticked:
+//   1. Sign in (Google first, or an email link), with "Add the Nightly 7 to my calendar". That
+//      choice waits in this browser (and in the email link's user metadata) until the account exists.
+//   2. Once signed in: "Text me before the Nightly 7", with a phone number and the consent wording
+//      below. Then lib/notify/signup.js saves both choices and asks for the welcome email.
 
 import '/lib/require-account.js';
 import { initAccount } from '/lib/account/index.js';
-import { normalizePhone, savePending, readPending, saveNext, takeNext, metadataFor, finishSignup } from '/lib/notify/signup.js';
+import { normalizePhone, savePending, readPending, saveNext, takeNext, metadataFor, finishSignup, signupPending } from '/lib/notify/signup.js';
 import { calendarButtons } from '/lib/calendar-ui.js';
 
 const gate = globalThis.cloudMahjongGate;
@@ -67,7 +68,7 @@ let account = null;
 let notice = null;
 const draft = { email: '', sms: false, phone: '', calendar: false };
 const pending = readPending();
-if (pending) Object.assign(draft, { sms: !!pending.sms, phone: pending.phone ?? '', calendar: !!pending.calendar });
+if (pending) Object.assign(draft, { calendar: !!pending.calendar });
 
 function shell(eyebrow, title, lead, ...body) {
   card.replaceChildren(...[
@@ -80,7 +81,7 @@ function shell(eyebrow, title, lead, ...body) {
   ].filter(Boolean));
 }
 
-function busy(button, label, work) {
+function busy(button, label, work, redrawWith = () => renderForm()) {
   return async (event) => {
     event?.preventDefault();
     const original = button.textContent;
@@ -89,7 +90,7 @@ function busy(button, label, work) {
     notice = null;
     let redraw = true;
     try { redraw = (await work()) !== false; } catch (error) { notice = { kind: 'error', text: say(error), field: error?.code }; }
-    finally { button.disabled = false; button.textContent = original; if (redraw) renderForm(); }
+    finally { button.disabled = false; button.textContent = original; if (redraw) redrawWith(); }
   };
 }
 
@@ -97,19 +98,23 @@ function check(name, title, hint, checked) {
   const input = el('input', { type: 'checkbox', name, checked: checked || null });
   // Unticked unless the player ticks it (or ticked it before leaving for Google / their email).
   input.checked = !!checked;
-  input.addEventListener('change', () => { draft[name] = input.checked; renderForm(); });
+  input.addEventListener('change', () => { draft[name] = input.checked; (name === 'sms' ? renderTexts : renderForm)(); });
   return el('label', { class: 'join-check' }, input, el('span', {}, el('b', {}, title), el('small', {}, hint)));
 }
 
-// The reminder choices, read from the form. Throws a readable error when the number is missing.
-function choices() {
-  const phone = draft.sms ? normalizePhone(draft.phone) : null;
-  if (draft.sms && !phone) {
+// Step 1's choice (the calendar), saved before leaving for Google or the email.
+const step1 = () => ({ calendar: draft.calendar, lang });
+
+// Step 2's choice. Throws a readable error when the number is missing.
+function textChoice() {
+  if (!draft.sms) return { sms: false, phone: null, consent: null };
+  const phone = normalizePhone(draft.phone);
+  if (!phone) {
     const e = new Error('Enter a mobile number for text reminders, or untick the box.');
     e.code = 'phone';
     throw e;
   }
-  return { sms: draft.sms, phone, calendar: draft.calendar, lang, consent: draft.sms ? SMS_CONSENT : null };
+  return { sms: true, phone, consent: SMS_CONSENT };
 }
 
 async function ready() {
@@ -122,26 +127,9 @@ function renderForm() {
   const signup = mode === 'signup';
   const where = destination(next);
 
-  const opts = signup ? el('fieldset', { class: 'join-opts' },
-    el('legend', {}, 'REMINDERS · OPTIONAL'),
-    check('calendar', 'Add the Nightly 7 to my calendar', 'We email you a calendar invite that repeats every night at 7 PM Pacific.', draft.calendar),
-    check('sms', 'Text me before the Nightly 7', 'One short text a day, a little before 7 PM Pacific.', draft.sms),
-    draft.sms ? el('div', { class: 'join-phone' },
-      (() => {
-        const input = el('input', { type: 'tel', name: 'phone', autocomplete: 'tel', inputmode: 'tel',
-          placeholder: '(415) 555-0123', 'aria-label': 'Mobile number', value: draft.phone });
-        input.value = draft.phone;
-        input.addEventListener('input', () => { draft.phone = input.value; input.removeAttribute('aria-invalid'); });
-        if (notice?.field === 'phone') input.setAttribute('aria-invalid', 'true');
-        return input;
-      })(),
-      el('p', { class: 'join-fine' }, SMS_CONSENT, ' ', el('a', { href: '/terms/' }, 'Terms'), ' · ', el('a', { href: '/privacy/' }, 'Privacy'))) : null,
-  ) : null;
-
   const google = el('button', { class: 'button button-jade account-wide', type: 'button' }, 'Continue with Google');
   google.addEventListener('click', busy(google, 'Opening Google…', async () => {
-    const prefs = signup ? choices() : null;
-    if (prefs) savePending(prefs);
+    if (signup) savePending(step1());
     await (await ready()).auth.signInWithGoogle();
     return false;
   }));
@@ -153,7 +141,7 @@ function renderForm() {
   const send = el('button', { class: 'button button-outline account-wide', type: 'submit' }, 'Email me a link');
   const form = el('form', { class: 'account-form' }, email, send);
   form.addEventListener('submit', busy(send, 'Sending…', async () => {
-    const prefs = signup ? choices() : null;
+    const prefs = signup ? step1() : null;
     if (prefs) savePending(prefs);
     await (await ready()).auth.sendEmailLink(email.value, prefs ? { data: metadataFor(prefs, next) } : {});
     notice = { kind: 'ok', text: `Check ${email.value.trim()} for a sign-in link. It works once, on any device, and expires in an hour.` };
@@ -165,7 +153,8 @@ function renderForm() {
       ? 'Make a free account to play practice games, open rooms with friends and enter the Nightly 7. No password needed.'
       : 'Log in with Google, or we will email you a link.',
     where ? el('p', { class: 'join-back' }, `You will go straight back to ${where} once you are in.`) : null,
-    opts,
+    signup ? el('div', { class: 'join-opts join-opts-inline' },
+      check('calendar', 'Add the Nightly 7 to my calendar', 'We email you a calendar invite that repeats every night at 7 PM Pacific.', draft.calendar)) : null,
     google,
     el('p', { class: 'account-or' }, 'or'),
     form,
@@ -174,6 +163,34 @@ function renderForm() {
       signup ? 'Already have an account? ' : 'New here? ',
       el('button', { class: 'text-link', type: 'button', onclick: () => { notice = null; mode = signup ? 'login' : 'signup'; renderForm(); } },
         signup ? 'Log in' : 'Sign up')),
+  );
+}
+
+// Step 2, once signed in: text reminders (unticked until the player ticks it).
+function renderTexts() {
+  const phoneBox = draft.sms ? el('div', { class: 'join-phone' },
+    (() => {
+      const input = el('input', { type: 'tel', name: 'phone', autocomplete: 'tel', inputmode: 'tel',
+        placeholder: '(415) 555-0123', 'aria-label': 'Mobile number', value: draft.phone });
+      input.value = draft.phone;
+      input.addEventListener('input', () => { draft.phone = input.value; input.removeAttribute('aria-invalid'); });
+      if (notice?.field === 'phone') input.setAttribute('aria-invalid', 'true');
+      return input;
+    })(),
+    el('p', { class: 'join-fine' }, SMS_CONSENT, ' ', el('a', { href: '/terms/' }, 'Terms'), ' · ', el('a', { href: '/privacy/' }, 'Privacy'))) : null;
+
+  const save = el('button', { class: 'button button-jade account-wide', type: 'button' }, 'Continue');
+  save.addEventListener('click', busy(save, 'Saving…', async () => {
+    await complete(textChoice());
+    return false;
+  }, renderTexts));
+
+  shell('ONE MORE THING', 'Want a text before the Nightly 7?',
+    'We can text you a little before 7 PM Pacific each night. It is optional, and you can stop any time.',
+    el('div', { class: 'join-opts join-opts-inline' },
+      check('sms', 'Text me before the Nightly 7', 'One short text a day, a little before 7 PM Pacific.', draft.sms),
+      phoneBox),
+    save,
   );
 }
 
@@ -188,15 +205,23 @@ let finishing = false;
 async function signedIn() {
   if (finishing) return;
   finishing = true;
-  shell('WELCOME TO THE HOUSE', 'You are in.', 'Setting up your seat…');
   const user = account.auth.state().user;
   if (!next) {
     next = takeNext();
     const meta = user?.user_metadata?.signup_next;
     if (!next && meta && Date.now() - Date.parse(user.created_at) < 864e5) next = gate.safeNext(meta);
   }
+  // Already set up in this browser (an existing player who opened this page): carry on.
+  if (!signupPending(account)) return go();
+  notice = null;
+  renderTexts();
+}
+
+// Save both choices, ask for the welcome email, then show what is on or carry on.
+async function complete(texts) {
+  shell('WELCOME TO THE HOUSE', 'You are in.', 'Setting up your seat…');
   let prefs = null;
-  try { prefs = await finishSignup(account, { lang }); } catch (error) { console.warn('[join]', error); }
+  try { prefs = await finishSignup(account, { lang, extra: texts }); } catch (error) { console.warn('[join]', error); }
   if (!prefs?.calendar && !prefs?.sms) return go();
   const where = destination(next);
   shell('WELCOME TO THE HOUSE', 'You are in.', null,

@@ -28,3 +28,4 @@
 .cal-buttons{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 18px}
 .cal-buttons .button{min-height:44px;padding:10px 20px;font-size:14px}
 @media(max-width:760px){.join-main{padding-top:28px}.join-card{padding:32px 22px 28px;border-radius:12px}.join-phone{margin-left:0}}
+.join-opts-inline{padding:14px 16px 4px;margin-bottom:6px}

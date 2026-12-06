@@ -1073,7 +1073,6 @@ export default {
   "your private room": "你嘅私人房",
   "the table you were invited to": "邀請你嘅枱",
   "your practice game": "你嘅練習局",
-  "REMINDERS · OPTIONAL": "提示 · 可選",
   "Add the Nightly 7 to my calendar": "將 Nightly 7 加入我嘅日曆",
   "We email you a calendar invite that repeats every night at 7 PM Pacific.": "我哋會電郵一個每晚太平洋時間 7 點重複嘅日曆邀請俾你。",
   "Text me before the Nightly 7": "Nightly 7 開始前傳短訊提我",
@@ -1097,4 +1096,6 @@ export default {
   "Never miss the Nightly 7": "唔好錯過 Nightly 7",
   "Add it to your calendar once and it repeats every night at 7 PM Pacific.": "加入日曆一次，之後每晚太平洋時間 7 點自動重複。",
   "Loading…": "載入緊…",
+  "Want a text before the Nightly 7?": "Nightly 7 開始前要唔要短訊提你？",
+  "We can text you a little before 7 PM Pacific each night. It is optional, and you can stop any time.": "我哋可以每晚太平洋時間 7 點前少少傳短訊提你。可選，隨時可以停。",
 };
