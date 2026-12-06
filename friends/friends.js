@@ -1,0 +1,200 @@
+// The Friends page: add by username, answer requests, invite a friend to a table, remove, block.
+
+import { el, setStatus, hasSavedSession } from '/account/dom.js';
+import { avatarTile, isGuestName, nameProblem } from '/account/form-model.js';
+import { friendMessage, requestOutcome, usernameFrom, friendLink } from '/friends/model.js';
+
+const root = document.querySelector('#friends-root');
+const wanted = usernameFrom(new URLSearchParams(location.search).get('add') ?? '');   // from a /u/name link
+
+let account = null;
+let profile = null;
+let shown = null;
+let data = { friends: [], requests: [], blocked: [] };
+let status = null;          // the page's one status line
+
+const tile = (p) => el('img', { src: `/tiles/${avatarTile(p.avatar)}.webp`, alt: '', width: '100', height: '125', loading: 'lazy' });
+const state = (title, text, ...actions) => root.replaceChildren(el('section', { class: 'acct-card acct-state' },
+  el('h2', {}, title), el('p', {}, text), actions.length ? el('div', { class: 'acct-state-actions' }, actions) : null));
+
+function showSignedOut() {
+  shown = 'out';
+  const open = (kind) => () => globalThis.dailyMahjongAccount?.open(kind);
+  state('Log in to add friends.',
+    wanted ? `Sign up or log in, and your request to ${wanted} will be ready to send.` : 'Friends are kept with your account. It is free and takes a few seconds.',
+    el('button', { class: 'button button-jade', type: 'button', onclick: open('signup') }, 'Sign up'),
+    el('button', { class: 'button button-outline', type: 'button', onclick: open('login') }, 'Log in'));
+}
+
+// Runs one action: the button shows it is working, the list is refreshed, the result is said once.
+function act(button, work, done) {
+  return async () => {
+    const label = button.textContent;
+    button.disabled = true;
+    try {
+      const result = await work();
+      await load();
+      render();
+      setStatus(status, 'ok', typeof done === 'function' ? done(result) : done);
+    } catch (error) {
+      console.error('[friends]', error);
+      button.disabled = false; button.textContent = label;
+      setStatus(status, 'error', friendMessage(error));
+    }
+  };
+}
+const button = (text, cls, work, done) => {
+  const b = el('button', { class: `button ${cls}`, type: 'button' }, text);
+  b.addEventListener('click', act(b, work, done));
+  return b;
+};
+
+function addCard() {
+  const input = el('input', { type: 'text', name: 'username', value: wanted, maxlength: '80', autocomplete: 'off',
+    autocapitalize: 'off', spellcheck: 'false', placeholder: 'Their username', 'aria-label': 'Username to add', enterkeyhint: 'send' });
+  const send = el('button', { class: 'button button-jade', type: 'submit' }, 'Send request');
+  const form = el('form', { class: 'add-friend', novalidate: true }, input, send);
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const name = usernameFrom(input.value);
+    const problem = nameProblem(name);
+    if (problem) { setStatus(status, 'error', name ? `That is not a username. ${problem}` : 'Type a username first.'); input.focus(); return; }
+    send.disabled = true; send.textContent = 'Sending…';
+    try {
+      const result = await account.friends.request(name);
+      input.value = '';
+      await load(); render();
+      setStatus(status, 'ok', requestOutcome(result, name));
+    } catch (error) {
+      console.error('[friends]', error);
+      setStatus(status, 'error', friendMessage(error));
+      send.disabled = false; send.textContent = 'Send request';
+    }
+  });
+
+  const named = !isGuestName(profile.displayName);
+  const link = friendLink(profile.displayName, location.origin);
+  const copy = el('button', { class: 'button button-quiet', type: 'button' }, 'Copy link');
+  copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(link); setStatus(status, 'ok', 'Your friend link is copied.'); }
+    catch { setStatus(status, 'info', `Copy this link by hand: ${link}`); }
+  });
+  return el('section', { class: 'acct-card', 'aria-labelledby': 'card-add' },
+    el('h2', { id: 'card-add' }, 'Add a friend'),
+    el('p', { class: 'acct-card-note' }, 'Type their exact username, or paste their friend link.'),
+    form,
+    named
+      ? el('p', { class: 'friend-link' }, 'Your username is ', el('code', {}, profile.displayName), copy)
+      : el('p', { class: 'friend-link' }, 'Pick a username so friends can find you. ', el('a', { class: 'text-link', href: '/account/' }, 'Set it now')));
+}
+
+function requestsCard() {
+  const incoming = data.requests.filter((r) => r.incoming);
+  const outgoing = data.requests.filter((r) => !r.incoming);
+  if (!incoming.length && !outgoing.length) return null;
+  return el('section', { class: 'acct-card', 'aria-labelledby': 'card-requests' },
+    el('h2', { id: 'card-requests' }, 'Requests', incoming.length ? el('span', { class: 'count-pill' }, String(incoming.length)) : null),
+    el('ul', { class: 'people' },
+      incoming.map((r) => el('li', {}, tile(r), el('span', {}, el('b', {}, r.displayName), el('small', {}, 'Wants to be friends')),
+        el('span', { class: 'people-actions' },
+          button('Accept', 'button-jade', () => account.friends.answer(r.requestId, true), `You and ${r.displayName} are now friends.`),
+          button('Decline', 'button-quiet', () => account.friends.answer(r.requestId, false), 'Request declined. They are not told.')))),
+      outgoing.map((r) => el('li', {}, tile(r), el('span', {}, el('b', {}, r.displayName), el('small', {}, 'Request sent. Waiting for an answer.')),
+        el('span', { class: 'people-actions' },
+          button('Cancel', 'button-quiet', () => account.friends.cancel(r.requestId), 'Request cancelled.'))))));
+}
+
+function friendsCard() {
+  const list = data.friends;
+  return el('section', { class: 'acct-card', 'aria-labelledby': 'card-friends' },
+    el('h2', { id: 'card-friends' }, 'Your friends', list.length ? el('span', { class: 'count-pill' }, String(list.length)) : null),
+    list.length
+      ? el('ul', { class: 'people' }, list.map((f) => {
+          const more = el('details', {},
+            el('summary', { 'aria-label': `More for ${f.displayName}` }, '⋯'),
+            el('div', { class: 'people-more' },
+              confirmButton(`Remove ${f.displayName}`, `Remove ${f.displayName} from your friends?`,
+                () => account.friends.remove(f.id), `${f.displayName} was removed from your friends.`),
+              confirmButton(`Block ${f.displayName}`, `Block ${f.displayName}? They will not be able to send you requests or invites, and are not told.`,
+                () => account.friends.block(f.id), `${f.displayName} is blocked.`, 'danger')));
+          return el('li', {}, tile(f), el('span', {}, el('b', {}, f.displayName),
+            el('small', {}, `Friends since ${new Date(f.since).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}`)),
+            el('span', { class: 'people-actions' },
+              el('a', { class: 'button button-outline', href: `/play/?new&invite=${encodeURIComponent(f.id)}` }, 'Invite to a table'), more));
+        }))
+      : el('p', { class: 'empty-note' }, 'No friends yet. Add someone by username above, or send them your friend link.'));
+}
+function confirmButton(text, question, work, done, cls = '') {
+  const b = el('button', { type: 'button', class: cls }, text);
+  const run = act(b, work, done);
+  b.addEventListener('click', () => { if (globalThis.confirm(question)) run(); });
+  return b;
+}
+
+function privacyCard() {
+  const select = el('select', { id: 'who-can-ask', 'aria-describedby': 'who-hint' },
+    el('option', { value: 'everyone', selected: profile.private?.friendRequests !== 'nobody' }, 'Anyone who knows my username'),
+    el('option', { value: 'nobody', selected: profile.private?.friendRequests === 'nobody' }, 'Nobody'));
+  select.addEventListener('change', async () => {
+    const before = profile.private.friendRequests ?? 'everyone';
+    select.disabled = true;
+    try {
+      profile.private.friendRequests = await account.friends.setWhoCanAsk(select.value);
+      setStatus(status, 'ok', select.value === 'nobody' ? 'Saved. Nobody can send you friend requests now.' : 'Saved. Players who know your username can send you requests.');
+    } catch (error) {
+      console.error('[friends]', error);
+      select.value = before;
+      setStatus(status, 'error', friendMessage(error));
+    } finally { select.disabled = false; }
+  });
+  return el('section', { class: 'acct-card', 'aria-labelledby': 'card-privacy' },
+    el('h2', { id: 'card-privacy' }, 'Privacy'),
+    el('div', { class: 'field' },
+      el('label', { class: 'field-label', for: 'who-can-ask' }, 'Who can send me friend requests'), select,
+      el('span', { class: 'field-hint', id: 'who-hint' }, 'Saved as soon as you choose. You can still send requests yourself.')),
+    data.blocked.length ? el('div', {},
+      el('p', { class: 'field-label' }, 'Blocked players'),
+      el('ul', { class: 'people' }, data.blocked.map((b) => el('li', {}, tile(b), el('span', {}, el('b', {}, b.displayName)),
+        el('span', { class: 'people-actions' },
+          button('Unblock', 'button-quiet', () => account.friends.unblock(b.id), `${b.displayName} is unblocked.`)))))) : null);
+}
+
+function render() {
+  status = el('p', { class: 'acct-status', role: 'status' });
+  root.replaceChildren(addCard(), status, ...[requestsCard(), friendsCard(), privacyCard()].filter(Boolean));
+  status.style.margin = '0 0 22px';
+}
+
+async function load() {
+  const [friends, requests, blocked] = await Promise.all([account.friends.list(), account.friends.requests(), account.friends.blocked()]);
+  data = { friends, requests, blocked };
+}
+
+async function show(next) {
+  const s = next?.auth.state();
+  if (!s?.signedIn || s.isGuest) { if (shown !== 'out') showSignedOut(); return; }
+  if (shown === s.user.id) return;
+  shown = s.user.id; account = next;
+  try {
+    profile = await account.profiles.getMyProfile();
+    await load();
+  } catch (error) {
+    console.error('[friends]', error);
+    shown = null;
+    state('Your friends did not load.', 'This is usually a connection problem. Nothing has been changed.',
+      el('button', { class: 'button button-jade', type: 'button', onclick: () => show(next) }, 'Try again'));
+    return;
+  }
+  render();
+  if (wanted) setStatus(status, 'info', `Press Send request to ask ${wanted} to be friends.`);
+}
+
+document.addEventListener('account:change', (event) => { if (event.detail?.account) show(event.detail.account); });
+(async () => {
+  const api = globalThis.dailyMahjongAccount;
+  if (!api || !hasSavedSession()) return showSignedOut();
+  const loaded = await api.ensure();
+  if (!loaded) return state('Sign-in did not load.', 'Check your connection and try again.',
+    el('button', { class: 'button button-jade', type: 'button', onclick: () => location.reload() }, 'Try again'));
+  show(loaded);
+})();

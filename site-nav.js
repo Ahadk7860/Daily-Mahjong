@@ -35,14 +35,27 @@ const PAGES = [
   { href: '/settings/', label: 'Settings', note: 'Tiles, table view and sound' },
 ];
 
+// Rows only signed-in players see, placed after Tournaments.
+const MEMBER_PAGES = [
+  { href: '/friends/', label: 'Friends', note: 'Add players by username and invite them to a table' },
+  { href: '/inbox/', label: 'Mailbox', note: 'Friend requests, invites and special events', count: true },
+];
+
 let signedIn = false;
 let profile = null;
+let account = null;
+let unread = 0;
 
 if (header) {
   // ---- The button -------------------------------------------------------------------------
   const toggle = el('button', { class: 'menu-toggle', type: 'button', 'aria-haspopup': 'dialog',
     'aria-expanded': 'false', 'aria-controls': 'site-menu', 'aria-label': 'Menu' }, tiles());
-  header.append(toggle);
+  // The envelope: shown to signed-in players (site-nav.css), with the number of unread letters.
+  const mailCount = el('b');
+  const mailLink = el('a', { class: 'mail-link', href: '/inbox/', 'aria-label': 'Mailbox' },
+    mailCount);
+  mailLink.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg>');
+  header.append(mailLink, toggle);
 
   // ---- The panel --------------------------------------------------------------------------
   const closeButton = el('button', { class: 'menu-toggle menu-close', type: 'button', 'aria-label': 'Close menu' }, tiles());
@@ -51,6 +64,7 @@ if (header) {
   const eventLabel = el('p', { class: 'site-menu-eyebrow' }, 'TONIGHT');
   const eventButton = el('a', { class: 'button button-jade', href: '/tournaments/' }, 'Join tonight');
   const foot = el('div', { class: 'site-menu-foot' });
+  const rows = el('ul', { class: 'site-menu-rows' });
   const menu = el('dialog', { class: 'site-menu', id: 'site-menu', 'aria-label': 'Menu' },
     el('div', { class: 'site-menu-top' },
       el('a', { class: 'site-menu-brand', href: '/', 'aria-label': 'Cloud Mahjong home' },
@@ -60,11 +74,30 @@ if (header) {
     el('div', { class: 'site-menu-scroll' },
       el('section', { class: 'site-menu-event', 'aria-label': 'Tonight’s tournament' },
         eventLabel, el('p', { class: 'site-menu-event-text' }, eventText, eventDetail), eventButton),
-      el('nav', { 'aria-label': 'Menu' }, el('ul', { class: 'site-menu-rows' }, PAGES.map((p) => el('li', {},
-        el('a', { href: p.href, 'aria-current': here.startsWith(p.href) ? 'page' : null },
-          el('b', {}, p.label), el('small', {}, p.note), el('span', { 'aria-hidden': 'true' }, '›'))))))),
+      el('nav', { 'aria-label': 'Menu' }, rows)),
     foot);
   document.body.append(menu);
+  function renderRows() {
+    const pages = signedIn ? [...PAGES.slice(0, 2), ...MEMBER_PAGES, ...PAGES.slice(2)] : PAGES;
+    rows.replaceChildren(...pages.map((p) => el('li', {},
+      el('a', { href: p.href, 'aria-current': here.startsWith(p.href) ? 'page' : null },
+        el('b', {}, p.label, p.count ? el('i', { 'aria-label': unread ? `${unread} unread` : null }, unread ? String(unread) : '') : null),
+        el('small', {}, p.note), el('span', { 'aria-hidden': 'true' }, '›')))));
+  }
+  function renderMail() {
+    mailCount.textContent = unread ? (unread > 99 ? '99+' : String(unread)) : '';
+    mailLink.setAttribute('aria-label', unread ? `Mailbox, ${unread} unread` : 'Mailbox');
+    renderRows();
+  }
+  // Asks the account how many letters are unread. Quietly gives up: the menu must never break
+  // because the mailbox could not be reached.
+  async function countMail() {
+    if (!signedIn || !account?.friends) { unread = 0; return renderMail(); }
+    try { unread = Number(await account.friends.unreadCount()) || 0; } catch { unread = 0; }
+    renderMail();
+  }
+  renderRows();
+  document.addEventListener('mail:changed', countMail);
 
   let closing = null;
   const isOpen = () => menu.open && !closing;
@@ -126,12 +159,15 @@ if (header) {
     }
   }
   document.addEventListener('account:change', (event) => {
-    const { state, profile: next } = event.detail ?? {};
+    const { state, profile: next, account: client } = event.detail ?? {};
     signedIn = Boolean(state?.signedIn && !state.isGuest);
+    account = client ?? account;
+    document.documentElement.classList.toggle('signed-in', signedIn);
     // The front page reads this to send returning players straight to Home.
     try { if (signedIn) localStorage.setItem('cm:home', '1'); else localStorage.removeItem('cm:home'); } catch { /* storage blocked */ }
     profile = signedIn ? next ?? null : null;
     renderFoot();
+    countMail();
   });
   document.addEventListener('account:profile', (event) => {
     if (event.detail?.profile) { profile = event.detail.profile; renderFoot(); }
