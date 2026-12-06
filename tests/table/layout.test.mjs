@@ -41,10 +41,10 @@ test('every tile of every step of a played session lands on the table picture, f
     const seen = new Set();
     for (const reveal of [false, game.phase === 'over']) {
       seen.clear();
-      layoutTable(game, { reveal }, LAYOUTS.render, p, {}, (uid, seat, lx, ly, lz, pose, scale) => {
-        const r = (seat - p + 4) % 4;
+      layoutTable(game, { reveal }, LAYOUTS.render, p, {}, (uid, seat, lx, ly, lz, pose, scale, delay, lean, upright) => {
+        const r = (seat - p + 4) % 4, name = pose + (upright ? 0 : r);
         const [x, y, w] = project(lx * COS[r] + lz * SIN[r], ly, -lx * SIN[r] + lz * COS[r]);
-        assert.ok(M.poses[pose + r], `pose ${pose}${r}`);
+        assert.ok(M.poses[name], `pose ${name}`);
         assert.ok(x > 40 && x < SW - 40 && y > 10 && y < SH - 10, `tile at ${x.toFixed(0)},${y.toFixed(0)} is off the table (seat ${seat}, pose ${pose})`);
         assert.ok(w > 0 && scale > 0);
         assert.ok(!seen.has(uid), 'a tile is placed twice');

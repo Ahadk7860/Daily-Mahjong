@@ -11,7 +11,7 @@ Run from the repo root:  python3 tools/pack_sprites.py [scratch]
 """
 import hashlib, io, json, sys
 from pathlib import Path
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
 root = Path(__file__).resolve().parents[1]
 scratch = Path(sys.argv[1] if len(sys.argv) > 1 else '/tmp/mj-sprites')
@@ -46,12 +46,14 @@ manifest = {'stage': [LOGICAL, LOGICAL * meta['H'] // meta['W']], 'vp': meta['vp
 total = {}
 
 table = Image.open(scratch / 'table.png').convert('RGB')
+# Darker, deeper felt than the 3D render, so the tiles stand out more on the flat table.
+table = ImageEnhance.Color(ImageEnhance.Brightness(table).enhance(0.74)).enhance(1.15)
 # The lamp itself is left out of the render (it would hide the far wall); its warm pool
 # of light is added here as a soft glow over the far half of the table.
 glow = Image.new('L', table.size, 0)
 gw, gh = table.size
 ImageDraw.Draw(glow).ellipse((gw * 0.18, -gh * 0.42, gw * 0.82, gh * 0.62), fill=255)
-glow = glow.filter(ImageFilter.GaussianBlur(gw * 0.07)).point(lambda a: int(a * 0.22))
+glow = glow.filter(ImageFilter.GaussianBlur(gw * 0.07)).point(lambda a: int(a * 0.12))
 table = ImageChops.screen(table, Image.composite(Image.new('RGB', table.size, (255, 196, 120)), Image.new('RGB', table.size, 0), glow))
 for w in (2560, 1600):
     im = table if w == table.width else table.resize((w, w * table.height // table.width), Image.LANCZOS)

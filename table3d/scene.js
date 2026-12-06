@@ -557,8 +557,10 @@ export class TableView {
       const k = game.kindOf(t.uid);
       if (k !== t.kind) { t.kind = k; t.mesh.material = [k >= 0 ? this.faceMats[k] : this.blankMat, this.backMat, this.sideMat]; }
     }
-    const out = layoutTable(game, ui, this.layout, HUMAN, this, (uid, seat, x, y, z, pose, scale, delay, lean) => {
-      const q = pose === 'up' ? Q_UP : pose === 'down' ? Q_DOWN : lean ? _q3.setFromAxisAngle(X, -lean) : Q_STAND;
+    const out = layoutTable(game, ui, this.layout, HUMAN, this, (uid, seat, x, y, z, pose, scale, delay, lean, upright) => {
+      let q = pose === 'up' ? Q_UP : pose === 'down' ? Q_DOWN : lean ? _q3.setFromAxisAngle(X, -lean) : Q_STAND;
+      // Turn the tile back by its owner's seat angle so it reads upright from ours.
+      if (upright && seat !== HUMAN) q = _q3.setFromAxisAngle(Y, (HUMAN - seat) * Math.PI / 2).multiply(q);
       this._place(uid, seat, x, y, z, q, scale, delay);
     });
     this.pickable = out.pickable.map(uid => this.tiles[uid].mesh);
