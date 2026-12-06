@@ -13,7 +13,6 @@
 //   THINK      "min,max" thinking time in ms for MODE=real (default 400,2500)
 //   STORE      "redis" or "memory" (default: redis when REDIS_URL is set)
 //   REDIS_URL  the Redis to use for STORE=redis
-//   DEFLATE=1  ask for permessage-deflate (the server must offer it: WS_DEFLATE=1)
 //   REPORT     write the result as JSON to this file
 import { fork } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
@@ -30,7 +29,6 @@ const SECONDS = Number(env.SECONDS ?? 30);
 const MODE = env.MODE === 'stress' ? 'stress' : 'real';
 const [THINK_MIN, THINK_MAX] = MODE === 'stress' ? [0, 0] : (env.THINK ?? '400,2500').split(',').map(Number);
 const STORE = env.STORE ?? (env.REDIS_URL ? 'redis' : 'memory');
-const DEFLATE = env.DEFLATE === '1';
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const pct = (xs: number[], p: number) => { if (!xs.length) return 0; const s = xs.slice().sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * p / 100))]; };
@@ -101,7 +99,7 @@ class Bot {
     return new Promise(resolve => {
       this.onJoin = resolve;
       this.startAt = performance.now();
-      const ws = this.ws = new WebSocket(url, { perMessageDeflate: DEFLATE });
+      const ws = this.ws = new WebSocket(url, { perMessageDeflate: false });
       ws.on('open', () => this.send({ t: 'hello', v: PROTOCOL_VERSION, token: `dev:${this.id}:${this.id}`, room: this.room, seq: 0 }));
       ws.on('message', (data: Buffer) => { if (ws === this.ws) this.receive(data); });
       ws.on('error', () => undefined);
@@ -209,7 +207,7 @@ for (let i = 0; i < 30; i++) {
 const cpuMs = (after.cpuUserMs + after.cpuSystemMs) - (before.cpuUserMs + before.cpuSystemMs);
 const types = Object.fromEntries([...m.byType].sort((a, b) => b[1].bytes - a[1].bytes).map(([k, v]) => [k, { n: v.n, avgBytes: Math.round(v.bytes / v.n), maxBytes: v.max, shareOfBytes: round(v.bytes / m.bytesIn * 100, 1) }]));
 const report = {
-  mode: MODE, store: STORE, tables: TABLES, players: bots.length, seconds: round(seconds, 1), deflate: DEFLATE,
+  mode: MODE, store: STORE, tables: TABLES, players: bots.length, seconds: round(seconds, 1),
   seatAllMs: Math.round(seatedMs),
   roundTripMs: dist(m.roundTrip), joinMs: dist(m.join), rejoinMs: dist(m.rejoin), createRoomMs: dist(roomMs),
   decisions: m.decisions, decisionsPerSecond: round(m.decisions / seconds, 1), hands: m.hands,

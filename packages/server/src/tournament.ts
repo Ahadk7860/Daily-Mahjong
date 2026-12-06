@@ -292,10 +292,15 @@ export class Tournament {
       this.tables = seatTables(order, round).map((players, i) => ({ code: `${this.code}-R${round}-T${i + 1}`, no: i + 1, players, done: false, live: [0, 0, 0, 0] }));
       this.save();
       if (final) await this.host.setStatus(this.spec.id, 'final_table').catch(err => this.host.log('error', 'tournament status not saved', { tournament: this.spec.id, error: String(err) }));
-      for (const slot of this.tables) {
-        const seats = slot.players.map(id => { const p = this.byId.get(id)!; return p.bot ? null : { id: p.id, name: p.name, guest: false }; });
-        await this.host.openTable(this, slot, seats, hands);
-      }
+      // Opening a table is a database call and a few store calls. Eight at a time, so a full field of 64 tables
+      // is seated in about a second rather than one table after another.
+      const waiting = this.tables.slice();
+      await Promise.all(Array.from({ length: Math.min(8, waiting.length) }, async () => {
+        for (let slot = waiting.shift(); slot; slot = waiting.shift()) {
+          const seats = slot.players.map(id => { const p = this.byId.get(id)!; return p.bot ? null : { id: p.id, name: p.name, guest: false }; });
+          await this.host.openTable(this, slot, seats, hands);
+        }
+      }));
       if (this.roundEndsAt !== null) this.after(this.format.roundCapMs, () => this.capRound());
       this.host.log('info', 'tournament round started', { tournament: this.spec.id, round, final, tables: this.tables.length });
       this.broadcast(true);

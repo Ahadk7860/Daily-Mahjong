@@ -166,3 +166,34 @@ test('a 256-player tournament seats everyone and finishes its first round', asyn
   assert.deepEqual(errors, []);
   await server.drain();
 });
+
+test('a backlog of finished hands is written game by game, each game in the order it was played', async () => {
+  const { server, backend, store } = await boot({ outboxRetryMs: 3600000 });
+  const order: string[] = [];
+  let inFlight = 0, most = 0;
+  const record = backend.recordHand.bind(backend);
+  backend.recordHand = async hand => { inFlight++; most = Math.max(most, inFlight); await sleep(5); order.push(`${hand.p_game_id}:${hand.p_hand_no}`); inFlight--; return record(hand); };
+  // What an outage leaves behind: twelve hands each from twenty games.
+  for (let g = 0; g < 20; g++) for (let h = 12; h >= 1; h--) {
+    const key = `outbox:game${g}:${h}`;
+    await store.set(key, JSON.stringify({ p_game_id: `game${g}`, p_hand_no: h, p_deltas: [0, 0, 0, 0] }));
+    await store.sadd('outbox', key);
+  }
+  await server.flushOutbox();
+  assert.equal(backend.hands.size, 240);
+  assert.deepEqual(await store.smembers('outbox'), []);
+  for (let g = 0; g < 20; g++) {
+    assert.deepEqual(order.filter(k => k.startsWith(`game${g}:`)).map(k => Number(k.split(':')[1])), Array.from({ length: 12 }, (_, i) => i + 1), 'hand 2 before hand 10');
+  }
+  assert.ok(most > 1 && most <= 8, `several games at a time, never a stampede (most at once: ${most})`);
+  // While the database is down nothing is dropped, and one failure stops the pass.
+  backend.failWrites = true;
+  for (let g = 0; g < 20; g++) { const key = `outbox:late${g}:1`; await store.set(key, JSON.stringify({ p_game_id: `late${g}`, p_hand_no: 1, p_deltas: [0, 0, 0, 0] })); await store.sadd('outbox', key); }
+  await server.flushOutbox();
+  assert.equal((await store.smembers('outbox')).length, 20);
+  backend.failWrites = false;
+  await server.flushOutbox();
+  assert.deepEqual(await store.smembers('outbox'), []);
+  assert.equal(backend.hands.size, 260);
+  await server.drain();
+});

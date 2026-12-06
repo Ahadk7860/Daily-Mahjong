@@ -1884,11 +1884,12 @@ var Table = class _Table {
     this.clearTimers();
   }
   // ---- Surviving a restart ----
-  serialize() {
+  // Pass `game` to save the table around a snapshot taken earlier (the server saves the hand's start plus its actions).
+  serialize(game = this.game.snapshot()) {
     return {
       config: this.config,
       seats: structuredClone(this.seats),
-      game: this.game.snapshot(),
+      game,
       bank: this.bank.slice(),
       handsPlayed: this.handsPlayed,
       startedAt: this.startedAt,

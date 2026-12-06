@@ -45,7 +45,11 @@ export class MemoryStore implements Store {
   async close() { /* nothing to close */ }
 }
 
-const RENEW = `if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('pexpire', KEYS[1], ARGV[2]) else return 0 end`;
+// Take a free lease or renew our own, in one round trip.
+const ACQUIRE = `local held = redis.call('get', KEYS[1])
+if held == ARGV[1] then redis.call('pexpire', KEYS[1], ARGV[2]) return 1 end
+if held then return 0 end
+redis.call('set', KEYS[1], ARGV[1], 'PX', ARGV[2]) return 1`;
 const RELEASE = `if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end`;
 
 export class RedisStore implements Store {
@@ -69,8 +73,7 @@ export class RedisStore implements Store {
   async srem(key: string, member: string) { await this.redis.srem(this.k(key), member); }
   async smembers(key: string) { return this.redis.smembers(this.k(key)); }
   async acquire(key: string, owner: string, ttlMs: number) {
-    if (await this.redis.set(this.k(key), owner, 'PX', ttlMs, 'NX')) return true;
-    return (await this.redis.eval(RENEW, 1, this.k(key), owner, String(ttlMs))) === 1;
+    return (await this.redis.eval(ACQUIRE, 1, this.k(key), owner, String(ttlMs))) === 1;
   }
   async release(key: string, owner: string) { await this.redis.eval(RELEASE, 1, this.k(key), owner); }
   async close() { await this.redis.quit().catch(() => undefined); }
