@@ -73,7 +73,13 @@ html.signed-in .site-header .lang-header{display:none}
 .site-header:has(>.button) .lang-header{display:none}
 html.signed-in .site-header:has(.lang-header)>.brand{margin-left:0}
 }
-@media(min-width:900px){.site-header:has(.account-nav)>.lang-header{display:none}.account-nav .lang-wide{align-self:center}}
+/* At 900 px and wider the button sits at the far left, ahead of the logo; the links stay. */
+@media(min-width:900px){.site-header:has(.account-nav)>.lang-header{display:none}.account-nav .lang-wide{align-self:center}
+.site-header .menu-toggle{display:block;position:absolute;left:calc(4% - 8px);top:50%;margin-top:-22px}
+.site-header>.brand{margin-left:52px}
+.site-menu-panel{width:380px}
+}
+@media(min-width:900px) and (max-width:1100px){body:not(.home) .site-header .menu-toggle{left:24px}}
 .site-menu-lang{margin-top:18px;padding:14px 4px 4px;border-top:1px solid #9fd5af1f}
 .site-footer .lang-switch{flex-basis:100%;width:max-content;max-width:100%}
 @media(max-width:760px){.status-line{font-size:13px;padding:8px 14px}.status-line u{display:none}}
