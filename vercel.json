@@ -5,7 +5,7 @@
   "redirects": [
     { "source": "/r/:code", "destination": "/play/?room=:code", "permanent": false },
     { "source": "/new", "destination": "/play/?new", "permanent": false },
-    { "source": "/u/:name", "destination": "/friends/?add=:name", "permanent": false },
+    { "source": "/u/:name", "destination": "/profile/?u=:name", "permanent": false },
     {
       "source": "/table",
       "destination": "/play/",

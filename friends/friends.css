@@ -10,6 +10,8 @@
 .people li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #9eb99d20}
 .people li:first-child{border-top:0}
 .people img{height:48px;width:auto}
+.people a.person-link{display:block;color:inherit;min-height:44px;align-content:center}
+.people a.person-link:hover b{text-decoration:underline;text-underline-offset:3px}
 .people b{display:block;font-size:17px;overflow-wrap:anywhere}
 .people small{display:block;font-size:13px;color:#93a897}
 .people-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
