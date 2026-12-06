@@ -1,5 +1,6 @@
 // Bundles the TypeScript packages into the single files the static pages import:
 //   rules/engine.js   the rules engine, for the table
+//   play/host.js      a room run in the host's browser (lobby + table), for rooms with no game server
 //   admin/money.js    prize and settlement sums, for the admin console
 // The site has no build step on its host, so the bundles are committed;
 // `--check` fails when one is out of date with its source.
@@ -8,6 +9,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const bundles = [
   { out: 'rules/engine.js', entry: 'packages/engine/src/index.ts', from: 'packages/engine/src', target: 'es2020' },
+  { out: 'play/host.js', entry: 'packages/server/src/host-bundle.ts', from: 'packages/server/src (peer.ts, lobby.ts, room.ts) and packages/engine/src', target: 'es2020',
+    // The table page already has the engine: share it rather than carry a second copy.
+    alias: { '@daily-mahjong/engine': '../rules/engine.js' }, external: ['../rules/engine.js'] },
   { out: 'admin/money.js', entry: 'packages/server/src/admin-bundle.ts', from: 'packages/payouts/src and packages/server/src/settle.ts', target: 'es2022' },
 ];
 const check = process.argv.includes('--check');
@@ -20,6 +24,7 @@ for (const b of bundles) {
     target: b.target,
     write: false,
     legalComments: 'none',
+    ...(b.alias ? { alias: b.alias, external: b.external } : {}),
     banner: { js: '// Generated from ' + b.from + ' by `npm run build`. Do not edit by hand.' },
   });
   const text = result.outputFiles[0].text;
