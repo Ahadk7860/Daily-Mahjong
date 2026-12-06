@@ -16,6 +16,7 @@ export default {
   "See tournaments": "睇比賽",
   "Cloud Mahjong": "Cloud Mahjong",
   "Join tonight’s tournament": "參加今晚比賽",
+  "Join 2K players playing Mahjong every day": "加入每日打麻雀嘅 2K 位玩家",
   "Practice free": "免費練習",
   "Free to enter · Hong Kong rules · Every night at 7 PM Pacific": "免費參加 · 香港規則 · 每晚太平洋時間 7 點",
   "Welcome": "歡迎",
