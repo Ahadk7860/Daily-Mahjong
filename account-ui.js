@@ -245,5 +245,11 @@ for (const target of [...triggers, nav].filter(Boolean)) {
 }
 // For other scripts on the page: load sign-in, or open the Log in / Sign up sheet.
 globalThis.dailyMahjongAccount = { ensure: ensureAccount, open: openFrom };
+// The Account page saved a new name or picture: show it in the header too.
+document.addEventListener('account:profile', (event) => {
+  if (!event.detail?.profile || !account) return;
+  profile = { ...profile, ...event.detail.profile };
+  renderNav(account.auth.state());
+});
 renderNav(null);
 if (returning || hasSavedAccount()) ensureAccount();

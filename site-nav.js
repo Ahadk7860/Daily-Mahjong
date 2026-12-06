@@ -1,0 +1,155 @@
+// The menu and the status line shared by every page with a .site-header.
+//
+// Under 900 px the header's links and Log in / Sign up give way to one button: two mahjong
+// tiles, ivory over green, that cross into an X. It opens a side panel with tonight's event,
+// the main pages, and the account at the bottom. At 900 px and wider the links stay in the
+// header and none of this shows. The status line under the header says when tonight's
+// tournament is, in the visitor's own time.
+//
+// Sign-in belongs to account-ui.js; this file only follows its `account:change` event.
+
+import { eventLine } from '/site-nav-model.js';
+import { avatarTile, isGuestName } from '/account/form-model.js';
+
+const header = document.querySelector('.site-header');
+const WIDE = '(min-width:900px)';
+
+const el = (tag, attrs = {}, ...children) => {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') node.className = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v === true ? '' : v);
+  }
+  node.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));
+  return node;
+};
+const tiles = () => [el('i', { class: 't', 'aria-hidden': 'true' }), el('i', { class: 'b', 'aria-hidden': 'true' })];
+
+const here = location.pathname.replace(/index\.html$/, '');
+const PAGES = [
+  { href: '/play/', label: 'Play', note: 'Practice against bots, or open a room for friends' },
+  { href: '/tournaments/', label: 'Tournaments', note: 'The Nightly 7 and its standings' },
+  { href: '/learn/', label: 'Learn', note: 'Hong Kong and American Mahjong, step by step' },
+  { href: '/settings/', label: 'Settings', note: 'Tiles, table view and sound' },
+];
+
+let signedIn = false;
+let profile = null;
+
+if (header) {
+  // ---- The button -------------------------------------------------------------------------
+  const toggle = el('button', { class: 'menu-toggle', type: 'button', 'aria-haspopup': 'dialog',
+    'aria-expanded': 'false', 'aria-controls': 'site-menu', 'aria-label': 'Menu' }, tiles());
+  header.append(toggle);
+
+  // ---- The panel --------------------------------------------------------------------------
+  const closeButton = el('button', { class: 'menu-toggle menu-close', type: 'button', 'aria-label': 'Close menu' }, tiles());
+  const eventText = el('b');
+  const eventDetail = el('span');
+  const eventLabel = el('p', { class: 'site-menu-eyebrow' }, 'TONIGHT');
+  const eventButton = el('a', { class: 'button button-jade', href: '/tournaments/' }, 'Join tonight');
+  const foot = el('div', { class: 'site-menu-foot' });
+  const menu = el('dialog', { class: 'site-menu', id: 'site-menu', 'aria-label': 'Menu' },
+    el('div', { class: 'site-menu-top' },
+      el('a', { class: 'site-menu-brand', href: '/', 'aria-label': 'Cloud Mahjong home' },
+        el('img', { src: '/assets/branding/cloud-mahjong/icon-128.png', alt: '', width: '98', height: '128' }),
+        el('span', {}, 'Cloud Mahjong')),
+      closeButton),
+    el('div', { class: 'site-menu-scroll' },
+      el('section', { class: 'site-menu-event', 'aria-label': 'Tonight’s tournament' },
+        eventLabel, el('p', { class: 'site-menu-event-text' }, eventText, eventDetail), eventButton),
+      el('nav', { 'aria-label': 'Menu' }, el('ul', { class: 'site-menu-rows' }, PAGES.map((p) => el('li', {},
+        el('a', { href: p.href, 'aria-current': here.startsWith(p.href) ? 'page' : null },
+          el('b', {}, p.label), el('small', {}, p.note), el('span', { 'aria-hidden': 'true' }, '›'))))))),
+    foot);
+  document.body.append(menu);
+
+  let closing = null;
+  const isOpen = () => menu.open && !closing;
+  function open() {
+    if (menu.open) return;
+    tick();
+    renderFoot();
+    menu.showModal();
+    toggle.setAttribute('aria-expanded', 'true');
+    document.documentElement.classList.add('menu-open');
+    // The next frame, so the panel slides and the tiles cross instead of jumping.
+    requestAnimationFrame(() => menu.classList.add('is-open'));
+  }
+  function close({ instant = false } = {}) {
+    if (!isOpen()) return;
+    menu.classList.remove('is-open');
+    toggle.setAttribute('aria-expanded', 'false');
+    document.documentElement.classList.remove('menu-open');
+    const finish = () => { clearTimeout(closing); closing = null; if (menu.open) menu.close(); };
+    const still = instant || matchMedia('(prefers-reduced-motion:reduce)').matches;
+    if (still) { closing = 0; return finish(); }
+    closing = setTimeout(finish, 320);      // a little longer than the slide
+  }
+  toggle.addEventListener('click', () => (isOpen() ? close() : open()));
+  closeButton.addEventListener('click', () => close());
+  // Escape: slide shut instead of vanishing.
+  menu.addEventListener('cancel', (event) => { event.preventDefault(); close(); });
+  // A tap on the dimmed page beside the panel.
+  menu.addEventListener('click', (event) => { if (event.target === menu) close(); });
+  // A link to a part of this same page: close first so the page can scroll there.
+  menu.addEventListener('click', (event) => {
+    const link = event.target.closest?.('a[href]');
+    if (link && new URL(link.href).pathname === location.pathname) close({ instant: true });
+  });
+  // Turning a phone or widening the window past the point where the links fit.
+  matchMedia(WIDE).addEventListener('change', (event) => { if (event.matches) close({ instant: true }); });
+
+  // ---- The account, at the bottom of the panel ------------------------------------------------
+  function renderFoot() {
+    const account = globalThis.dailyMahjongAccount;
+    const openSheet = (kind) => () => { close({ instant: true }); account?.open(kind); };
+    if (signedIn) {
+      const named = profile && !isGuestName(profile.displayName);
+      foot.replaceChildren(el('a', { class: 'site-menu-account', href: '/account/' },
+        el('img', { src: `/tiles/${avatarTile(profile?.avatar)}.webp`, alt: '', width: '100', height: '125' }),
+        el('span', {}, el('b', {}, named ? profile.displayName : 'Pick your table name'), el('small', {}, 'Account')),
+        el('span', { 'aria-hidden': 'true' }, '›')));
+    } else {
+      // Pages without the sign-in sheet (the guides) send the visitor to the Account page.
+      if (!account) {
+        foot.replaceChildren(
+          el('a', { class: 'button button-outline', href: '/account/' }, 'Log in'),
+          el('a', { class: 'button button-ivory', href: '/account/' }, 'Sign up'));
+        return;
+      }
+      foot.replaceChildren(
+        el('button', { class: 'button button-outline', type: 'button', onclick: openSheet('login') }, 'Log in'),
+        el('button', { class: 'button button-ivory', type: 'button', onclick: openSheet('signup') }, 'Sign up'));
+    }
+  }
+  document.addEventListener('account:change', (event) => {
+    const { state, profile: next } = event.detail ?? {};
+    signedIn = Boolean(state?.signedIn && !state.isGuest);
+    profile = signedIn ? next ?? null : null;
+    renderFoot();
+  });
+  document.addEventListener('account:profile', (event) => {
+    if (event.detail?.profile) { profile = event.detail.profile; renderFoot(); }
+  });
+  renderFoot();
+
+  // ---- Tonight, in the panel and in the status line under the header --------------------------
+  const line = document.querySelector('.status-line');
+  const lineText = line?.querySelector('[data-status-text]');
+  function tick() {
+    let now;
+    try { now = eventLine(new Date()); } catch { return; }    // a browser without time zones keeps the plain text
+    eventLabel.textContent = now.live ? 'LIVE NOW' : 'TONIGHT';
+    eventText.textContent = now.live ? 'Nightly 7 is live' : now.text;
+    eventDetail.textContent = now.detail;
+    eventButton.textContent = now.live ? 'Go to the tournament' : 'Join tonight';
+    if (lineText) lineText.textContent = `${now.text} · ${now.detail}`;
+    if (line) line.classList.toggle('is-live', now.live);
+  }
+  tick();
+  setInterval(() => { if (!document.hidden) tick(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+}
