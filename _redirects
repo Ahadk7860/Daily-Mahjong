@@ -8,4 +8,4 @@
 /table/*    /play/  302
 /archive/*  /play/  302
 # A player's friend link.
-/u/:name  /friends/?add=:name  302
+/u/:name  /profile/?u=:name  302

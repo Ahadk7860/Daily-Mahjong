@@ -27,7 +27,7 @@ export function requestOutcome(result, name) {
 /** Cleans what was typed or pasted into the Add friend box: a username, an @name or a friend link. */
 export function usernameFrom(text) {
   let t = String(text ?? '').trim();
-  const link = /\/u\/([^/?#\s]+)/.exec(t) ?? /[?&]add=([^&#\s]+)/.exec(t);
+  const link = /\/u\/([^/?#\s]+)/.exec(t) ?? /[?&](?:add|u)=([^&#\s]+)/.exec(t);
   if (link) { try { t = decodeURIComponent(link[1]); } catch { t = link[1]; } }
   return t.replace(/^@/, '').trim();
 }

@@ -95,3 +95,5 @@
 }
 @media(prefers-reduced-motion:reduce){.switch input,.switch input:after{transition:none}}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.acct-public{font-size:14px;padding:10px 0 4px;margin-top:2px;min-height:44px;gap:8px}
+.acct-public[hidden]{display:none}

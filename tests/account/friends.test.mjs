@@ -84,3 +84,35 @@ test('createFriends calls the database functions and turns their errors into cod
   await friends.inviteToTable('u2', 'abcd12');
   assert.deepEqual(calls.at(-1), ['invite_friend_to_table', { p_user: 'u2', p_room: 'ABCD12' }]);
 });
+
+// ---- The public profile page ----
+import { wantedName, profileLink, sinceText, relation, statTiles } from '../../profile/model.js';
+
+test('profile: the link names a possible username or nothing', () => {
+  assert.equal(wantedName('?u=Mei-Wong'), 'Mei-Wong');
+  assert.equal(wantedName('?u=%40Mei-Wong'), 'Mei-Wong');
+  for (const bad of ['', '?u=', '?u=ab', '?u=bad_name', '?u=a--b', '?u=-abc', '?u=%25', '?u=abc*', '?u=' + 'a'.repeat(17)]) {
+    assert.equal(wantedName(bad), '', bad);
+  }
+  assert.equal(profileLink('Mei-Wong'), 'https://mahjong.money/u/Mei-Wong');
+  assert.equal(usernameFrom('https://mahjong.money/profile/?u=Mei-Wong'), 'Mei-Wong');
+  assert.equal(sinceText('2026-12-05T00:00:00Z', 'en-US'), 'Playing since December 2026');
+  assert.equal(sinceText('nonsense'), '');
+});
+
+test('profile: how the viewer stands to the player', () => {
+  const target = { id: 'u2' };
+  assert.equal(relation({ viewerId: null, target }).kind, 'visitor');
+  assert.equal(relation({ viewerId: 'u2', target }).kind, 'self');
+  assert.equal(relation({ viewerId: 'u1', target }).kind, 'none');
+  assert.deepEqual(relation({ viewerId: 'u1', target, friends: [{ id: 'u2', since: 'x' }] }), { kind: 'friends', since: 'x' });
+  assert.deepEqual(relation({ viewerId: 'u1', target, requests: [{ id: 'u2', incoming: true, requestId: 7 }] }), { kind: 'incoming', requestId: 7 });
+  assert.equal(relation({ viewerId: 'u1', target, requests: [{ id: 'u2', incoming: false, requestId: 8 }] }).kind, 'outgoing');
+  assert.equal(relation({ viewerId: 'u1', target, blocked: [{ id: 'u2' }], friends: [{ id: 'u2' }] }).kind, 'blocked');
+});
+
+test('profile: own figures', () => {
+  const tiles = statTiles({ hands: 40, wins: 10, winRate: 0.25, bestStreak: 3, biggestFaan: 8 });
+  assert.deepEqual(tiles.map((t) => t.value), ['40', '10', '25%', '3', '8 faan']);
+  assert.deepEqual(statTiles(null).map((t) => t.value), ['0', '0', '0%', '0', '0 faan']);
+});

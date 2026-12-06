@@ -301,10 +301,14 @@ function render() {
   unsaved.clear();
   const picture = el('img', { alt: '', width: '100', height: '125' });
   const nameNode = el('b');
+  const publicLink = el('a', { class: 'text-link acct-public', href: '/profile/' }, 'View public profile');
   const identity = {
     update() {
       picture.src = `/tiles/${avatarTile(profile.avatar)}.webp`;
-      nameNode.textContent = isGuestName(profile.displayName) ? 'New player' : profile.displayName;
+      const guest = isGuestName(profile.displayName);
+      nameNode.textContent = guest ? 'New player' : profile.displayName;
+      publicLink.hidden = guest;
+      publicLink.href = `/profile/?u=${encodeURIComponent(profile.displayName ?? '')}`;
     },
   };
   identity.update();
@@ -313,7 +317,7 @@ function render() {
     ? `Playing since ${since.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}` : null;
   root.replaceChildren(
     el('div', { class: 'acct-identity' }, picture,
-      el('div', {}, nameNode, el('small', {}, [user.email, joined].filter(Boolean).join(' · ')))),
+      el('div', {}, nameNode, el('small', {}, [user.email, joined].filter(Boolean).join(' · ')), publicLink)),
     profileCard(identity), signInCard(user), prizeCard(), sessionCard());
 }
 
