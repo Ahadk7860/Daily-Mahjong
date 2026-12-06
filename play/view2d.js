@@ -184,10 +184,10 @@ export class FlatView {
   sync(game, ui = {}) {
     if (!game.wall) return;
     const me = this.me, seen = new Uint8Array(144);
-    const out = layoutTable(game, ui, this.layout, me, this, (uid, seat, lx, ly, lz, pose, scale, delay) => {
+    const out = layoutTable(game, ui, this.layout, me, this, (uid, seat, lx, ly, lz, pose, scale, delay, lean, upright) => {
       const r = (seat - me + 4) % 4;
       const [sx, sy, w] = project(lx * COS[r] + lz * SIN[r], ly, -lx * SIN[r] + lz * COS[r]);
-      const name = pose + r, P = M.poses[name];
+      const name = pose + (upright ? 0 : r), P = M.poses[name];
       const s = P.depth / w * scale;
       const t = this.tiles[uid];
       seen[uid] = 1;
