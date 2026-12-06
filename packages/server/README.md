@@ -214,3 +214,13 @@ dropped browser, an absent player, a deploy, a crash, a database outage, and the
 its HTTP API. `test/stress.test.ts` adds the crowd: 240 players arriving, dropping and returning at once, a client that
 stops reading, clients that send rubbish, sockets that never sign in, a 256-player tournament, and a backlog of
 finished hands after an outage. The Redis tests use `REDIS_URL` if set (CI), else a local `redis-server`, else they are skipped.
+
+## Arena events (the Nightly 7)
+
+A tournament whose `format.kind` is `arena` has no rounds. From its start time the coordinator seats
+connected players at 4-hand matches, re-seats each player when their match ends, fills tables with
+house bots after 30 seconds, and lets players who enter late in until `join_minutes` (40) after the
+start. No new match starts after that; the event finishes when the last table does. Points are
+4 / 2 / 1 / 0 per match, doubled for a first place on a streak of two or more. The server asks the
+database every hour to keep a week of Nightly 7 events on the schedule
+(`ensure_nightly_tournaments`, migration `20261206001000`). Player rules: `/tournaments/rules/`.

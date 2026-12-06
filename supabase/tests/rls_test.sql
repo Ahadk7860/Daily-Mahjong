@@ -6,6 +6,9 @@
 \o /dev/null
 begin;
 
+-- The nightly events the last migration put on the schedule get their own section at the end.
+delete from public.tournaments where name = 'Nightly 7';
+
 create schema t;
 grant usage on schema t to anon, authenticated, service_role;
 
@@ -309,6 +312,42 @@ do $$ begin
   assert not (select is_guest from public.profiles
               where id = '00000000-0000-0000-0000-00000000000a'), 'upgrade clears is_guest';
 end $$;
+
+-- ---------- the Nightly 7 arena ----------
+reset role;
+do $$
+declare n int; t0 public.tournaments;
+begin
+  assert public.ensure_nightly_tournaments(7) = 7, 'a week of nightly events is created';
+  assert public.ensure_nightly_tournaments(7) = 0, 'and only once';
+  select count(*) into n from public.tournaments where name = 'Nightly 7'
+    and to_char(start_at at time zone 'America/Los_Angeles', 'HH24:MI') = '19:00' and status = 'registration'
+    and format->>'kind' = 'arena' and entry_cents = 0;
+  assert n = 7, 'each starts at 7 PM Pacific, free, as an arena';
+  assert app.format_int('{"join_minutes": 25}', 'join_minutes', 40) = 25, 'format_int reads a number';
+  assert app.format_int('{"join_minutes": "x"}', 'join_minutes', 40) = 40, 'format_int falls back';
+end $$;
+select t.claims('00000000-0000-0000-0000-00000000000b');
+set local role authenticated;
+select t.throws('select public.ensure_nightly_tournaments(7)', 'permission denied');
+reset role;
+-- An arena that started ten minutes ago still takes entries; one past its join window does not;
+-- an event in rounds that has started never does.
+insert into public.tournaments (id, name, status, start_at, reg_opens_at, format) values
+  ('11111111-0000-4000-8000-000000000001', 'Arena open', 'running', now() - interval '10 minutes', now() - interval '1 day', '{"kind": "arena", "join_minutes": 40}'),
+  ('11111111-0000-4000-8000-000000000002', 'Arena closed', 'running', now() - interval '41 minutes', now() - interval '1 day', '{"kind": "arena", "join_minutes": 40}'),
+  ('11111111-0000-4000-8000-000000000003', 'Rounds running', 'running', now() - interval '10 minutes', now() - interval '1 day', '{"rounds": 3}');
+select t.claims('00000000-0000-0000-0000-00000000000b');
+set local role authenticated;
+do $$
+declare e public.entries;
+begin
+  e := public.register_for_tournament('11111111-0000-4000-8000-000000000001');
+  assert e.status = 'registered', 'late entry to a running arena';
+end $$;
+select t.throws($$select public.register_for_tournament('11111111-0000-4000-8000-000000000002')$$, 'registration is not open');
+select t.throws($$select public.register_for_tournament('11111111-0000-4000-8000-000000000003')$$, 'registration is not open');
+reset role;
 
 \o
 select 'all rls tests passed' as result;

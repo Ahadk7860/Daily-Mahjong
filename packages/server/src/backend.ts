@@ -48,6 +48,10 @@ export interface Backend {
   dueTournaments(now: number): Promise<TournamentSpec[]>;
   // Closes check-in (paid entries that did not check in become no-shows) and returns who is playing.
   tournamentEntrants(id: string): Promise<Entrant[]>;
+  // Arena events: everyone entered right now (no check-in step), asked again while joining is open.
+  arenaEntrants(id: string): Promise<Entrant[]>;
+  // Make sure the coming nights' Nightly 7 events exist. Returns how many were created.
+  ensureNightly(days: number): Promise<number>;
   setTournamentStatus(id: string, status: TournamentStatus): Promise<void>;
   saveTournamentResults(id: string, results: TournamentResult[]): Promise<void>;
   // The event's money settings and ledger, read when it finishes. Null if the event is unknown.
@@ -133,6 +137,8 @@ export class MemoryBackend implements Backend {
   }
 
   async tournamentEntrants(id: string): Promise<Entrant[]> { return this.tournaments.get(id)?.entrants ?? []; }
+  async arenaEntrants(id: string): Promise<Entrant[]> { return this.tournaments.get(id)?.entrants ?? []; }
+  async ensureNightly(): Promise<number> { return 0; }
 
   async setTournamentStatus(id: string, status: TournamentStatus): Promise<void> {
     const t = this.tournaments.get(id);
@@ -266,7 +272,15 @@ export class SupabaseBackend implements Backend {
     return rows.map(r => {
       const f = r.format ?? {};
       const format: TournamentSpec['format'] = {};
-      const set = <K extends keyof TournamentSpec['format']>(k: K, v: number | undefined) => { if (v !== undefined) format[k] = v; };
+      const set = (k: Exclude<keyof TournamentSpec['format'], 'kind'>, v: number | undefined) => { if (v !== undefined) format[k] = v; };
+      if (f.kind === 'arena') format.kind = 'arena';
+      const mins = (k: 'arenaMs' | 'joinMs', v: number | undefined) => set(k, v === undefined ? undefined : v * 60000);
+      mins('arenaMs', num(f.minutes));
+      mins('joinMs', num(f.join_minutes));
+      set('matchHands', num(f.match_hands));
+      set('minMatches', num(f.min_matches));
+      const fill = num(f.bot_fill_seconds);
+      set('botFillMs', fill === undefined ? undefined : fill * 1000);
       set('rounds', num(f.rounds));
       set('handsPerRound', num(f.hands_per_round));
       set('finalHands', num(f.final_hands));
@@ -285,6 +299,16 @@ export class SupabaseBackend implements Backend {
     const rows = await this.rest('GET', `entries?tournament_id=eq.${t}&status=eq.checked_in&select=id,user_id,registered_at,profiles(display_name)&order=registered_at`) as
       { id: string; user_id: string; registered_at: string; profiles: { display_name: string } | null }[];
     return rows.map(r => ({ entryId: r.id, userId: r.user_id, name: r.profiles?.display_name ?? 'Player', registeredAt: Date.parse(r.registered_at) }));
+  }
+
+  async arenaEntrants(id: string): Promise<Entrant[]> {
+    const rows = await this.rest('GET', `entries?tournament_id=eq.${encodeURIComponent(id)}&status=in.(registered,paid,checked_in)&select=id,user_id,registered_at,profiles(display_name)&order=registered_at`) as
+      { id: string; user_id: string; registered_at: string; profiles: { display_name: string } | null }[];
+    return rows.map(r => ({ entryId: r.id, userId: r.user_id, name: r.profiles?.display_name ?? 'Player', registeredAt: Date.parse(r.registered_at) }));
+  }
+
+  async ensureNightly(days: number): Promise<number> {
+    return Number(await this.rest('POST', 'rpc/ensure_nightly_tournaments', { p_days: days })) || 0;
   }
 
   async setTournamentStatus(id: string, status: TournamentStatus): Promise<void> {

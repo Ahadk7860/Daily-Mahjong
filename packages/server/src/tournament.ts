@@ -22,10 +22,21 @@ export interface TournamentFormat {
   breakMs: number;             // between rounds
   smallFieldHands: number;     // fewer than 8 players: one round of this many hands, no final
   minFaan: number;
+  // Arena (the Nightly 7): no rounds. Players are seated at a new short match as soon as they finish one.
+  kind: 'rounds' | 'arena';
+  arenaMs: number;             // how long the event is billed to run
+  joinMs: number;              // players may join, and new matches start, until this long after the start
+  matchHands: number;
+  botFillMs: number;           // waiting this long with fewer than four ready: house bots take the empty seats
+  restMs: number;              // a pause between a player's matches, to read the result
+  minMatches: number;          // fewer finished matches than this: ranked after everyone who has them
+  tickMs: number;              // how often the arena looks for players to seat
+  entrantPollMs: number;       // how often it looks for players who entered after the start
 }
 
 export const DEFAULT_FORMAT: TournamentFormat = {
   rounds: 3, handsPerRound: 8, roundCapMs: 25 * 60000, finalHands: 8, carryOverPct: 50, breakMs: 2 * 60000, smallFieldHands: 16, minFaan: 3,
+  kind: 'rounds', arenaMs: 60 * 60000, joinMs: 40 * 60000, matchHands: 4, botFillMs: 30000, restMs: 12000, minMatches: 3, tickMs: 2000, entrantPollMs: 15000,
 };
 
 export const MAX_TABLES = 64;
@@ -55,6 +66,10 @@ export interface PlayerRow {
   finalRaw: number | null;
   place: number | null;        // final place, once known
   prize?: number;              // prize owed in cents, once the event is settled
+  matches?: number;            // arena: matches finished
+  streak?: number;             // arena: first places in a row
+  freeAt?: number;             // arena: when the player may be seated again
+  last?: string[];             // arena: who they played last
 }
 
 export interface TableSlot {
@@ -79,6 +94,8 @@ export interface TournamentRecord {
   breakEndsAt: number | null;
   doneAt: number | null;
   watch?: EventWatch;
+  startedAt?: number | null;
+  matchNo?: number;
 }
 
 export interface TournamentResult { entryId: string; userId: string; place: number; points: number }
@@ -99,6 +116,8 @@ export interface TournamentHost {
   saveResults(id: string, results: TournamentResult[]): Promise<void>;
   // Works out the prizes and records them in the ledger. Returns cents by user id; empty for an event with no money.
   settle(id: string, finishers: { userId: string; place: number; tieOrder: number }[]): Promise<Map<string, number>>;
+  // Arena: everyone entered right now, so players who join after the start get a seat.
+  entrants?(id: string): Promise<Entrant[]>;
   // Earlier first rounds, for the seating check, and where review flags are kept.
   seatingHistory(): Promise<PastSeating[]>;
   saveFlags(flags: Flag[]): Promise<void>;
@@ -142,6 +161,23 @@ export function shuffled<T>(items: T[], rand: (n: number) => number = randomInt)
   return a;
 }
 
+// Arena points for one match: placement points, doubled for a first place that extends a streak of two or more.
+export function arenaPoints(place: number, streakBefore: number): number {
+  return PLACE_POINTS[place - 1] * (place === 1 && streakBefore >= 2 ? 2 : 1);
+}
+
+// Who sits together next: the longest-waiting player, then up to three more from the front of the queue,
+// passing over (when there is a choice) anyone the first player met in their last match.
+export function pickTable(queue: string[], lastOf: (id: string) => string[]): string[] {
+  const [first, ...rest] = queue;
+  if (!first) return [];
+  const met = new Set(lastOf(first));
+  const window = rest.slice(0, 7);
+  const fresh = window.filter(id => !met.has(id));
+  const others = [...fresh, ...window.filter(id => met.has(id))].slice(0, 3);
+  return [first, ...others];
+}
+
 export const tournamentCode = (id: string) => 'EV' + id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toUpperCase();
 const key = (code: string) => `tour:${code}`;
 
@@ -158,6 +194,11 @@ export class Tournament {
   roundEndsAt: number | null = null;
   breakEndsAt: number | null = null;
   doneAt: number | null = null;
+  startedAt: number | null = null;
+  matchNo = 0;
+  private waiting = new Map<string, number>();   // arena: free players who are connected, and since when
+  private lastEntrantPoll = 0;
+  private ticking = false;
   watch: EventWatch = newWatch();   // what the integrity checks have seen so far
   closed = false;
   members = new Map<Conn, User>();
@@ -181,6 +222,7 @@ export class Tournament {
 
   static async start(spec: TournamentSpec, entrants: Entrant[], host: TournamentHost): Promise<Tournament> {
     const t = new Tournament({ spec, code: tournamentCode(spec.id), format: { ...DEFAULT_FORMAT, ...spec.format } }, host);
+    if (t.format.kind === 'arena') return t.startArena(entrants);
     const field = entrants.slice().sort((a, b) => a.registeredAt - b.registeredAt).slice(0, Math.min(spec.maxPlayers, MAX_TABLES * 4));
     if (field.length < Math.max(4, spec.minPlayers)) {
       // Too small a field: the event is called off and every paid entry is refunded (the payout flow handles the money).
@@ -214,7 +256,8 @@ export class Tournament {
     const rec = JSON.parse(raw) as TournamentRecord;
     const t = new Tournament(rec, host);
     Object.assign(t, { state: rec.state, round: rec.round, small: rec.small, players: rec.players, tables: rec.tables, finalists: rec.finalists,
-      roundEndsAt: rec.roundEndsAt, breakEndsAt: rec.breakEndsAt, doneAt: rec.doneAt, watch: rec.watch ?? newWatch() });
+      roundEndsAt: rec.roundEndsAt, breakEndsAt: rec.breakEndsAt, doneAt: rec.doneAt, watch: rec.watch ?? newWatch(),
+      startedAt: rec.startedAt ?? null, matchNo: rec.matchNo ?? 0 });
     t.index();
     return t;
   }
@@ -222,6 +265,16 @@ export class Tournament {
   // After a rebuild: restart the clocks and pick up any table that finished while nobody was listening.
   async resume(): Promise<void> {
     const now = this.host.now();
+    if (this.state === 'arena') {
+      for (const slot of this.tables.filter(s => !s.done)) {
+        const result = await this.host.tableResult(slot.code);
+        if (result === undefined) continue;
+        if (result === null) this.host.log('error', 'tournament table lost; scored as it stood', { tournament: this.spec.id, table: slot.code });
+        await this.tableOver(slot.code, result ?? slot.live.map((points, seat) => ({ seat, name: '', points, place: 0 })));
+      }
+      this.armArena();
+      return;
+    }
     if (this.state === 'break' && this.breakEndsAt !== null) this.after(this.breakEndsAt - now, () => void this.beginRound(this.round + 1));
     if ((this.state === 'round' || this.state === 'final') && this.roundEndsAt !== null) this.after(this.roundEndsAt - now, () => this.capRound());
     if (this.state !== 'round' && this.state !== 'final') return;
@@ -250,7 +303,8 @@ export class Tournament {
   save(): void {
     if (this.closed) return;
     const rec: TournamentRecord = { spec: this.spec, code: this.code, format: this.format, state: this.state, round: this.round, small: this.small,
-      players: this.players, tables: this.tables, finalists: this.finalists, roundEndsAt: this.roundEndsAt, breakEndsAt: this.breakEndsAt, doneAt: this.doneAt, watch: this.watch };
+      players: this.players, tables: this.tables, finalists: this.finalists, roundEndsAt: this.roundEndsAt, breakEndsAt: this.breakEndsAt, doneAt: this.doneAt, watch: this.watch,
+      startedAt: this.startedAt, matchNo: this.matchNo };
     const json = JSON.stringify(rec);
     this.queue(() => this.host.store.set(key(this.code), json));
   }
@@ -263,6 +317,130 @@ export class Tournament {
   private clearTimers(): void {
     for (const t of this.timers) clearTimeout(t);
     this.timers.clear();
+  }
+
+  // ---- Arena ----
+
+  private newRow(e: Entrant): PlayerRow {
+    return { id: e.userId, entryId: e.entryId, name: e.name, bot: false, registeredAt: e.registeredAt,
+      points: 0, raw: 0, lost: 0, bestFaan: 0, finalPoints: null, finalRaw: null, place: null, matches: 0, streak: 0, freeAt: 0, last: [] };
+  }
+
+  private async startArena(entrants: Entrant[]): Promise<Tournament> {
+    const { host, spec } = this;
+    this.state = 'arena';
+    this.round = 1;
+    this.startedAt = host.now();
+    this.lastEntrantPoll = this.startedAt;
+    this.players = entrants.slice().sort((a, b) => a.registeredAt - b.registeredAt).slice(0, spec.maxPlayers).map(e => this.newRow(e));
+    this.index();
+    this.save();
+    this.queue(() => host.store.sadd('tours', this.code));
+    await host.setStatus(spec.id, 'running').catch(err => host.log('error', 'tournament status not saved', { tournament: spec.id, error: String(err) }));
+    host.log('info', 'arena started', { tournament: spec.id, code: this.code, players: this.players.length });
+    this.armArena();
+    return this;
+  }
+
+  get joinClosesAt(): number { return (this.startedAt ?? 0) + this.format.joinMs; }
+
+  private armArena(): void {
+    this.after(this.format.tickMs, () => void this.arenaTick());
+    // A match that somehow outlives the hour by a long way ends after the hand in play.
+    const hardStop = (this.startedAt ?? this.host.now()) + this.format.arenaMs + 15 * 60000;
+    this.after(hardStop - this.host.now(), () => this.capRound());
+  }
+
+  // Add anyone who entered since the last look. Called on a slow clock, and at once when a stranger connects.
+  async admit(force = false): Promise<void> {
+    const now = this.host.now();
+    if (this.state !== 'arena' || !this.host.entrants || now >= this.joinClosesAt) return;
+    if (now - this.lastEntrantPoll < (force ? Math.min(3000, this.format.entrantPollMs) : this.format.entrantPollMs)) return;
+    this.lastEntrantPoll = now;
+    try {
+      let added = 0;
+      for (const e of await this.host.entrants(this.spec.id)) {
+        if (this.byId.has(e.userId) || this.players.length >= this.spec.maxPlayers) continue;
+        const row = this.newRow(e);
+        this.players.push(row);
+        this.byId.set(row.id, row);
+        added++;
+      }
+      if (added) { this.save(); this.broadcast(true); }
+    } catch (err) { this.host.log('error', 'arena entrants not read', { tournament: this.spec.id, error: String(err) }); }
+  }
+
+  private busyIds(): Set<string> {
+    return new Set(this.tables.filter(s => !s.done).flatMap(s => s.players));
+  }
+
+  // One turn of the arena clock: let late entrants in, seat whoever is ready, and finish when the last table is done.
+  private async arenaTick(): Promise<void> {
+    if (this.closed || this.state !== 'arena' || this.ticking) return;
+    this.ticking = true;
+    try {
+      const now = this.host.now();
+      await this.admit();
+      if (now >= this.joinClosesAt) {
+        this.waiting.clear();
+        if (this.tables.every(s => s.done)) { await this.finish(); return; }
+      } else {
+        const busy = this.busyIds();
+        const here = new Set([...this.members.values()].map(u => u.id));
+        for (const id of [...this.waiting.keys()]) if (!here.has(id) || busy.has(id)) this.waiting.delete(id);
+        for (const id of here) {
+          const p = this.byId.get(id);
+          if (p && !busy.has(id) && !this.waiting.has(id) && (p.freeAt ?? 0) <= now) this.waiting.set(id, now);
+        }
+        const before = this.matchNo;
+        for (;;) {
+          const queue = [...this.waiting].sort((a, b) => a[1] - b[1]).map(([id]) => id);
+          if (!queue.length) break;
+          const full = queue.length >= 4;
+          if (!full && now - this.waiting.get(queue[0])! < this.format.botFillMs) break;
+          const four = pickTable(queue, id => this.byId.get(id)?.last ?? []);
+          for (const id of four) this.waiting.delete(id);
+          await this.openMatch(four);
+        }
+        if (this.matchNo !== before) this.broadcast(true);
+      }
+    } catch (err) { this.host.log('error', 'arena tick failed', { tournament: this.spec.id, error: String(err) }); }
+    finally {
+      this.ticking = false;
+      if (!this.closed && this.state === 'arena') this.after(this.format.tickMs, () => void this.arenaTick());
+    }
+  }
+
+  // A new match for up to four players, in random seats; house bots take the rest.
+  private async openMatch(ids: string[]): Promise<void> {
+    const no = ++this.matchNo;
+    const bots = Array.from({ length: 4 - ids.length }, (_, i) => `bot:${no}:${i + 1}`);
+    const players = shuffled([...ids, ...bots]);
+    const slot: TableSlot = { code: `${this.code}-R1-T${no}`, no, players, done: false, live: [0, 0, 0, 0] };
+    this.tables.push(slot);
+    this.save();
+    const seats = players.map(id => { const p = this.byId.get(id); return p ? { id: p.id, name: p.name, guest: false } : null; });
+    await this.host.openTable(this, slot, seats, this.format.matchHands);
+    this.host.log('info', 'arena match started', { tournament: this.spec.id, table: slot.code, humans: ids.length });
+  }
+
+  private async matchOver(slot: TableSlot, scores: number[]): Promise<void> {
+    const now = this.host.now();
+    const humans = slot.players.filter(id => this.byId.has(id));
+    tablePlaces(scores).forEach((place, seat) => {
+      const p = this.byId.get(slot.players[seat]);
+      if (!p) return;
+      p.points += arenaPoints(place, p.streak ?? 0);
+      p.streak = place === 1 ? (p.streak ?? 0) + 1 : 0;
+      p.matches = (p.matches ?? 0) + 1;
+      p.freeAt = now + this.format.restMs;
+      p.last = humans.filter(id => id !== p.id);
+    });
+    this.tables = this.tables.filter(s => s !== slot);
+    this.save();
+    this.broadcast(true);
+    // The players keep the result on screen; the table itself is put away at once so a restart leaves nothing behind.
+    await this.host.closeTable(slot.code);
   }
 
   // ---- Rounds ----
@@ -315,7 +493,7 @@ export class Tournament {
 
   // Where a player sits this round.
   placeOf(userId: string): { slot: TableSlot; seat: number } | null {
-    if (this.state !== 'round' && this.state !== 'final') return null;
+    if (this.state !== 'round' && this.state !== 'final' && this.state !== 'arena') return null;
     for (const slot of this.tables) {
       const seat = slot.players.indexOf(userId);
       if (seat >= 0) return slot.done ? null : { slot, seat };
@@ -357,6 +535,7 @@ export class Tournament {
     slot.done = true;
     const scores = [0, 1, 2, 3].map(seat => standings.find(s => s.seat === seat)?.points ?? 0);
     slot.live = scores;
+    if (this.state === 'arena') { await this.matchOver(slot, scores); return; }
     tablePlaces(scores).forEach((place, seat) => {
       const p = this.byId.get(slot.players[seat]);
       if (!p) return;
@@ -384,10 +563,13 @@ export class Tournament {
 
   // Final places: 1-4 from the final table, the rest from the qualifying standings. Bots never place.
   finalOrder(): PlayerRow[] {
-    const humans = this.players.filter(p => !p.bot);
+    // Arena: someone who entered but never finished a match has no place.
+    const humans = this.players.filter(p => !p.bot && (this.format.kind !== 'arena' || (p.matches ?? 0) > 0));
     const finalists = humans.filter(p => p.finalPoints !== null)
       .sort((a, b) => finalScore(b, this.format.carryOverPct) - finalScore(a, this.format.carryOverPct) || (b.finalRaw ?? 0) - (a.finalRaw ?? 0) || compareRows(a, b));
-    const rest = humans.filter(p => p.finalPoints === null).sort(compareRows);
+    // Arena: players short of the minimum number of matches come after everyone who has it.
+    const short = (p: PlayerRow) => Number(this.format.kind === 'arena' && (p.matches ?? 0) < this.format.minMatches);
+    const rest = humans.filter(p => p.finalPoints === null).sort((a, b) => short(a) - short(b) || compareRows(a, b));
     return [...finalists, ...rest];
   }
 
@@ -404,6 +586,7 @@ export class Tournament {
       await this.host.saveResults(this.spec.id, results);
       await this.host.setStatus(this.spec.id, 'completed');
     } catch (err) { this.host.log('error', 'tournament results not saved', { tournament: this.spec.id, results, error: String(err) }); }
+    if (!results.length) { this.host.log('info', 'tournament finished with no players', { tournament: this.spec.id }); return; }
     // Prizes come after the results are safe: a problem with the money never loses the placings.
     try {
       const prizes = await this.host.settle(this.spec.id, order.filter(p => p.entryId).map((p, i) => ({ userId: p.id, place: p.place!, tieOrder: i })));
@@ -434,18 +617,27 @@ export class Tournament {
   standings(): (TournamentRow & { id: string; bot: boolean })[] {
     const done = this.state === 'done';
     const order = done ? this.finalOrder() : this.ranked().filter(p => !p.bot);
-    return order.map((p, i) => ({ id: p.id, bot: p.bot, place: i + 1, name: p.name, points: done ? this.pointsOf(p) : p.points, raw: p.raw, you: false, ...(p.prize ? { prize: p.prize } : {}) }));
+    return order.map((p, i) => ({ id: p.id, bot: p.bot, place: i + 1, name: p.name, points: done ? this.pointsOf(p) : p.points, raw: p.raw, you: false, ...(p.prize ? { prize: p.prize } : {}),
+      ...(this.format.kind === 'arena' ? { matches: p.matches ?? 0, fire: (p.streak ?? 0) >= 2 } : {}) }));
   }
 
   view(user: User, rows = this.standings()): TournamentView {
     const at = this.placeOf(user.id);
     const mine = rows.find(r => r.id === user.id);
-    const strip = (r: TournamentRow & { id: string; bot: boolean }): TournamentRow => ({ place: r.place, name: r.name, points: r.points, raw: r.raw, you: r.id === user.id, ...(r.prize ? { prize: r.prize } : {}) });
+    const strip = (r: TournamentRow & { id: string; bot: boolean }): TournamentRow => ({ place: r.place, name: r.name, points: r.points, raw: r.raw, you: r.id === user.id, ...(r.prize ? { prize: r.prize } : {}),
+      ...(r.matches !== undefined ? { matches: r.matches, fire: r.fire } : {}) });
+    const now = this.host.now();
+    const me = this.byId.get(user.id);
     return {
       code: this.code, name: this.spec.name, state: this.state, round: this.round, rounds: this.small ? 1 : this.format.rounds,
       players: this.players.filter(p => !p.bot).length, table: at?.slot.no ?? null, seat: at?.seat ?? null,
       nextInMs: this.state === 'break' && this.breakEndsAt !== null ? Math.max(0, this.breakEndsAt - this.host.now()) : null,
       top: rows.slice(0, 20).map(strip), you: mine ? strip(mine) : null,
+      ...(this.format.kind === 'arena' ? { arena: {
+        joinInMs: Math.max(0, this.joinClosesAt - now), endsInMs: Math.max(0, (this.startedAt ?? now) + this.format.arenaMs - now),
+        entered: !!me, minMatches: this.format.minMatches, matchHands: this.format.matchHands,
+        nextInMs: me && !at && now < this.joinClosesAt ? Math.max(0, (me.freeAt ?? 0) - now) : null,
+      } } : {}),
     };
   }
 
@@ -466,6 +658,8 @@ export class Tournament {
   join(conn: Conn, user: User): void {
     this.members.set(conn, user);
     conn.send({ t: 'tournament', tour: this.view(user) } as ServerMsg);
+    // Arena: someone who entered after the start is let in as soon as they arrive.
+    if (this.state === 'arena' && !this.byId.has(user.id)) void this.admit(true);
   }
 
   leave(conn: Conn): void { this.members.delete(conn); }
