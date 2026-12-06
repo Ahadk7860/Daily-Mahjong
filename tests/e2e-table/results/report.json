@@ -1,6 +1,6 @@
 {
- "startedAt": "2026-12-06T01:05:20.462Z",
- "commit": "6a40fb7",
+ "startedAt": "2026-12-06T01:33:32.118Z",
+ "commit": "b1a1f40",
  "scenarios": {
   "play2d": {
    "pass": true,
@@ -50,12 +50,12 @@
   },
   "switch": {
    "pass": true,
-   "seconds": 52,
+   "seconds": 53,
    "metrics": {
     "switches": [
      {
       "label": "3D to 2.5D on my turn",
-      "ms": 65,
+      "ms": 62,
       "reloaded": false,
       "stateSame": true,
       "shown": {
@@ -66,7 +66,7 @@
      },
      {
       "label": "2.5D to 3D on my turn",
-      "ms": 45,
+      "ms": 37,
       "reloaded": false,
       "stateSame": true,
       "shown": {
@@ -77,7 +77,7 @@
      },
      {
       "label": "3D to 2.5D again",
-      "ms": 41,
+      "ms": 29,
       "reloaded": false,
       "stateSame": true,
       "shown": {
@@ -215,7 +215,7 @@
   },
   "tile-hit-areas": {
    "pass": true,
-   "seconds": 2,
+   "seconds": 1,
    "metrics": {
     "laptop-1440x900": {
      "hand": 14,
@@ -862,30 +862,30 @@
   },
   "repeat": {
    "pass": true,
-   "seconds": 20,
+   "seconds": 21,
    "metrics": {
     "2d first visit": {
-     "readyMs": 75,
-     "playableMs": 79,
+     "readyMs": 74,
+     "playableMs": 83,
      "requests": 15,
-     "kB": 791
+     "kB": 793
     },
     "2d repeat visit (browser cache)": {
      "readyMs": 58,
-     "playableMs": 80,
+     "playableMs": 73,
      "requests": 15,
      "kB": 2,
      "fromCache": 5
     },
     "3d first visit": {
-     "readyMs": 224,
-     "playableMs": 2589,
+     "readyMs": 230,
+     "playableMs": 1383,
      "requests": 13,
      "kB": 7
     },
     "3d repeat visit (browser cache)": {
-     "readyMs": 230,
-     "playableMs": 1380,
+     "readyMs": 210,
+     "playableMs": 2493,
      "requests": 13,
      "kB": 2,
      "fromCache": 4
@@ -893,8 +893,8 @@
     "serviceWorker": {
      "registered": true,
      "repeat2d": {
-      "readyMs": 75,
-      "playableMs": 81,
+      "readyMs": 63,
+      "playableMs": 73,
       "requests": 15,
       "kB": 0,
       "fromServiceWorker": 15
@@ -906,8 +906,8 @@
      }
     },
     "reloadMidHandSolo": {
-     "discardsBefore": 12,
-     "afterReload": "New game sheet (hand and scores gone)"
+     "discardsBefore": 13,
+     "afterReload": "phase discard, discards 13"
     }
    }
   },
@@ -981,11 +981,11 @@
   },
   "online": {
    "pass": true,
-   "seconds": 309,
+   "seconds": 243,
    "metrics": {
-    "joinToFirstPromptMs": 1379,
+    "joinToFirstPromptMs": 946,
     "reloadMidHand": {
-     "resumeMs": 137,
+     "resumeMs": 142,
      "sameHand": true,
      "sameDiscards": true,
      "sameScores": true
@@ -995,39 +995,39 @@
      "backInMs": 1017
     },
     "hand": {
-     "result": "North Bot wins",
-     "discards": 19,
+     "result": "South Bot wins",
+     "discards": 16,
      "missed": 0,
      "fairDealShown": "Fair deal checked ✓"
     },
     "roundTrip": {
      "discard": {
-      "n": 22,
-      "p50ms": 10.3,
-      "p95ms": 14.1,
-      "maxMs": 14.7
+      "n": 19,
+      "p50ms": 9.8,
+      "p95ms": 14.9,
+      "maxMs": 14.9
      },
      "claimAnswer": {
       "n": 3,
-      "p50ms": 1062.4,
-      "p95ms": 1075,
-      "maxMs": 1075
+      "p50ms": 1068.4,
+      "p95ms": 1090.9,
+      "maxMs": 1090.9
      },
      "nextHand": {
       "n": 1,
-      "p50ms": 11.6,
-      "p95ms": 11.6,
-      "maxMs": 11.6
+      "p50ms": 12.3,
+      "p95ms": 12.3,
+      "maxMs": 12.3
      },
-     "framesReceived": 278,
-     "bytesReceived": 24319,
-     "biggestFrameBytes": 1471,
-     "framesSent": 44,
+     "framesReceived": 234,
+     "bytesReceived": 21431,
+     "biggestFrameBytes": 1540,
+     "framesSent": 38,
      "note": "time from the action leaving the browser to the next message from the table; after a claim answer or Next hand the table may wait on bots or other players first"
     },
     "twoPlayers": {
-     "aResult": "North Bot wins",
-     "bResult": "North Bot wins",
+     "aResult": "West Bot wins",
+     "bResult": "West Bot wins",
      "sameScores": true,
      "sameDiscards": true,
      "missed": 0
@@ -1199,14 +1199,8 @@
     }
    },
    "shot": "tests/e2e-table/results/viewport-laptop-1440x900-2d-midhand.jpg"
-  },
-  {
-   "severity": "low",
-   "scenario": "repeat",
-   "title": "Reloading (or an accidental refresh) in the middle of a solo hand loses the hand and the session scores; the page comes back to the New game sheet",
-   "note": "online rooms resume from the server; solo play keeps nothing"
   }
  ],
  "externalHosts": [],
- "finishedAt": "2026-12-06T01:26:01.242Z"
+ "finishedAt": "2026-12-06T01:37:34.712Z"
 }
