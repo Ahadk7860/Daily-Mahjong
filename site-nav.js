@@ -63,6 +63,21 @@ if (header) {
   // On wide screens the switch sits with Log in / Sign up, where the header has them.
   const accountNav = header.querySelector('.account-nav');
   if (accountNav) { const wide = languageSwitch(); wide.classList.add('lang-wide'); accountNav.prepend(wide); }
+  // The envelope joins the account button there too, so the header stays one row. Left loose in
+  // a three-column header grid, it wrapped onto a second row under the logo. account-ui.js
+  // redraws that group on every sign-in change, so the envelope is put back after each redraw.
+  if (accountNav) {
+    const wideMail = matchMedia('(min-width:900px)');
+    const placeMail = () => {
+      if (!wideMail.matches) { if (mailLink.parentNode !== header) headerLang.after(mailLink); return; }
+      if (mailLink.parentNode === accountNav) return;
+      const button = [...accountNav.children].find((node) => node.matches('.button'));
+      accountNav.insertBefore(mailLink, button ?? null);
+    };
+    placeMail();
+    wideMail.addEventListener('change', placeMail);
+    new MutationObserver(placeMail).observe(accountNav, { childList: true });
+  }
 
   // ---- The panel --------------------------------------------------------------------------
   const closeButton = el('button', { class: 'menu-toggle menu-close', type: 'button', 'aria-label': 'Close menu' }, tiles());
