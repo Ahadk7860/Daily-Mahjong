@@ -38,6 +38,7 @@ of meta tags. supabase-js loads from a pinned jsDelivr URL; once there is a bund
 | `profiles.js` | `getMyProfile()`, `getPublicProfiles(ids)`, `updateProfile({displayName, avatar})`, `updatePrivate({venmoHandle, zelleContact, birthDate, country, state})`, `saveSettings(patch)`, `importLocalSettings(local)` |
 | `stats.js` | `getMyStats()` (win rate, self-draw rate, average faan, streaks...), `getRecentHands({limit, before})`, `getHandForReplay(id)` |
 | `tournaments.js` | `listUpcoming()`, `getField(id)`, `getResults(id)`, `register(id)`, `withdraw(id)`, `checkIn(id)`, `myEntries()`, `myLedger()`, `markPrizeReceived(ledgerId)` |
+| `email-link.js` | asks Supabase for email links without a PKCE challenge, so a link works in any browser or device; `client.js` `takeAuthRedirect()` reads the tokens (or the error) the link brings back and `auth.ready()` signs in with them |
 | `turnstile.js` | `createTokenSource({siteKey, container})` → `getToken()`; used by auth for guest creation, sign-up and email links |
 | `turnstile-server.js` | `verifyTurnstileToken(token, {secret, remoteIp, expectedAction})` for the game server (e.g. room creation) |
 | `errors.js` | `AccountError` with a stable `code`: `name_taken`, `name_not_allowed`, `venmo_taken`, `birth_date_locked`, `guest_not_allowed`, `mfa_required`, `not_open`, `captcha_failed`, ... |

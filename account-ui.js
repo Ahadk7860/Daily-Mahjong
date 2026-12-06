@@ -13,7 +13,7 @@ const dialog = document.querySelector('#account-dialog');
 const nav = document.querySelector('.account-nav');
 const triggers = [...document.querySelectorAll('[data-account]')];
 // Read before lib/account tidies the URL: a Google or email link just brought the player back.
-const returning = /[?&](code|error_description)=|[#&]access_token=/.test(location.search + location.hash);
+const returning = /[?&#](code|error|error_code|error_description|access_token)=/.test(location.search + location.hash);
 
 const el = (tag, attrs = {}, ...children) => {
   const node = document.createElement(tag);
@@ -35,6 +35,12 @@ const MESSAGES = {
   name_not_allowed: 'That name is not allowed. Try another.',
   name_invalid: 'Use 3 to 16 letters, numbers or dashes.',
   rate_limited: 'Too many tries. Wait a minute and try again.',
+  over_email_send_rate_limit: 'Too many emails sent just now. Wait a few minutes and try again.',
+  over_request_rate_limit: 'Too many tries. Wait a minute and try again.',
+  otp_expired: 'That sign-in link was already used or has expired. Enter your email and we will send a new one.',
+  access_denied: 'That sign-in link was already used or has expired. Enter your email and we will send a new one.',
+  link_not_finished: 'That sign-in link could not be finished here. Enter your email and we will send a new one.',
+  network: 'Could not reach the sign-in service. Check your connection and try again.',
 };
 const say = (error) => MESSAGES[error?.code] ?? error?.message ?? 'Something went wrong. Try again.';
 
@@ -42,6 +48,7 @@ let account = null;
 let profile = null;
 let mode = 'login';
 let notice = null;   // { kind: 'ok' | 'error', text }
+let emailDraft = '';  // what the visitor has typed, kept while the sheet redraws
 
 // True when this browser may hold something lib/account must act on right away: a full account's
 // saved session (supabase-js keeps it under sb-<project>-auth-token), a sign-in that is half way
@@ -130,7 +137,7 @@ function shell(eyebrow, title, ...body) {
     el('h2', { id: 'account-title' }, title),
     ...body,
     notice ? el('p', { class: `account-notice account-notice-${notice.kind}`, role: 'status' }, notice.text) : null,
-  ];
+  ].filter(Boolean);
 }
 
 function busy(button, label, work) {
@@ -162,13 +169,17 @@ function renderSignIn() {
 
   const email = el('input', { type: 'email', name: 'email', required: '', autocomplete: 'email',
     placeholder: 'you@example.com', class: 'account-input', 'aria-label': 'Email address' });
+  // The sheet redraws when sign-in finishes loading; keep what was typed, and the cursor.
+  const typing = dialog.querySelector('input[name="email"]') === document.activeElement;
+  email.value = emailDraft;
+  email.addEventListener('input', () => { emailDraft = email.value; });
   const send = el('button', { class: 'button button-outline account-wide', type: 'submit' }, 'Email me a link');
   const form = el('form', { class: 'account-form' }, email, send);
   form.addEventListener('submit', busy(send, 'Sending…', async () => {
     await ensureAccount();
     if (!account) throw new Error('Sign-in is unavailable right now.');
     await account.auth.sendEmailLink(email.value);
-    notice = { kind: 'ok', text: `Check ${email.value.trim()} for a sign-in link. It works once and expires in an hour.` };
+    notice = { kind: 'ok', text: `Check ${email.value.trim()} for a sign-in link. It works once, on any device, and expires in an hour.` };
   }));
 
   dialog.replaceChildren(...shell(
@@ -187,6 +198,7 @@ function renderSignIn() {
         signup ? 'Log in' : 'Sign up')),
     el('a', { class: 'text-link dialog-dismiss', href: '/play/' }, 'Or play a practice game as a guest ↗'),
   ));
+  if (typing) email.focus();
 }
 
 function renderAccount() {

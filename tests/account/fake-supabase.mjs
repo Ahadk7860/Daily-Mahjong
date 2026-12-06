@@ -47,6 +47,13 @@ export function fakeSupabase({ session = null, rpc = {}, tables = {}, auth = {} 
         record('auth.updateUser', args);
         return auth.updateUser ? auth.updateUser(...args) : { data: {}, error: null };
       },
+      async setSession(tokens) {
+        record('auth.setSession', tokens);
+        if (auth.setSession) return auth.setSession(tokens);
+        current = { ...tokens, user: { id: 'user-1', is_anonymous: false } };
+        listener('SIGNED_IN', current);
+        return { data: { session: current, user: current.user }, error: null };
+      },
       async signOut() { record('auth.signOut'); current = null; return { error: null }; },
       mfa: {},
     },
