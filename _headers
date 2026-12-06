@@ -1,11 +1,38 @@
-# Cache rules for static hosts that read a _headers file (Cloudflare Pages, Netlify).
+# Response headers for static hosts that read a _headers file (Cloudflare Pages, Netlify).
+# vercel.json carries the same rules for Vercel; keep the two in step.
+#
+# On these hosts every matching rule applies, and two Cache-Control values would be joined into
+# one conflicting header. So no two rules below that set Cache-Control match the same path.
+# Anything not listed keeps the host default (revalidate on every use): the pages and the
+# unhashed scripts and styles, so a deploy shows up at once and module files never mix versions.
+
+/*
+  X-Content-Type-Options: nosniff
+
 # These files carry a hash of their content in their names, so they never change.
 /play/assets/*.webp
   Cache-Control: public, max-age=31536000, immutable
 /table3d/assets/*.webp
   Cache-Control: public, max-age=31536000, immutable
+# three.js r170. Its name has no version: rename the file when upgrading it.
 /table3d/vendor/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Pictures and the font keep their names when they change, so they are reused for a day without
+# asking, then for up to a week more while a fresh copy is fetched in the background.
+/tiles/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/assets/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/hero.webp
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/instrument-serif.ttf
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# The table's service worker must be checked on every visit so a new one takes over promptly.
+/play/sw.js
+  Cache-Control: no-cache
+
 # The organizer console: never framed, never cached by a shared cache, never indexed.
 /admin/*
   X-Frame-Options: DENY

@@ -1,0 +1,1212 @@
+{
+ "startedAt": "2026-12-06T01:05:20.462Z",
+ "commit": "6a40fb7",
+ "scenarios": {
+  "play2d": {
+   "pass": true,
+   "seconds": 41,
+   "metrics": {
+    "hands": 3,
+    "results": [
+     "Leon wins",
+     "Jo wins",
+     "May wins"
+    ],
+    "discards": 47,
+    "claimsTaken": 5,
+    "claimsPassed": 1,
+    "kongs": 0,
+    "wins": 0,
+    "methods": {
+     "button": 16,
+     "keys": 16,
+     "double": 15
+    },
+    "seconds": 41
+   }
+  },
+  "play3d": {
+   "pass": true,
+   "seconds": 346,
+   "metrics": {
+    "hands": 3,
+    "results": [
+     "Leon wins",
+     "Jo wins",
+     "May wins"
+    ],
+    "discards": 47,
+    "claimsTaken": 5,
+    "claimsPassed": 1,
+    "kongs": 0,
+    "wins": 0,
+    "methods": {
+     "button": 16,
+     "keys": 16,
+     "double": 15
+    },
+    "seconds": 346
+   }
+  },
+  "switch": {
+   "pass": true,
+   "seconds": 52,
+   "metrics": {
+    "switches": [
+     {
+      "label": "3D to 2.5D on my turn",
+      "ms": 65,
+      "reloaded": false,
+      "stateSame": true,
+      "shown": {
+       "pick": 14,
+       "visible": 144,
+       "hand": 14
+      }
+     },
+     {
+      "label": "2.5D to 3D on my turn",
+      "ms": 45,
+      "reloaded": false,
+      "stateSame": true,
+      "shown": {
+       "pick": 14,
+       "visible": 144,
+       "hand": 14
+      }
+     },
+     {
+      "label": "3D to 2.5D again",
+      "ms": 41,
+      "reloaded": false,
+      "stateSame": true,
+      "shown": {
+       "pick": 14,
+       "visible": 144,
+       "hand": 14
+      }
+     }
+    ],
+    "rapid": {
+     "stateSame": true,
+     "endedIn": "2d"
+    },
+    "midAnimation": {
+     "endedIn": "3d"
+    },
+    "handFinished": true,
+    "reloadsOnSwitch": false
+   }
+  },
+  "switch-from-2d": {
+   "pass": true,
+   "seconds": 7,
+   "metrics": {
+    "firstSwitchMs": 1455,
+    "backMs": 34,
+    "secondTo3dMs": 43,
+    "reloaded": false,
+    "viewAfterReload": "3d"
+   }
+  },
+  "enhanced-offer": {
+   "pass": true,
+   "seconds": 1,
+   "metrics": {
+    "enhancedButtonShown": true,
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+   }
+  },
+  "controls2d": {
+   "pass": true,
+   "seconds": 4,
+   "metrics": {
+    "startTitle": "Hong Kong Mahjong",
+    "newGame": [
+     {
+      "field": "faan",
+      "value": "1",
+      "minFaan": 1,
+      "saved": 1,
+      "label": "Tiles: Neon"
+     },
+     {
+      "field": "faan",
+      "value": "0",
+      "minFaan": 0,
+      "saved": 0,
+      "label": "Tiles: Neon"
+     },
+     {
+      "field": "faan",
+      "value": "3",
+      "minFaan": 3,
+      "saved": 3,
+      "label": "Tiles: Neon"
+     },
+     {
+      "field": "skill",
+      "value": "0",
+      "minFaan": 3,
+      "saved": 0,
+      "label": "Tiles: Neon"
+     },
+     {
+      "field": "skill",
+      "value": "1",
+      "minFaan": 3,
+      "saved": 1,
+      "label": "Tiles: Neon"
+     },
+     {
+      "field": "tiles",
+      "value": "after-dark",
+      "minFaan": 3,
+      "saved": "after-dark",
+      "label": "Tiles: After Dark"
+     },
+     {
+      "field": "tiles",
+      "value": "neon",
+      "minFaan": 3,
+      "saved": "neon",
+      "label": "Tiles: Neon"
+     }
+    ],
+    "largeTiles": {
+     "normalPx": 90.2,
+     "largePx": 103.5
+    },
+    "sound": {
+     "before": "true",
+     "after": "false",
+     "label": "Sound off"
+    },
+    "zoomOnDiscard": "block"
+   }
+  },
+  "controls3d": {
+   "pass": true,
+   "seconds": 55,
+   "metrics": {
+    "seatView": {
+     "hand": 14,
+     "notClickable": 0
+    },
+    "topView": {
+     "hand": 14,
+     "notClickable": 0
+    },
+    "topViewShot": "tests/e2e-table/results/controls3d-top-view.jpg",
+    "layout": {
+     "label": "Layout: Classic",
+     "name": "classic"
+    },
+    "classicLayout": {
+     "hand": 14,
+     "notClickable": 0
+    },
+    "classicLayoutShot": "tests/e2e-table/results/controls3d-classic-layout.jpg",
+    "drag": {
+     "tilted": true,
+     "springsBack": true
+    }
+   }
+  },
+  "tile-hit-areas": {
+   "pass": true,
+   "seconds": 2,
+   "metrics": {
+    "laptop-1440x900": {
+     "hand": 14,
+     "faceWidthPx": 63.6,
+     "tilesWithStolenFace": 0,
+     "worstSharePct": 0
+    },
+    "phone-landscape-844x390": {
+     "hand": 14,
+     "faceWidthPx": 28.2,
+     "tilesWithStolenFace": 0,
+     "worstSharePct": 5
+    }
+   }
+  },
+  "viewports": {
+   "pass": true,
+   "seconds": 178,
+   "metrics": {
+    "phone-portrait-390x844": {
+     "rotatePrompt": true,
+     "midHand": {
+      "zones": {
+       "my discards": {
+        "tiles": 11,
+        "covered": 11,
+        "offScreen": 0
+       },
+       "other discards": {
+        "tiles": 30,
+        "covered": 30,
+        "offScreen": 0
+       },
+       "my hand": {
+        "tiles": 10,
+        "covered": 10,
+        "offScreen": 0
+       },
+       "my melds and flowers": {
+        "tiles": 4,
+        "covered": 4,
+        "offScreen": 0
+       },
+       "other melds and flowers": {
+        "tiles": 13,
+        "covered": 13,
+        "offScreen": 0
+       }
+      },
+      "by": {
+       "my discards under rotate": 11,
+       "other discards under rotate": 30,
+       "my hand under rotate": 10,
+       "my melds and flowers under rotate": 4,
+       "other melds and flowers under rotate": 13
+      },
+      "platesHidden": [
+       {
+        "plate": "西 May West -16",
+        "hiddenShare": 1,
+        "under": [
+         "rotate"
+        ]
+       },
+       {
+        "plate": "北 Jo North -16",
+        "hiddenShare": 1,
+        "under": [
+         "rotate"
+        ]
+       },
+       {
+        "plate": "南 Leon South +48",
+        "hiddenShare": 1,
+        "under": [
+         "rotate"
+        ]
+       },
+       {
+        "plate": "東 You East Dealer -16",
+        "hiddenShare": 1,
+        "under": [
+         "rotate"
+        ]
+       }
+      ],
+      "bar": {
+       "y": 0,
+       "h": 118,
+       "w": 390
+      },
+      "dock": {
+       "y": 804,
+       "h": 40,
+       "w": 390
+      },
+      "scrollX": false,
+      "toolsRows": 2
+     },
+     "midHandShot": "tests/e2e-table/results/viewport-phone-portrait-390x844-2d-midhand.jpg",
+     "threeD": {
+      "rotatePrompt": true,
+      "usesRack": true,
+      "hand": 14,
+      "rackButtonPx": {
+       "w": 26.9,
+       "h": 35.8
+      },
+      "rackCoveredBy": [
+       "#rotate"
+      ],
+      "shot": "tests/e2e-table/results/viewport-phone-portrait-390x844-3d-myturn.jpg",
+      "played": {
+       "discards": 0,
+       "missed": 6,
+       "blocked": 0,
+       "methods": {
+        "rack": 3
+       }
+      }
+     }
+    },
+    "phone-landscape-844x390": {
+     "rotatePrompt": false,
+     "midHand": {
+      "zones": {
+       "my discards": {
+        "tiles": 11,
+        "covered": 0,
+        "offScreen": 0
+       },
+       "other discards": {
+        "tiles": 30,
+        "covered": 0,
+        "offScreen": 0
+       },
+       "my hand": {
+        "tiles": 10,
+        "covered": 0,
+        "offScreen": 0
+       },
+       "my melds and flowers": {
+        "tiles": 4,
+        "covered": 0,
+        "offScreen": 0
+       },
+       "other melds and flowers": {
+        "tiles": 13,
+        "covered": 2,
+        "offScreen": 0
+       }
+      },
+      "by": {
+       "other melds and flowers under seat": 2
+      },
+      "platesHidden": [],
+      "bar": {
+       "y": 0,
+       "h": 32,
+       "w": 844
+      },
+      "dock": {
+       "y": 356,
+       "h": 34,
+       "w": 844
+      },
+      "scrollX": false,
+      "toolsRows": 1
+     },
+     "midHandShot": "tests/e2e-table/results/viewport-phone-landscape-844x390-2d-midhand.jpg",
+     "myTurn": {
+      "hand": 14,
+      "usesRack": false,
+      "notTappable": 0,
+      "partlyOffScreen": 0,
+      "coveredBy": [
+       "div.flat"
+      ],
+      "tileWidthPx": 39.9,
+      "freeWidthPx": 26.6,
+      "smallestButtonPx": 24,
+      "buttonsOffScreen": []
+     },
+     "myTurnShot": "tests/e2e-table/results/viewport-phone-landscape-844x390-2d-myturn.jpg",
+     "played": {
+      "discards": 6,
+      "missed": 0,
+      "blocked": 0,
+      "methods": {
+       "button": 2,
+       "double": 4
+      }
+     },
+     "threeD": {
+      "rotatePrompt": false,
+      "usesRack": false,
+      "hand": 14,
+      "notTappable": 0,
+      "coveredBy": [],
+      "shot": "tests/e2e-table/results/viewport-phone-landscape-844x390-3d-myturn.jpg",
+      "played": {
+       "discards": 3,
+       "missed": 0,
+       "blocked": 0,
+       "methods": {
+        "button": 1,
+        "double": 2
+       }
+      }
+     }
+    },
+    "phone-landscape-932x430": {
+     "rotatePrompt": false,
+     "midHand": {
+      "zones": {
+       "my discards": {
+        "tiles": 11,
+        "covered": 0,
+        "offScreen": 0
+       },
+       "other discards": {
+        "tiles": 30,
+        "covered": 0,
+        "offScreen": 0
+       },
+       "my hand": {
+        "tiles": 10,
+        "covered": 0,
+        "offScreen": 0
+       },
+       "my melds and flowers": {
+        "tiles": 4,
+        "covered": 0,
+        "offScreen": 0
+       },
+       "other melds and flowers": {
+        "tiles": 13,
+        "covered": 2,
+        "offScreen": 0
+       }
+      },
+      "by": {
+       "other melds and flowers under seat": 2
+      },
+      "platesHidden": [],
+      "bar": {
+       "y": 0,
+       "h": 32,
+       "w": 932
+      },
+      "dock": {
+       "y": 396,
+       "h": 34,
+       "w": 932
+      },
+      "scrollX": false,
+      "toolsRows": 1
+     },
+     "midHandShot": "tests/e2e-table/results/viewport-phone-landscape-932x430-2d-midhand.jpg",
+     "myTurn": {
+      "hand": 14,
+      "usesRack": false,
+      "notTappable": 0,
+      "partlyOffScreen": 0,
+      "coveredBy": [
+       "div.flat"
+      ],
+      "tileWidthPx": 44,
+      "freeWidthPx": 31.5,
+      "smallestButtonPx": 24,
+      "buttonsOffScreen": []
+     },
+     "myTurnShot": "tests/e2e-table/results/viewport-phone-landscape-932x430-2d-myturn.jpg",
+     "played": {
+      "discards": 6,
+      "missed": 0,
+      "blocked": 0,
+      "methods": {
+       "button": 2,
+       "double": 4
+      }
+     },
+     "threeD": {
+      "rotatePrompt": false,
+      "usesRack": false,
+      "hand": 14,
+      "notTappable": 0,
+      "coveredBy": [],
+      "shot": "tests/e2e-table/results/viewport-phone-landscape-932x430-3d-myturn.jpg",
+      "played": {
+       "discards": 3,
+       "missed": 0,
+       "blocked": 0,
+       "methods": {
+        "button": 1,
+        "double": 2
+       }
+      }
+     }
+    },
+    "tablet-768x1024": {
+     "rotatePrompt": false,
+     "midHand": {
+      "zones": {
+       "my discards": {
+        "tiles": 11,
+        "covered": 0,
+        "offScreen": 0
+       },
+       "other discards": {
+        "tiles": 30,
+        "covered": 0,
+        "offScreen": 0
+       },
+       "my hand": {
+        "tiles": 10,
+        "covered": 0,
+        "offScreen": 0
+       },
+       "my melds and flowers": {
+        "tiles": 4,
+        "covered": 0,
+        "offScreen": 0
+       },
+       "other melds and flowers": {
+        "tiles": 13,
+        "covered": 0,
+        "offScreen": 0
+       }
+      },
+      "by": {},
+      "platesHidden": [
+       {
+        "plate": "西 May West -16",
+        "hiddenShare": 1,
+        "under": [
+         "sound",
+         "help",
+         "tools",
+         "newgame"
+        ]
+       }
+      ],
+      "bar": {
+       "y": 0,
+       "h": 102,
+       "w": 768
+      },
+      "dock": {
+       "y": 966,
+       "h": 58,
+       "w": 768
+      },
+      "scrollX": false,
+      "toolsRows": 2
+     },
+     "midHandShot": "tests/e2e-table/results/viewport-tablet-768x1024-2d-midhand.jpg",
+     "myTurn": {
+      "hand": 14,
+      "usesRack": false,
+      "notTappable": 0,
+      "partlyOffScreen": 0,
+      "coveredBy": [
+       "div.flat"
+      ],
+      "tileWidthPx": 48.1,
+      "freeWidthPx": 34.4,
+      "smallestButtonPx": 38,
+      "buttonsOffScreen": []
+     },
+     "myTurnShot": "tests/e2e-table/results/viewport-tablet-768x1024-2d-myturn.jpg",
+     "played": {
+      "discards": 6,
+      "missed": 0,
+      "blocked": 0,
+      "methods": {
+       "button": 2,
+       "double": 4
+      }
+     },
+     "threeD": {
+      "rotatePrompt": false,
+      "usesRack": false,
+      "hand": 14,
+      "notTappable": 0,
+      "coveredBy": [],
+      "shot": "tests/e2e-table/results/viewport-tablet-768x1024-3d-myturn.jpg",
+      "played": {
+       "discards": 3,
+       "missed": 0,
+       "blocked": 0,
+       "methods": {
+        "button": 1,
+        "double": 2
+       }
+      }
+     }
+    },
+    "laptop-1440x900": {
+     "rotatePrompt": false,
+     "midHand": {
+      "zones": {
+       "my discards": {
+        "tiles": 11,
+        "covered": 0,
+        "offScreen": 0
+       },
+       "other discards": {
+        "tiles": 30,
+        "covered": 0,
+        "offScreen": 0
+       },
+       "my hand": {
+        "tiles": 10,
+        "covered": 0,
+        "offScreen": 0
+       },
+       "my melds and flowers": {
+        "tiles": 4,
+        "covered": 0,
+        "offScreen": 0
+       },
+       "other melds and flowers": {
+        "tiles": 13,
+        "covered": 4,
+        "offScreen": 0
+       }
+      },
+      "by": {
+       "other melds and flowers under seat": 4
+      },
+      "platesHidden": [],
+      "bar": {
+       "y": 0,
+       "h": 58,
+       "w": 1440
+      },
+      "dock": {
+       "y": 842,
+       "h": 58,
+       "w": 1440
+      },
+      "scrollX": false,
+      "toolsRows": 1
+     },
+     "midHandShot": "tests/e2e-table/results/viewport-laptop-1440x900-2d-midhand.jpg",
+     "myTurn": {
+      "hand": 14,
+      "usesRack": false,
+      "notTappable": 0,
+      "partlyOffScreen": 0,
+      "coveredBy": [
+       "div.flat"
+      ],
+      "tileWidthPx": 90.2,
+      "freeWidthPx": 64.4,
+      "smallestButtonPx": 38,
+      "buttonsOffScreen": []
+     },
+     "myTurnShot": "tests/e2e-table/results/viewport-laptop-1440x900-2d-myturn.jpg",
+     "played": {
+      "discards": 6,
+      "missed": 0,
+      "blocked": 0,
+      "methods": {
+       "button": 2,
+       "keys": 2,
+       "double": 2
+      }
+     }
+    },
+    "desktop-1920x1080": {
+     "rotatePrompt": false,
+     "midHand": {
+      "zones": {
+       "my discards": {
+        "tiles": 11,
+        "covered": 0,
+        "offScreen": 0
+       },
+       "other discards": {
+        "tiles": 30,
+        "covered": 0,
+        "offScreen": 0
+       },
+       "my hand": {
+        "tiles": 10,
+        "covered": 0,
+        "offScreen": 0
+       },
+       "my melds and flowers": {
+        "tiles": 4,
+        "covered": 0,
+        "offScreen": 0
+       },
+       "other melds and flowers": {
+        "tiles": 13,
+        "covered": 0,
+        "offScreen": 0
+       }
+      },
+      "by": {},
+      "platesHidden": [],
+      "bar": {
+       "y": 0,
+       "h": 58,
+       "w": 1920
+      },
+      "dock": {
+       "y": 1022,
+       "h": 58,
+       "w": 1920
+      },
+      "scrollX": false,
+      "toolsRows": 1
+     },
+     "midHandShot": "tests/e2e-table/results/viewport-desktop-1920x1080-2d-midhand.jpg",
+     "myTurn": {
+      "hand": 14,
+      "usesRack": false,
+      "notTappable": 0,
+      "partlyOffScreen": 0,
+      "coveredBy": [
+       "div.flat"
+      ],
+      "tileWidthPx": 110.6,
+      "freeWidthPx": 79,
+      "smallestButtonPx": 38,
+      "buttonsOffScreen": []
+     },
+     "myTurnShot": "tests/e2e-table/results/viewport-desktop-1920x1080-2d-myturn.jpg",
+     "played": {
+      "discards": 6,
+      "missed": 0,
+      "blocked": 0,
+      "methods": {
+       "button": 2,
+       "keys": 2,
+       "double": 2
+      }
+     }
+    }
+   }
+  },
+  "load": {
+   "pass": true,
+   "seconds": 46,
+   "metrics": {
+    "2d cable uncompressed": {
+     "readyMs": 585,
+     "playableMs": null,
+     "requests": 11,
+     "kB": 273,
+     "afterIdle": {
+      "requests": 15,
+      "kB": 1408
+     }
+    },
+    "3d cable uncompressed": {
+     "readyMs": 1949,
+     "playableMs": null,
+     "requests": 12,
+     "kB": 1331,
+     "afterIdle": {
+      "requests": 12,
+      "kB": 1331
+     }
+    },
+    "2d cable gzip": {
+     "readyMs": 679,
+     "playableMs": null,
+     "requests": 11,
+     "kB": 187,
+     "afterIdle": {
+      "requests": 15,
+      "kB": 791
+     }
+    },
+    "3d cable gzip": {
+     "readyMs": 1398,
+     "playableMs": null,
+     "requests": 12,
+     "kB": 715,
+     "afterIdle": {
+      "requests": 12,
+      "kB": 715
+     }
+    },
+    "2d unthrottled gzip": {
+     "readyMs": 75,
+     "playableMs": 90,
+     "requests": 11,
+     "kB": 187,
+     "afterIdle": {
+      "requests": 15,
+      "kB": 791
+     }
+    },
+    "3d unthrottled gzip": {
+     "readyMs": 275,
+     "playableMs": 2617,
+     "requests": 13,
+     "kB": 764,
+     "afterIdle": {
+      "requests": 13,
+      "kB": 764
+     }
+    },
+    "2d slow phone": {
+     "readyMs": 1422,
+     "playableMs": 1475,
+     "requests": 11,
+     "kB": 187,
+     "afterIdle": {
+      "requests": 11,
+      "kB": 187
+     }
+    },
+    "3d slow phone": {
+     "readyMs": 4931,
+     "playableMs": 6903,
+     "requests": 13,
+     "kB": 764,
+     "afterIdle": {
+      "requests": 13,
+      "kB": 764
+     }
+    }
+   }
+  },
+  "late-art": {
+   "pass": true,
+   "seconds": 13,
+   "metrics": {
+    "readyMs": 4075,
+    "discardsWhileArtLoading": 4,
+    "missed": 0,
+    "waitsForArt": true,
+    "shots": [
+     "tests/e2e-table/results/late-art-at-ready.jpg",
+     "tests/e2e-table/results/late-art-after.jpg"
+    ]
+   }
+  },
+  "repeat": {
+   "pass": true,
+   "seconds": 20,
+   "metrics": {
+    "2d first visit": {
+     "readyMs": 75,
+     "playableMs": 79,
+     "requests": 15,
+     "kB": 791
+    },
+    "2d repeat visit (browser cache)": {
+     "readyMs": 58,
+     "playableMs": 80,
+     "requests": 15,
+     "kB": 2,
+     "fromCache": 5
+    },
+    "3d first visit": {
+     "readyMs": 224,
+     "playableMs": 2589,
+     "requests": 13,
+     "kB": 7
+    },
+    "3d repeat visit (browser cache)": {
+     "readyMs": 230,
+     "playableMs": 1380,
+     "requests": 13,
+     "kB": 2,
+     "fromCache": 4
+    },
+    "serviceWorker": {
+     "registered": true,
+     "repeat2d": {
+      "readyMs": 75,
+      "playableMs": 81,
+      "requests": 15,
+      "kB": 0,
+      "fromServiceWorker": 15
+     },
+     "cachedFiles": 16,
+     "offline": {
+      "opens2d": true,
+      "opens3d": true
+     }
+    },
+    "reloadMidHandSolo": {
+     "discardsBefore": 12,
+     "afterReload": "New game sheet (hand and scores gone)"
+    }
+   }
+  },
+  "perf2d": {
+   "pass": true,
+   "seconds": 28,
+   "metrics": {
+    "botPlay15s": {
+     "seconds": 15,
+     "rafFrames": 900,
+     "rafFps": 60,
+     "p50ms": 16.7,
+     "p95ms": 16.8,
+     "maxMs": 33.4,
+     "over50ms": 0,
+     "over100ms": 0,
+     "drawn3d": null,
+     "pixelRatio3d": null,
+     "cpuSeconds": 1.89,
+     "scriptSeconds": 0.92,
+     "layoutSeconds": 0.24,
+     "domNodes": 797
+    },
+    "idle5s": {
+     "cpuSeconds": 0.04,
+     "drawn3d": null
+    },
+    "heapMB": {
+     "after 1 hands": 3.7,
+     "after 8 hands": 5,
+     "after 16 hands": 5.2
+    },
+    "domNodesAfterHands": 856,
+    "listeners": 44,
+    "heapGrowthMBPerHand": 0.025
+   }
+  },
+  "perf3d": {
+   "pass": true,
+   "seconds": 140,
+   "metrics": {
+    "botPlay15s": {
+     "seconds": 15.3,
+     "rafFrames": 39,
+     "rafFps": 2.6,
+     "p50ms": 500,
+     "p95ms": 583.2,
+     "maxMs": 583.3,
+     "over50ms": 29,
+     "over100ms": 29,
+     "drawn3d": 29,
+     "pixelRatio3d": 1.25,
+     "cpuSeconds": 15.7,
+     "scriptSeconds": 0.1,
+     "layoutSeconds": 0.01,
+     "domNodes": 1742
+    },
+    "idle5s": {
+     "cpuSeconds": 0.04,
+     "drawn3d": 0
+    },
+    "heapMB": {
+     "after 1 hands": 6.2,
+     "after 4 hands": 6.9,
+     "after 8 hands": 7.4
+    },
+    "domNodesAfterHands": 870,
+    "listeners": 54,
+    "heapGrowthMBPerHand": 0.125
+   }
+  },
+  "online": {
+   "pass": true,
+   "seconds": 309,
+   "metrics": {
+    "joinToFirstPromptMs": 1379,
+    "reloadMidHand": {
+     "resumeMs": 137,
+     "sameHand": true,
+     "sameDiscards": true,
+     "sameScores": true
+    },
+    "droppedConnection": {
+     "reconnected": true,
+     "backInMs": 1017
+    },
+    "hand": {
+     "result": "North Bot wins",
+     "discards": 19,
+     "missed": 0,
+     "fairDealShown": "Fair deal checked ✓"
+    },
+    "roundTrip": {
+     "discard": {
+      "n": 22,
+      "p50ms": 10.3,
+      "p95ms": 14.1,
+      "maxMs": 14.7
+     },
+     "claimAnswer": {
+      "n": 3,
+      "p50ms": 1062.4,
+      "p95ms": 1075,
+      "maxMs": 1075
+     },
+     "nextHand": {
+      "n": 1,
+      "p50ms": 11.6,
+      "p95ms": 11.6,
+      "maxMs": 11.6
+     },
+     "framesReceived": 278,
+     "bytesReceived": 24319,
+     "biggestFrameBytes": 1471,
+     "framesSent": 44,
+     "note": "time from the action leaving the browser to the next message from the table; after a claim answer or Next hand the table may wait on bots or other players first"
+    },
+    "twoPlayers": {
+     "aResult": "North Bot wins",
+     "bResult": "North Bot wins",
+     "sameScores": true,
+     "sameDiscards": true,
+     "missed": 0
+    }
+   }
+  },
+  "old-table": {
+   "pass": true,
+   "seconds": 1,
+   "metrics": {
+    "/table/": {
+     "status": 200,
+     "endsAt": "/play/",
+     "title": "Play · Daily Mahjong"
+    },
+    "/table": {
+     "status": 200,
+     "endsAt": "/play/",
+     "title": "Play · Daily Mahjong"
+    },
+    "/table/sounds.html": {
+     "status": 200,
+     "endsAt": "/play/",
+     "title": "Play · Daily Mahjong"
+    },
+    "/table/?x=1": {
+     "status": 200,
+     "endsAt": "/play/",
+     "title": "Play · Daily Mahjong"
+    }
+   }
+  }
+ },
+ "findings": [
+  {
+   "severity": "medium",
+   "scenario": "viewports",
+   "title": "phone-portrait-390x844 3D: the tile rack is partly covered by #rotate; rack tiles are 26.9 x 35.8 px",
+   "shot": "tests/e2e-table/results/viewport-phone-portrait-390x844-3d-myturn.jpg"
+  },
+  {
+   "severity": "medium",
+   "scenario": "viewports",
+   "title": "phone-portrait-390x844 3D: 6 tile taps failed",
+   "shot": "tests/e2e-table/results/viewport-phone-portrait-390x844-3d-myturn.jpg"
+  },
+  {
+   "severity": "low",
+   "scenario": "viewports",
+   "title": "phone-landscape-844x390 2.5D: 2 face-up tiles sit under the page's bars or name plates",
+   "by": {
+    "other melds and flowers under seat": 2
+   },
+   "zones": {
+    "my discards": {
+     "tiles": 11,
+     "covered": 0,
+     "offScreen": 0
+    },
+    "other discards": {
+     "tiles": 30,
+     "covered": 0,
+     "offScreen": 0
+    },
+    "my hand": {
+     "tiles": 10,
+     "covered": 0,
+     "offScreen": 0
+    },
+    "my melds and flowers": {
+     "tiles": 4,
+     "covered": 0,
+     "offScreen": 0
+    },
+    "other melds and flowers": {
+     "tiles": 13,
+     "covered": 2,
+     "offScreen": 0
+    }
+   },
+   "shot": "tests/e2e-table/results/viewport-phone-landscape-844x390-2d-midhand.jpg"
+  },
+  {
+   "severity": "low",
+   "scenario": "viewports",
+   "title": "phone-landscape-932x430 2.5D: 2 face-up tiles sit under the page's bars or name plates",
+   "by": {
+    "other melds and flowers under seat": 2
+   },
+   "zones": {
+    "my discards": {
+     "tiles": 11,
+     "covered": 0,
+     "offScreen": 0
+    },
+    "other discards": {
+     "tiles": 30,
+     "covered": 0,
+     "offScreen": 0
+    },
+    "my hand": {
+     "tiles": 10,
+     "covered": 0,
+     "offScreen": 0
+    },
+    "my melds and flowers": {
+     "tiles": 4,
+     "covered": 0,
+     "offScreen": 0
+    },
+    "other melds and flowers": {
+     "tiles": 13,
+     "covered": 2,
+     "offScreen": 0
+    }
+   },
+   "shot": "tests/e2e-table/results/viewport-phone-landscape-932x430-2d-midhand.jpg"
+  },
+  {
+   "severity": "medium",
+   "scenario": "viewports",
+   "title": "tablet-768x1024: 1 player name plate(s) hidden behind other parts of the page (西 May West -16)",
+   "plates": [
+    {
+     "plate": "西 May West -16",
+     "hiddenShare": 1,
+     "under": [
+      "sound",
+      "help",
+      "tools",
+      "newgame"
+     ]
+    }
+   ],
+   "shot": "tests/e2e-table/results/viewport-tablet-768x1024-2d-midhand.jpg"
+  },
+  {
+   "severity": "low",
+   "scenario": "viewports",
+   "title": "laptop-1440x900 2.5D: 4 face-up tiles sit under the page's bars or name plates",
+   "by": {
+    "other melds and flowers under seat": 4
+   },
+   "zones": {
+    "my discards": {
+     "tiles": 11,
+     "covered": 0,
+     "offScreen": 0
+    },
+    "other discards": {
+     "tiles": 30,
+     "covered": 0,
+     "offScreen": 0
+    },
+    "my hand": {
+     "tiles": 10,
+     "covered": 0,
+     "offScreen": 0
+    },
+    "my melds and flowers": {
+     "tiles": 4,
+     "covered": 0,
+     "offScreen": 0
+    },
+    "other melds and flowers": {
+     "tiles": 13,
+     "covered": 4,
+     "offScreen": 0
+    }
+   },
+   "shot": "tests/e2e-table/results/viewport-laptop-1440x900-2d-midhand.jpg"
+  },
+  {
+   "severity": "low",
+   "scenario": "repeat",
+   "title": "Reloading (or an accidental refresh) in the middle of a solo hand loses the hand and the session scores; the page comes back to the New game sheet",
+   "note": "online rooms resume from the server; solo play keeps nothing"
+  }
+ ],
+ "externalHosts": [],
+ "finishedAt": "2026-12-06T01:26:01.242Z"
+}
