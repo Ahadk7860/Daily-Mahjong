@@ -13,3 +13,5 @@
 .site-dialog .account-notice-ok{background:#123a24;color:#bfeccd}
 .site-dialog .account-notice-error{background:#3a1715;color:#f3c2b8}
 .account-nav .button{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.site-dialog .account-links{display:flex;gap:28px;margin:18px 0 0}
+.account-links .text-link{font-size:14px;padding:4px 0}
