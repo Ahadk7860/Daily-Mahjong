@@ -113,14 +113,22 @@ export function createLobbyUI({ send, link, fresh = false, canRename = false, ke
   let peek = false;             // the panel was opened by hand during a game
   let note = '';
   let copied = false;
+  let copyHelp = false;          // the browser refused the clipboard: the link is selected to copy by hand
   let autoCopy = fresh;
 
   const canClose = () => !!last && last.state === 'playing' && last.you >= 0;
 
   async function copyLink(input) {
+    copyHelp = false;
     try { await navigator.clipboard.writeText(link); copied = true; }
-    catch { copied = false; input?.focus(); }
+    catch {
+      // Some browsers refuse the clipboard (in-app browsers, strict settings): try the older way, then ask for a manual copy.
+      copied = false;
+      try { input?.focus(); input?.select(); copied = document.execCommand('copy'); } catch { /* manual copy below */ }
+      copyHelp = !copied && !!input;   // only after a press on the button, not the automatic copy of a new room
+    }
     render();
+    if (copyHelp) { const box = dlg.querySelector('.share input'); box?.focus(); box?.select(); }
   }
 
   function shareRow() {
@@ -235,6 +243,7 @@ export function createLobbyUI({ send, link, fresh = false, canRename = false, ke
       dlg.append(el('p', { textContent: copied && fresh && room.state === 'lobby'
         ? 'The link is copied. Paste it to your friends: anyone who opens it sits down, no account needed.'
         : 'Send this link to your friends. Anyone who opens it sits down, no account needed. Bots take any seat left empty.' }), shareRow());
+      if (copyHelp) dlg.append(el('p', { className: 'hint', textContent: `Your browser would not copy it for you. The link is selected: press ${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘C' : 'Ctrl+C'}, or press and hold it on a phone.` }));
     }
 
     if (keepOpen && room.state !== 'finished') dlg.append(el('p', { className: 'hint', textContent: 'This table runs in your browser. Keep this page open while your friends play.' }));
