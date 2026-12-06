@@ -29,16 +29,16 @@ const tiles = () => [el('i', { class: 't', 'aria-hidden': 'true' }), el('i', { c
 
 const here = location.pathname.replace(/index\.html$/, '');
 const PAGES = [
-  { href: '/play/', label: 'Play', note: 'Practice against bots, or open a room for friends' },
-  { href: '/tournaments/', label: 'Tournaments', note: 'The Nightly 7 and its standings' },
-  { href: '/learn/', label: 'Learn', note: 'Hong Kong and American Mahjong, step by step' },
-  { href: '/settings/', label: 'Settings', note: 'Tiles, table view and sound' },
+  { href: '/play/', label: 'Play' },
+  { href: '/tournaments/', label: 'Tournaments' },
+  { href: '/learn/', label: 'Learn' },
+  { href: '/settings/', label: 'Settings' },
 ];
 
 // Rows only signed-in players see, placed after Tournaments.
 const MEMBER_PAGES = [
-  { href: '/friends/', label: 'Friends', note: 'Add players by username and invite them to a table' },
-  { href: '/inbox/', label: 'Mailbox', note: 'Friend requests, invites and special events', count: true },
+  { href: '/friends/', label: 'Friends' },
+  { href: '/inbox/', label: 'Mailbox', count: true },
 ];
 
 let signedIn = false;
@@ -84,7 +84,7 @@ if (header) {
     rows.replaceChildren(...pages.map((p) => el('li', {},
       el('a', { href: p.href, 'aria-current': here.startsWith(p.href) ? 'page' : null },
         el('b', {}, p.label, p.count ? el('i', { 'aria-label': unread ? `${unread} unread` : null }, unread ? String(unread) : '') : null),
-        el('small', {}, p.note), el('span', { 'aria-hidden': 'true' }, '›')))));
+        el('span', { 'aria-hidden': 'true' }, '›')))));
   }
   function renderMail() {
     mailCount.textContent = unread ? (unread > 99 ? '99+' : String(unread)) : '';

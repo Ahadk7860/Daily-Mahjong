@@ -40,13 +40,12 @@ html.menu-open{overflow:hidden}
 .site-menu-event .button{width:100%;min-height:48px}
 .site-menu .button:hover{transform:none}
 .site-menu-rows{list-style:none;margin:0;padding:0}
-.site-menu-rows a{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;min-height:64px;padding:11px 12px;border-radius:10px;border-bottom:1px solid #9fd5af14}
+.site-menu-rows a{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;min-height:56px;padding:11px 12px;border-radius:10px;border-bottom:1px solid #9fd5af14}
 .site-menu-rows li:last-child a{border-bottom:0}
 .site-menu-rows a:hover,.site-menu-account:hover{background:#12291c}
 .site-menu-rows a:focus-visible,.site-menu-account:focus-visible{outline:3px solid #4BE653;outline-offset:-3px}
 .site-menu-rows b{font-size:17px;font-weight:600}
-.site-menu-rows small{grid-column:1;font-size:13px;color:#93a897;line-height:1.4}
-.site-menu-rows span{grid-row:1/3;grid-column:2;color:#7d9a82;font-size:22px}
+.site-menu-rows span{grid-column:2;color:#7d9a82;font-size:22px}
 .site-menu-rows a[aria-current=page] b{color:#4BE653}
 .site-menu-foot{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom));border-top:1px solid #9fd5af1f;background:#06110e}
 .site-menu-foot .button{min-height:48px;width:100%;padding-inline:12px}
