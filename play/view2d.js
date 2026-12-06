@@ -38,7 +38,8 @@ const STYLE = `
 .flat.instant .t{transition:none}
 .flat .t i{position:absolute;left:0;top:0;background-image:var(--bodies);background-size:${M.sets.neon.strip[0]}px ${M.sets.neon.strip[1]}px;background-repeat:no-repeat}
 .flat .t b{position:absolute;left:0;top:0;width:${CW}px;height:${CH}px;transform-origin:0 0;background-image:var(--faces);background-size:700% 600%;border-radius:19%/14.5%;display:none}
-.flat .t.pick,.flat .t.look{pointer-events:auto}
+/* Only the face takes clicks: the sprite box around it overlaps the next tile. */
+.flat .t.pick b,.flat .t.look b{pointer-events:auto}
 .flat .t.pick{cursor:pointer}
 .flat .t.last b{box-shadow:0 0 0 2px #ffe2a6,0 0 10px 3px #ffc66dcc}
 .flat .t.claim b{animation:flat-claim 1s ease-in-out infinite alternate}
