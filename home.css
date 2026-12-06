@@ -36,8 +36,19 @@
   width:max(min(100%,960px),min(100%,calc((100svh - var(--chrome)) * 16 / 9)));aspect-ratio:16/9}
 .scene-photo,.scene-photo img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .scene-photo img{object-fit:cover}
+/* Wide screens: the scene is sized to fit the height, which leaves a band either side. Each band
+   is filled with the photo mirrored about its own edge, so the wall and the street carry on
+   without a seam, and darkens toward the edge of the screen. Phones show the wall alone. */
+@media(min-width:761px){
+.hero{overflow-x:clip}
+.scene-photo:before,.scene-photo:after{content:'';position:absolute;top:0;width:100%;height:100%;
+  background:linear-gradient(90deg,#06110e00,#06110e8c 45%,#06110ee6 100%),url('/assets/hero/cloud-mahjong/storefront-desktop-1920.webp') center/cover;transform:scaleX(-1)}
+.scene-photo:before{right:calc(100% - 1px)}
+.scene-photo:after{left:calc(100% - 1px);background:linear-gradient(270deg,#06110e00,#06110e8c 45%,#06110ee6 100%),url('/assets/hero/cloud-mahjong/storefront-desktop-1920.webp') center/cover}
+.scene:before{content:'';position:absolute;top:-1px;bottom:-1px;left:-100vw;right:-100vw;pointer-events:none;background:linear-gradient(transparent 86%,var(--brand-ink))}
+}
 .scene:after{content:'';position:absolute;inset:-1px;pointer-events:none;
-  background:linear-gradient(90deg,var(--brand-ink),transparent 5%,transparent 95%,var(--brand-ink)),linear-gradient(transparent 86%,var(--brand-ink))}
+  background:linear-gradient(transparent 86%,var(--brand-ink))}
 .home .neon-stage.sign{position:absolute;left:var(--sign-left);top:var(--sign-top);width:var(--sign-width);max-width:none;aspect-ratio:3840/1648;margin:0;
   filter:drop-shadow(0 5px 3px #000c) drop-shadow(0 1px 1px #000e);pointer-events:none;z-index:1}
 .home .neon-assembly{inset:0;left:0;top:0;width:100%;height:100%}
