@@ -5,7 +5,7 @@
 //   room:<id>            the room record: seats, clocks and the game as it stood when the current hand began
 //   room:<id>:log:<n>    hand n's actions, appended one at a time as they happen
 // Rebuilding = the record plus the hand's actions replayed through the engine.
-import { randomBytes } from 'node:crypto';
+import { randomHex } from './random.ts';
 import { Game, Table } from '@daily-mahjong/engine';
 import type { Action, HandSummary, SeatSetup, ServerMsg, Standing, TableConfig, TableState } from '@daily-mahjong/engine';
 import type { Store } from './store.ts';
@@ -134,7 +134,7 @@ export class TableRoom {
       now: hooks.now,
       setTimer: (fn: () => void, ms: number) => setTimeout(fn, ms),
       clearTimer: (h: unknown) => clearTimeout(h as ReturnType<typeof setTimeout>),
-      seed: () => randomBytes(32).toString('hex'),             // 256 bits from the operating system's secure source: nobody can work the wall out from their own tiles
+      seed: () => randomHex(32),             // 256 bits from the operating system's secure source: nobody can work the wall out from their own tiles
       random: Math.random,                                     // bot timing and casual-bot choices only
       onHandStart: (handNo: number) => {
         const previous = this.logHand;

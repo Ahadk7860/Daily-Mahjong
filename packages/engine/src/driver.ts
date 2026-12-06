@@ -2,7 +2,7 @@
 // sends actions, so it cannot tell whether the table runs in this page
 // (LocalDriver: offline practice against bots) or on the game server (NetDriver).
 import { Table } from './table.ts';
-import type { SeatSetup, TableConfig } from './table.ts';
+import type { SeatSetup, TableConfig, TableState } from './table.ts';
 import { mulberry32 } from './rng.ts';
 import { PROTOCOL_VERSION } from './protocol.ts';
 import type { Action, ClientMsg, LobbyOp, ServerMsg } from './protocol.ts';
@@ -28,6 +28,7 @@ export interface LocalOptions {
   speed?: number;              // 1 = normal, 0 = no waiting
   seed?: number;
   maxHands?: number;
+  state?: TableState;          // carry on a table saved with save() (e.g. across a page reload)
 }
 
 // The same Table the server runs, in this page, with bots in the other seats.
@@ -37,6 +38,7 @@ export class LocalDriver implements Driver {
   readonly seat: number;
   readonly table: Table;
   private closed = false;
+  private readonly restored: boolean;
 
   constructor(opts: LocalOptions = {}) {
     const seat = this.seat = opts.seat ?? 1;
@@ -48,22 +50,28 @@ export class LocalDriver implements Driver {
     // Offline there is no clock on the player and nobody to hide a pause from; the view paces the hand.
     const config: Partial<TableConfig> = { minFaan: opts.minFaan ?? 3, maxHands: opts.maxHands ?? 0, turnMs: 0, claimMs: 0, minClaimMs: 0, timeBankMs: 0,
       firstTurnGraceMs: 0, botMs: [0, 0], nextMs: opts.auto ? 1 : 0, awayPolicy: 'bot' };
-    this.table = new Table(seats, config, {
-      send: (p, msg) => { if (p === seat) queueMicrotask(() => { if (!this.closed) this.onMessage?.(msg); }); },
+    const io = {
+      send: (p: number, msg: ServerMsg) => { if (p === seat) queueMicrotask(() => { if (!this.closed) this.onMessage?.(msg); }); },
       now: () => Date.now(),
-      setTimer: (fn, ms) => setTimeout(fn, ms * speed),
-      clearTimer: h => clearTimeout(h as ReturnType<typeof setTimeout>),
+      setTimer: (fn: () => void, ms: number) => setTimeout(fn, ms * speed),
+      clearTimer: (h: unknown) => clearTimeout(h as ReturnType<typeof setTimeout>),
       seed: () => Math.floor(seeds() * 2 ** 32),
       random: Math.random,
-    });
+    };
+    this.restored = !!opts.state;
+    this.table = opts.state ? Table.restore(opts.state, io) : new Table(seats, config, io);
   }
 
   start(): void {
     this.onStatus?.('open');
     const first = this.table.snapshot(this.seat);
     queueMicrotask(() => { if (!this.closed) this.onMessage?.(first); });
-    this.table.start();
+    if (this.restored) { this.table.setConnected(this.seat, true); this.table.resume(); }
+    else this.table.start();
   }
+
+  // Everything needed to carry on this table later with { state }.
+  save(): TableState { return this.table.serialize(); }
 
   act(action: Action): void {
     const error = this.table.act(this.seat, action);

@@ -2,7 +2,7 @@
 // code, the host, the rules and who sits where; when the host starts, it asks
 // the server for a table and hands the seats over. After a session it is the
 // lobby again, same seats, ready for another.
-import { randomInt } from 'node:crypto';
+import { randomInt } from './random.ts';
 import { DEFAULT_RULES } from '@daily-mahjong/engine';
 import type { LobbyOp, LobbySeat, LobbyView, RoomRules, ServerMsg, Standing } from '@daily-mahjong/engine';
 import type { Conn } from './room.ts';
