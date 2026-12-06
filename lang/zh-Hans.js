@@ -849,7 +849,7 @@ export default {
   "Big three dragons · Four concealed pungs": "大三元 · 四暗刻",
   "All honors · All terminals": "字一色 · 清幺九",
   "Thirteen orphans · Big four winds · All kongs · Heavenly hand": "十三幺 · 大四喜 · 十八罗汉 · 天胡",
-  "Points: 3 faan is worth 8, 4 is 16, 5 is 24, 6 is 32, 7 is 48, 8 is 64, 9 is 96, 10 or more is 128. On a discard win the discarder pays double and the others pay single; on a self-draw all three pay double.": "分数：3 番 8 分，4 番 16 分，5 番 24 分，6 番 32 分，7 番 48 分，8 番 64 分，9 番 96 分，10 番或以上 128 分。点炮胡牌时，放炮者付双倍，其余两家付单倍；自摸时三家都付双倍。",
+  "Points: 3 faan is worth 8, 4 is 16, 5 is 24, 6 is 32, 7 is 48, 8 is 64, 9 is 96, 10 is 128, 11 is 192, 12 is 256 and 13 (the limit) is 384. On a discard win the discarder pays all: four times the points, and the others pay nothing. On a self-draw all three pay double.": "分数：3 番 8 分，4 番 16 分，5 番 24 分，6 番 32 分，7 番 48 分，8 番 64 分，9 番 96 分，10 番 128 分，11 番 192 分，12 番 256 分，13 番（满贯）384 分。点炮胡牌时由放炮者包赔：付四倍分数，其余两家不用付；自摸时三家都付双倍。",
   "All four flowers": "一台花（四花）",
   "All four seasons": "一台花（四季）",
   "All honors": "字一色",

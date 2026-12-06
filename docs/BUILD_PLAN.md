@@ -32,7 +32,7 @@ The engine already plays Hong Kong rules; these are the house rules it uses, wri
 | --- | --- | --- |
 | Faan minimum to win | 3 (casual rooms can pick 0 or 1) | Built |
 | Faan limit | 13 | Built |
-| Payment on a discard win | Discarder pays double, the other two pay single | Built; confirmed |
+| Payment on a discard win | Discarder pays all (4 units), the other two pay nothing | Built; decided 6 Dec 2026 |
 | Payment on a self-draw | All three pay double | Built |
 | Two or more players win on the same discard | Only the nearest seat after the discarder wins | Built; confirmed |
 | Chow | Only from the player on your left | Built |

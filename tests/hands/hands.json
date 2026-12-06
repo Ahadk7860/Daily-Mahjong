@@ -77,10 +77,10 @@
     ],
     "legal": true,
     "deltas": [
-     -16,
+     -32,
      32,
-     -8,
-     -8
+     0,
+     0
     ]
    }
   },
@@ -107,10 +107,10 @@
     ],
     "legal": true,
     "deltas": [
-     -16,
+     -32,
      32,
-     -8,
-     -8
+     0,
+     0
     ]
    }
   },
@@ -137,10 +137,10 @@
     ],
     "legal": true,
     "deltas": [
-     -16,
+     -32,
      32,
-     -8,
-     -8
+     0,
+     0
     ]
    }
   },
@@ -168,10 +168,10 @@
     ],
     "legal": true,
     "deltas": [
-     -32,
+     -64,
      64,
-     -16,
-     -16
+     0,
+     0
     ]
    }
   },
@@ -198,10 +198,10 @@
     ],
     "legal": true,
     "deltas": [
-     -32,
+     -64,
      64,
-     -16,
-     -16
+     0,
+     0
     ]
    }
   },
@@ -229,10 +229,10 @@
     ],
     "legal": true,
     "deltas": [
-     -64,
+     -128,
      128,
-     -32,
-     -32
+     0,
+     0
     ]
    }
   },
@@ -384,10 +384,10 @@
     "parts": [],
     "legal": true,
     "deltas": [
-     -2,
+     -4,
      4,
-     -1,
-     -1
+     0,
+     0
     ]
    }
   },
@@ -415,10 +415,10 @@
     ],
     "legal": true,
     "deltas": [
-     -8,
+     -16,
      16,
-     -4,
-     -4
+     0,
+     0
     ]
    }
   },
@@ -445,10 +445,10 @@
     ],
     "legal": true,
     "deltas": [
-     -16,
+     -32,
      32,
-     -8,
-     -8
+     0,
+     0
     ]
    }
   },
@@ -478,10 +478,10 @@
     ],
     "legal": true,
     "deltas": [
-     -16,
+     -32,
      32,
-     -8,
-     -8
+     0,
+     0
     ]
    }
   },
@@ -556,9 +556,9 @@
     "legal": true,
     "deltas": [
      32,
-     -8,
-     -8,
-     -16
+     0,
+     0,
+     -32
     ]
    }
   },
@@ -606,10 +606,10 @@
     ],
     "legal": true,
     "deltas": [
-     -64,
+     -128,
      128,
-     -32,
-     -32
+     0,
+     0
     ]
    }
   },
@@ -637,10 +637,10 @@
     ],
     "legal": true,
     "deltas": [
-     -48,
+     -96,
      96,
-     -24,
-     -24
+     0,
+     0
     ]
    }
   },
@@ -666,10 +666,10 @@
     ],
     "legal": true,
     "deltas": [
-     -192,
+     -384,
      384,
-     -96,
-     -96
+     0,
+     0
     ]
    }
   },
@@ -699,10 +699,10 @@
     ],
     "legal": true,
     "deltas": [
-     -384,
+     -768,
      768,
-     -192,
-     -192
+     0,
+     0
     ]
    }
   },
@@ -731,10 +731,10 @@
     ],
     "legal": true,
     "deltas": [
-     -512,
+     -1024,
      1024,
-     -256,
-     -256
+     0,
+     0
     ]
    }
   },
@@ -764,10 +764,10 @@
     ],
     "legal": true,
     "deltas": [
-     -768,
+     -1536,
      1536,
-     -384,
-     -384
+     0,
+     0
     ]
    }
   },
@@ -831,10 +831,10 @@
     ],
     "legal": true,
     "deltas": [
-     -384,
-     -768,
+     0,
+     -1536,
      1536,
-     -384
+     0
     ]
    }
   },
@@ -862,10 +862,10 @@
     ],
     "legal": true,
     "deltas": [
-     -16,
+     -32,
      32,
-     -8,
-     -8
+     0,
+     0
     ]
    }
   },
@@ -891,10 +891,10 @@
     ],
     "legal": true,
     "deltas": [
-     -32,
+     -64,
      64,
-     -16,
-     -16
+     0,
+     0
     ]
    }
   },
@@ -920,10 +920,10 @@
     ],
     "legal": true,
     "deltas": [
-     -192,
+     -384,
      384,
-     -96,
-     -96
+     0,
+     0
     ]
    }
   },
@@ -1012,10 +1012,10 @@
     ],
     "legal": true,
     "deltas": [
-     -96,
+     -192,
      192,
-     -48,
-     -48
+     0,
+     0
     ]
    }
   },
@@ -1042,10 +1042,10 @@
     ],
     "legal": true,
     "deltas": [
-     -384,
+     -768,
      768,
-     -192,
-     -192
+     0,
+     0
     ]
    }
   },
@@ -1071,10 +1071,10 @@
     ],
     "legal": true,
     "deltas": [
-     -384,
+     -768,
      768,
-     -192,
-     -192
+     0,
+     0
     ]
    }
   },
@@ -1102,10 +1102,10 @@
     ],
     "legal": true,
     "deltas": [
-     -256,
+     -512,
      512,
-     -128,
-     -128
+     0,
+     0
     ]
    }
   },
@@ -1132,10 +1132,10 @@
     ],
     "legal": true,
     "deltas": [
-     -48,
+     -96,
      96,
-     -24,
-     -24
+     0,
+     0
     ]
    },
    "note": "Mixed terminals (terminals plus honors) is not a separate pattern in our table."
@@ -1163,10 +1163,10 @@
     ],
     "legal": true,
     "deltas": [
-     -48,
+     -96,
      96,
-     -24,
-     -24
+     0,
+     0
     ]
    }
   },
@@ -1194,9 +1194,9 @@
     ],
     "legal": true,
     "deltas": [
-     -8,
-     -8,
-     -16,
+     0,
+     0,
+     -32,
      32
     ]
    }
@@ -1224,10 +1224,10 @@
     ],
     "legal": true,
     "deltas": [
-     -192,
+     -384,
      384,
-     -96,
-     -96
+     0,
+     0
     ]
    }
   },
@@ -1255,10 +1255,10 @@
     ],
     "legal": true,
     "deltas": [
-     -96,
+     -192,
      192,
-     -48,
-     -48
+     0,
+     0
     ]
    }
   },
@@ -1285,10 +1285,10 @@
     ],
     "legal": true,
     "deltas": [
-     -192,
+     -384,
      384,
-     -96,
-     -96
+     0,
+     0
     ]
    }
   },
@@ -1314,10 +1314,10 @@
     ],
     "legal": true,
     "deltas": [
-     -128,
+     -256,
      256,
-     -64,
-     -64
+     0,
+     0
     ]
    },
    "note": "Nine gates is not a pattern in our table."
@@ -1346,9 +1346,9 @@
     ],
     "legal": true,
     "deltas": [
-     -16,
-     -16,
-     -32,
+     0,
+     0,
+     -64,
      64
     ]
    }
@@ -1378,9 +1378,9 @@
     "legal": true,
     "deltas": [
      64,
-     -16,
-     -16,
-     -32
+     0,
+     0,
+     -64
     ]
    }
   },
@@ -1430,10 +1430,10 @@
     ],
     "legal": true,
     "deltas": [
-     -16,
+     -32,
      32,
-     -8,
-     -8
+     0,
+     0
     ]
    }
   },
@@ -1483,10 +1483,10 @@
     ],
     "legal": true,
     "deltas": [
-     -768,
+     -1536,
      1536,
-     -384,
-     -384
+     0,
+     0
     ]
    }
   },
@@ -1684,10 +1684,10 @@
     ],
     "legal": true,
     "deltas": [
-     -16,
+     -32,
      32,
-     -8,
-     -8
+     0,
+     0
     ]
    }
   },
@@ -1747,10 +1747,10 @@
     ],
     "legal": true,
     "deltas": [
-     -16,
+     -32,
      32,
-     -8,
-     -8
+     0,
+     0
     ]
    }
   },
@@ -1776,10 +1776,10 @@
     ],
     "legal": true,
     "deltas": [
-     -768,
+     -1536,
      1536,
-     -384,
-     -384
+     0,
+     0
     ]
    }
   },
@@ -1820,153 +1820,153 @@
   {
    "id": "M01",
    "kind": "payment",
-   "title": "3 faan, discard win: discarder pays double, others single",
+   "title": "3 faan, discard win: discarder pays all, others nothing",
    "faan": 3,
    "winner": 1,
    "win": "discard",
    "from": 0,
    "expect": {
     "deltas": [
-     -16,
+     -32,
      32,
-     -8,
-     -8
+     0,
+     0
     ]
    }
   },
   {
    "id": "M02",
    "kind": "payment",
-   "title": "5 faan, discard win: discarder pays double, others single",
+   "title": "5 faan, discard win: discarder pays all, others nothing",
    "faan": 5,
    "winner": 1,
    "win": "discard",
    "from": 0,
    "expect": {
     "deltas": [
-     -48,
+     -96,
      96,
-     -24,
-     -24
+     0,
+     0
     ]
    }
   },
   {
    "id": "M03",
    "kind": "payment",
-   "title": "7 faan, discard win: discarder pays double, others single",
+   "title": "7 faan, discard win: discarder pays all, others nothing",
    "faan": 7,
    "winner": 1,
    "win": "discard",
    "from": 0,
    "expect": {
     "deltas": [
-     -96,
+     -192,
      192,
-     -48,
-     -48
+     0,
+     0
     ]
    }
   },
   {
    "id": "M04",
    "kind": "payment",
-   "title": "8 faan, discard win: discarder pays double, others single",
+   "title": "8 faan, discard win: discarder pays all, others nothing",
    "faan": 8,
    "winner": 1,
    "win": "discard",
    "from": 0,
    "expect": {
     "deltas": [
-     -128,
+     -256,
      256,
-     -64,
-     -64
+     0,
+     0
     ]
    }
   },
   {
    "id": "M05",
    "kind": "payment",
-   "title": "9 faan, discard win: discarder pays double, others single",
+   "title": "9 faan, discard win: discarder pays all, others nothing",
    "faan": 9,
    "winner": 1,
    "win": "discard",
    "from": 0,
    "expect": {
     "deltas": [
-     -192,
+     -384,
      384,
-     -96,
-     -96
+     0,
+     0
     ]
    }
   },
   {
    "id": "M06",
    "kind": "payment",
-   "title": "10 faan, discard win: discarder pays double, others single",
+   "title": "10 faan, discard win: discarder pays all, others nothing",
    "faan": 10,
    "winner": 1,
    "win": "discard",
    "from": 0,
    "expect": {
     "deltas": [
-     -256,
+     -512,
      512,
-     -128,
-     -128
+     0,
+     0
     ]
    }
   },
   {
    "id": "M07",
    "kind": "payment",
-   "title": "11 faan, discard win: discarder pays double, others single",
+   "title": "11 faan, discard win: discarder pays all, others nothing",
    "faan": 11,
    "winner": 1,
    "win": "discard",
    "from": 0,
    "expect": {
     "deltas": [
-     -384,
+     -768,
      768,
-     -192,
-     -192
+     0,
+     0
     ]
    }
   },
   {
    "id": "M08",
    "kind": "payment",
-   "title": "12 faan, discard win: discarder pays double, others single",
+   "title": "12 faan, discard win: discarder pays all, others nothing",
    "faan": 12,
    "winner": 1,
    "win": "discard",
    "from": 0,
    "expect": {
     "deltas": [
-     -512,
+     -1024,
      1024,
-     -256,
-     -256
+     0,
+     0
     ]
    }
   },
   {
    "id": "M09",
    "kind": "payment",
-   "title": "13 faan, discard win: discarder pays double, others single",
+   "title": "13 faan, discard win: discarder pays all, others nothing",
    "faan": 13,
    "winner": 1,
    "win": "discard",
    "from": 0,
    "expect": {
     "deltas": [
-     -768,
+     -1536,
      1536,
-     -384,
-     -384
+     0,
+     0
     ]
    }
   },
@@ -2005,7 +2005,7 @@
   {
    "id": "P01",
    "kind": "play",
-   "title": "Robbing a kong: West wins on South's added kong, South pays double",
+   "title": "Robbing a kong: West wins on South's added kong, South pays all",
    "rig": {
     "dealer": 0,
     "turn": 1,
@@ -2072,10 +2072,10 @@
       "Robbing the kong"
      ],
      "deltas": [
-      -8,
-      -16,
+      0,
+      -32,
       32,
-      -8
+      0
      ]
     },
     "next": {
@@ -2155,10 +2155,10 @@
       "Robbing the kong"
      ],
      "deltas": [
-      -8,
-      -16,
+      0,
+      -32,
       32,
-      -8
+      0
      ]
     }
    }
@@ -2704,10 +2704,10 @@
       "Last discard"
      ],
      "deltas": [
-      -16,
-      -8,
+      -32,
+      0,
       32,
-      -8
+      0
      ]
     }
    }
@@ -2865,10 +2865,10 @@
       "No flowers"
      ],
      "deltas": [
-      -16,
+      -32,
       32,
-      -8,
-      -8
+      0,
+      0
      ]
     }
    }
@@ -2919,10 +2919,10 @@
       "No flowers"
      ],
      "deltas": [
-      -8,
+      0,
       32,
-      -8,
-      -16
+      0,
+      -32
      ]
     }
    }
@@ -2984,10 +2984,10 @@
       "No flowers"
      ],
      "deltas": [
-      -16,
-      -8,
+      -32,
+      0,
       32,
-      -8
+      0
      ]
     }
    }
@@ -3216,10 +3216,10 @@
       "Concealed hand"
      ],
      "deltas": [
-      -8,
-      -4,
+      -16,
+      0,
       16,
-      -4
+      0
      ]
     }
    }

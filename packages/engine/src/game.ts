@@ -435,7 +435,9 @@ export class Game {
     const deltas = [0, 0, 0, 0];
     for (let q = 0; q < 4; q++) {
       if (q === winner) continue;
-      const pay = from === null || q === from ? unit * 2 : unit;
+      // Discarder pays all: the discarder pays four units and the other two nothing; a self-draw takes two from each.
+      const pay = from === null ? unit * 2 : q === from ? unit * 4 : 0;
+      if (!pay) continue;
       deltas[q] -= pay; deltas[winner] += pay;
     }
     for (let q = 0; q < 4; q++) this.scores[q] += deltas[q];

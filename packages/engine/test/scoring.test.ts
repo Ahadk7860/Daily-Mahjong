@@ -45,6 +45,6 @@ while (g.phase === 'deal') g.dealStep();
 while (g.flowerStep());
 expect('dealer holds 14, others 13', g.hands.map(h => h.length), [14, 13, 13, 13]);
 expect('no flowers left in hands', g.hands.flat().every(u => kindOf(u) < 34), true);
-expect('payments on a 3-faan discard win', (() => { const x: any = new Game({ seed: 1 }); x.startHand(); x.dealer = 0; x.finishWin(2, { faan: 3, parts: [] }, 1, 0); return x.result.deltas; })(), [-8, -16, 32, -8]);
+expect('payments on a 3-faan discard win (discarder pays all)', (() => { const x: any = new Game({ seed: 1 }); x.startHand(); x.dealer = 0; x.finishWin(2, { faan: 3, parts: [] }, 1, 0); return x.result.deltas; })(), [0, -32, 32, 0]);
 expect('payments on a 3-faan self-draw', (() => { const x: any = new Game({ seed: 1 }); x.startHand(); x.finishWin(2, { faan: 3, parts: [] }, null, 0); return x.result.deltas; })(), [-16, -16, 48, -16]);
 test('fixed-hand scoring checks', () => { if (failed) throw new Error(`${failed} scoring checks failed`); });
