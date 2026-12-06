@@ -74,7 +74,10 @@ function hardwareGraphics() {
   try { return !!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); } catch { return false; }
 }
 const forced = params.get('view');
-const canEnhance = forced === '3d' || hardwareGraphics();
+// Phones and tablets (touch only, no mouse or trackpad) always get the 2.5D table: no 3D button,
+// and ?view=3d or a 3D choice remembered from before is ignored there.
+const touchOnly = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+const canEnhance = !touchOnly && (forced === '3d' || hardwareGraphics());
 
 // ---- Loading screen ----
 // Shows real progress while the chosen table's art is fetched, then fades out. Nothing waits on purpose.
@@ -897,7 +900,7 @@ function openStart() {
 (async function boot() {
   try {
     tilesLabel();
-    const want3d = forced === '3d' || (forced !== '2d' && settings.view === '3d' && canEnhance);
+    const want3d = canEnhance && (forced === '3d' || (forced !== '2d' && settings.view === '3d'));
     // The table's art (and, for 3D, the 3D code) load in parallel behind the loading screen.
     await step(want3d ? load3d().catch(() => null) : null);
     await step(useView(want3d ? '3d' : '2d'));
