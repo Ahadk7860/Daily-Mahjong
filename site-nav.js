@@ -1,9 +1,9 @@
 // The menu and the status line shared by every page with a .site-header.
 //
-// Under 900 px the header's links and Log in / Sign up give way to one button: two mahjong
-// tiles, ivory over green, that cross into an X. It opens a side panel with tonight's event,
-// the main pages, and the account at the bottom. At 900 px and wider the links stay in the
-// header and none of this shows. The status line under the header says when tonight's
+// Every width has one button at the left of the header: two mahjong tiles, ivory over green,
+// that cross into an X. It opens a side panel with tonight's event, the main pages, and the
+// account at the bottom. Under 900 px the header's links and Log in / Sign up give way to it;
+// at 900 px and wider the links stay in the header beside it. The status line under the header says when tonight's
 // tournament is, in the visitor's own time.
 //
 // Sign-in belongs to account-ui.js; this file only follows its `account:change` event.
@@ -13,7 +13,6 @@ import { avatarTile, isGuestName } from '/account/form-model.js';
 import { languageSwitch } from '/i18n.js';
 
 const header = document.querySelector('.site-header');
-const WIDE = '(min-width:900px)';
 
 const el = (tag, attrs = {}, ...children) => {
   const node = document.createElement(tag);
@@ -149,7 +148,6 @@ if (header) {
     if (link && new URL(link.href).pathname === location.pathname) close({ instant: true });
   });
   // Turning a phone or widening the window past the point where the links fit.
-  matchMedia(WIDE).addEventListener('change', (event) => { if (event.matches) close({ instant: true }); });
 
   // ---- The account, at the bottom of the panel ------------------------------------------------
   function renderFoot() {
