@@ -1,0 +1,60 @@
+/* Tournaments list (/tournaments/). Builds on marketing.css: same colours, Instrument headlines, pink buttons. */
+.main-nav a[aria-current=page]{color:#83e4aa;box-shadow:0 1px 0 #83e4aa}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tour-main{padding-top:56px;padding-bottom:110px}
+.tour-title{font:clamp(48px,6vw,76px)/1 Instrument,Georgia,serif;letter-spacing:-1px;margin:0 0 30px;font-weight:400}
+.tour-featured{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:34px;align-items:center;padding:34px 40px;border:1px solid #9fd5af2e;border-radius:6px;background:linear-gradient(135deg,#133222,#091c14);position:relative;overflow:hidden}
+.tour-featured[data-state=live]{border-color:#64d99a88;box-shadow:0 0 0 1px #64d99a22,0 10px 60px #6cdb8c14}
+.tour-featured-art{position:relative;width:170px;height:130px}
+.tour-featured-art img{position:absolute;width:86px;height:auto;filter:drop-shadow(10px 14px 10px #0008)}
+.tour-featured-art img:first-child{left:0;top:22px;transform:rotate(-10deg)}
+.tour-featured-art img:last-child{left:72px;top:4px;transform:rotate(8deg)}
+.tour-featured .eyebrow{margin-bottom:8px}
+.tour-featured h2{font-size:clamp(38px,4vw,50px);margin:0 0 8px}
+.tour-featured-meta{margin:0;color:#cfd9cc;font-size:15px}
+.tour-featured-meta b{color:#f8e9cf;font-weight:600}
+.tour-clock{font-variant-numeric:tabular-nums}
+.tour-featured-when{margin:6px 0 0;font-size:13px;color:#9fb3a5}
+.tour-featured-action{display:flex;flex-direction:column;align-items:center;gap:6px}
+.tour-featured-action .button{min-width:210px}
+.button.is-in{background:transparent;color:#83e4aa;border-color:#83e4aa}
+.button:disabled{opacity:.55;transform:none}
+.tour-leave{font-size:13px;padding:4px 0}
+.tour-notice{margin:14px 0 0;padding:12px 16px;border-radius:6px;font-size:14px;background:#10281a;border:1px solid #6e9e7755;color:#d8e8d6}
+.tour-notice.is-error{background:#2a1714;border-color:#f28c8255;color:#f6d3cd}
+.tour-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px;margin-top:30px;align-items:start}
+.tour-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tour-search{flex:1 1 220px;min-height:44px;background:#0b1812;border:1px solid #c9c0a342;border-radius:6px;color:#f1ebd8;padding:9px 14px;font-size:16px}
+.tour-search::placeholder{color:#7d927f}
+.tour-tabs{display:flex;gap:8px}
+.tour-tabs button{min-height:44px;border:1px solid #c9c0a342;background:#0b1812;color:#dfdecf;border-radius:6px;padding:8px 16px;font-size:14px}
+.tour-tabs button[aria-selected=true]{border-color:#83e4aa;color:#83e4aa}
+.tour-search:focus-visible,.tour-tabs button:focus-visible{outline:3px solid #edc47b;outline-offset:3px}
+.tour-table{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}
+.tour-table th{font-size:12px;font-weight:600;color:#a2c6ab;text-align:left;padding:10px 8px;border-bottom:1px solid #9fd5af2e}
+.tour-table td{padding:14px 8px;border-bottom:1px solid #9ab48d2e;vertical-align:middle}
+.tour-table .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tour-table td:last-child{text-align:right;white-space:nowrap}
+.tour-name{font-weight:600;color:#f1ebd8}
+.tour-sub{display:block;font-size:12px;color:#8fa997;margin-top:2px}
+.tour-dim{color:#a6b5a8}
+.tour-live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#78d89f;box-shadow:0 0 10px #78d89f;margin-right:7px;vertical-align:middle}
+.tour-act{background:none;border:0;padding:8px 0;min-height:40px;font-size:15px;font-weight:600;color:#f28c82}
+.tour-act:hover{color:#f7a59d}.tour-act.is-in{color:#83e4aa}.tour-act:disabled{color:#7f9884;font-weight:400}
+.tour-act:focus-visible{outline:3px solid #edc47b;outline-offset:3px}
+.tour-empty{color:#a6b5a8;text-align:center!important;padding:40px 8px!important}
+.tour-tz{font-size:12px;color:#7f9a86;margin:12px 0 0}
+.tour-side{display:grid;gap:16px}
+.tour-card{border:1px solid #9fd5af2e;border-radius:6px;padding:22px 24px;background:#0a1711}
+.tour-card h3{font-size:28px;margin:0 0 8px}
+.tour-card-note{font-size:13px;color:#8fa997;margin:0 0 8px}
+.tour-list{list-style:none;margin:0;padding:0}
+.tour-list li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #9ab48d22;font-size:15px}
+.tour-list li:last-child{border-bottom:0}
+.tour-list li span:last-child{color:#a6b5a8;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tour-empty-line{color:#a6b5a8;font-size:14px;display:block!important}
+.tour-links{display:grid;gap:6px;justify-items:start}
+.tour-links .text-link{padding:5px 0}
+@media(max-width:900px){.tour-grid{grid-template-columns:minmax(0,1fr)}.tour-featured{grid-template-columns:minmax(0,1fr)}.tour-featured-art{display:none}.tour-featured-action{align-items:stretch}}
+@media(max-width:600px){.tour-main{padding-top:36px}.tour-featured{padding:26px 22px}.tour-hide-s{display:none}.tour-table{font-size:14px}.tour-table td,.tour-table th{padding-inline:4px}.tour-tabs{width:100%}.tour-tabs button{flex:1}}
+.tour-leave[hidden],.tour-notice[hidden],.tour-card[hidden]{display:none!important}
