@@ -76,8 +76,9 @@ function rulesForm(rules, editable, onChange) {
  * @param {{ send: (op: object) => void, link: string, fresh?: boolean, canRename?: boolean, onName?: (name: string) => void,
  *           onPlaying?: () => void, onRules?: (rules: object) => void }} opts
  *   fresh: this visitor has just made the room, so the link is copied for them straight away.
+ *   keepOpen: the table runs in this browser (no game server), so the host is told to keep the page open.
  */
-export function createLobbyUI({ send, link, fresh = false, canRename = false, onName, onPlaying, onRules }) {
+export function createLobbyUI({ send, link, fresh = false, canRename = false, keepOpen = false, onName, onPlaying, onRules }) {
   ensureStyle();
   const dlg = el('dialog', { className: 'lobby' });
   dlg.setAttribute('aria-label', 'Room');
@@ -236,6 +237,7 @@ export function createLobbyUI({ send, link, fresh = false, canRename = false, on
         : 'Send this link to your friends. Anyone who opens it sits down, no account needed. Bots take any seat left empty.' }), shareRow());
     }
 
+    if (keepOpen && room.state !== 'finished') dlg.append(el('p', { className: 'hint', textContent: 'This table runs in your browser. Keep this page open while your friends play.' }));
     if (canRename) {
       if (!typing && room.name && !/^Guest( \d+)?$/.test(room.name)) { nameInput.value = room.name; sentName = room.name; }
       dlg.append(el('label', { className: 'me-name' }, 'Your name', nameInput));

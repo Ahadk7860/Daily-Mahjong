@@ -111,6 +111,12 @@ the room passes to someone still there. Each session is its own game in the data
 in every signed-in player's history (a signed-in player who takes a bot's seat mid-game is not added to that game's
 record). Lobbies are saved to Redis and survive deploys like tables do.
 
+### Rooms without this server
+
+`src/peer.ts` (`PeerServer`) runs the same `Lobby` and `TableRoom` inside the host's browser, for a site with no game
+server deployed. It is bundled to `play/host.js`; `play/README.md` describes how friends reach it. `lobby.ts`, `room.ts`
+and `peer.ts` must therefore stay free of Node-only imports.
+
 ## Tournaments
 
 A `Tournament` coordinator runs each event unattended. Every 30 s the server asks the database for tournaments whose
