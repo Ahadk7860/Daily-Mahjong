@@ -29,10 +29,10 @@ const tiles = () => [el('i', { class: 't', 'aria-hidden': 'true' }), el('i', { c
 
 const here = location.pathname.replace(/index\.html$/, '');
 const PAGES = [
-  { href: '/play/', label: 'Play', note: 'Practice against bots, or open a room for friends' },
-  { href: '/tournaments/', label: 'Tournaments', note: 'The Nightly 7 and its standings' },
-  { href: '/learn/', label: 'Learn', note: 'Hong Kong and American Mahjong, step by step' },
-  { href: '/settings/', label: 'Settings', note: 'Tiles, table view and sound' },
+  { href: '/play/', label: 'Play' },
+  { href: '/tournaments/', label: 'Tournaments' },
+  { href: '/learn/', label: 'Learn' },
+  { href: '/settings/', label: 'Settings' },
 ];
 
 let signedIn = false;
@@ -51,20 +51,28 @@ if (header) {
   const eventLabel = el('p', { class: 'site-menu-eyebrow' }, 'TONIGHT');
   const eventButton = el('a', { class: 'button button-jade', href: '/tournaments/' }, 'Join tonight');
   const foot = el('div', { class: 'site-menu-foot' });
-  const menu = el('dialog', { class: 'site-menu', id: 'site-menu', 'aria-label': 'Menu' },
+  const rows = el('ul', { class: 'site-menu-rows' });
+  // The dialog covers the screen and dims it; the panel inside slides in from the left. The X sits
+  // outside the panel, exactly over the header's button, so the two tiles seem to cross in place
+  // while the panel arrives underneath them.
+  const panel = el('div', { class: 'site-menu-panel' },
     el('div', { class: 'site-menu-top' },
       el('a', { class: 'site-menu-brand', href: '/', 'aria-label': 'Cloud Mahjong home' },
-        el('img', { src: '/assets/branding/cloud-mahjong/icon-128.png', alt: '', width: '98', height: '128' }),
-        el('span', {}, 'Cloud Mahjong')),
-      closeButton),
+        el('span', {}, 'Cloud Mahjong'))),
     el('div', { class: 'site-menu-scroll' },
       el('section', { class: 'site-menu-event', 'aria-label': 'Tonight’s tournament' },
         eventLabel, el('p', { class: 'site-menu-event-text' }, eventText, eventDetail), eventButton),
-      el('nav', { 'aria-label': 'Menu' }, el('ul', { class: 'site-menu-rows' }, PAGES.map((p) => el('li', {},
-        el('a', { href: p.href, 'aria-current': here.startsWith(p.href) ? 'page' : null },
-          el('b', {}, p.label), el('small', {}, p.note), el('span', { 'aria-hidden': 'true' }, '›'))))))),
+      el('nav', { 'aria-label': 'Menu' }, rows)),
     foot);
+  const menu = el('dialog', { class: 'site-menu', id: 'site-menu', 'aria-label': 'Menu' }, closeButton, panel);
   document.body.append(menu);
+  function renderRows() {
+    rows.replaceChildren(...PAGES.map((p) => el('li', {},
+      el('a', { href: p.href, 'aria-current': here.startsWith(p.href) ? 'page' : null },
+        el('b', {}, p.label),
+        el('span', { 'aria-hidden': 'true' }, '›')))));
+  }
+  renderRows();
 
   let closing = null;
   const isOpen = () => menu.open && !closing;
@@ -72,6 +80,11 @@ if (header) {
     if (menu.open) return;
     tick();
     renderFoot();
+    // Put the X where the header's button is. Scrolled out of view, it takes the top-left corner.
+    const at = toggle.getBoundingClientRect();
+    const seen = at.width > 0 && at.top >= 0 && at.bottom <= innerHeight;
+    menu.style.setProperty('--menu-x', `${seen ? Math.round(at.left) : 12}px`);
+    menu.style.setProperty('--menu-y', `${seen ? Math.round(at.top) : 12}px`);
     menu.showModal();
     toggle.setAttribute('aria-expanded', 'true');
     document.documentElement.classList.add('menu-open');
