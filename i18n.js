@@ -106,13 +106,6 @@ let titleSource = null;
 
 export const language = () => current;
 
-function keepEdges(original, translated) {
-  // Keep the spaces around a piece of text, which lay it out next to its neighbours.
-  const lead = /^\s*/.exec(original)[0] ? ' ' : '';
-  const tail = /\s*$/.exec(original)[0] ? ' ' : '';
-  return lead + translated + tail;
-}
-
 function swapText(node) {
   const parent = node.parentElement;
   if (!parent || parent.closest(SKIP)) return;
@@ -123,7 +116,8 @@ function swapText(node) {
   let shown = english;
   if (compiled) {
     const t = translate(english, compiled);
-    if (t !== null) shown = keepEdges(english, t);
+    // Chinese is set without the spaces that separate English words from their neighbours.
+    if (t !== null) shown = t;
     else if (/[A-Za-z]{2}/.test(english)) missing.add(squash(english));
   }
   sourceText.set(node, { english, shown });
@@ -247,6 +241,7 @@ if (inBrowser) {
   document.head.append(style);
   const start = () => {
     // Every page's footer carries the switch with the languages' full names.
+    for (const slot of document.querySelectorAll('[data-lang-switch]')) if (!slot.firstChild) slot.append(languageSwitch({ full: true }));
     const footer = document.querySelector('.site-footer');
     if (footer && !footer.querySelector('.lang-switch')) footer.append(languageSwitch({ full: true }));
     return setLanguage(pickLanguage(read(), navigator.languages ?? [navigator.language]), { remember: false });
