@@ -1,0 +1,96 @@
+/* Account and Settings pages. Builds on marketing.css (header, buttons, type). */
+.acct-main{max-width:920px;padding-top:56px;padding-bottom:140px}
+.acct-title{font:clamp(48px,6vw,76px)/1 Instrument,Georgia,serif;letter-spacing:-1px;font-weight:400;margin:6px 0 10px}
+.acct-intro{color:#a9bbab;font-size:16px;max-width:560px;margin:0 0 28px}
+.acct-tabs{display:flex;gap:6px;border-bottom:1px solid #9eb99d30;margin-bottom:34px}
+.acct-tabs a{padding:12px 18px;font-size:15px;color:#a9bbab;border-bottom:2px solid transparent;margin-bottom:-1px}
+.acct-tabs a:hover{color:#e2f6e3}
+.acct-tabs a[aria-current=page]{color:#f1ebd8;border-bottom-color:var(--brand-accent)}
+
+.acct-card{background:#0b1c13;border:1px solid #9fd5af2e;border-radius:12px;padding:30px 32px;margin-bottom:22px}
+.acct-card h2{font:30px/1.15 Instrument,Georgia,serif;letter-spacing:0;margin:0 0 6px}
+.acct-card-note{color:#9fb2a2;font-size:14px;margin:0 0 22px;max-width:600px}
+.acct-card-danger{border-color:#c98b7c40}
+.acct-state{text-align:center;padding:56px 28px}
+.acct-state h2{font-size:38px;margin-bottom:10px}
+.acct-state p{color:#a9bbab;font-size:16px;margin:0 auto 22px;max-width:440px}
+.acct-state-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+.field{display:block;margin-bottom:20px;border:0;padding:0;min-width:0}
+.field-label,.field legend{display:block;font-size:13px;font-weight:600;letter-spacing:.3px;color:#dfe6d6;margin-bottom:8px;padding:0}
+.field-hint{display:block;font-size:13px;color:#8fa593;margin-top:7px;line-height:1.5}
+.field-error{display:block;font-size:13px;color:#f3b9ad;margin-top:7px;line-height:1.5}
+.field-error:empty{display:none}
+.field input[type=text],.field input[type=email],.field input[type=date],.field select{width:100%;max-width:420px;min-height:48px;border-radius:10px;border:1px solid #6e9e7780;background:#06110e;color:#f1ebd8;padding:10px 14px;font:inherit;font-size:16px;color-scheme:dark}
+.field input::placeholder{color:#6f8672}
+.field input:focus-visible,.field select:focus-visible{outline:3px solid var(--brand-accent);outline-offset:2px}
+.field input[aria-invalid=true],.field select[aria-invalid=true]{border-color:#e08a78}
+.field input:disabled,.field input[readonly]{color:#9fb2a2;background:#0a1711;border-style:dashed}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;max-width:420px}
+.field-prefix{position:relative;max-width:420px}
+.field-prefix span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#8fa593;pointer-events:none}
+.field-prefix input{padding-left:32px!important}
+
+.acct-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:6px}
+.acct-actions .button{min-width:132px}
+.button:disabled{opacity:.45;transform:none!important;cursor:default}
+.button-quiet{background:transparent;border-color:#9fd5af40;color:#dfe6d6}
+.button-quiet:hover{background:#12291c}
+.button-danger{background:transparent;border-color:#e08a7880;color:#f3b9ad}
+.button-danger:hover{background:#3a1715}
+.acct-status{font-size:14px;margin:0;min-height:22px}
+.acct-status[data-kind=ok]{color:#bfeccd}
+.acct-status[data-kind=error]{color:#f3b9ad}
+.acct-status[data-kind=info]{color:#a9bbab}
+
+/* Picture and choice pickers: real radio buttons, drawn as tiles and cards. */
+.pick{display:flex;flex-wrap:wrap;gap:10px}
+.pick label{position:relative;cursor:pointer}
+.pick input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.avatar-pick span{display:grid;place-items:center;width:58px;height:72px;border-radius:9px;border:2px solid transparent;background:#06110e;padding:5px}
+.avatar-pick img{height:100%;width:auto}
+.avatar-pick input:checked+span{border-color:var(--brand-accent);background:#12291c}
+.avatar-pick input:focus-visible+span,.choice-pick input:focus-visible+span{outline:3px solid var(--brand-accent);outline-offset:3px}
+.choice-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));max-width:620px}
+.choice-pick span{display:block;border:1px solid #9fd5af33;border-radius:10px;padding:13px 16px 13px 42px;font-size:15px;font-weight:600;color:#f1ebd8;background:#06110e;line-height:1.35;position:relative;height:100%}
+.choice-pick span:before{content:'';position:absolute;left:15px;top:16px;width:16px;height:16px;border-radius:50%;border:2px solid #7d9a82}
+.choice-pick small{display:block;font-weight:400;font-size:13px;color:#93a897;margin-top:2px}
+.choice-pick input:checked+span{border-color:var(--brand-accent);background:#12291c}
+.choice-pick input:checked+span:before{border-color:var(--brand-accent);background:radial-gradient(var(--brand-accent) 0 45%,transparent 50%)}
+
+.switch{display:flex;align-items:center;justify-content:space-between;gap:20px;max-width:620px;padding:14px 0;border-top:1px solid #9eb99d20;cursor:pointer}
+.switch:first-of-type{border-top:0}
+.switch b{display:block;font-size:15px;color:#f1ebd8}
+.switch small{display:block;font-size:13px;color:#93a897;line-height:1.5}
+.switch input{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:30px;border-radius:99px;background:#24372b;border:1px solid #6e9e7780;position:relative;cursor:pointer;transition:background .2s;margin:0}
+.switch input:after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#f1ebd8;transition:transform .2s}
+.switch input:checked{background:var(--brand-accent);border-color:var(--brand-accent)}
+.switch input:checked:after{transform:translateX(22px);background:var(--brand-ink)}
+.switch input:focus-visible{outline:3px solid var(--brand-accent);outline-offset:3px}
+
+.acct-methods{list-style:none;padding:0;margin:0 0 22px;max-width:420px}
+.acct-methods li{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid #9eb99d20;font-size:15px}
+.acct-methods span{color:#93a897;font-size:14px;overflow-wrap:anywhere;text-align:right}
+.acct-identity{display:flex;align-items:center;gap:16px;margin-bottom:26px}
+.acct-identity img{height:64px;width:auto}
+.acct-identity b{display:block;font:30px/1.1 Instrument,Georgia,serif;font-weight:400}
+.acct-identity small{color:#93a897;font-size:14px;overflow-wrap:anywhere}
+
+/* The bar that appears when settings have changed and are not saved yet. */
+.save-bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b1c13f2;border-top:1px solid #9fd5af40;backdrop-filter:blur(8px);padding:14px 20px calc(14px + env(safe-area-inset-bottom))}
+.save-bar[hidden]{display:none}
+.save-bar-inner{max-width:920px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.save-bar p{margin:0;font-size:15px;color:#f1ebd8}
+.save-bar .acct-actions{margin:0}
+.settings-foot{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:8px}
+
+@media(max-width:760px){
+.acct-main{padding-top:34px}
+.acct-card{padding:24px 20px}
+.acct-card h2{font-size:27px}
+.field input[type=text],.field input[type=email],.field input[type=date],.field select,.field-row,.field-prefix{max-width:none}
+.acct-actions .button{flex:1 1 140px}
+.save-bar .acct-actions{width:100%}
+.avatar-pick span{width:52px;height:65px}
+}
+@media(prefers-reduced-motion:reduce){.switch input,.switch input:after{transition:none}}

@@ -219,6 +219,9 @@ function renderAccount() {
       : `Signed in${emailAddress ? ` as ${emailAddress}` : ''}. Change your table name below.`),
     form,
     el('a', { class: 'button button-outline account-wide', href: '/play/' }, 'Go to the table ↗'),
+    el('p', { class: 'account-links' },
+      el('a', { class: 'text-link', href: '/account/' }, 'Account'),
+      el('a', { class: 'text-link', href: '/settings/' }, 'Settings')),
     out,
   ));
 }
