@@ -152,6 +152,7 @@ export interface LobbyView {
   pending: boolean;                              // you have asked for a seat and the host has not answered
   requests: { key: number; name: string }[];     // host only: who is asking for a seat
   watching: number;                              // people here without a seat
+  chat: boolean;                                 // the host allows chat in this room
 }
 
 export type LobbyOp =
@@ -169,6 +170,7 @@ export type LobbyOp =
   | { op: 'admit'; key: number; ok: boolean }    // host: answer a request for a seat
   | { op: 'kick'; seat: number }                 // host: take a player out of a seat
   | { op: 'host'; seat: number }                 // host: hand the room to another player
+  | { op: 'chat'; on: boolean }                  // host: turn the room's chat on or off
   | { op: 'stop' };                              // host: end the game in play and go back to the lobby
 
 // ---- Tournaments ----
@@ -200,6 +202,8 @@ export type ServerMsg =
   | { t: 'tournament'; tour: TournamentView }      // not numbered
   | { t: 'lobby'; room: LobbyView }                // not numbered: always the whole lobby
   | { t: 'guest'; token: string; name: string }    // not numbered: a guest pass for a visitor who arrived without a session
+  // not numbered: something said at the table. seat -1 = someone watching. `free` rooms carry text; all carry phrases (q, see chat.ts).
+  | { t: 'chat'; name: string; seat: number; you: boolean; at: number; text?: string; q?: string }
   | { t: 'error'; code: string; message: string }
   | { t: 'pong' }
   | { t: 'reload'; v: number };                  // the client's protocol version is out of date
@@ -210,5 +214,6 @@ export type ClientMsg =
   | { t: 'act'; a: Action }
   | { t: 'next' }
   | ({ t: 'lobby' } & LobbyOp)
+  | { t: 'chat'; text?: string; q?: string }
   | { t: 'resync' }
   | { t: 'ping' };

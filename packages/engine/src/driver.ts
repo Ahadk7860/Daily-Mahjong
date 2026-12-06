@@ -185,6 +185,8 @@ export class NetDriver implements Driver {
   next(): void { this.send({ t: 'next' }); }
   resync(): void { this.synced = false; this.send({ t: 'resync' }); }
   lobby(op: LobbyOp): void { this.send({ t: 'lobby', ...op }); }
+  // Say something at the table: typed text (rooms with friends) or a quick phrase id.
+  chat(body: { text?: string; q?: string }): void { this.send({ t: 'chat', ...body }); }
 
   close(): void {
     this.closed = true;

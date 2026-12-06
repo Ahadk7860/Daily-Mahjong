@@ -5,7 +5,7 @@ import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
-import { PROTOCOL_VERSION, TURN_MS } from '@daily-mahjong/engine';
+import { ChatLimiter, PROTOCOL_VERSION, TURN_MS, readChat } from '@daily-mahjong/engine';
 import type { ClientMsg, HandSummary, LobbyOp, ServerMsg, Standing, TableConfig } from '@daily-mahjong/engine';
 import { handRecord } from './backend.ts';
 import type { Backend, GameSpec, HandRecord, User } from './backend.ts';
@@ -98,6 +98,7 @@ export class GameServer {
   private flushing: Promise<void> = Promise.resolve();
   private saving = new Set<Promise<void>>();
   private stats = { handsRecorded: 0, writeFailures: 0, rejected: 0 };
+  private tableChat = new ChatLimiter();    // quick phrases at tournament tables, per player
 
   constructor(opts: ServerOptions) {
     this.opts = { helloMs: 5000, maxMessagesPerSecond: 20, maxMessageBytes: 2048, outboxRetryMs: 30000, idleCloseMs: 30 * 60000,
@@ -815,6 +816,20 @@ export class GameServer {
       }
       const error = await s.lobby.apply(s, msg as unknown as LobbyOp);
       if (error) s.send({ t: 'error', code: 'lobby', message: error });
+      return;
+    }
+    if (msg.t === 'chat') {
+      // Rooms with friends: typing, to everyone in the room. Any other table (a tournament's): the quick phrases only, to its four seats.
+      let error: string | null = null;
+      if (s.lobby) error = s.lobby.say(s, msg);
+      else if (s.room && !s.room.closed && s.user) {
+        const body = readChat(msg, false);
+        if (typeof body === 'string') error = body;
+        else if (!('q' in body)) error = 'Only the quick phrases can be used at a tournament table';
+        else if (!this.tableChat.allow(s.user.id, Date.now())) error = 'Slow down a little';
+        else s.room.say(s.seat, body.q, Date.now());
+      } else error = 'There is no table to talk at yet';
+      if (error) s.send({ t: 'error', code: 'chat', message: error });
       return;
     }
     const room = s.room;

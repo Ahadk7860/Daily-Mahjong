@@ -93,6 +93,8 @@ export class Player {
     } else if (msg.t === 'tournament') {
       this.tour = msg.tour;
       return;
+    } else if (msg.t === 'chat') {
+      return;
     } else {
       assert.equal(msg.seq, this.seq + 1, 'messages arrive in order with nothing missing');
       this.seq = msg.seq;

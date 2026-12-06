@@ -199,6 +199,11 @@ export class PeerServer {
       if (error) p.send({ t: 'error', code: 'lobby', message: error });
       return;
     }
+    if (msg.t === 'chat') {
+      const error = this.lobby.say(p, msg);
+      if (error) p.send({ t: 'error', code: 'chat', message: error });
+      return;
+    }
     const room = p.room;
     if (!room || room.closed) { p.send({ t: 'error', code: 'no_table', message: 'No game is running' }); return; }
     if (msg.t === 'act') {

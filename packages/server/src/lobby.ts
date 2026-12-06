@@ -3,8 +3,8 @@
 // the server for a table and hands the seats over. After a session it is the
 // lobby again, same seats, ready for another.
 import { randomInt } from './random.ts';
-import { DEFAULT_RULES } from '@daily-mahjong/engine';
-import type { LobbyOp, LobbySeat, LobbyView, RoomRules, ServerMsg, Standing } from '@daily-mahjong/engine';
+import { ChatLimiter, DEFAULT_RULES, readChat } from '@daily-mahjong/engine';
+import type { ChatIn, LobbyOp, LobbySeat, LobbyView, RoomRules, ServerMsg, Standing } from '@daily-mahjong/engine';
 import type { Conn } from './room.ts';
 import type { Store } from './store.ts';
 import type { User } from './backend.ts';
@@ -22,6 +22,7 @@ export interface LobbyRecord {
   standings: Standing[] | null;
   createdAt: number;
   ask?: boolean;               // the host approves each newcomer
+  chatOff?: boolean;           // the host has turned the room's chat off
   removed?: string[];          // taken out or turned away by the host: they need the host's yes to sit again
 }
 
@@ -84,6 +85,8 @@ export class Lobby {
   lastActive: number;
   closed = false;
   ask = false;
+  chatOn = true;
+  private chatLimit = new ChatLimiter();
   removed: string[] = [];
   joined = false;                                // someone has opened this room since it was made or loaded
   requests: { key: number; user: User }[] = [];  // people asking the host for a seat (kept only while they are here)
@@ -106,6 +109,7 @@ export class Lobby {
     this.session = rec.session;
     this.standings = rec.standings;
     this.ask = rec.ask === true;
+    this.chatOn = rec.chatOff !== true;
     this.removed = rec.removed ?? [];
     this.host = host;
     this.lastActive = host.now();
@@ -135,7 +139,7 @@ export class Lobby {
   save(): void {
     if (this.closed) return;
     const rec: LobbyRecord = { code: this.code, hostId: this.hostId, rules: this.rules, seats: this.seats, state: this.state, paused: this.paused,
-      session: this.session, standings: this.standings, createdAt: this.createdAt, ask: this.ask, removed: this.removed };
+      session: this.session, standings: this.standings, createdAt: this.createdAt, ask: this.ask, removed: this.removed, ...(this.chatOn ? {} : { chatOff: true }) };
     const json = JSON.stringify(rec);
     this.queue(() => this.host.store.set(key(this.code), json));
   }
@@ -158,7 +162,7 @@ export class Lobby {
     const watching = new Set([...this.members.values()].map(u => u.id).filter(id => !seated.has(id))).size;
     return { code: this.code, state: this.state, you: this.seatOf(user.id), host: isHost, rules: this.rules, seats,
       paused: this.paused, session: this.session, standings: this.standings, name: user.name, ask: this.ask,
-      pending: this.requests.some(r => r.user.id === user.id), requests: isHost ? this.requests.map(r => ({ key: r.key, name: r.user.name })) : [], watching };
+      pending: this.requests.some(r => r.user.id === user.id), requests: isHost ? this.requests.map(r => ({ key: r.key, name: r.user.name })) : [], watching, chat: this.chatOn };
   }
 
   // May this person sit without asking? The host always; otherwise anyone, unless the host approves newcomers or took them out.
@@ -190,6 +194,21 @@ export class Lobby {
 
   private tell(userId: string, message: string): void {
     for (const [conn, u] of this.members) if (u.id === userId) conn.send({ t: 'error', code: 'lobby', message });
+  }
+
+  // Something said in the room: passed to everyone here, seated or watching, and kept nowhere.
+  // Returns an error message, or null.
+  say(conn: Conn, msg: ChatIn): string | null {
+    const user = this.members.get(conn);
+    if (!user || this.closed) return 'You are not in this room';
+    if (!this.chatOn) return 'The host has turned chat off';
+    const body = readChat(msg, true);
+    if (typeof body === 'string') return body;
+    const now = this.host.now();
+    if (!this.chatLimit.allow(user.id, now)) return 'Slow down a little';
+    const seat = this.seatOf(user.id);
+    for (const [c, u] of this.members) c.send({ t: 'chat', name: user.name, seat, you: u.id === user.id, at: now, ...body });
+    return null;
   }
 
   broadcast(): void {
@@ -300,6 +319,11 @@ export class Lobby {
           (this.seats[seat] as Extract<SeatRec, { kind: 'human' }>).user.name = name;
           if (this.state === 'playing') this.host.renameSeat(this, seat, name);
         }
+        break;
+      }
+      case 'chat': {
+        if (!isHost) return 'Only the host can do that';
+        this.chatOn = op.on === true;
         break;
       }
       case 'ask': {

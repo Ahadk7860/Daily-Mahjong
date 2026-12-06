@@ -159,7 +159,7 @@ class Sim {
       prompt = msg.prompt;
       if (msg.over) this.table.over = true;
       else if (msg.view.phase === 'over') this.ws!.send(JSON.stringify({ t: 'next' }));
-    } else if (msg.t !== 'guest') {
+    } else if (msg.t !== 'guest' && msg.t !== 'chat') {
       if (msg.seq !== this.seq + 1) stats.lostMessages++;
       this.seq = msg.seq;
       if (msg.t === 'prompt') prompt = { options: msg.options, ms: msg.ms, bank: msg.bank };
