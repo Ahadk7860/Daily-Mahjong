@@ -5,7 +5,7 @@ import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
-import { ChatLimiter, PROTOCOL_VERSION, TURN_MS, readChat } from '@daily-mahjong/engine';
+import { ChatLimiter, MASTER, MEDIUM, PROTOCOL_VERSION, TURN_MS, botLevelForDb, readChat } from '@daily-mahjong/engine';
 import type { ClientMsg, HandSummary, LobbyOp, ServerMsg, Standing, TableConfig } from '@daily-mahjong/engine';
 import { handRecord } from './backend.ts';
 import type { Backend, GameSpec, HandRecord, User } from './backend.ts';
@@ -384,7 +384,7 @@ export class GameServer {
       openTable: async (t, slot, seats, hands) => {
         const room = await this.createRoom({
           id: slot.code, kind: 'tournament', startAfterMs: this.opts.tournamentStartMs,
-          seats: seats.map(user => user ? { user } : { user: null, skill: 1 }),
+          seats: seats.map(user => user ? { user } : { user: null, skill: MASTER }),
           config: { maxHands: hands, minFaan: t.format.minFaan },
           tournament: { id: t.spec.id, round: t.round, tableNo: slot.no },
         });
@@ -491,7 +491,7 @@ export class GameServer {
     const game: GameSpec = {
       kind: spec.kind, roomCode: spec.kind === 'room' ? spec.id : null, rules: spec.rules ?? {}, hostId: accountId(spec.host),
       // A guest on a pass has no account to record the game against: the seat is stored as a person with no profile.
-      seats: spec.seats.map(s => ({ userId: accountId(s.user), botLevel: s.user ? null : Math.min(5, Math.max(1, Math.round((s.skill ?? 1) * 2) + 1)) })),
+      seats: spec.seats.map(s => ({ userId: accountId(s.user), botLevel: s.user ? null : botLevelForDb(s.skill ?? MEDIUM) })),
       tournamentId: spec.tournament?.id ?? null, round: spec.tournament?.round ?? null, tableNo: spec.tournament?.tableNo ?? null,
     };
     const gameId = await this.opts.backend.createGame(game);

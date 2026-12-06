@@ -9,7 +9,8 @@
     "test": "node --test \"packages/*/test/*.test.ts\" \"tests/**/*.test.mjs\" && node tests/hands/run.mjs && node tests/neon.test.cjs",
     "build": "node scripts/build-rules.mjs && node scripts/build-notify.mjs",
     "check:build": "node scripts/build-rules.mjs --check && node scripts/build-notify.mjs --check",
-    "simulate": "node packages/engine/test/simulate.ts"
+    "simulate": "node packages/engine/test/simulate.ts",
+    "ladder": "node packages/engine/test/ladder.ts 2500 3 1"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

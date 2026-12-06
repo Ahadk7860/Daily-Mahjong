@@ -645,7 +645,7 @@ function roomLink(code, share = false) {
 // ---- Rooms with no game server: this browser hosts, or joins a friend who does ----
 const hostKey = code => `mjhost:${code}:owner`;
 const isHost = code => { try { return !!localStorage.getItem(hostKey(code)); } catch { return false; } };
-const roomRules = () => ({ minFaan: settings.faan, botLevel: settings.skill ? 1 : 0, tiles: settings.tiles });
+const roomRules = () => ({ minFaan: settings.faan, botLevel: [0, 1, 2].includes(settings.skill) ? settings.skill : 1, tiles: settings.tiles });
 // One tab runs a hosted table. A second tab of the same browser joins it like any other player.
 const holds = new Map();
 function holdHost(code) {

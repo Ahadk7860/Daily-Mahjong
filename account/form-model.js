@@ -30,8 +30,9 @@ export const SETTING_CHOICES = Object.freeze({
     { value: 0, label: 'No minimum', note: 'Any complete hand' },
   ],
   skill: [
-    { value: 1, label: 'Sharp', note: 'Play for scoring hands' },
-    { value: 0, label: 'Relaxed', note: 'Looser, slower to win' },
+    { value: 0, label: 'Beginner', note: 'Learning the game' },
+    { value: 1, label: 'Medium', note: 'Plays for the minimum' },
+    { value: 2, label: 'Master', note: 'Chases big hands' },
   ],
 });
 
