@@ -109,8 +109,12 @@ function load3d() {
   return table3d;
 }
 // Warm the 3D code and art in the browser's cache without building anything.
+// Skipped on phones and tablets (3D is a desktop extra) and on slow or data-saving connections.
 function prefetch3d() {
   if (!canEnhance || table3d) return;
+  const net = navigator.connection;
+  if (net && (net.saveData || /(^|-)2g|3g/.test(net.effectiveType || ''))) return;
+  if (matchMedia('(pointer: coarse)').matches) return;
   const idle = window.requestIdleCallback || (f => setTimeout(f, 1500));
   idle(() => {
     import('../table3d/scene.js').then(m => fetch(m.TILE_SETS[settings.tiles].faces3d)).catch(() => {});
