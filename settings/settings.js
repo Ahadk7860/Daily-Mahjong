@@ -6,6 +6,7 @@
 // Nothing is saved until Save changes is pressed.
 
 import { el, setStatus, guardUnsaved, hasSavedSession } from '/account/dom.js';
+import { languageSwitch } from '/i18n.js';
 import { SETTING_DEFAULTS, SETTING_CHOICES, normalizeSettings, changedSettings, toStored,
          toAccountSettings, pickSettings } from '/account/form-model.js';
 
@@ -66,7 +67,9 @@ form.replaceChildren(
     choice('faan', 'Smallest winning hand'),
     choice('skill', 'Bots')),
   card('set-sound', 'Sound', 'Tile clicks, calls and the win chime.',
-    toggle('sound', 'Table sounds', 'Turn off to play silently.')));
+    toggle('sound', 'Table sounds', 'Turn off to play silently.')),
+  // Not part of the form: the language changes the moment it is picked and is kept on this device.
+  card('set-language', 'Language', 'Changes at once, on every page. Kept on this device.', languageSwitch({ full: true })));
 
 const NUMERIC = new Set(['faan', 'skill']);
 function fill(settings) {
