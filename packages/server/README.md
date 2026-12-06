@@ -42,7 +42,11 @@ node packages/server/src/main.ts
 
 - **Sign-in:** the token travels in the first `hello` message, never the URL. No valid hello within 5 s, a wrong
   origin, or no seat at that table: the socket is closed. An out-of-date client is told to reload.
-- **Limits:** 20 messages a second and 2 KB a message per connection.
+- **Limits:** 20 messages a second and 2 KB a message per connection. A connection that stops reading is dropped once
+  1 MB is waiting for it.
+- **Dead connections:** every 25 s each connection is sent a WebSocket ping, which browsers answer by themselves. One
+  that has not answered by the next check is dropped, so a phone that lost its signal shows as disconnected within
+  a minute instead of holding the table for a full clock every turn.
 - **Moves:** every action goes through the engine's `legalActions`; anything else gets an `error` and changes nothing.
 - **Hidden tiles:** events carry only the change, redacted per seat. The tests check at the moment of sending that no
   message contains a tile still concealed in another hand.
@@ -156,8 +160,25 @@ hands played, decision latency, rejoin times, server memory and event-loop lag, 
 would notice went wrong: a table that stopped, a message lost or out of order, a legal move refused, points that do
 not sum to zero, or slow answers. `REPORT=file.json` saves the result.
 
+## Latency bench
+
+`node packages/server/scripts/bench.ts` times what a player feels and what a table costs: the round trip of a move
+(sent to first answer, p50/p95/p99), joining and rejoining, `POST /rooms`, bytes and messages per move by message
+type, and the server's CPU, memory, event-loop delay and store calls per move.
+
+```sh
+TABLES=200 SECONDS=30 REDIS_URL=redis://127.0.0.1:6379 node packages/server/scripts/bench.ts   # the live clocks, players who think
+MODE=stress TABLES=50 node packages/server/scripts/bench.ts                                     # no clocks, no thinking: the server's own limit
+```
+
+`STORE=memory|redis` picks the store (Redis when `REDIS_URL` is set), `REPORT=file.json` saves the result. On one
+machine the round trip is well under a millisecond, so what players feel in production is the network between them
+and the server; the bench is for catching a change that makes the server itself slower.
+
 ## Tests
 
 `npm test` runs everything against real sockets on a spare port: four players through 20 hands, a cheating client, a
 dropped browser, an absent player, a deploy, a crash, a database outage, and the Supabase calls against a stand-in for
-its HTTP API. The Redis tests use `REDIS_URL` if set (CI), else a local `redis-server`, else they are skipped.
+its HTTP API. `test/stress.test.ts` adds the crowd: 240 players arriving, dropping and returning at once, a client that
+stops reading, clients that send rubbish, sockets that never sign in, a 256-player tournament, and a backlog of
+finished hands after an outage. The Redis tests use `REDIS_URL` if set (CI), else a local `redis-server`, else they are skipped.

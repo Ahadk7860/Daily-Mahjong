@@ -39,6 +39,7 @@ export interface ServerOptions {
   maxLobbies?: number;
   tournamentPollMs?: number;               // how often to look for tournaments due to start; 0 = never
   tournamentStartMs?: number;              // a tournament table starts once everyone is seated, or after this long
+  pingMs?: number;                         // how often each connection is checked for life; one that misses a check is dropped. 0 = never
   quiet?: boolean;
 }
 
@@ -63,6 +64,7 @@ interface Socket extends Conn {
   tour: Tournament | null;
   seat: number;
   address: string;                         // a fingerprint of where the connection came from, never the address itself
+  alive: boolean;                          // answered the last check (see checkSockets)
   tokens: number;                          // rate limit: messages left in this second's bucket
   refilled: number;
 }
@@ -90,7 +92,7 @@ export class GameServer {
 
   constructor(opts: ServerOptions) {
     this.opts = { helloMs: 5000, maxMessagesPerSecond: 20, maxMessageBytes: 2048, outboxRetryMs: 30000, idleCloseMs: 30 * 60000,
-      finishedKeepMs: 10 * 60000, leaseMs: 30000, resumeDelayMs: 5000, roomLeaveMs: 60000, maxLobbies: 500, tournamentPollMs: 30000, tournamentStartMs: 15000, settleRetryMs: 2000, ...opts };
+      finishedKeepMs: 10 * 60000, leaseMs: 30000, resumeDelayMs: 5000, roomLeaveMs: 60000, maxLobbies: 500, tournamentPollMs: 30000, tournamentStartMs: 15000, settleRetryMs: 2000, pingMs: 25000, ...opts };
     this.http = createServer((req, res) => this.handleHttp(req, res));
     this.wss = new WebSocketServer({ noServer: true, maxPayload: this.opts.maxMessageBytes });
     this.http.on('upgrade', (req, socket, head) => {
@@ -120,6 +122,7 @@ export class GameServer {
     this.timers.push(setInterval(() => void this.flushOutbox(), outboxRetryMs));
     this.timers.push(setInterval(() => void this.renewLeases(), leaseMs / 3));
     this.timers.push(setInterval(() => void this.sweep(), Math.min(60000, leaseMs)));
+    if (this.opts.pingMs) this.timers.push(setInterval(() => this.checkSockets(), this.opts.pingMs));
     if (this.opts.tournamentPollMs) {
       this.timers.push(setInterval(() => void this.checkTournaments(), this.opts.tournamentPollMs));
       void this.checkTournaments();
@@ -587,7 +590,7 @@ export class GameServer {
     let corked = false;
     const uncork = () => { corked = false; raw!.uncork(); };
     const s: Socket = {
-      ws, user: null, room: null, lobby: null, tour: null, seat: -1, address, tokens: maxMessagesPerSecond, refilled: Date.now(),
+      ws, user: null, room: null, lobby: null, tour: null, seat: -1, address, alive: true, tokens: maxMessagesPerSecond, refilled: Date.now(),
       send: (msg: ServerMsg) => {
         if (ws.readyState !== 1) return;
         if (ws.bufferedAmount > 1 << 20) { ws.terminate(); return; }   // a reader this far behind is gone
@@ -602,7 +605,9 @@ export class GameServer {
     this.sockets.add(s);
     const helloTimer = setTimeout(() => { if (!s.room && !s.lobby && !s.tour) this.reject(s, 4401, 'no_hello', 'No sign-in received'); }, this.opts.helloMs);
     let busy: Promise<void> = Promise.resolve();
+    ws.on('pong', () => { s.alive = true; });
     ws.on('message', (data, isBinary) => {
+      s.alive = true;
       const now = Date.now();
       if (now - s.refilled >= 1000) { s.tokens = maxMessagesPerSecond; s.refilled = now; }
       if (--s.tokens < 0) { this.reject(s, 4008, 'rate_limited', 'Too many messages'); return; }
@@ -621,6 +626,19 @@ export class GameServer {
       s.tour?.leave(s);
     });
     ws.on('error', () => ws.terminate());      // oversized frames arrive here; the close handler tidies up
+  }
+
+  // A phone that loses its signal, or a laptop whose lid closes, does not say goodbye: the connection looks open
+  // for minutes while the seat's clock runs out turn after turn. Every browser answers a WebSocket ping by itself
+  // (even in a background tab), so a connection that has not answered since the last check is gone. Dropping it
+  // marks the seat disconnected, which lets the table play for it quickly, and frees the seat for the reconnect.
+  // The ping also keeps a host's proxy from closing a quiet connection.
+  private checkSockets(): void {
+    for (const s of this.sockets) {
+      if (!s.alive) { s.ws.terminate(); continue; }
+      s.alive = false;
+      try { s.ws.ping(); } catch { s.ws.terminate(); }
+    }
   }
 
   private reject(s: Socket, code: number, error: string, message: string): void {

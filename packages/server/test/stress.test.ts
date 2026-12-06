@@ -197,3 +197,22 @@ test('a backlog of finished hands is written game by game, each game in the orde
   assert.equal(backend.hands.size, 260);
   await server.drain();
 });
+
+test('a connection that dies without a goodbye is noticed, and the table stops waiting a full clock for it', async () => {
+  const { server, url, port } = await boot({ pingMs: 150, tableConfig: { minClaimMs: 0, botMs: [0, 0], nextMs: 0, firstTurnGraceMs: 0, awayMs: 5, turnMs: 60000, claimMs: 60000 } });
+  const room = await server.createRoom({ id: 'GHOST1', kind: 'tournament', seats: seatsFor(4), config: { maxHands: 1, minFaan: 0 } });
+  const others = users.slice(1).map(u => new Player(url, 'GHOST1', u).connect());
+  // The fourth player's phone drops off the network: the socket stays open but nothing gets through any more.
+  const ghost = await new Player(url, 'GHOST1', users[0], false).connect().synced();
+  await Promise.all(others.map(p => p.synced()));
+  assert.equal((await health(port)).sockets, 4);
+  (ghost.ws as unknown as { _socket: { pause(): void } })._socket.pause();
+  await until('the server to drop the dead connection', () => room.connected === 3, 5000);
+  assert.equal(room.table.seats[0].connected, false);
+  // A live but quiet connection is left alone: the browser answers the check by itself.
+  await sleep(600);
+  assert.equal(room.connected, 3);
+  for (const p of others) assert.equal(p.closed, null);
+  ghost.drop();
+  await server.drain();
+});
