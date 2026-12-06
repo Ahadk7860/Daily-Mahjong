@@ -161,12 +161,17 @@ export function createChat({ send }) {
     if (!text) return;
     const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
     const who = el('small', { textContent: msg.you ? 'You' : `${msg.name || 'Player'} · ${seatLabel(msg.seat)}` });
-    log.append(el('li', { className: msg.you ? 'mine' : '' }, who, el('span', { textContent: text })));
+    // What a player typed is theirs: the language switch must not reword it. Quick phrases are ours.
+    const said = el('span', { textContent: text });
+    if (msg.text) said.dataset.noI18n = '';
+    log.append(el('li', { className: msg.you ? 'mine' : '' }, who, said));
     while (log.children.length > MAX_LINES) log.firstChild.remove();
     if (stick) log.scrollTop = log.scrollHeight;
     if (msg.you || !panel.hidden || muted) return;
     unread++;
-    toast.replaceChildren(el('b', { textContent: msg.name || 'Player' }), text);
+    const heard = el('span', { textContent: text });
+    if (msg.text) heard.dataset.noI18n = '';
+    toast.replaceChildren(el('b', { textContent: msg.name || 'Player' }), heard);
     toast.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { toast.hidden = true; }, 4500);
