@@ -78,6 +78,7 @@ html.signed-in .site-header:has(.lang-header)>.brand{margin-left:0}
 .site-header .menu-toggle{display:block;position:absolute;left:calc(4% - 8px);top:50%;margin-top:-22px}
 .site-header>.brand{margin-left:52px}
 .site-menu-panel{width:380px}
+.account-nav .mail-link{align-self:center}
 }
 @media(min-width:900px) and (max-width:1100px){body:not(.home) .site-header .menu-toggle{left:24px}}
 .site-menu-lang{margin-top:18px;padding:14px 4px 4px;border-top:1px solid #9fd5af1f}
