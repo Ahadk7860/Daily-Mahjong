@@ -40,5 +40,7 @@ process.on('message', async (m: Command) => {
     }
   } catch (err) { process.send!({ ev: 'error', error: String(err) }); }
 });
+// The driver died without a goodbye: do not play on alone.
+process.on('disconnect', () => process.exit(1));
 process.on('SIGTERM', () => { void server.drain().then(() => process.exit(0)); });
 process.send!({ ev: 'ready', port });

@@ -566,11 +566,18 @@ export class GameServer {
 
   private accept(ws: WebSocket, address = ''): void {
     const { maxMessagesPerSecond } = this.opts;
+    const raw = (ws as unknown as { _socket?: { cork(): void; uncork(): void } | null })._socket;
+    let corked = false;
+    const uncork = () => { corked = false; raw!.uncork(); };
     const s: Socket = {
       ws, user: null, room: null, lobby: null, tour: null, seat: -1, address, tokens: maxMessagesPerSecond, refilled: Date.now(),
       send: (msg: ServerMsg) => {
         if (ws.readyState !== 1) return;
         if (ws.bufferedAmount > 1 << 20) { ws.terminate(); return; }   // a reader this far behind is gone
+        // One move often means several messages for the same player (the event, then their prompt; a whole deal at
+        // the start of a hand). Hold the socket until this turn of the event loop is done so they leave in one write
+        // and one packet, not one each. Nothing is delayed: the hold ends before the server does anything else.
+        if (!corked && raw?.cork) { corked = true; raw.cork(); process.nextTick(uncork); }
         ws.send(JSON.stringify(msg));
       },
       close: (code: number, reason: string) => { try { ws.close(code, reason); } catch { ws.terminate(); } },
@@ -654,14 +661,20 @@ export class GameServer {
       return;
     }
     if (msg.t === 'lobby') {
-      if (!s.lobby) { this.reject(s, 4401, 'no_hello', 'Say hello first'); return; }
+      if (!s.lobby) {
+        // Signed in at a plain table: there is no lobby to change, but that is no reason to hang up.
+        if (s.room || s.tour) s.send({ t: 'error', code: 'lobby', message: 'This table has no lobby' });
+        else this.reject(s, 4401, 'no_hello', 'Say hello first');
+        return;
+      }
       const error = await s.lobby.apply(s, msg as unknown as LobbyOp);
       if (error) s.send({ t: 'error', code: 'lobby', message: error });
       return;
     }
     const room = s.room;
     if (!room || room.closed) {
-      if (s.lobby || s.tour) s.send({ t: 'error', code: 'no_table', message: 'No game is running' });
+      // "Ready for the next hand" that crosses with the table being put away (the last hand of a round) needs no answer.
+      if (s.lobby || s.tour) { if (msg.t !== 'next') s.send({ t: 'error', code: 'no_table', message: 'No game is running' }); }
       // The table is being saved for a restart or a move: this message crossed with the hang-up.
       else if (room || this.draining) this.reject(s, 1013, 'moving', 'The table is moving. Reconnecting…');
       else this.reject(s, 4401, 'no_hello', 'Say hello first');
