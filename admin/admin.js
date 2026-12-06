@@ -337,7 +337,7 @@ async function eventSettlement(t) {
   const awards = prizeRows.map(r => ({ userId: r.user_id, place: byUser.get(r.user_id)?.place ?? 0, tied: /tied/.test(r.note ?? ''), tiedWith: 1, amountCents: -Number(r.amount_cents) })).sort((a, b) => a.place - b.place);
   const payees = new Map(entries.map(e => [e.user_id, { displayName: e.name, venmoHandle: e.venmo, zelleContact: e.zelle }]));
   const d = new Date(t.start_at);
-  const sheet = money.buildSettlementSheet({ tournamentId: t.id, eventName: 'Daily Mahjong', dateLabel: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), awards, payees, ledger });
+  const sheet = money.buildSettlementSheet({ tournamentId: t.id, eventName: 'Cloud Mahjong', dateLabel: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), awards, payees, ledger });
   const markSent = async line => {
     const f = await ask('Mark ' + usd(line.amountCents) + ' to ' + line.displayName + ' as sent', [{ name: 'txn', label: 'Venmo transaction ID (or how it was paid)', required: true }], 'Mark as sent', 'Only after the money has actually gone. This cannot be undone.');
     if (!f) return;

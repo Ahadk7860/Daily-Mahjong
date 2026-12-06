@@ -65,7 +65,7 @@ export function createData(supabase, auth) {
       // An enrolment that was started and never finished would block a new one.
       const factors = must(await supabase.auth.mfa.listFactors());
       for (const f of factors?.all ?? []) if (f.status !== 'verified') await supabase.auth.mfa.unenroll({ factorId: f.id });
-      const f = must(await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Daily Mahjong admin ' + new Date().toISOString().slice(0, 10) }));
+      const f = must(await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Cloud Mahjong admin ' + new Date().toISOString().slice(0, 10) }));
       return { factorId: f.id, qr: f.totp.qr_code, secret: f.totp.secret };
     },
     verifyTwoFactor: (factorId, code) => supabase.auth.mfa.challengeAndVerify({ factorId, code: String(code).trim() }).then(must),
