@@ -1,0 +1,553 @@
+{
+ "when": "2026-12-05T23:58:22.717Z",
+ "passed": 90,
+ "failed": 1,
+ "results": [
+  {
+   "check": "links",
+   "name": "71 internal links and files answer (crawled 13 pages)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "links",
+   "name": "links that go through a redirect (information only)",
+   "ok": true,
+   "detail": "/table/ -> /play/   (from /, /neon/, /learn/, /learn/hong-kong/, /learn/american/)\n/table/sounds.html -> /play/   (from /table/sounds.html (loaded while the page ran))"
+  },
+  {
+   "check": "links",
+   "name": "25 in-page anchors point at something",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "links",
+   "name": "files named inside stylesheets exist",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "links",
+   "name": "outside links found (not checked, the test machine cannot reach them): 3",
+   "ok": true,
+   "detail": "https://www.hkmahjong.org/rules?lang=en\nhttps://www.nationalmahjonggleague.org/\nhttps://www.americanmahjonggassociation.com/faq"
+  },
+  {
+   "check": "pages",
+   "name": "home at phone-portrait 390x844",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "home at phone-landscape 844x390",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "home at tablet 768x1024",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "home at desktop 1440x900",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "neon at phone-portrait 390x844",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "neon at phone-landscape 844x390",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "neon at tablet 768x1024",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "neon at desktop 1440x900",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "learn at phone-portrait 390x844",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "learn at phone-landscape 844x390",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "learn at tablet 768x1024",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "learn at desktop 1440x900",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "learn-hong-kong at phone-portrait 390x844",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "learn-hong-kong at phone-landscape 844x390",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "learn-hong-kong at tablet 768x1024",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "learn-hong-kong at desktop 1440x900",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "learn-american at phone-portrait 390x844",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "learn-american at phone-landscape 844x390",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "learn-american at tablet 768x1024",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "learn-american at desktop 1440x900",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "play-2.5d at phone-portrait 390x844",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "play-2.5d at phone-landscape 844x390",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "play-2.5d at tablet 768x1024",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "play-2.5d at desktop 1440x900",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "play-3d at phone-portrait 390x844",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "play-3d at phone-landscape 844x390",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "play-3d at tablet 768x1024",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "play-3d at desktop 1440x900",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "table (old flat table) at phone-portrait 390x844 (ends at /play/)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "table (old flat table) at phone-landscape 844x390 (ends at /play/)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "table (old flat table) at tablet 768x1024 (ends at /play/)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "table (old flat table) at desktop 1440x900 (ends at /play/)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "table-sounds (old) at phone-portrait 390x844 (ends at /play/)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "table-sounds (old) at phone-landscape 844x390 (ends at /play/)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "table-sounds (old) at tablet 768x1024 (ends at /play/)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "table-sounds (old) at desktop 1440x900 (ends at /play/)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "table3d (old 3D page) at phone-portrait 390x844 (ends at /play/)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "table3d (old 3D page) at phone-landscape 844x390 (ends at /play/)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "table3d (old 3D page) at tablet 768x1024 (ends at /play/)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "table3d (old 3D page) at desktop 1440x900 (ends at /play/)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "admin at phone-portrait 390x844",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "admin at phone-landscape 844x390",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "admin at tablet 768x1024",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "admin at desktop 1440x900",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "admin-demo at phone-portrait 390x844",
+   "ok": false,
+   "detail": "page is wider than the screen: 507px in a 390px window\n  table \"EVENT\tSTARTS\tSTATUS\tENTRY\tLEDG\" right edge 507\n  thead \"EVENT\tSTARTS\tSTATUS\tENTRY\tLEDG\" right edge 507\n  tr \"EVENT\tSTARTS\tSTATUS\tENTRY\tLEDG\" right edge 507\n  th.num \"LEDGER\" right edge 507\n  tbody \"#12 Nightly 7 PM\tDec 6, 4:55 A\" right edge 507"
+  },
+  {
+   "check": "pages",
+   "name": "admin-demo at phone-landscape 844x390",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "admin-demo at tablet 768x1024",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "pages",
+   "name": "admin-demo at desktop 1440x900",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "slow",
+   "name": "home on a slow phone connection (load 11559 ms)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "slow",
+   "name": "neon on a slow phone connection (load 2409 ms)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "slow",
+   "name": "learn on a slow phone connection (load 917 ms)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "slow",
+   "name": "learn-hong-kong on a slow phone connection (load 1013 ms)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "slow",
+   "name": "learn-american on a slow phone connection (load 871 ms)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "slow",
+   "name": "play-2.5d on a slow phone connection (load 1899 ms)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "slow",
+   "name": "play-3d on a slow phone connection (load 754 ms)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "slow",
+   "name": "table (old flat table) on a slow phone connection (load 2054 ms)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "slow",
+   "name": "table-sounds (old) on a slow phone connection (load 2033 ms)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "slow",
+   "name": "table3d (old 3D page) on a slow phone connection (load 1984 ms)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "slow",
+   "name": "admin on a slow phone connection (load 800 ms)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "slow",
+   "name": "admin-demo on a slow phone connection (load 797 ms)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "down",
+   "name": "home with outside hosts unreachable (1 outside hosts asked)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "down",
+   "name": "neon with outside hosts unreachable (1 outside hosts asked)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "down",
+   "name": "learn with outside hosts unreachable (0 outside hosts asked)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "down",
+   "name": "learn-hong-kong with outside hosts unreachable (0 outside hosts asked)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "down",
+   "name": "learn-american with outside hosts unreachable (0 outside hosts asked)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "down",
+   "name": "play-2.5d with outside hosts unreachable (0 outside hosts asked)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "down",
+   "name": "play-3d with outside hosts unreachable (0 outside hosts asked)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "down",
+   "name": "table (old flat table) with outside hosts unreachable (0 outside hosts asked)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "down",
+   "name": "table-sounds (old) with outside hosts unreachable (0 outside hosts asked)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "down",
+   "name": "table3d (old 3D page) with outside hosts unreachable (0 outside hosts asked)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "down",
+   "name": "admin with outside hosts unreachable (1 outside hosts asked)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "down",
+   "name": "admin-demo with outside hosts unreachable (0 outside hosts asked)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "repeat",
+   "name": "home second visit (31 requests reached the server: 0 full downloads, 31 \"not changed\" answers)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "repeat",
+   "name": "neon second visit (22 requests reached the server: 0 full downloads, 22 \"not changed\" answers)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "repeat",
+   "name": "learn second visit (11 requests reached the server: 0 full downloads, 11 \"not changed\" answers)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "repeat",
+   "name": "learn-hong-kong second visit (14 requests reached the server: 0 full downloads, 14 \"not changed\" answers)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "repeat",
+   "name": "learn-american second visit (10 requests reached the server: 0 full downloads, 10 \"not changed\" answers)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "repeat",
+   "name": "play-2.5d second visit (10 requests reached the server: 0 full downloads, 10 \"not changed\" answers)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "repeat",
+   "name": "play-3d second visit (10 requests reached the server: 0 full downloads, 10 \"not changed\" answers)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "repeat",
+   "name": "table (old flat table) second visit (11 requests reached the server: 0 full downloads, 10 \"not changed\" answers)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "repeat",
+   "name": "table-sounds (old) second visit (11 requests reached the server: 0 full downloads, 10 \"not changed\" answers)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "repeat",
+   "name": "table3d (old 3D page) second visit (11 requests reached the server: 0 full downloads, 11 \"not changed\" answers)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "repeat",
+   "name": "admin second visit (16 requests reached the server: 0 full downloads, 16 \"not changed\" answers)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "repeat",
+   "name": "admin-demo second visit (8 requests reached the server: 0 full downloads, 8 \"not changed\" answers)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "repeat",
+   "name": "play 2.5D opens from the service worker with the network off",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "repeat",
+   "name": "play 3D opens from the service worker with the network off",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}
