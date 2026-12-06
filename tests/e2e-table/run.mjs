@@ -179,7 +179,7 @@ def('controls2d', () => withPage({}, async (page, log) => {
   if (/3D/.test(out.startTitle)) finding('low', `The New game sheet is titled "${out.startTitle}" in the standard (2.5D) view`, { where: 'play/index.html dialog#start h2' });
   // Each setting, one at a time.
   out.newGame = [];
-  for (const [field, value, read] of [['faan', '1', 'minFaan'], ['faan', '0', 'minFaan'], ['faan', '3', 'minFaan'], ['skill', '0', null], ['skill', '1', null], ['tiles', 'after-dark', null], ['tiles', 'neon', null]]) {
+  for (const [field, value, read] of [['faan', '1', 'minFaan'], ['faan', '0', 'minFaan'], ['faan', '3', 'minFaan'], ['skill', '0', null], ['skill', '1', null], ['skill', '2', null], ['tiles', 'after-dark', null], ['tiles', 'neon', null]]) {
     if (!(await page.evaluate(() => document.getElementById('start').open))) { await page.locator('#newgame').click(); }
     await page.locator(`#start label:has(input[name="${field}"][value="${value}"])`).click();
     await page.evaluate(() => { if (window.__mj) window.__mj.game.__old = true; });

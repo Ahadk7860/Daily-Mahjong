@@ -22,7 +22,7 @@ export function cleanTable(value) {
   if (typeof v.tiles === 'string' && /^[a-z0-9-]{1,20}$/.test(v.tiles)) out.tiles = v.tiles;
   if (typeof v.layout === 'string' && /^[a-z0-9-]{1,20}$/.test(v.layout)) out.layout = v.layout;
   if ([0, 1, 3].includes(v.faan)) out.faan = v.faan;
-  if ([0, 1].includes(v.skill)) out.skill = v.skill;
+  if ([0, 1, 2].includes(v.skill)) out.skill = v.skill;
   if (v.view === '2d' || v.view === '3d') out.view = v.view;
   if (typeof v.large === 'boolean') out.large = v.large;
   return out;
