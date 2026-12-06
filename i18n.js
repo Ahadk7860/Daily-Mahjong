@@ -39,22 +39,38 @@ const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * A dictionary ready for use: exact entries, and entries with gaps compiled to patterns
  * (longest first, so the most specific pattern wins).
  */
-export function compile(dict) {
+export function compile(dict, dateFormats = []) {
   const exact = new Map();
   const patterns = [];
   for (const [key, value] of Object.entries(dict)) {
-    if (!/\{\d\}/.test(key)) { exact.set(squash(key), value); continue; }
+    if (!/\{\d#?\}/.test(key)) { exact.set(squash(key), value); continue; }
     const order = [];
-    const src = squash(key).split(/(\{\d\})/).map((part) => {
-      const gap = /^\{(\d)\}$/.exec(part);
+    const src = squash(key).split(/(\{\d#?\})/).map((part) => {
+      const gap = /^\{(\d)(#?)\}$/.exec(part);
       if (!gap) return escapeRe(part);
       order.push(Number(gap[1]));
-      return '(.+?)';
+      return gap[2] ? '(\\d[\\d,.:]*)' : '(.+?)';
     }).join('');
     patterns.push({ re: new RegExp(`^${src}$`, 's'), order, value, size: key.length });
   }
   patterns.sort((a, b) => b.size - a.size);
-  return { exact, patterns };
+  return { exact, patterns, formats: dateFormats };
+}
+
+// Dates and times, which reach the page already written out in English ("Tue, Dec 8", "3:00 AM").
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const DAYS = { mon: '一', tue: '二', wed: '三', thu: '四', fri: '五', sat: '六', sun: '日' };
+const MONTH = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?';
+const month = (name) => MONTHS.indexOf(name.slice(0, 3).toLowerCase()) + 1;
+export function formats(code) {
+  const week = code === 'yue' ? '星期' : '周';
+  return [
+    [/^(\d{1,2}):(\d{2})\s?(AM|PM)$/i, (m) => `${m[3].toUpperCase() === 'AM' ? '上午' : '下午'} ${m[1]}:${m[2]}`],
+    [new RegExp(`^(mon|tue|wed|thu|fri|sat|sun)[a-z]*,? ${MONTH} (\\d{1,2})$`, 'i'), (m) => `${month(m[2])}月${m[3]}日 ${week}${DAYS[m[1].toLowerCase()]}`],
+    [new RegExp(`^${MONTH} (\\d{4})$`, 'i'), (m) => `${m[2]}年${month(m[1])}月`],
+    [new RegExp(`^${MONTH} (\\d{1,2})$`, 'i'), (m) => `${month(m[1])}月${m[2]}日`],
+    [new RegExp(`^(\\d{1,2}) ${MONTH} (\\d{4})$`, 'i'), (m) => `${m[3]}年${month(m[2])}月${m[1]}日`],
+  ];
 }
 
 /** `text` in the dictionary's language, or null when the dictionary has nothing for it. */
@@ -63,6 +79,7 @@ export function translate(text, compiled) {
   if (!key) return null;
   const hit = compiled.exact.get(key);
   if (hit !== undefined) return hit;
+  for (const [re, write] of compiled.formats ?? []) { const m = re.exec(key); if (m) return write(m); }
   for (const { re, order, value } of compiled.patterns) {
     const m = re.exec(key);
     if (!m) continue;
@@ -167,7 +184,7 @@ function watch() {
 async function load(code) {
   if (code === 'en') return null;
   const mod = await import(`/lang/${code}.js`);
-  return compile(mod.default);
+  return compile(mod.default, formats(code));
 }
 
 /** Show the page in `code`, and (unless told not to) remember the choice on this device. */
