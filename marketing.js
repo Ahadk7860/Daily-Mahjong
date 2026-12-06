@@ -16,3 +16,21 @@
     dialog.addEventListener('click', event => { if (event.target === dialog) { const r = dialog.getBoundingClientRect(); if(event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close(); } });
   });
 })();
+// Home page "Tonight" countdown to the next 7:00 PM in Los Angeles, whatever the visitor's time zone.
+(() => {
+  const long = document.querySelectorAll('[data-countdown]'), short = document.querySelectorAll('[data-countdown-short]');
+  if (!long.length && !short.length) return;
+  const fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hourCycle: 'h23', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+  const pad = n => String(n).padStart(2, '0');
+  function tick() {
+    const p = Object.fromEntries(fmt.formatToParts(new Date()).map(x => [x.type, +x.value]));
+    let s = 19 * 3600 - (p.hour * 3600 + p.minute * 60 + p.second);
+    if (s <= 0) s += 24 * 3600;
+    const live = s > 23 * 3600; // the first hour after 7 PM
+    const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+    long.forEach(el => { el.textContent = live ? 'The tournament is on now' : `Doors open in ${h ? `${h}h ` : ''}${m}m`; });
+    short.forEach(el => { el.textContent = live ? 'LIVE' : `${pad(h)}:${pad(m)}:${pad(s % 60)}`; });
+  }
+  tick();
+  setInterval(tick, 1000);
+})();

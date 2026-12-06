@@ -1,0 +1,94 @@
+/* After Dark sections on the home page, under the hero. Moved from /neon/ (neon/street.css) and
+   scoped to .after-dark so marketing.css (shared with learn/) and the hero stay as they are. */
+.after-dark{
+  --ink:#07080d;--night:#0c0e16;--panel:#11131d;--line:#ffffff1f;
+  --text:#f3ece0;--muted:#b9b4c4;--dim:#7f7b8c;
+  --pink:#ff3d8b;--pink-hot:#ff7ab0;--cyan:#38f0ff;--amber:#ffb547;--red:#ff4a3d;
+  background:linear-gradient(#06110e,var(--ink) 220px);color:var(--text);font-family:"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;padding-top:10px}
+.after-dark h2{font:clamp(40px,5vw,64px)/1 Instrument,Georgia,serif;letter-spacing:-.01em;margin:0;font-weight:400}
+.after-dark h3{font:600 21px/1.3 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.01em;margin:0}
+.after-dark .eyebrow,.after-dark .small-label{font-size:12px;letter-spacing:.22em;font-weight:700;text-transform:uppercase;color:var(--amber);margin:0 0 16px;line-height:1.65}
+.after-dark .text-link{display:inline-flex;gap:8px;align-items:center;border:0;padding:0;color:var(--cyan);font-weight:650;font-size:inherit;text-shadow:0 0 12px #38f0ff66}
+.after-dark .text-link:hover{color:#fff}
+.after-dark .brand-seal{width:38px;height:46px;border:0;border-radius:8px;background:#f6ead3;color:#14110c;font:28px/1 "Songti TC","Noto Serif TC",Georgia,serif;box-shadow:0 0 0 1px #ff7ab0,0 0 14px #ff3d8b99,inset 0 -5px 0 #d7c6a4}
+
+.ticker{display:flex;align-items:center;gap:16px;margin:0 auto;padding:14px 22px;border:1px solid #ff3d8b55;border-radius:14px;background:#0a0b12b8;box-shadow:0 0 30px #ff3d8b22}
+.ticker p{margin:0;flex:1;font-size:15px;color:var(--muted)}
+.ticker strong{color:#fff;margin-right:12px}
+.ticker a{color:var(--pink-hot);font-weight:650;white-space:nowrap}
+.ticker-dot{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 3px #ff4a3d33,0 0 14px var(--red)}
+
+.ad-section{padding:110px 0 40px}
+.after-dark .section-heading{display:flex;justify-content:space-between;align-items:end;gap:60px;margin-bottom:48px}
+.after-dark .section-heading>p{max-width:330px;margin:0;color:var(--muted);font-size:17px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.card{--c:var(--pink);position:relative;display:flex;flex-direction:column;min-height:430px;padding:30px;border-radius:18px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--c) 14%,transparent),transparent 70%),var(--panel);overflow:hidden;transition:transform .25s,box-shadow .25s,border-color .25s}
+.card:hover{transform:translateY(-4px);border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 40px color-mix(in srgb,var(--c) 35%,transparent)}
+.card-cyan{--c:var(--cyan)}
+.card-amber{--c:var(--amber)}
+.card .small-label{color:var(--c)}
+.after-dark .card h3{font:36px/1.05 Instrument,Georgia,serif;margin:0 0 10px}
+.card p{margin:0;color:var(--muted);font-size:16px;max-width:300px}
+.card-sign{position:absolute;right:22px;top:16px;font:700 54px/1 "PingFang HK","Noto Sans TC",sans-serif;color:#fff;opacity:.92;text-shadow:0 0 3px #fff,0 0 10px var(--c),0 0 24px var(--c),0 0 46px var(--c)}
+.card-tiles,.card-winds,.card-clock{margin:auto 0 22px;padding-top:26px}
+.card-tiles{display:flex;gap:8px}
+.card-tiles img{width:64px;height:auto;filter:drop-shadow(0 10px 14px #000a)}
+.card-winds{display:flex;gap:8px}
+.card-winds span{display:grid;place-items:center;width:52px;height:64px;border-radius:7px;background:#f6ead3;color:#16130e;font:30px/1 "Songti TC","Noto Serif TC",Georgia,serif;box-shadow:inset 0 -6px 0 #cfbc97,0 0 0 1px #38f0ff55,0 10px 16px #000a}
+.card-clock span{display:block;font:600 46px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.04em;color:#ffe2b0;text-shadow:0 0 6px #ffb547,0 0 20px #ff9d1d99}
+.card-clock small{color:var(--dim);font-size:13px}
+.card-cta{font-weight:700;color:var(--c)}
+
+.night{display:grid;grid-template-columns:.8fr 1.2fr;gap:80px;padding:120px 0 40px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.steps li{display:grid;grid-template-columns:70px 1fr;gap:20px;padding:22px 0;border-top:1px solid var(--line)}
+.steps li:last-child{border-bottom:1px solid var(--line)}
+.step-n{font:30px/1 "PingFang HK","Noto Sans TC",sans-serif;color:var(--pink-hot);text-shadow:0 0 10px #ff3d8b99}
+.steps p{margin:4px 0 0;color:var(--muted);font-size:16px}
+
+.ad-learn{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;margin-top:100px;padding:60px;border-radius:24px;border:1px solid var(--line);background:radial-gradient(60% 90% at 20% 50%,#ff3d8b1f,transparent 70%),radial-gradient(50% 80% at 90% 100%,#38f0ff14,transparent 70%),var(--night)}
+.ad-learn h2{margin-bottom:20px}
+.ad-learn p{color:var(--muted)}
+.ad-learn-art{display:flex;justify-content:center}
+.ad-learn-art img{width:150px;margin:0 -12px;filter:drop-shadow(0 18px 24px #000c) drop-shadow(0 0 22px #ff3d8b33)}
+.ad-learn-art img:nth-child(1){transform:rotate(-9deg) translateY(16px)}
+.ad-learn-art img:nth-child(2){transform:translateY(-8px);z-index:1}
+.ad-learn-art img:nth-child(3){transform:rotate(9deg) translateY(16px)}
+
+.ad-faq{display:grid;grid-template-columns:.8fr 1.2fr;gap:80px;padding:120px 0 100px}
+.after-dark .faq-list details{border:0;border-top:1px solid var(--line);padding:20px 0}
+.after-dark .faq-list details:last-child{border-bottom:1px solid var(--line)}
+.after-dark .faq-list summary{font-size:19px;font-weight:600;padding:0;gap:20px}
+.after-dark .faq-list summary:after{color:var(--pink-hot);font-size:24px;line-height:1}
+.after-dark .faq-list p{margin:10px 0 0;color:var(--muted);font-size:16px}
+.after-dark .faq-list a{color:var(--cyan)}
+
+.after-dark .site-footer{gap:14px 32px;justify-content:flex-start;padding:34px 0 46px;border-top:1px solid var(--line);color:var(--dim);font-size:14px}
+.after-dark .site-footer p,.after-dark .site-footer>a:not(.brand){margin:0;font-size:14px;color:var(--dim)}
+.after-dark .site-footer small{flex-basis:auto;margin-left:auto;font-size:14px;letter-spacing:0;color:var(--dim)}
+.after-dark .site-footer a:not(.brand):hover{color:var(--cyan)}
+
+@media (prefers-reduced-motion:no-preference){.ticker-dot{animation:ad-pulse 1.6s ease-in-out infinite}@keyframes ad-pulse{50%{opacity:.35}}}
+@media (forced-colors:active){.card-sign{text-shadow:none}}
+
+@media (max-width:1000px){
+  .cards{grid-template-columns:1fr 1fr}
+  .card-amber{grid-column:1/-1;min-height:330px}
+  .night,.ad-faq,.ad-learn{grid-template-columns:1fr;gap:40px}
+  .ad-learn{padding:44px 32px}
+}
+@media (max-width:760px){
+  .ticker{flex-wrap:wrap;gap:8px 12px}
+  .ticker p{flex-basis:calc(100% - 30px)}
+  .ticker strong{display:block}
+  .ad-section{padding-top:70px}
+  .after-dark .section-heading{flex-direction:column;align-items:start;gap:16px}
+  .cards{grid-template-columns:1fr}
+  .card-amber{min-height:0}
+  .card{min-height:0}
+  .night,.ad-faq{padding-top:80px}
+  .ad-learn{margin-top:70px;padding:36px 22px}
+  .ad-learn-art img{width:110px}
+  .after-dark .site-footer small{margin-left:0}
+}
+.ad-foot{background:var(--ink);padding-top:0}
