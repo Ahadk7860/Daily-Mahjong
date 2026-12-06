@@ -97,6 +97,8 @@ async function refresh() {
   }
   renderNav(state);
   if (dialog.open) render();
+  // Other scripts on the page (the tournaments list) follow sign-in through this event.
+  document.dispatchEvent(new CustomEvent('account:change', { detail: { account, state, profile } }));
 }
 
 function renderNav(state) {
@@ -238,5 +240,7 @@ for (const target of [...triggers, nav].filter(Boolean)) {
     target.addEventListener(type, warm, { once: true, passive: true });
   }
 }
+// For other scripts on the page: load sign-in, or open the Log in / Sign up sheet.
+globalThis.dailyMahjongAccount = { ensure: ensureAccount, open: openFrom };
 renderNav(null);
 if (returning || hasSavedAccount()) ensureAccount();

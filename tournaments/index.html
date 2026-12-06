@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#06110e">
+<meta name="description" content="Daily Mahjong tournaments. The Nightly 7: free Hong Kong Mahjong, every night at 7 PM Pacific, one hour, house prizes.">
+<title>Tournaments — Daily Mahjong</title>
+<link rel="preload" href="/instrument-serif.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/marketing.css"><link rel="stylesheet" href="/storefront.css"><link rel="stylesheet" href="/account-ui.css"><link rel="stylesheet" href="/tournaments/tournaments.css">
+<script src="/brand.config.js" defer></script><script src="/marketing.js" defer></script>
+<script type="module" src="/account-ui.js"></script><script type="module" src="/tournaments/tournaments.js"></script>
+</head>
+<body>
+<header class="site-header guide-header">
+<a class="brand navbar-brand" href="/" aria-label="Daily Mahjong home"><img class="navbar-icon" src="/assets/daily-mahjong-icon-white.png" data-asset="navbarIcon" alt="" width="80" height="100"></a>
+<nav class="main-nav" aria-label="Main navigation"><a href="/#play">Play</a><a href="/tournaments/" aria-current="page">Tournaments</a><a href="/learn/">Learn</a><a href="/#about">Our house</a></nav>
+<div class="account-nav"><button class="button button-outline" data-account="login">Log in</button><button class="button button-jade" data-account="signup">Sign up</button></div>
+</header>
+<main class="tour-main section-shell">
+<p class="eyebrow">TOURNAMENTS · <span lang="zh-HK">比賽</span></p>
+<h1 class="tour-title">Tournaments</h1>
+
+<section class="tour-featured" aria-labelledby="featured-name">
+<div class="tour-featured-art" aria-hidden="true"><img src="/tiles/dragons-red.webp" alt="" width="100" height="125"><img src="/tiles/winds-east.webp" alt="" width="100" height="125"></div>
+<div class="tour-featured-copy">
+<p class="eyebrow" id="featured-label">FEATURED · TONIGHT</p>
+<h2 id="featured-name">Nightly 7</h2>
+<p class="tour-featured-meta"><span id="featured-clock-label">Starts in</span> <b id="featured-clock" class="tour-clock">–</b> · <b id="featured-count">–</b> <span id="featured-count-label">players</span> · Arena · 1 hour · Free entry · House prizes</p>
+<p class="tour-featured-when" id="featured-when"></p>
+</div>
+<div class="tour-featured-action"><button class="button button-jade button-large" id="featured-join" type="button">Join tonight</button><button class="text-link tour-leave" id="featured-leave" type="button" hidden>Leave this event</button></div>
+</section>
+<p class="tour-notice" id="notice" role="status" hidden></p>
+
+<div class="tour-grid">
+<section aria-label="Tournament list">
+<div class="tour-filters">
+<input type="search" id="search" class="tour-search" placeholder="Search tournaments" aria-label="Search tournaments">
+<div class="tour-tabs" role="tablist" aria-label="Show">
+<button type="button" role="tab" data-tab="upcoming" aria-selected="true">Upcoming</button>
+<button type="button" role="tab" data-tab="live" aria-selected="false">Live</button>
+<button type="button" role="tab" data-tab="finished" aria-selected="false">Finished</button>
+</div>
+</div>
+<table class="tour-table">
+<thead><tr><th scope="col">Name</th><th scope="col" class="tour-hide-s">Format</th><th scope="col">Starts</th><th scope="col" class="num">Players</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+<tbody id="rows"><tr><td colspan="5" class="tour-empty">Loading the schedule…</td></tr></tbody>
+</table>
+<p class="tour-tz" id="tz"></p>
+</section>
+
+<aside class="tour-side">
+<section class="tour-card" aria-labelledby="mine-title" id="mine" hidden>
+<h3 id="mine-title">Your tournaments</h3>
+<ol class="tour-list" id="mine-list"></ol>
+</section>
+<section class="tour-card" aria-labelledby="board-title">
+<h3 id="board-title">Leaderboard</h3>
+<p class="tour-card-note" id="board-note">Points from the last 10 Nightly 7s.</p>
+<ol class="tour-list" id="board"><li class="tour-empty-line">The first Nightly 7 is coming up. Your name could be first here.</li></ol>
+</section>
+<section class="tour-card tour-links" aria-label="More">
+<a class="text-link" href="/tournaments/rules/">Nightly 7 rules <span aria-hidden="true">↗</span></a>
+<button class="text-link" type="button" data-tab-link="finished">Completed tournaments <span aria-hidden="true">↗</span></button>
+<a class="text-link" href="/tournaments/rules/#faq">FAQ <span aria-hidden="true">↗</span></a>
+</section>
+</aside>
+</div>
+</main>
+<footer class="site-footer section-shell"><a class="brand" href="/"><span class="brand-seal" lang="zh-HK">東</span><span data-brand-name>Daily Mahjong</span></a><p>A little Hong Kong. Every day.</p><a href="/tournaments/rules/">Tournament rules ↗</a></footer>
+
+<dialog id="account-dialog" class="site-dialog" aria-labelledby="account-title"><button class="dialog-close" aria-label="Close">×</button><h2 id="account-title">Welcome back.</h2></dialog>
+<dialog id="birth-dialog" class="site-dialog" aria-labelledby="birth-title">
+<button class="dialog-close" type="button" aria-label="Close" data-close>×</button>
+<span class="brand-seal" lang="zh-HK">東</span>
+<p class="eyebrow">ONE MORE THING</p>
+<h2 id="birth-title">Your date of birth.</h2>
+<p>Tournaments are for players 18 and over. We ask once and keep it private.</p>
+<form class="account-form" id="birth-form"><input class="account-input" type="date" name="birth" required aria-label="Date of birth" max=""><button class="button button-jade account-wide" type="submit">Save and join</button></form>
+<p class="account-notice account-notice-error" id="birth-error" role="status" hidden></p>
+</dialog>
+</body>
+</html>

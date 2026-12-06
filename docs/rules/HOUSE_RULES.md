@@ -128,3 +128,15 @@ Timers live in the room, not the engine (Build plan, Phase 2): turn 20 s, claim 
 ## 8. Tournament standings
 
 Placement points per table round: 1st 4, 2nd 2, 3rd 1, 4th 0 (confirmed). Ties broken by total raw points, then fewest points lost, then largest single hand in faan, then earliest registration. Built in Phase 4; not covered by the fixed hands.
+
+### The Nightly 7 (arena format, decided 6 Dec 2026)
+
+The nightly tournament runs as a one-hour arena, not fixed rounds. Players are shown the rules at `/tournaments/rules/`; this is the same thing in brief.
+
+- 7:00 to 8:00 PM Pacific every night. Free entry, accounts only (no guests), 18+.
+- A match is 4 hands at one table; the deal passes as in section 5. When a match ends, the player rejoins the queue and is seated with the next three waiting, avoiding the same three opponents as the last match where possible. After 30 seconds with fewer than four waiting, house bots fill the seats; bots never place.
+- Points per match: 4 / 2 / 1 / 0 by match score, ties to the seat nearer the first dealer. Hot streak: after two 1st places in a row, each further 1st scores 8 until the player places lower.
+- Late join until 7:40 PM. No new matches start after 7:40; matches in play finish and count.
+- Standings: points, then raw points, then fewest points lost, then largest hand in faan, then earliest registration. Prizes need at least 3 finished matches; players with fewer are ranked after those with 3 or more.
+- Disconnects follow section 7: the seat discards its draw and passes, and never wins. A player who is not connected between matches is not seated again until they return.
+
