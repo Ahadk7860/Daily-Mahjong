@@ -1,0 +1,140 @@
+{
+  "brand": "Cloud Mahjong",
+  "generated": "2026-12-06",
+  "generator": "Higgsfield, model gpt_image_2_6 (GPT Image 2.6 Sunburst)",
+  "note": "4k tier returned 3840x2160 (16:9) and 3840x1648 (21:9); 2k tier returned 2048x2048, 2336x1744 (4:3), 2048x1360 (3:2). Full-resolution PNG masters are kept in the landing masters tar (Higgsfield media ece5d0b1-1745-47f6-b860-a1c1753266ff, sha256 bccdebbc4b1de63b3f5498ebb525c262eb04a0243d5c90050aa4b8c5d71e372f), not in git. The Cloud Mahjong lettering, icon, wordmark and tournament card were regenerated on 6 Dec 2026 after the rename; their PNG masters are the Higgsfield job outputs listed here (the tar holds the earlier mahjong.money versions of those four). The icon is the Lit Base tile with a jade auspicious-cloud motif, generated from the brief text; the approved lockup reference image was not available to compare.",
+  "sources": {
+    "storefront": {
+      "job": "b0223857-18c6-42cf-9748-c106f3af3c29",
+      "quality": "max",
+      "tier": "4k",
+      "size": [
+        3840,
+        2160
+      ],
+      "refs": [
+        "assets/mahjong-house.webp (mood)",
+        "assets/dragon-fascia-on-1920.webp (scale only)"
+      ],
+      "prompt": "hero/cloud-mahjong/prompts/storefront.txt"
+    },
+    "hero lettering": {
+      "job": "18564a07-57e0-4d85-89a5-350ef394d4aa",
+      "quality": "max",
+      "tier": "4k",
+      "size": [
+        3840,
+        1648
+      ],
+      "background": "transparent",
+      "refs": [
+        "assets/wordmark-on-1920.webp (glass style)"
+      ],
+      "prompt": "hero/cloud-mahjong/prompts/lettering.txt"
+    },
+    "icon": {
+      "job": "d52bfbde-33b6-4aaf-a4c5-fe02ec4d9779",
+      "quality": "max",
+      "tier": "2k",
+      "size": [
+        2048,
+        2048
+      ],
+      "background": "transparent",
+      "prompt": "branding/cloud-mahjong/prompts/icon.txt"
+    },
+    "wordmark": {
+      "job": "b9088f11-c6a7-43d8-8a69-06d33a394907",
+      "quality": "max",
+      "tier": "4k",
+      "size": [
+        3840,
+        1648
+      ],
+      "background": "transparent",
+      "prompt": "branding/cloud-mahjong/prompts/wordmark.txt"
+    },
+    "opening hand": {
+      "job": "3ec368cc-6a46-4cb5-8f8d-681bc95eacce",
+      "quality": "max",
+      "tier": "4k",
+      "size": [
+        3840,
+        2160
+      ],
+      "refs": [
+        "tiles/tile-back.webp"
+      ],
+      "prompt": "scenes/prompts/opening-hand.txt"
+    },
+    "tile strip": {
+      "job": "732a7604-308f-48e7-8a45-8dcdd94ff59f",
+      "quality": "max",
+      "tier": "4k",
+      "size": [
+        3840,
+        1648
+      ],
+      "background": "transparent",
+      "prompt": "scenes/prompts/tile-strip.txt"
+    },
+    "practice card": {
+      "job": "31d0bd1b-2505-4b79-9c37-ca43c64d3b12",
+      "quality": "high",
+      "tier": "2k",
+      "size": [
+        2336,
+        1744
+      ],
+      "prompt": "scenes/prompts/practice.txt"
+    },
+    "friends card": {
+      "job": "d3a2d88a-1b31-411e-afde-714ed46c5c27",
+      "quality": "high",
+      "tier": "2k",
+      "size": [
+        2336,
+        1744
+      ],
+      "prompt": "scenes/prompts/friends.txt"
+    },
+    "tournament card": {
+      "job": "1d4d8f7d-7376-4eaf-a089-812afdbf4b2f",
+      "quality": "high",
+      "tier": "2k",
+      "refs": [
+        "icon job"
+      ],
+      "prompt": "scenes/prompts/tournament.txt"
+    },
+    "learn hong kong": {
+      "job": "bd02c964-2e17-4133-a539-6ce967a73cc0",
+      "quality": "high",
+      "tier": "2k",
+      "size": [
+        2048,
+        1360
+      ],
+      "prompt": "scenes/prompts/learn-hk.txt"
+    },
+    "learn american": {
+      "job": "70d990b8-95a6-47ff-b9c6-fa280c88bb67",
+      "quality": "high",
+      "tier": "2k",
+      "size": [
+        2048,
+        1360
+      ],
+      "prompt": "scenes/prompts/learn-american.txt"
+    }
+  },
+  "derived": {
+    "hero/cloud-mahjong/wordmark-on.webp": "Lettering cropped to its alpha bounds, scaled (no stretch, 0.575) and centred in the existing surround's empty frame on the same 3840x1648 canvas as assets/dragon-fascia-on.webp, so both layers share one coordinate system. Lossless WebP.",
+    "hero/cloud-mahjong/storefront-desktop-*.webp": "Storefront, 16:9. The sign box sits at left 21.25%, top 2.4%, width 57.5% of the scene (home.css .scene variables).",
+    "scenes/welcome/foreground-rail-*.webp": "Bottom 45% of the Opening Hand with alpha cut along the rail's top contour (degree-4 fit to the felt/wood edge, 3 px feather) and a 7% fade at the bottom. Same pixels as the backplate, so no seam.",
+    "branding/cloud-mahjong/*": "icon.png 512 px tall, icon-256/128/64, favicon-32/180, wordmark.png 1600 wide, wordmark-480, lockup.png 200 px tall, all true alpha.",
+    "unchanged": "assets/dragon-fascia-on.webp (dragon, frame, 九龙, 麻雀館, 欢迎) is reused as is.",
+    "scenes/play/tournament.webp": "Tournament card job scaled to 960x717, WebP q86.",
+    "hero/cloud-mahjong/wall-mobile-*.webp": "Phones (760 px and under) show the sign alone on the plain jade wall from the previous design: centre crop of assets/jade-wall.webp, 10:9. Sign at left 3%, top 27%, width 94%."
+  }
+}

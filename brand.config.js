@@ -1,16 +1,17 @@
-/* Rename here and replace only the two wordmark files. The house and dragon stay. */
+/* Rename here and replace only the English wordmark + navbar brand files. The house, dragon and Chinese lettering stay. */
 window.MAHJONG_BRAND = Object.freeze({
-  name: 'Daily Mahjong',
-  artworkVersion: 'sunburst-neon-wall-v5-gentle',
+  name: 'Cloud Mahjong',
+  heroName: 'Cloud Mahjong',
+  artworkVersion: 'cloud-mahjong-storefront-v1',
   exactGeometryOff: true, // Same pixels; code dims the unpowered state.
-  generatedOffReferences: { surround: 'assets/dragon-fascia-off.webp', wordmark: 'assets/wordmark-off.webp' },
+  generatedOffReferences: { surround: 'assets/dragon-fascia-off.webp' },
   assets: {
-    house: 'assets/jade-wall.webp',
-    navbarIcon: 'assets/daily-mahjong-icon-white.png',
-    navbarWordmark: 'assets/daily-mahjong-wordmark-white.png',
+    house: 'assets/hero/cloud-mahjong/storefront-desktop-1920.webp',
+    navbarIcon: 'assets/branding/cloud-mahjong/icon-128.png',
+    navbarWordmark: 'assets/branding/cloud-mahjong/wordmark-480.png',
     surroundOn: 'assets/dragon-fascia-on.webp',
     surroundOff: 'assets/dragon-fascia-off.webp',
-    wordmarkOn: 'assets/wordmark-on.webp',
-    wordmarkOff: 'assets/wordmark-off.webp'
+    wordmarkOn: 'assets/hero/cloud-mahjong/wordmark-on.webp',
+    wordmarkOff: 'assets/hero/cloud-mahjong/wordmark-on.webp'
   }
 });

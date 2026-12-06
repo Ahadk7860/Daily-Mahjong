@@ -39,7 +39,7 @@
 .tour-sub{display:block;font-size:12px;color:#8fa997;margin-top:2px}
 .tour-dim{color:#a6b5a8}
 .tour-live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#78d89f;box-shadow:0 0 10px #78d89f;margin-right:7px;vertical-align:middle}
-.tour-act{background:none;border:0;padding:8px 0;min-height:40px;font-size:15px;font-weight:600;color:#f28c82}
+.tour-act{background:none;border:0;padding:8px 0;min-height:40px;font-size:15px;font-weight:600;color:#4BE653}
 .tour-act:hover{color:#f7a59d}.tour-act.is-in{color:#83e4aa}.tour-act:disabled{color:#7f9884;font-weight:400}
 .tour-act:focus-visible{outline:3px solid #edc47b;outline-offset:3px}
 .tour-empty{color:#a6b5a8;text-align:center!important;padding:40px 8px!important}
