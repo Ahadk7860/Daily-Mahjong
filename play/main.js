@@ -672,7 +672,27 @@ async function openRoom() {
   } finally { for (const b of buttons) b.disabled = false; }
 }
 
-function session() {
+// ---- Solo games survive a reload ----
+// The table in this page is saved to the device as play goes on and when the page is left,
+// and picked up again on the next visit. Test runs (?auto, ?seed) are never saved.
+const SOLO = 'mahjong-solo';
+let soloTimer = 0;
+function saveSolo() {
+  clearTimeout(soloTimer); soloTimer = 0;
+  if (!(driver instanceof LocalDriver) || AUTO || params.has('seed')) return;
+  try {
+    const state = driver.save();
+    if (state.over) localStorage.removeItem(SOLO); else localStorage.setItem(SOLO, JSON.stringify(state));
+  } catch { /* storage may be unavailable or full */ }
+}
+const saveSoloSoon = () => { soloTimer ||= setTimeout(saveSolo, 1000); };
+function loadSolo() {
+  try { const s = JSON.parse(localStorage.getItem(SOLO) || 'null'); return s && !s.over && s.game ? s : null; } catch { return null; }
+}
+addEventListener('pagehide', saveSolo);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveSolo(); });
+
+function session(resume) {
   ++run;
   pumping = false;
   queue = [];
@@ -713,9 +733,15 @@ function session() {
     HUMAN = 1;
     view.setSeat(HUMAN);
     const seed = params.has('seed') ? Number(params.get('seed')) : (Date.now() ^ (Math.random() * 2 ** 31)) >>> 0;
-    driver = new LocalDriver({ seat: HUMAN, skill: settings.skill, minFaan: settings.faan, auto: AUTO, speed: SPEED, seed, maxHands: MAX_HANDS });
+    try {
+      driver = new LocalDriver({ seat: HUMAN, skill: settings.skill, minFaan: settings.faan, auto: AUTO, speed: SPEED, seed, maxHands: MAX_HANDS, state: resume || undefined });
+    } catch (e) {
+      // A save from an older version of the table: start afresh.
+      console.warn('saved game could not be restored', e);
+      driver = new LocalDriver({ seat: HUMAN, skill: settings.skill, minFaan: settings.faan, auto: AUTO, speed: SPEED, seed, maxHands: MAX_HANDS });
+    }
   }
-  driver.onMessage = msg => { queue.push(msg); pump(); };
+  driver.onMessage = msg => { queue.push(msg); pump(); saveSoloSoon(); };
   driver.start();
 }
 
@@ -817,6 +843,7 @@ function openStart() {
     if (!is3d) prefetch3d();
     if (AUTO || ROOM || params.has('seed')) session();
     else if (SERVER && params.has('new')) { openStart(); await openRoom(); }
+    else if (loadSolo()) session(loadSolo());
     else openStart();
   } catch (e) { loaded(); fail(e); }
 })();
@@ -824,5 +851,13 @@ function openStart() {
 // Repeat visits load from the device: a small service worker keeps the table's art, code and
 // fonts once fetched (see sw.js). Skipped on localhost (unless ?sw) so development always sees fresh files.
 if ('serviceWorker' in navigator && (params.has('sw') || !/^(localhost|127\.)/.test(location.hostname)) && !params.has('nosw')) {
-  addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    // On the first visit the page loaded before the worker existed: hand it the list of what
+    // was fetched so it keeps those files now (from the browser's own cache), not a visit later.
+    navigator.serviceWorker.ready.then(reg => {
+      const urls = [location.href, ...performance.getEntriesByType('resource').map(e => e.name)].filter(u => u.startsWith(location.origin));
+      reg.active?.postMessage({ keep: urls });
+    }).catch(() => {});
+  });
 }
