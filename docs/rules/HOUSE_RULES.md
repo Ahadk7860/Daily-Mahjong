@@ -108,9 +108,9 @@ Points per winning hand, by faan (the engine's `PAY` table):
 
 This is the Hong Kong "half-spicy" (半辣) scale, the best-known table: it doubles up to 4 faan, then each odd faan is 1.5 times the one before and each even faan doubles the one two below. It runs all the way to the 13-faan limit, so a limit hand pays three times a 10-faan hand (decided 5 Dec 2026).
 
-- **Discard win** (confirmed): the discarder pays double the unit, the other two pay the unit.
+- **Discard win** (decided 6 Dec 2026, "discarder pays all"): the discarder pays four times the unit and the other two pay nothing. The winner collects the same 4 units as under the old split rule; the whole cost now falls on the player who dealt in.
 - **Self-drawn win**: all three pay double the unit. A win on a kong replacement is a self-draw, including after a kong claimed from a discard (the discarder of that tile has no extra liability).
-- **Robbing a kong**: the player whose kong was robbed pays as the discarder.
+- **Robbing a kong**: the player whose kong was robbed pays as the discarder (all 4 units).
 
 ## 7. Timeouts and disconnects
 
