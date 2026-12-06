@@ -9,7 +9,7 @@ const RULE_FIELDS = [
   ['minFaan', 'Winning hand minimum', [[3, '3 faan (classic)'], [1, '1 faan (easier)'], [0, 'No minimum']]],
   ['hands', 'Length', [[4, '4 hands'], [8, '8 hands'], [16, '16 hands']]],
   ['speed', 'Turn time', [['fast', '10 seconds'], ['normal', '20 seconds'], ['slow', '40 seconds']]],
-  ['botLevel', 'Bots', [[1, 'Sharp'], [0, 'Relaxed']]],
+  ['botLevel', 'Bots', [[0, 'Beginner'], [1, 'Medium'], [2, 'Master']]],
   ['tiles', 'Tile set', [['neon', 'Neon'], ['after-dark', 'After Dark']]],
 ];
 

@@ -59,7 +59,7 @@ export function cleanRules(input: unknown, base: RoomRules = DEFAULT_RULES): Roo
     minFaan: pick(r.minFaan, [0, 1, 3] as const, base.minFaan),
     hands: pick(r.hands, [4, 8, 16] as const, base.hands),
     speed: pick(r.speed, ['fast', 'normal', 'slow'] as const, base.speed),
-    botLevel: pick(r.botLevel, [0, 1] as const, base.botLevel),
+    botLevel: pick(r.botLevel, [0, 1, 2] as const, base.botLevel),
     tiles: typeof r.tiles === 'string' && /^[a-z0-9-]{1,20}$/.test(r.tiles) ? r.tiles : base.tiles,
   };
 }

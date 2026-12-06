@@ -128,7 +128,7 @@ export interface RoomRules {
   minFaan: 0 | 1 | 3;
   hands: 4 | 8 | 16;                             // length of a session
   speed: 'fast' | 'normal' | 'slow';             // 10, 20 or 40 seconds a turn
-  botLevel: 0 | 1;                               // relaxed or sharp
+  botLevel: 0 | 1 | 2;                           // Beginner, Medium or Master (see bot.ts)
   tiles: string;                                 // the tile set new players see by default
 }
 
