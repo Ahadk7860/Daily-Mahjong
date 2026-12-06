@@ -128,6 +128,8 @@ if (header) {
   document.addEventListener('account:change', (event) => {
     const { state, profile: next } = event.detail ?? {};
     signedIn = Boolean(state?.signedIn && !state.isGuest);
+    // The front page reads this to send returning players straight to Home.
+    try { if (signedIn) localStorage.setItem('cm:home', '1'); else localStorage.removeItem('cm:home'); } catch { /* storage blocked */ }
     profile = signedIn ? next ?? null : null;
     renderFoot();
   });

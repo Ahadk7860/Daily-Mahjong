@@ -1,0 +1,86 @@
+// What the signed-in Home page shows, worked out from the clock and the player's entries.
+// Kept apart from the page so it can be tested without a browser.
+
+import { currentEvent, countdown, localStart, EVENT_ZONE } from '../site-nav-model.js';
+
+const HOUR = 3600000;
+const IN = new Set(['registered', 'paid', 'checked_in']);
+const startOf = (entry) => new Date(entry?.tournaments?.start_at ?? NaN).getTime();
+export const eventCode = (id) => 'EV' + String(id).replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toUpperCase();
+
+/**
+ * The Tonight card. Five states: 'open' (not joined yet), 'in' (joined, more than ten minutes
+ * to go), 'soon' (joined, ten minutes or less), 'live', and after the hour the card moves to
+ * the next night while `last` carries last night's result.
+ * @param {{now?: Date, entries?: Array<object>, zone?: string, locale?: string}} [o]
+ */
+export function tonight({ now = new Date(), entries = [], zone, locale } = {}) {
+  const event = currentEvent(now);
+  const mine = entries.find((e) => IN.has(e.status) && Math.abs(startOf(e) - event.start.getTime()) < 2 * HOUR);
+  const joined = Boolean(mine);
+  const own = localStart(event.start, { zone, locale });
+  const when = `7:00 PM Pacific${own ? ` · ${own} your time` : ''}`;
+  const seat = mine ? `/play/?room=${eventCode(mine.tournament_id)}` : null;
+
+  let state, label, title, detail, action;
+  if (event.live) {
+    state = 'live'; label = 'LIVE NOW'; title = 'Nightly 7 is on';
+    detail = `Ends in ${countdown(event.end.getTime() - now.getTime())}. ${joined ? 'Your table is waiting.' : 'You can still join.'}`;
+    action = joined ? { text: 'Take your seat', href: seat } : { text: 'Join now', href: '/tournaments/?join=tonight' };
+  } else if (!joined) {
+    state = 'open'; label = 'TONIGHT'; title = 'Nightly 7';
+    detail = `Starts in ${countdown(event.msToStart)}. Free entry, one hour, house prizes.`;
+    action = { text: 'Join tonight', href: '/tournaments/?join=tonight' };
+  } else if (event.msToStart <= 10 * 60000) {
+    state = 'soon'; label = 'STARTING SOON'; title = 'Nightly 7';
+    detail = `Starts in ${countdown(event.msToStart)}. Take your seat now.`;
+    action = { text: 'Take your seat', href: seat };
+  } else {
+    state = 'in'; label = 'TONIGHT'; title = 'You’re in the Nightly 7';
+    detail = `Starts in ${countdown(event.msToStart)}. Come back a few minutes before.`;
+    action = null;
+  }
+
+  // Last night's result, shown for half a day after it ends.
+  const done = entries.filter((e) => e.place && now.getTime() - startOf(e) < 13 * HOUR && startOf(e) < now.getTime())
+    .sort((a, b) => startOf(b) - startOf(a))[0];
+  const last = done ? { place: done.place, points: done.points ?? 0, id: done.tournament_id } : null;
+  return { state, label, title, detail, when, action, joined, start: event.start, end: event.end, last };
+}
+
+const pacificDay = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: EVENT_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+const dayNumber = (iso) => Math.round(Date.parse(`${iso}T00:00:00Z`) / (24 * HOUR));
+
+/** Nights in a row the player has entered, counting back from tonight or last night. */
+export function nightsInARow(entries = [], now = new Date()) {
+  const days = new Set(entries.filter((e) => e.status !== 'withdrawn' && Number.isFinite(startOf(e)))
+    .map((e) => dayNumber(pacificDay(startOf(e)))));
+  const today = dayNumber(pacificDay(now.getTime()));
+  let day = days.has(today) ? today : today - 1;
+  let count = 0;
+  while (days.has(day)) { count++; day--; }
+  return count;
+}
+
+export const ordinal = (n) => {
+  const tens = n % 100;
+  if (tens >= 11 && tens <= 13) return `${n}th`;
+  return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+};
+
+/** The last few finished events, newest first. */
+export function recentResults(entries = [], limit = 5) {
+  return entries.filter((e) => e.place).sort((a, b) => startOf(b) - startOf(a)).slice(0, limit)
+    .map((e) => ({ id: e.tournament_id, name: e.tournaments?.name ?? 'Tournament', start: new Date(startOf(e)),
+      place: e.place, points: e.points ?? 0 }));
+}
+
+/** A calendar file (.ics) for one event. */
+export function calendarFile({ start, end, title = 'Cloud Mahjong: Nightly 7', url = 'https://mahjong.money/tournaments/' }) {
+  const stamp = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cloud Mahjong//Nightly 7//EN', 'BEGIN:VEVENT',
+    `UID:nightly7-${stamp(start)}@mahjong.money`, `DTSTAMP:${stamp(start)}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
+    `SUMMARY:${title}`, `DESCRIPTION:Take your seat a few minutes early. ${url}`, `URL:${url}`,
+    'BEGIN:VALARM', 'TRIGGER:-PT10M', 'ACTION:DISPLAY', 'DESCRIPTION:Nightly 7 starts in 10 minutes', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+}

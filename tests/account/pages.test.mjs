@@ -134,3 +134,61 @@ test('tonight: the words for the status line', () => {
   assert.equal(line.detail, 'Starts in 7 h');
   assert.equal(eventLine(new Date('2026-12-07T03:30:00Z')).text, 'Nightly 7 is live now');
 });
+
+// ---- Signed-in Home ----
+import { tonight, nightsInARow, recentResults, calendarFile, ordinal, eventCode } from '../../home/home-model.js';
+
+const entry = (startIso, extra = {}) => ({ tournament_id: 'abcd1234-0000-0000-0000-000000000000', status: 'registered',
+  tournaments: { name: 'Nightly 7', start_at: startIso }, ...extra });
+const TONIGHT = '2026-12-07T03:00:00Z';      // 7 PM Pacific on 6 Dec
+
+test('home: the Tonight card moves through its five states', () => {
+  const zone = { zone: 'America/Los_Angeles', locale: 'en-US' };
+  let t = tonight({ now: new Date('2026-12-06T20:00:00Z'), entries: [], ...zone });
+  assert.equal(t.state, 'open');
+  assert.deepEqual(t.action, { text: 'Join tonight', href: '/tournaments/?join=tonight' });
+  assert.equal(t.when, '7:00 PM Pacific');
+
+  t = tonight({ now: new Date('2026-12-06T20:00:00Z'), entries: [entry(TONIGHT)], ...zone });
+  assert.equal(t.state, 'in');
+  assert.equal(t.action, null);
+
+  t = tonight({ now: new Date('2026-12-07T02:52:00Z'), entries: [entry(TONIGHT)], ...zone });
+  assert.equal(t.state, 'soon');
+  assert.deepEqual(t.action, { text: 'Take your seat', href: '/play/?room=EVABCD1234' });
+
+  t = tonight({ now: new Date('2026-12-07T03:20:00Z'), entries: [entry(TONIGHT)], ...zone });
+  assert.equal(t.state, 'live');
+  assert.equal(t.action.text, 'Take your seat');
+  t = tonight({ now: new Date('2026-12-07T03:20:00Z'), entries: [], ...zone });
+  assert.equal(t.action.text, 'Join now');
+
+  // After the hour: tomorrow's event, with last night's result on the card.
+  t = tonight({ now: new Date('2026-12-07T04:30:00Z'), entries: [entry(TONIGHT, { place: 2, points: 14 })], ...zone });
+  assert.equal(t.state, 'open');
+  assert.equal(t.start.toISOString(), '2026-12-08T03:00:00.000Z');
+  assert.deepEqual(t.last, { place: 2, points: 14, id: 'abcd1234-0000-0000-0000-000000000000' });
+  // A withdrawn entry does not count as joined; the local time shows for other zones.
+  t = tonight({ now: new Date('2026-12-06T20:00:00Z'), entries: [entry(TONIGHT, { status: 'withdrawn' })], zone: 'Asia/Hong_Kong', locale: 'en-US' });
+  assert.equal(t.state, 'open');
+  assert.equal(t.when, '7:00 PM Pacific · 11:00 AM your time');
+});
+
+test('home: nights in a row count back from tonight or last night', () => {
+  const now = new Date('2026-12-06T20:00:00Z');
+  assert.equal(nightsInARow([], now), 0);
+  assert.equal(nightsInARow([entry('2026-12-06T03:00:00Z'), entry('2026-12-05T03:00:00Z'), entry('2026-12-03T03:00:00Z')], now), 2);
+  assert.equal(nightsInARow([entry(TONIGHT), entry('2026-12-06T03:00:00Z'), entry('2026-12-05T03:00:00Z')], now), 3);
+  assert.equal(nightsInARow([entry('2026-12-04T03:00:00Z')], now), 0);
+  assert.equal(nightsInARow([entry('2026-12-06T03:00:00Z', { status: 'withdrawn' })], now), 0);
+});
+
+test('home: results, places and the calendar file', () => {
+  assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 103, 111].map(ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '103rd', '111th']);
+  const list = recentResults([entry('2026-12-05T03:00:00Z', { place: 3, points: 9 }), entry(TONIGHT), entry('2026-12-06T03:00:00Z', { place: 1, points: 20 })]);
+  assert.deepEqual(list.map((r) => [r.place, r.points]), [[1, 20], [3, 9]]);
+  assert.equal(eventCode('abcd1234-0000'), 'EVABCD1234');
+  const ics = calendarFile({ start: new Date(TONIGHT), end: new Date('2026-12-07T04:00:00Z') });
+  assert.match(ics, /DTSTART:20261207T030000Z\r\nDTEND:20261207T040000Z/);
+  assert.match(ics, /^BEGIN:VCALENDAR[\s\S]*END:VCALENDAR$/);
+});
