@@ -1,6 +1,6 @@
-// The front page sign reads "Mahjong Club". Other hero versions can be compared with ?hero= on the
+// The front page shows the storefront with players inside and a sign reading "Mahjong Club". Other hero versions can be compared with ?hero= on the
 // front page; without it the page is unchanged.
-//   ?hero=people  the storefront with players inside (computer sizes; phones keep the jade wall)
+//   ?hero=empty   the storefront with nobody inside (computer sizes; phones show the jade wall)
 //   ?hero=cloud   the sign reads "Cloud Mahjong"
 //   ?hero=money   the sign reads "Mahjong Money"
 (() => {
@@ -10,9 +10,9 @@
     money: ['Mahjong Money', '/assets/hero/options/wordmark-mahjong-money']
   };
   const root = document.documentElement;
-  if (pick === 'people') {
-    root.dataset.hero = 'people';
-    const base = '/assets/hero/options/storefront-people-';
+  if (pick === 'empty') {
+    root.dataset.hero = 'empty';
+    const base = '/assets/hero/cloud-mahjong/storefront-desktop-';
     const img = document.querySelector('.scene-photo img');
     if (img) { img.srcset = `${base}1280.webp 1280w, ${base}1920.webp 1920w, ${base}3840.webp 3840w`; img.src = `${base}1920.webp`; }
   }
