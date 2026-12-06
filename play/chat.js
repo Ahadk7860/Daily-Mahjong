@@ -39,12 +39,12 @@ const CSS = `
 .chat-head button:hover{background:#12291c;color:#f1ebd8}
 .chat-head button[aria-pressed=true]{color:#f3b9ad}
 .chat-log{flex:1;min-height:90px;overflow-y:auto;overscroll-behavior:contain;list-style:none;margin:0;padding:10px 14px;display:flex;flex-direction:column;gap:8px}
-.chat-log li{max-width:88%;align-self:flex-start;overflow-wrap:anywhere}
-.chat-log li.mine{align-self:flex-end;text-align:right}
+.chat-root .chat-log li{display:block;max-width:88%;min-height:0;align-self:flex-start;overflow-wrap:anywhere;border:0;border-radius:0;padding:0;background:none}
+.chat-root .chat-log li.mine{align-self:flex-end;text-align:right}
 .chat-log small{display:block;font-size:12px;color:#93a897}
 .chat-log span{display:inline-block;background:#12291c;border-radius:12px 12px 12px 3px;padding:7px 11px;text-align:left}
-.chat-log li.mine span{background:#1d4a2c;border-radius:12px 12px 3px 12px}
-.chat-log li.note{align-self:center;max-width:100%;font-size:13px;color:#93a897;text-align:center}
+.chat-root .chat-log li.mine span{background:#1d4a2c;border-radius:12px 12px 3px 12px}
+.chat-root .chat-log li.note{align-self:center;max-width:100%;font-size:13px;color:#93a897;text-align:center}
 .chat-quick{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-top:1px solid #9fd5af1f;scrollbar-width:thin}
 .chat-quick button{flex:none;min-height:44px;padding:0 14px;border-radius:99px;border:1px solid #9fd5af45;background:#0b1c13;color:#f1ebd8;font:14px Arial,Helvetica,sans-serif;cursor:pointer;white-space:nowrap}
 .chat-quick button:hover{background:#12291c}
@@ -56,7 +56,11 @@ const CSS = `
 .chat-status{margin:0;padding:0 14px 10px;font-size:13px;color:#a9bbab;min-height:0}
 .chat-status:empty{display:none}
 .chat-status[data-kind=error]{color:#f3b9ad}
-@media(max-height:520px){.chat-panel{top:8px;left:64px;max-height:calc(100dvh - 16px);width:min(340px,calc(100vw - 80px))}.chat-log{min-height:40px}}
+dialog>.chat-root{left:auto;right:10px;top:10px}
+dialog>.chat-root .chat-toast{left:auto;right:0;border-radius:12px 12px 2px 12px}
+dialog>.chat-root .chat-panel{left:auto;right:10px;top:60px;max-height:min(460px,calc(100dvh - 80px))}
+.chat-root .chat-panel button,.chat-root .chat-fab{margin:0}
+@media(max-height:520px){body>.chat-root{top:88px}.chat-root .chat-panel{top:8px;left:64px;right:auto;max-height:calc(100dvh - 16px);width:min(340px,calc(100vw - 80px))}.chat-log{min-height:40px}}
 `;
 
 /**
