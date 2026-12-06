@@ -142,6 +142,22 @@ async function load() {
   }));
   render();
   loadBoard();
+  autoJoin();
+}
+
+// Arriving from "Join tonight" on the home page (/tournaments/?join=tonight): carry on as if the
+// Join button here had been pressed. A visitor without an account gets the sign-up sheet, and
+// the join completes once they are in.
+let wantJoin = new URLSearchParams(location.search).get('join') === 'tonight';
+async function autoJoin() {
+  if (!wantJoin) return;
+  wantJoin = false;
+  history.replaceState(null, '', location.pathname + location.hash);
+  const api = globalThis.dailyMahjongAccount;
+  if (!account && api) { try { await api.ensure(); } catch { /* the sheet reports it */ } }
+  if (account) await loadMine();
+  const ev = featured();
+  if (ev?.id && action(ev).kind === 'join') join(ev);
 }
 
 async function getResults(id) {
