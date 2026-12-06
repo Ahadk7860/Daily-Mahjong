@@ -14,21 +14,21 @@
 .menu-toggle{display:none;position:relative;flex:none;width:44px;height:44px;border:0;border-radius:10px;background:transparent;padding:0;justify-self:end}
 .menu-toggle:hover{background:#f1ebd810}
 .menu-toggle:focus-visible{outline:3px solid #4BE653;outline-offset:2px}
-.menu-toggle i{position:absolute;left:10px;width:24px;height:6px;border-radius:2.5px;transition:transform .28s cubic-bezier(.3,.7,.2,1)}
+.menu-toggle i{position:absolute;left:10px;width:24px;height:6px;border-radius:2.5px;transition:transform .32s cubic-bezier(.22,.8,.24,1)}
 .menu-toggle .t{top:14px;background:#F3EEDC;box-shadow:0 1.5px 0 #c9c2a8}
 .menu-toggle .b{top:24px;background:#4BE653;box-shadow:0 1.5px 0 #2fae38}
-.site-menu.is-open .menu-close .t{transform:translateY(5px) rotate(45deg)}
-.site-menu.is-open .menu-close .b{transform:translateY(-5px) rotate(-45deg)}
-.site-menu .menu-close{display:block}
+.site-menu.is-open .menu-close .t,html.menu-open .site-header .menu-toggle .t{transform:translateY(5px) rotate(45deg)}
+.site-menu.is-open .menu-close .b,html.menu-open .site-header .menu-toggle .b{transform:translateY(-5px) rotate(-45deg)}
+.site-menu .menu-close{display:block;position:absolute;z-index:2;left:var(--menu-x,12px);top:var(--menu-y,12px)}
 
-/* ---- The panel ---- */
-.site-menu{position:fixed;inset:0 auto 0 0;margin:0;width:min(88vw,360px);max-width:none;height:100%;max-height:none;border:0;border-right:1px solid #9fd5af30;padding:0;background:#091713;color:#f1ebd8;flex-direction:column;transform:translateX(-102%);transition:transform .28s cubic-bezier(.3,.7,.2,1);overflow:hidden}
-.site-menu[open]{display:flex}
-.site-menu.is-open{transform:none}
-.site-menu::backdrop{background:#000;opacity:0;transition:opacity .28s}
-.site-menu.is-open::backdrop{opacity:.62}
+/* ---- The panel: the dialog covers the screen and dims it, the panel slides in from the left ---- */
+.site-menu{position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100%;max-height:none;border:0;padding:0;background:#0000;color:#f1ebd8;overflow:hidden;transition:background-color .32s ease}
+.site-menu.is-open{background:#0009}
+.site-menu::backdrop{background:transparent}
+.site-menu-panel{position:absolute;inset:0 auto 0 0;width:min(88vw,360px);display:flex;flex-direction:column;background:#091713;border-right:1px solid #9fd5af30;transform:translateX(-102%);transition:transform .32s cubic-bezier(.22,.8,.24,1);will-change:transform;overflow:hidden}
+.site-menu.is-open .site-menu-panel{transform:none}
 html.menu-open{overflow:hidden}
-.site-menu-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 18px;padding-top:calc(12px + env(safe-area-inset-top));border-bottom:1px solid #9fd5af1f;flex:none}
+.site-menu-top{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:var(--menu-y,12px) 18px 12px 70px;border-bottom:1px solid #9fd5af1f;flex:none}
 .site-menu-brand{display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:16px;min-height:44px}
 .site-menu-brand img{width:28px;height:37px;object-fit:contain}
 .site-menu-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px 14px 20px}
@@ -63,10 +63,13 @@ html.menu-open{overflow:hidden}
 @media(max-width:899px){
 .site-header.site-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap}
 .site-header .main-nav,.site-header .account-nav{display:none}
-.site-header .menu-toggle{display:block}
+.site-header .menu-toggle{display:block;order:-1;margin-left:-6px}
+.site-header>.brand{order:2;margin-left:auto}
+.site-header .mail-link{order:1;margin-left:auto;margin-right:6px}
+html.signed-in .site-header>.brand{margin-left:0}
 }
 @media(max-width:760px){.status-line{font-size:13px;padding:8px 14px}.status-line u{display:none}}
-@media(prefers-reduced-motion:reduce){.menu-toggle i,.site-menu,.site-menu::backdrop{transition:none}}
+@media(prefers-reduced-motion:reduce){.menu-toggle i,.site-menu,.site-menu-panel{transition:none}}
 
 /* The envelope in the header, with its unread count. */
 .mail-link{position:relative;display:none;flex:none;width:44px;height:44px;place-items:center;border-radius:10px;color:#f1ebd8}
@@ -76,6 +79,5 @@ html.menu-open{overflow:hidden}
 .mail-link b{position:absolute;top:3px;right:1px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#F3EEDC;color:#14291E;font:700 11px/18px Arial,Helvetica,sans-serif;text-align:center}
 .mail-link b:empty{display:none}
 html.signed-in .mail-link{display:grid}
-@media(max-width:899px){.site-header .mail-link{margin-left:auto;margin-right:4px}}
 .site-menu-rows i{font-style:normal;display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#F3EEDC;color:#14291E;font:700 12px/1 Arial,Helvetica,sans-serif;margin-left:8px;vertical-align:2px}
 .site-menu-rows i:empty{display:none}

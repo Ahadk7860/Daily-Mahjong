@@ -65,17 +65,19 @@ if (header) {
   const eventButton = el('a', { class: 'button button-jade', href: '/tournaments/' }, 'Join tonight');
   const foot = el('div', { class: 'site-menu-foot' });
   const rows = el('ul', { class: 'site-menu-rows' });
-  const menu = el('dialog', { class: 'site-menu', id: 'site-menu', 'aria-label': 'Menu' },
+  // The dialog covers the screen and dims it; the panel inside slides in from the left. The X sits
+  // outside the panel, exactly over the header's button, so the two tiles seem to cross in place
+  // while the panel arrives underneath them.
+  const panel = el('div', { class: 'site-menu-panel' },
     el('div', { class: 'site-menu-top' },
       el('a', { class: 'site-menu-brand', href: '/', 'aria-label': 'Cloud Mahjong home' },
-        el('img', { src: '/assets/branding/cloud-mahjong/icon-128.png', alt: '', width: '98', height: '128' }),
-        el('span', {}, 'Cloud Mahjong')),
-      closeButton),
+        el('span', {}, 'Cloud Mahjong'))),
     el('div', { class: 'site-menu-scroll' },
       el('section', { class: 'site-menu-event', 'aria-label': 'Tonight’s tournament' },
         eventLabel, el('p', { class: 'site-menu-event-text' }, eventText, eventDetail), eventButton),
       el('nav', { 'aria-label': 'Menu' }, rows)),
     foot);
+  const menu = el('dialog', { class: 'site-menu', id: 'site-menu', 'aria-label': 'Menu' }, closeButton, panel);
   document.body.append(menu);
   function renderRows() {
     const pages = signedIn ? [...PAGES.slice(0, 2), ...MEMBER_PAGES, ...PAGES.slice(2)] : PAGES;
@@ -105,6 +107,11 @@ if (header) {
     if (menu.open) return;
     tick();
     renderFoot();
+    // Put the X where the header's button is. Scrolled out of view, it takes the top-left corner.
+    const at = toggle.getBoundingClientRect();
+    const seen = at.width > 0 && at.top >= 0 && at.bottom <= innerHeight;
+    menu.style.setProperty('--menu-x', `${seen ? Math.round(at.left) : 12}px`);
+    menu.style.setProperty('--menu-y', `${seen ? Math.round(at.top) : 12}px`);
     menu.showModal();
     toggle.setAttribute('aria-expanded', 'true');
     document.documentElement.classList.add('menu-open');
