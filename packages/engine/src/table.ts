@@ -392,8 +392,9 @@ export class Table {
 
   // ---- Surviving a restart ----
 
-  serialize(): TableState {
-    return { config: this.config, seats: structuredClone(this.seats), game: this.game.snapshot(), bank: this.bank.slice(),
+  // Pass `game` to save the table around a snapshot taken earlier (the server saves the hand's start plus its actions).
+  serialize(game: Record<string, unknown> = this.game.snapshot()): TableState {
+    return { config: this.config, seats: structuredClone(this.seats), game, bank: this.bank.slice(),
       handsPlayed: this.handsPlayed, startedAt: this.startedAt, over: this.over, paused: this.paused, hold: this.hold };
   }
 

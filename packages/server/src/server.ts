@@ -42,6 +42,7 @@ export interface ServerOptions {
   unusedRoomMs?: number;                   // a room nobody ever opened is closed after this long
   tournamentPollMs?: number;               // how often to look for tournaments due to start; 0 = never
   tournamentStartMs?: number;              // a tournament table starts once everyone is seated, or after this long
+  pingMs?: number;                         // how often each connection is checked for life; one that misses a check is dropped. 0 = never
   quiet?: boolean;
 }
 
@@ -66,6 +67,7 @@ interface Socket extends Conn {
   tour: Tournament | null;
   seat: number;
   address: string;                         // a fingerprint of where the connection came from, never the address itself
+  alive: boolean;                          // answered the last check (see checkSockets)
   tokens: number;                          // rate limit: messages left in this second's bucket
   refilled: number;
 }
@@ -99,7 +101,7 @@ export class GameServer {
 
   constructor(opts: ServerOptions) {
     this.opts = { helloMs: 5000, maxMessagesPerSecond: 20, maxMessageBytes: 2048, outboxRetryMs: 30000, idleCloseMs: 30 * 60000,
-      finishedKeepMs: 10 * 60000, leaseMs: 30000, resumeDelayMs: 5000, roomLeaveMs: 60000, maxLobbies: 500, guests: true, unusedRoomMs: 2 * 60000, tournamentPollMs: 30000, tournamentStartMs: 15000, settleRetryMs: 2000, ...opts };
+      finishedKeepMs: 10 * 60000, leaseMs: 30000, resumeDelayMs: 5000, roomLeaveMs: 60000, maxLobbies: 500, guests: true, unusedRoomMs: 2 * 60000, tournamentPollMs: 30000, tournamentStartMs: 15000, settleRetryMs: 2000, pingMs: 25000, ...opts };
     this.http = createServer((req, res) => this.handleHttp(req, res));
     this.wss = new WebSocketServer({ noServer: true, maxPayload: this.opts.maxMessageBytes });
     this.http.on('upgrade', (req, socket, head) => {
@@ -179,6 +181,7 @@ export class GameServer {
     this.timers.push(setInterval(() => void this.flushOutbox(), outboxRetryMs));
     this.timers.push(setInterval(() => void this.renewLeases(), leaseMs / 3));
     this.timers.push(setInterval(() => void this.sweep(), Math.min(60000, leaseMs)));
+    if (this.opts.pingMs) this.timers.push(setInterval(() => this.checkSockets(), this.opts.pingMs));
     if (this.opts.tournamentPollMs) {
       this.timers.push(setInterval(() => void this.checkTournaments(), this.opts.tournamentPollMs));
       void this.checkTournaments();
@@ -544,7 +547,9 @@ export class GameServer {
   }
 
   private async renewLeases(): Promise<void> {
-    for (const code of new Set([...this.rooms.keys(), ...this.lobbies.keys(), ...this.tournaments.keys()])) {
+    // All at once: with hundreds of tables, one after another would take longer than the gap between renewals
+    // whenever Redis is more than a few milliseconds away.
+    await Promise.all([...new Set([...this.rooms.keys(), ...this.lobbies.keys(), ...this.tournaments.keys()])].map(async code => {
       try {
         if (!await this.opts.store.acquire(`owner:${code}`, this.instance, this.opts.leaseMs)) {
           this.log('warn', 'room taken over by another process', { room: code });
@@ -556,7 +561,7 @@ export class GameServer {
           this.tournaments.delete(code);
         }
       } catch (err) { this.log('error', 'lease renewal failed', { room: code, error: String(err) }); }
-    }
+    }));
   }
 
   // Close finished and idle tables, and adopt saved tables that no process is running
@@ -642,30 +647,52 @@ export class GameServer {
   private async flushOnce(): Promise<void> {
     const { store, backend } = this.opts;
     let keys: string[];
-    try { keys = (await store.smembers('outbox')).sort(); } catch (err) { this.log('error', 'outbox read failed', { error: String(err) }); return; }
+    try { keys = await store.smembers('outbox'); } catch (err) { this.log('error', 'outbox read failed', { error: String(err) }); return; }
+    // Keys are outbox:<game>:<hand number>. Each game's hands go in the order they were played; different games do
+    // not wait for each other, so a busy night (or the catch-up after an outage) is not one long queue.
+    const games = new Map<string, { key: string; hand: number }[]>();
     for (const key of keys) {
-      try {
-        const raw = await store.get(key);
-        if (raw) { await backend.recordHand(JSON.parse(raw)); this.stats.handsRecorded++; }
-        await store.del(key);
-        await store.srem('outbox', key);
-      } catch (err) {
-        this.stats.writeFailures++;
-        this.log('warn', 'hand not recorded yet, will retry', { key, error: String(err) });
-        return;                              // keep order; the next tick tries again
-      }
+      const cut = key.lastIndexOf(':');
+      const game = key.slice(0, cut);
+      games.set(game, [...(games.get(game) ?? []), { key, hand: Number(key.slice(cut + 1)) }]);
     }
+    const waiting = [...games.keys()].sort().map(g => games.get(g)!.sort((a, b) => a.hand - b.hand));
+    let failed = false;
+    await Promise.all(Array.from({ length: Math.min(8, waiting.length) }, async () => {
+      for (let hands = waiting.shift(); hands && !failed; hands = waiting.shift()) {
+        for (const { key } of hands) {
+          try {
+            const raw = await store.get(key);
+            if (raw) { await backend.recordHand(JSON.parse(raw)); this.stats.handsRecorded++; }
+            await store.del(key);
+            await store.srem('outbox', key);
+          } catch (err) {
+            // Stop here: this game keeps its order, and the next tick tries everything again.
+            if (!failed) { this.stats.writeFailures++; this.log('warn', 'hand not recorded yet, will retry', { key, error: String(err) }); }
+            failed = true;
+            break;
+          }
+        }
+      }
+    }));
   }
 
   // ---- Connections ----
 
   private accept(ws: WebSocket, address = ''): void {
     const { maxMessagesPerSecond } = this.opts;
+    const raw = (ws as unknown as { _socket?: { cork(): void; uncork(): void } | null })._socket;
+    let corked = false;
+    const uncork = () => { corked = false; raw!.uncork(); };
     const s: Socket = {
-      ws, user: null, room: null, lobby: null, tour: null, seat: -1, address, tokens: maxMessagesPerSecond, refilled: Date.now(),
+      ws, user: null, room: null, lobby: null, tour: null, seat: -1, address, alive: true, tokens: maxMessagesPerSecond, refilled: Date.now(),
       send: (msg: ServerMsg) => {
         if (ws.readyState !== 1) return;
         if (ws.bufferedAmount > 1 << 20) { ws.terminate(); return; }   // a reader this far behind is gone
+        // One move often means several messages for the same player (the event, then their prompt; a whole deal at
+        // the start of a hand). Hold the socket until this turn of the event loop is done so they leave in one write
+        // and one packet, not one each. Nothing is delayed: the hold ends before the server does anything else.
+        if (!corked && raw?.cork) { corked = true; raw.cork(); process.nextTick(uncork); }
         ws.send(JSON.stringify(msg));
       },
       close: (code: number, reason: string) => { try { ws.close(code, reason); } catch { ws.terminate(); } },
@@ -673,7 +700,9 @@ export class GameServer {
     this.sockets.add(s);
     const helloTimer = setTimeout(() => { if (!s.room && !s.lobby && !s.tour) this.reject(s, 4401, 'no_hello', 'No sign-in received'); }, this.opts.helloMs);
     let busy: Promise<void> = Promise.resolve();
+    ws.on('pong', () => { s.alive = true; });
     ws.on('message', (data, isBinary) => {
+      s.alive = true;
       const now = Date.now();
       if (now - s.refilled >= 1000) { s.tokens = maxMessagesPerSecond; s.refilled = now; }
       if (--s.tokens < 0) { this.reject(s, 4008, 'rate_limited', 'Too many messages'); return; }
@@ -692,6 +721,19 @@ export class GameServer {
       s.tour?.leave(s);
     });
     ws.on('error', () => ws.terminate());      // oversized frames arrive here; the close handler tidies up
+  }
+
+  // A phone that loses its signal, or a laptop whose lid closes, does not say goodbye: the connection looks open
+  // for minutes while the seat's clock runs out turn after turn. Every browser answers a WebSocket ping by itself
+  // (even in a background tab), so a connection that has not answered since the last check is gone. Dropping it
+  // marks the seat disconnected, which lets the table play for it quickly, and frees the seat for the reconnect.
+  // The ping also keeps a host's proxy from closing a quiet connection.
+  private checkSockets(): void {
+    for (const s of this.sockets) {
+      if (!s.alive) { s.ws.terminate(); continue; }
+      s.alive = false;
+      try { s.ws.ping(); } catch { s.ws.terminate(); }
+    }
   }
 
   private reject(s: Socket, code: number, error: string, message: string): void {
@@ -760,14 +802,20 @@ export class GameServer {
       return;
     }
     if (msg.t === 'lobby') {
-      if (!s.lobby) { this.reject(s, 4401, 'no_hello', 'Say hello first'); return; }
+      if (!s.lobby) {
+        // Signed in at a plain table: there is no lobby to change, but that is no reason to hang up.
+        if (s.room || s.tour) s.send({ t: 'error', code: 'lobby', message: 'This table has no lobby' });
+        else this.reject(s, 4401, 'no_hello', 'Say hello first');
+        return;
+      }
       const error = await s.lobby.apply(s, msg as unknown as LobbyOp);
       if (error) s.send({ t: 'error', code: 'lobby', message: error });
       return;
     }
     const room = s.room;
     if (!room || room.closed) {
-      if (s.lobby || s.tour) s.send({ t: 'error', code: 'no_table', message: 'No game is running' });
+      // "Ready for the next hand" that crosses with the table being put away (the last hand of a round) needs no answer.
+      if (s.lobby || s.tour) { if (msg.t !== 'next') s.send({ t: 'error', code: 'no_table', message: 'No game is running' }); }
       // The table is being saved for a restart or a move: this message crossed with the hang-up.
       else if (room || this.draining) this.reject(s, 1013, 'moving', 'The table is moving. Reconnecting…');
       else this.reject(s, 4401, 'no_hello', 'Say hello first');

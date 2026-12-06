@@ -174,7 +174,7 @@ export class TableRoom {
 
   save(): void {
     if (this.closed) return;
-    const rec: RoomRecord = { id: this.id, gameId: this.gameId, kind: this.kind, users: this.users, table: { ...this.table.serialize(), game: this.game0 },
+    const rec: RoomRecord = { id: this.id, gameId: this.gameId, kind: this.kind, users: this.users, table: this.table.serialize(this.game0),
       logHand: this.logHand, started: this.started, createdAt: this.createdAt, overAt: this.overAt,
       leaveMs: this.leaveMs, botSkill: this.botSkill, subs: this.subs };
     const json = JSON.stringify(rec);
