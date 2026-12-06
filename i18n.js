@@ -228,7 +228,12 @@ if (inBrowser) {
   style.dataset.i18n = '';
   style.textContent = CSS;
   document.head.append(style);
-  const start = () => setLanguage(pickLanguage(read(), navigator.languages ?? [navigator.language]), { remember: false });
+  const start = () => {
+    // Every page's footer carries the switch with the languages' full names.
+    const footer = document.querySelector('.site-footer');
+    if (footer && !footer.querySelector('.lang-switch')) footer.append(languageSwitch({ full: true }));
+    return setLanguage(pickLanguage(read(), navigator.languages ?? [navigator.language]), { remember: false });
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
   // The choice made in another tab follows here.
   addEventListener('storage', (e) => { if (e.key === KEY && e.newValue && e.newValue !== current) setLanguage(e.newValue, { remember: false }); });
