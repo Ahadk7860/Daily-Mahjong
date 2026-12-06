@@ -3,6 +3,7 @@ export * from './rng.ts';
 export * from './scoring.ts';
 export * from './wall.ts';
 export * from './protocol.ts';
+export * from './chat.ts';
 export * from './game.ts';
 export * from './client.ts';
 export * from './bot.ts';

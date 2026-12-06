@@ -170,6 +170,7 @@ function faceEl(kind, cls) {
 }
 let game = null;               // the ClientTable: this seat's picture of the table
 let driver = null;
+let chat = null;              // table chat (play/chat.js), once a room or tournament table is joined
 const ui = { selected: null, hover: null, reveal: false };
 let pending = null;            // the decision the table is waiting on from the player
 let echo = null;               // public id of a discard already shown, awaiting the table's confirmation
@@ -783,7 +784,7 @@ function session(resume) {
     const id = run;
     const peer = PEER && !needsAccount();
     setStatus('Joining the table…');
-    Promise.all([import('./lobby.js'), peer ? peerSocket(ROOM) : null]).then(([m, Socket]) => {
+    Promise.all([import('./lobby.js'), peer ? peerSocket(ROOM) : null, import('./chat.js')]).then(([m, Socket, chatModule]) => {
     if (id !== run) return;
     const net = driver = new NetDriver({ url: peer ? 'peer:' : WS_URL, room: ROOM, token: peer ? () => '' : sessionToken, name: () => guest.name, ...(Socket ? { WebSocket: Socket } : {}) });
     driver.onStatus = s => {
@@ -793,11 +794,15 @@ function session(resume) {
     };
     driver.onMessage = msg => {
       // The lobby is not part of the hand being played back: show it at once.
-      if (msg.t === 'lobby') { lobby?.update(msg.room); return; }
+      // Chat appears once the table says what kind it is: typing in a room with friends, quick phrases at a tournament table.
+      const chatMode = mode => { (chat ??= chatModule.createChat({ send: body => net.chat(body) })).setMode(mode); };
+      if (msg.t === 'chat') { chat?.receive(msg); return; }
+      if (msg.t === 'error' && msg.code === 'chat') { chat?.error(msg.message); return; }
+      if (msg.t === 'lobby') { chatMode({ free: true, on: msg.room.chat !== false }); lobby?.update(msg.room); return; }
       if (msg.t === 'guest') { guest.token = msg.token; saveGuest(); return; }
       // A guest pass the server no longer honours: the next try arrives as a new guest.
       if (msg.t === 'error' && msg.code === 'bad_token' && guest.token && guestMode()) { guest.token = ''; saveGuest(); return; }
-      if (msg.t === 'tournament') { (tournament ??= lobbyModule.createTournamentUI()).update(msg.tour); return; }
+      if (msg.t === 'tournament') { chatMode({ free: false, on: true }); (tournament ??= lobbyModule.createTournamentUI()).update(msg.tour); return; }
       if (msg.t === 'error' && msg.code === 'lobby') { lobby?.error(msg.message); return; }
       queue.push(msg); pump();
     };

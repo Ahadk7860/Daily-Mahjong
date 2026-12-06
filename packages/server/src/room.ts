@@ -291,6 +291,12 @@ export class TableRoom {
 
   next(seat: number): void { this.lastActive = this.hooks.now(); this.table.next(seat); }
 
+  // A quick phrase from one seat to the whole table. Nothing is kept.
+  say(seat: number, q: string, at: number): void {
+    const name = this.table.seats[seat]?.name ?? '';
+    for (let p = 0; p < 4; p++) this.conns[p]?.send({ t: 'chat', name, seat, you: p === seat, at, q });
+  }
+
   resync(seat: number): void { this.conns[seat]?.send(this.table.snapshot(seat)); }
 
   // After a rebuild: restart the clocks.

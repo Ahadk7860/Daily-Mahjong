@@ -262,6 +262,8 @@ export function createLobbyUI({ send, link, fresh = false, canRename = false, ke
     if (room.host && room.state !== 'finished') {
       const box = el('input', { type: 'checkbox', checked: room.ask, onchange: () => send({ op: 'ask', on: box.checked }) });
       dlg.append(el('label', { className: 'door' }, box, 'Ask me before anyone new sits down'));
+      const talk = el('input', { type: 'checkbox', checked: room.chat !== false, onchange: () => send({ op: 'chat', on: talk.checked }) });
+      dlg.append(el('label', { className: 'door' }, talk, 'Let players chat in this room'));
     }
 
     const row = el('div', { className: 'row' });
