@@ -19,6 +19,10 @@ const STOP_AT = Number(params.get('stopAt') || 0);   // freeze after this many d
 let ROOM = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '') || null;
 // Where the game server lives: ?server=wss://host/ws, or <meta name="mahjong8:game-server">, or MAHJONG8_CONFIG.gameServer.
 const SERVER = params.get('server') || window.MAHJONG8_CONFIG?.gameServer || document.querySelector('meta[name="mahjong8:game-server"]')?.content || '';
+// With no game server, a room with friends runs in its host's browser and the others reach it through a relay
+// (see relay.js and host.js). ?relay=local keeps the relay inside this browser, for development and tests.
+const PEER = !SERVER;
+const RELAY_LOCAL = params.get('relay') === 'local';
 const WS_URL = SERVER || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
 const API_URL = WS_URL.replace(/^ws/, 'http').replace(/\/ws\/?$/, '');
 let HUMAN = 1;
@@ -622,7 +626,59 @@ function roomLink(code, share = false) {
   const q = new URLSearchParams({ room: code });
   if (params.get('server')) q.set('server', params.get('server'));
   if (!share && params.get('token')) q.set('token', params.get('token'));
+  if (RELAY_LOCAL) q.set('relay', 'local');
   return `${location.origin}${location.pathname}?${q}`;
+}
+
+// ---- Rooms with no game server: this browser hosts, or joins a friend who does ----
+const hostKey = code => `mjhost:${code}:owner`;
+const isHost = code => { try { return !!localStorage.getItem(hostKey(code)); } catch { return false; } };
+const roomRules = () => ({ minFaan: settings.faan, botLevel: settings.skill ? 1 : 0, tiles: settings.tiles });
+// One tab runs a hosted table. A second tab of the same browser joins it like any other player.
+const holds = new Map();
+function holdHost(code) {
+  if (!holds.has(code)) {
+    holds.set(code, !navigator.locks ? Promise.resolve(true) : new Promise(resolve => {
+      navigator.locks.request(`mjhost:${code}`, { ifAvailable: true }, lock => { resolve(!!lock); return lock ? new Promise(() => {}) : undefined; }).catch(() => resolve(true));
+    }));
+  }
+  return holds.get(code);
+}
+let peerHost = null;           // the table this page is running: { code, server, relay }
+let hosting = false;
+// The "WebSocket" NetDriver should use for this room: straight into the table when this page hosts it, the relay otherwise.
+async function peerSocket(code) {
+  const relay = await import('./relay.js');
+  const me = await relay.identity();
+  let channel = { room: code, local: true };
+  if (!RELAY_LOCAL) {
+    const cfg = (await import('../lib/account/config.js')).resolveConfig();
+    channel = { room: code, url: cfg.supabaseUrl, key: cfg.supabaseAnonKey };
+  }
+  hosting = isHost(code) && await holdHost(code);
+  if (!hosting) return relay.guestSocket(channel, me);
+  if (peerHost?.code !== code) {
+    const { PeerServer, StorageStore } = await import('./host.js');
+    const server = await PeerServer.open({ code, owner: me.id, store: new StorageStore(localStorage, `mjhost:${code}:`), rules: roomRules() });
+    peerHost = { code, server, relay: relay.hostRelay(channel, me, sock => server.accept(sock)) };
+  }
+  return relay.loopbackSocket(sock => peerHost.server.accept(sock), me.id);
+}
+// Making a room here is instant: pick a code and remember that this browser hosts it.
+async function makePeerRoom() {
+  const { newRoomCode } = await import('./relay.js');
+  const code = newRoomCode();
+  try {
+    // Tables this browser hosted more than two days ago are cleared away.
+    const old = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const m = /^mjhost:([A-Z0-9]+):owner$/.exec(localStorage.key(i) || '');
+      if (m && Date.now() - Number(localStorage.getItem(localStorage.key(i))) > 2 * 86400000) old.push(m[1]);
+    }
+    for (const gone of old) for (let i = localStorage.length - 1; i >= 0; i--) if ((localStorage.key(i) || '').startsWith(`mjhost:${gone}:`)) localStorage.removeItem(localStorage.key(i));
+    localStorage.setItem(hostKey(code), String(Date.now()));
+  } catch { throw new Error('This browser is blocking storage, which the host of a table needs. Try a normal (not private) window.'); }
+  return code;
 }
 
 let lobby = null;
@@ -634,8 +690,9 @@ let freshRoom = false;         // this visitor has just made the room they are i
 let making = null;
 function makeRoom() {
   return making ??= (async () => {
+    if (PEER) return makePeerRoom();
     const { createRoom } = await import('./lobby.js');
-    const rules = { minFaan: settings.faan, botLevel: settings.skill ? 1 : 0, tiles: settings.tiles };
+    const rules = roomRules();
     const ask = async () => createRoom({ api: API_URL, token: await sessionToken(), name: guest.name, rules });
     let made;
     try { made = await ask(); } catch (e) {
@@ -702,8 +759,17 @@ function session(resume) {
   if ($('result').open) $('result').close();
   game = null;
   if (ROOM) {
-    const net = driver = new NetDriver({ url: WS_URL, room: ROOM, token: sessionToken, name: () => guest.name });
-    driver.onStatus = s => { if (s === 'reconnecting') setStatus('Connection lost. Reconnecting…'); else if (s === 'connecting') setStatus('Joining the table…'); };
+    const id = run;
+    const peer = PEER && !needsAccount();
+    setStatus('Joining the table…');
+    Promise.all([import('./lobby.js'), peer ? peerSocket(ROOM) : null]).then(([m, Socket]) => {
+    if (id !== run) return;
+    const net = driver = new NetDriver({ url: peer ? 'peer:' : WS_URL, room: ROOM, token: peer ? () => '' : sessionToken, name: () => guest.name, ...(Socket ? { WebSocket: Socket } : {}) });
+    driver.onStatus = s => {
+      if (s === 'connecting') setStatus('Joining the table…');
+      else if (s === 'open') { if (/^(Joining the table|Waiting for the host|Connection lost)/.test($('status').textContent)) setStatus('Connected.'); }
+      else if (s === 'reconnecting') setStatus(peer && !hosting ? 'Waiting for the host. The table runs in the host\'s browser, so they need to have it open.' : 'Connection lost. Reconnecting…');
+    };
     driver.onMessage = msg => {
       // The lobby is not part of the hand being played back: show it at once.
       if (msg.t === 'lobby') { lobby?.update(msg.room); return; }
@@ -714,13 +780,13 @@ function session(resume) {
       if (msg.t === 'error' && msg.code === 'lobby') { lobby?.error(msg.message); return; }
       queue.push(msg); pump();
     };
-    import('./lobby.js').then(m => {
       lobbyModule = m;
       lobby = m.createLobbyUI({
         send: op => net.lobby(op),
         link: roomLink(ROOM, true),
         fresh: freshRoom,
-        canRename: guestMode(),
+        canRename: peer || guestMode(),
+        keepOpen: peer && hosting,
         onName: name => { guest.name = name; saveGuest(); },
         // A newcomer with no preference of their own sees the room's tile set.
         onRules: async rules => { if (!hadSettings && TILE_SETS[rules.tiles] && rules.tiles !== settings.tiles) { settings.tiles = rules.tiles; tilesLabel(); await view.setTileSet(settings.tiles); hud(); } },
@@ -803,7 +869,7 @@ $('help').onclick = () => $('guide').showModal();
 $('newgame').onclick = () => openStart();
 if (ROOM) $('newgame').hidden = true;
 // Rooms with friends are offered once the page knows where the game server is.
-if (SERVER && !ROOM) {
+if (!ROOM) {
   $('friends').hidden = $('friends2').hidden = false;
   $('friends').onclick = $('friends2').onclick = () => openRoom();
   // /play/?new: the request leaves now, while the table art is still loading.
@@ -842,7 +908,7 @@ function openStart() {
     loaded();
     if (!is3d) prefetch3d();
     if (AUTO || ROOM || params.has('seed')) session();
-    else if (SERVER && params.has('new')) { openStart(); await openRoom(); }
+    else if (params.has('new')) { openStart(); await openRoom(); }
     else if (loadSolo()) session(loadSolo());
     else openStart();
   } catch (e) { loaded(); fail(e); }
