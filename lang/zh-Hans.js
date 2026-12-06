@@ -15,6 +15,7 @@ export default {
   "Tonight’s tournament": "今晚的比赛",
   "See tournaments": "查看比赛",
   "Cloud Mahjong": "Cloud Mahjong",
+  "Mahjong Club": "Mahjong Club",
   "Join tonight’s tournament": "参加今晚的比赛",
   "Join 2K players playing Mahjong every day": "加入每天打麻将的 2K 位玩家",
   "Practice free": "免费练习",

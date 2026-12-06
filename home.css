@@ -181,5 +181,5 @@ html[data-hero=people] .scene-photo:before,html[data-hero=people] .scene-photo:a
   .set-diagram{width:80%}
   .footer-links{flex-wrap:wrap}
 }
-@media(max-width:360px){.home .account-nav .button{padding-inline:10px}.welcome-actions .button-large{padding-inline:16px}}
+@media(max-width:360px){.home .hero-actions .button-large{font-size:19px}.hero-players span{font-size:14px}.scene{margin-bottom:232px}.home .account-nav .button{padding-inline:10px}.welcome-actions .button-large{padding-inline:16px}}
 @media(prefers-reduced-motion:reduce){.route-card,.route-tiles img{transition:none}.route-card:hover{transform:none}}
