@@ -1,0 +1,164 @@
+// Bundles the signed-in pages' scripts into hashed files under build/, and writes their
+// <script> and <link rel="modulepreload"> tags into each page.
+//
+// Why: unhashed scripts are re-checked with the server on every visit (one round trip each, 0.2
+// to 0.6 s from Asia), and sign-in pulled in about 25 small modules plus nine supabase-js files
+// from a CDN. Built, a page loads a handful of files whose names change when their content does,
+// so the host can let browsers keep them for a year without asking (see _headers, vercel.json).
+//
+// One esbuild run covers every page, so modules shared between pages (sign-in, supabase-js, the
+// menu) become shared files and are downloaded once for the whole site.
+//
+// The site has no build step on its host, so build/ and the page tags are committed;
+// `--check` fails when either is out of date with the sources.
+import { build } from 'esbuild';
+import { readFileSync, writeFileSync, rmSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const outdir = join(root, 'build');
+
+// Every page here loads the account button, its own script and the menu, in that order.
+// `account` pages also fetch sign-in's code and supabase-js at once (a returning player is
+// almost always signed in there); the others fetch it only when someone signs in.
+export const PAGES = [
+  { page: 'home', script: 'home/home.js', account: true },
+  { page: 'account', script: 'account/account.js', account: true },
+  { page: 'settings', script: 'settings/settings.js', account: true },
+  { page: 'friends', script: 'friends/friends.js', account: true },
+  { page: 'inbox', script: 'inbox/inbox.js', account: true },
+  { page: 'profile', script: 'profile/profile.js', account: true },
+  { page: 'tournaments', script: 'tournaments/tournaments.js', account: false },
+];
+const SHARED = ['account-ui.js', 'site-nav.js'];
+const START = '<!-- build:modules (written by `npm run build`, do not edit) -->';
+const END = '<!-- /build:modules -->';
+
+// Pages import site files by their address ('/account/dom.js'): read those from the repo.
+// The swap: built pages take supabase-js from the npm package, bundled, not from the CDN.
+const sitePaths = {
+  name: 'site-paths',
+  setup(b) {
+    b.onResolve({ filter: /^\/[^/]/ }, (args) => (args.kind === 'entry-point' || args.path.startsWith(root)
+      ? undefined : { path: join(root, args.path) }));
+    b.onLoad({ filter: /lib[\\/]account[\\/]supabase-js\.js$/ }, () => ({
+      contents: "export function loadSupabaseJs() { return import('@supabase/supabase-js'); }\n",
+      resolveDir: root,
+      loader: 'js',
+    }));
+  },
+};
+
+async function bundle() {
+  const entryPoints = [...SHARED, ...PAGES.map((p) => p.script)].map((f) => join(root, f));
+  const result = await build({
+    entryPoints,
+    outdir,
+    outbase: root,
+    bundle: true,
+    splitting: true,
+    format: 'esm',
+    target: 'es2020',
+    minify: true,
+    legalComments: 'none',
+    entryNames: '[dir]/[name]-[hash]',
+    chunkNames: 'chunks/[name]-[hash]',
+    metafile: true,
+    write: false,
+    logLevel: 'warning',
+    plugins: [sitePaths],
+    // The language files are loaded by name at run time (i18n.js); leave them as they are.
+    external: ['/lang/*'],
+  });
+  const files = new Map(result.outputFiles.map((f) => [relative(root, f.path).split('\\').join('/'), f.text]));
+  return { files, meta: result.metafile };
+}
+
+// The output file for an entry, and everything it imports, statically or (if asked) lazily.
+function graph(meta, entry, { lazy }) {
+  const outputs = meta.outputs;
+  const byEntry = Object.keys(outputs).find((o) => outputs[o].entryPoint
+    && resolve(root, outputs[o].entryPoint) === join(root, entry));
+  if (!byEntry) throw new Error('no output for ' + entry);
+  const seen = new Set();
+  const walk = (out) => {
+    if (seen.has(out)) return;
+    seen.add(out);
+    for (const imp of outputs[out].imports) {
+      if (imp.external) continue;
+      if (imp.kind === 'import-statement' || (lazy && imp.kind === 'dynamic-import')) walk(imp.path);
+    }
+  };
+  walk(byEntry);
+  return { main: byEntry, all: [...seen] };
+}
+
+function tagsFor(meta, p) {
+  const url = (out) => '/' + out;
+  const scripts = [SHARED[0], p.script, SHARED[1]].map((e) => graph(meta, e, { lazy: false }));
+  const preload = new Set();
+  for (const s of scripts) for (const o of s.all) if (o !== s.main) preload.add(o);
+  if (p.account) for (const o of graph(meta, SHARED[0], { lazy: true }).all) preload.add(o);
+  for (const s of scripts) preload.delete(s.main);
+  return [
+    START,
+    ...[...preload].sort().map((o) => `<link rel="modulepreload" href="${url(o)}">`),
+    ...scripts.map((s) => `<script type="module" src="${url(s.main)}"></script>`),
+    END,
+  ].join('\n');
+}
+
+function withTags(html, tags, page) {
+  const a = html.indexOf(START);
+  const b = html.indexOf(END);
+  if (a < 0 || b < a) throw new Error(page + '/index.html has no build:modules block');
+  return html.slice(0, a) + tags + html.slice(b + END.length);
+}
+
+function listDir(dir) {
+  const out = [];
+  let names = [];
+  try { names = readdirSync(dir); } catch { return out; }
+  for (const n of names) {
+    const full = join(dir, n);
+    if (statSync(full).isDirectory()) out.push(...listDir(full));
+    else out.push(relative(root, full).split('\\').join('/'));
+  }
+  return out;
+}
+
+const check = process.argv.includes('--check');
+const { files, meta } = await bundle();
+const pages = new Map();
+for (const p of PAGES) {
+  const file = join(root, p.page, 'index.html');
+  pages.set(file, withTags(readFileSync(file, 'utf8'), tagsFor(meta, p), p.page));
+}
+
+if (check) {
+  const stale = [];
+  const have = new Set(listDir(outdir));
+  for (const [name, text] of files) {
+    let current = null;
+    try { current = readFileSync(join(root, name), 'utf8'); } catch { /* missing */ }
+    if (current !== text) stale.push(name);
+    have.delete(name);
+  }
+  for (const extra of have) stale.push(extra + ' (no longer built)');
+  for (const [file, html] of pages) if (readFileSync(file, 'utf8') !== html) stale.push(relative(root, file));
+  if (stale.length) {
+    console.error('Out of date, run `npm run build` and commit the result:\n  ' + stale.join('\n  '));
+    process.exit(1);
+  }
+  console.log(`build/ and ${pages.size} pages are up to date`);
+} else {
+  rmSync(outdir, { recursive: true, force: true });
+  for (const [name, text] of files) {
+    mkdirSync(dirname(join(root, name)), { recursive: true });
+    writeFileSync(join(root, name), text);
+  }
+  for (const [file, html] of pages) writeFileSync(file, html);
+  const kb = [...files.values()].reduce((n, t) => n + t.length, 0) / 1024;
+  console.log(`wrote ${files.size} files to build/ (${kb.toFixed(0)} KB) and ${pages.size} pages`);
+}
