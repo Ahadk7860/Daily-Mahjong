@@ -7,7 +7,7 @@ import { tonight, nightsInARow, recentResults, calendarFile, ordinal } from '/ho
 
 const root = document.querySelector('#home-root');
 const FLAG = 'cm:home';
-const toLanding = () => { try { localStorage.removeItem(FLAG); } catch { /* nothing to clear */ } location.replace('/?landing'); };
+const toLanding = () => { try { localStorage.removeItem(FLAG); localStorage.removeItem('cm:home-entries'); } catch { /* nothing to clear */ } location.replace('/?landing'); };
 
 let account = null;
 let profile = null;
@@ -80,6 +80,22 @@ function render() {
           el('span', {}, el('b', {}, 'New to Hong Kong rules?'), el('small', {}, 'Faan, calls and winning hands in ten minutes.'))))));
 }
 
+// The last visit's results, so Home draws at once for a returning player and then catches up.
+const SAVED = 'cm:home-entries';
+function readSaved(id) {
+  try { const saved = JSON.parse(localStorage.getItem(SAVED)); return saved?.id === id ? saved.entries : null; } catch { return null; }
+}
+function keepSaved(id) {
+  try { localStorage.setItem(SAVED, JSON.stringify({ id, entries })); } catch { /* storage full or blocked */ }
+}
+function drawFromLastVisit() {
+  const last = globalThis.dailyMahjongAccount?.last?.();
+  const saved = last && readSaved(last.id);
+  if (!saved || shown) return;
+  profile = last; entries = saved;
+  render();
+}
+
 async function show(next) {
   const state = next?.auth.state();
   if (!state?.signedIn || state.isGuest) return toLanding();
@@ -90,8 +106,9 @@ async function show(next) {
   try {
     [profile, entries] = await Promise.all([
       account.profiles.getMyProfile(),
-      account.tournaments.myEntries().catch((error) => { console.error('[home]', error); return []; }),
+      account.tournaments.myEntries().catch((error) => { console.error('[home]', error); return readSaved(key) ?? []; }),
     ]);
+    keepSaved(key);
   } catch (error) {
     console.error('[home]', error);
     root.replaceChildren(el('section', { class: 'acct-card acct-state' }, el('h2', {}, 'Your home did not load.'),
@@ -107,7 +124,7 @@ async function show(next) {
 
 async function refreshEntries() {
   if (!account || document.hidden) return;
-  try { entries = await account.tournaments.myEntries(); card?.update(); } catch { /* keep what we have */ }
+  try { entries = await account.tournaments.myEntries(); keepSaved(shown); card?.update(); } catch { /* keep what we have */ }
 }
 
 document.addEventListener('account:change', (event) => { if (event.detail?.account) show(event.detail.account); });
@@ -118,6 +135,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ca
 (async () => {
   const api = globalThis.dailyMahjongAccount;
   if (!api || !hasSavedSession()) return toLanding();
+  drawFromLastVisit();
   const loaded = await api.ensure();
   if (!loaded) {
     root.replaceChildren(el('section', { class: 'acct-card acct-state' }, el('h2', {}, 'Sign-in did not load.'),

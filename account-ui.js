@@ -69,6 +69,38 @@ function hasSavedAccount() {
   return false;
 }
 
+// The last signed-in player this browser saw, so a returning player's name is in the header at
+// once instead of after sign-in loads (a second or more on a slow line). Only what the header and
+// menu show is kept. It is checked against the saved session's user, and replaced or cleared as
+// soon as sign-in has loaded.
+const LAST = 'cm:last-profile';
+function savedUserId() {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!/^sb-.+-auth-token$/.test(key)) continue;
+      const saved = JSON.parse(localStorage.getItem(key));
+      if (saved?.user && saved.user.is_anonymous !== true) return saved.user.id ?? null;
+    }
+  } catch { /* storage blocked or unreadable */ }
+  return null;
+}
+function readLast() {
+  try {
+    const last = JSON.parse(localStorage.getItem(LAST));
+    const id = savedUserId();
+    return last && id && last.id === id ? last : null;
+  } catch { return null; }
+}
+function keepLast(state, next) {
+  try {
+    if (state?.signedIn && !state.isGuest && next) {
+      localStorage.setItem(LAST, JSON.stringify({ id: state.user?.id, displayName: next.displayName,
+        avatar: next.avatar ?? null }));
+    } else if (state) localStorage.removeItem(LAST);
+  } catch { /* storage blocked */ }
+}
+
 let accountPromise = null;
 // Loads lib/account once. Resolves to the account, or null when sign-in cannot load (the next
 // call tries again).
@@ -80,7 +112,15 @@ function ensureAccount() {
       const state = await ready.auth.ready({ guest: false });
       account = ready;
       if (state.error) notice = { kind: 'error', text: say(state.error) };
-      account.auth.onChange(() => refresh());
+      // supabase-js reports the same session more than once as it settles (and on each token
+      // refresh); fetch the profile again only when who is signed in actually changed.
+      let seen = signature(account.auth.state());
+      account.auth.onChange((next) => {
+        const now = signature(next);
+        if (now === seen) return;
+        seen = now;
+        refresh();
+      });
       await refresh();
       if (returning || state.error) open('login');
       else if (dialog.open && state.signedIn && !state.isGuest) open('account');
@@ -96,22 +136,25 @@ function ensureAccount() {
   return accountPromise;
 }
 
+const signature = (state) => (state?.signedIn ? `${state.isGuest ? 'guest' : 'user'}:${state.user?.id}` : 'out');
+
 async function refresh() {
   const state = account?.auth.state();
   profile = null;
   if (state?.signedIn && !state.isGuest) {
     try { profile = await account.profiles.getMyProfile(); } catch (error) { console.error('[account]', error); }
   }
+  if (profile || !state?.signedIn || state.isGuest) keepLast(state, profile);
   renderNav(state);
   if (dialog.open) render();
   // Other scripts on the page (the tournaments list) follow sign-in through this event.
   document.dispatchEvent(new CustomEvent('account:change', { detail: { account, state, profile } }));
 }
 
-function renderNav(state) {
+function renderNav(state, shown = profile) {
   if (!nav) return;
   if (state?.signedIn && !state.isGuest) {
-    const name = profile?.displayName ?? 'Your account';
+    const name = shown?.displayName ?? 'Your account';
     nav.replaceChildren(
       el('button', { class: 'button button-outline', onclick: () => open('account') }, name),
     );
@@ -261,7 +304,28 @@ globalThis.dailyMahjongAccount = { ensure: ensureAccount, open: openFrom };
 document.addEventListener('account:profile', (event) => {
   if (!event.detail?.profile || !account) return;
   profile = { ...profile, ...event.detail.profile };
+  keepLast(account.auth.state(), profile);
   renderNav(account.auth.state());
 });
-renderNav(null);
+
+// First paint: a returning player sees their own name straight away (from the last visit), and
+// the menu follows through the same event, marked `cached` and without a client. Pages that
+// need real data wait for the event that carries `account`.
+const last = !returning && readLast();
+if (last) {
+  const state = { signedIn: true, isGuest: false, cached: true, user: { id: last.id } };
+  renderNav(state, last);
+  // The menu and the page scripts load after this one: tell them once they are listening, unless
+  // sign-in has already finished by then.
+  const tell = () => {
+    if (account) return;
+    document.dispatchEvent(new CustomEvent('account:change', { detail: { account: null, state, profile: last } }));
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tell, { once: true });
+  else queueMicrotask(tell);
+} else {
+  renderNav(null);
+}
+// For pages that can draw from the last visit while sign-in loads (Home).
+globalThis.dailyMahjongAccount.last = () => readLast();
 if (returning || hasSavedAccount()) ensureAccount();
