@@ -3,7 +3,7 @@
 // signed-in pages preloading exactly the modules sign-in imports.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { createProfiles } from '../../lib/account/profiles.js';
 import { SUPABASE_JS_URL, resolveConfig } from '../../lib/account/config.js';
 import { fakeSupabase } from './fake-supabase.mjs';
@@ -41,25 +41,25 @@ test('profile: a save starts afresh, and a failed read is not kept', async () =>
   assert.equal(profileReads(sb), before + 2, 'the save itself, then a fresh read');
 });
 
-// Every module lib/account/index.js pulls in, found by reading the imports.
-function importGraph(file, seen = new Set()) {
-  if (seen.has(file)) return seen;
-  seen.add(file);
-  const src = readFileSync(new URL(file.slice(1), root), 'utf8');
-  for (const [, rel] of src.matchAll(/^(?:import|export)[^'"]*from '(\.\/[^']+)'/gm)) {
-    importGraph(new URL(rel, new URL(file, 'https://x')).pathname, seen);
-  }
-  return seen;
-}
-
-test('signed-in pages preload exactly what sign-in imports, and the same supabase-js', () => {
-  const wanted = [...importGraph('/lib/account/index.js')].sort();
+test('signed-in pages load built, hashed scripts, and sign-in with supabase-js comes along', () => {
   const pages = ['home', 'account', 'friends', 'inbox', 'settings', 'profile'];
   for (const page of pages) {
     const html = readFileSync(new URL(`${page}/index.html`, root), 'utf8');
     const preloads = [...html.matchAll(/rel="modulepreload" href="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(preloads.filter((h) => h.startsWith('/')).sort(), wanted, page);
-    assert.ok(preloads.includes(SUPABASE_JS_URL), `${page} preloads ${SUPABASE_JS_URL}`);
+    const scripts = [...html.matchAll(/<script type="module" src="([^"]+)"/g)].map((m) => m[1]);
+    assert.equal(scripts.length, 3, `${page}: account button, page, menu`);
+    for (const src of [...preloads, ...scripts]) {
+      assert.match(src, /^\/build\/.+-[A-Z0-9]{8}\.js$/, `${page}: ${src} is a hashed build file`);
+      assert.ok(existsSync(new URL(src.slice(1), root)), `${page}: ${src} exists`);
+    }
+    assert.ok(!html.includes('cdn.jsdelivr.net'), `${page} no longer uses the CDN`);
+    // supabase-js is bundled into one of the preloaded files, so sign-in needs no extra trip.
+    const preloaded = preloads.map((src) => readFileSync(new URL(src.slice(1), root), 'utf8')).join('\n');
+    assert.ok(preloaded.includes('supabase'), `${page} preloads supabase-js`);
     assert.ok(html.includes(`rel="preconnect" href="${resolveConfig({}).supabaseUrl}"`), `${page} preconnects`);
   }
+});
+
+test('read as source, sign-in still takes supabase-js from the pinned CDN URL', () => {
+  assert.equal(resolveConfig({}).supabaseJsUrl, SUPABASE_JS_URL);
 });
