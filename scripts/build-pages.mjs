@@ -15,6 +15,7 @@ import { build } from 'esbuild';
 import { readFileSync, writeFileSync, rmSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outdir = join(root, 'build');
@@ -116,6 +117,33 @@ function withTags(html, tags, page) {
   return html.slice(0, a) + tags + html.slice(b + END.length);
 }
 
+// Stylesheets and plain <script src> files on these pages get the same treatment: a copy under
+// build/s/ whose name carries a hash of its content. The tag keeps the source address in
+// data-src, so the next build knows which file to copy again.
+const STATIC_TAG = /<(link rel="stylesheet" href|script src)="(\/[^"]+)"(?: data-src="(\/[^"]+)")?/g;
+
+// url('font.ttf') in a stylesheet is relative to the stylesheet: make it absolute, so the copy
+// in build/s/ still finds it.
+function absoluteUrls(css, from) {
+  return css.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (all, q, ref) => {
+    if (/^(data:|https?:|\/|#)/.test(ref)) return all;
+    return `url(${q}${new URL(ref, 'https://x' + from).pathname}${q})`;
+  });
+}
+
+function staticCopies(html, files) {
+  return html.replace(STATIC_TAG, (all, kind, href, dataSrc) => {
+    const src = dataSrc ?? href;
+    if (!dataSrc && href.startsWith('/build/')) return all;
+    let text = readFileSync(join(root, src.slice(1)), 'utf8');
+    if (src.endsWith('.css')) text = absoluteUrls(text, src);
+    const hash = createHash('sha256').update(text).digest('hex').slice(0, 10);
+    const out = 'build/s' + src.replace(/(\.[a-z]+)$/, `-${hash}$1`);
+    files.set(out, text);
+    return `<${kind}="/${out}" data-src="${src}"`;
+  });
+}
+
 function listDir(dir) {
   const out = [];
   let names = [];
@@ -133,7 +161,7 @@ const { files, meta } = await bundle();
 const pages = new Map();
 for (const p of PAGES) {
   const file = join(root, p.page, 'index.html');
-  pages.set(file, withTags(readFileSync(file, 'utf8'), tagsFor(meta, p), p.page));
+  pages.set(file, staticCopies(withTags(readFileSync(file, 'utf8'), tagsFor(meta, p), p.page), files));
 }
 
 if (check) {
