@@ -2,7 +2,7 @@
 .main-nav a[aria-current=page]{color:#83e4aa;box-shadow:0 1px 0 #83e4aa}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .tour-main{padding-top:56px;padding-bottom:110px}
-.tour-title{font:clamp(48px,6vw,76px)/1 Instrument,Georgia,serif;letter-spacing:-1px;margin:0 0 30px;font-weight:400}
+.tour-title{font:700 clamp(30px,4.5vw,40px)/1.15 var(--font-ui,Arial,Helvetica,sans-serif);letter-spacing:-.5px;margin:0 0 30px}
 .tour-featured{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:34px;align-items:center;padding:34px 40px;border:1px solid #9fd5af2e;border-radius:6px;background:linear-gradient(135deg,#133222,#091c14);position:relative;overflow:hidden}
 .tour-featured[data-state=live]{border-color:#64d99a88;box-shadow:0 0 0 1px #64d99a22,0 10px 60px #6cdb8c14}
 .tour-featured-art{position:relative;width:170px;height:130px}
@@ -10,7 +10,7 @@
 .tour-featured-art img:first-child{left:0;top:22px;transform:rotate(-10deg)}
 .tour-featured-art img:last-child{left:72px;top:4px;transform:rotate(8deg)}
 .tour-featured .eyebrow{margin-bottom:8px}
-.tour-featured h2{font-size:clamp(38px,4vw,50px);margin:0 0 8px}
+.tour-featured h2{font-size:clamp(30px,3vw,40px);margin:0 0 8px}
 .tour-featured-meta{margin:0;color:#cfd9cc;font-size:15px}
 .tour-featured-meta b{color:#f8e9cf;font-weight:600}
 .tour-clock{font-variant-numeric:tabular-nums}

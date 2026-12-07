@@ -26,7 +26,7 @@
 .people-more button:hover{background:#12291c}
 .people-more .danger{color:#f3b9ad}
 .empty-note{color:#9fb2a2;font-size:15px;margin:0}
-.count-pill{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:99px;background:#F3EEDC;color:#14291E;font:600 13px/1 Arial,Helvetica,sans-serif;margin-left:10px;vertical-align:middle}
+.count-pill{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:99px;background:#F3EEDC;color:#14291E;font:600 13px/1 var(--font-ui,Arial,Helvetica,sans-serif);margin-left:10px;vertical-align:middle}
 
 .mail{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .mail li{display:grid;grid-template-columns:auto 1fr;gap:16px;background:#0b1c13;border:1px solid #9fd5af24;border-radius:12px;padding:18px 20px}
@@ -35,7 +35,7 @@
 .mail .mail-house{display:grid;place-items:center;border:1px solid #c7ab64a6;border-radius:8px;color:#e5c48c;font:24px serif;background:#0b1812}
 .mail-tag{font-size:11px;font-weight:600;letter-spacing:1.6px;color:#87dca8;margin:0 0 4px;text-transform:uppercase}
 .mail-tag span{color:#93a897;font-weight:400;letter-spacing:0;text-transform:none;margin-left:8px;font-size:13px}
-.mail h3{font:600 17px/1.35 Arial,Helvetica,sans-serif;margin:0;overflow-wrap:anywhere}
+.mail h3{font:600 17px/1.35 var(--font-ui,Arial,Helvetica,sans-serif);margin:0;overflow-wrap:anywhere}
 .mail-body{margin:6px 0 0;color:#b8c8b9;font-size:15px}
 .mail-note{margin:8px 0 0;color:#93a897;font-size:14px}
 .mail-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}

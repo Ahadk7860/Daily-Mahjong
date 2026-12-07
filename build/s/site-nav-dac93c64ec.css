@@ -91,8 +91,8 @@ html.signed-in .site-header:has(.lang-header)>.brand{margin-left:0}
 .mail-link:hover{background:#f1ebd810}
 .mail-link:focus-visible{outline:3px solid #4BE653;outline-offset:2px}
 .mail-link svg{width:24px;height:24px}
-.mail-link b{position:absolute;top:3px;right:1px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#F3EEDC;color:#14291E;font:700 11px/18px Arial,Helvetica,sans-serif;text-align:center}
+.mail-link b{position:absolute;top:3px;right:1px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#F3EEDC;color:#14291E;font:700 11px/18px var(--font-ui,Arial,Helvetica,sans-serif);text-align:center}
 .mail-link b:empty{display:none}
 html.signed-in .mail-link{display:grid}
-.site-menu-rows i{font-style:normal;display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#F3EEDC;color:#14291E;font:700 12px/1 Arial,Helvetica,sans-serif;margin-left:8px;vertical-align:2px}
+.site-menu-rows i{font-style:normal;display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#F3EEDC;color:#14291E;font:700 12px/1 var(--font-ui,Arial,Helvetica,sans-serif);margin-left:8px;vertical-align:2px}
 .site-menu-rows i:empty{display:none}
