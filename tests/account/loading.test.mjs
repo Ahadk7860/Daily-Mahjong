@@ -53,6 +53,11 @@ test('signed-in pages load built, hashed scripts, and sign-in with supabase-js c
       assert.ok(existsSync(new URL(src.slice(1), root)), `${page}: ${src} exists`);
     }
     assert.ok(!html.includes('cdn.jsdelivr.net'), `${page} no longer uses the CDN`);
+    // Stylesheets and plain scripts are hashed copies too, so a repeat visit re-checks only the page.
+    for (const [, href] of html.matchAll(/<(?:link rel="stylesheet" href|script src)="([^"]+)"/g)) {
+      assert.match(href, /^\/build\/s\/.+-[0-9a-f]{10}\.(css|js)$/, `${page}: ${href} is hashed`);
+      assert.ok(existsSync(new URL(href.slice(1), root)), `${page}: ${href} exists`);
+    }
     // supabase-js is bundled into one of the preloaded files, so sign-in needs no extra trip.
     const preloaded = preloads.map((src) => readFileSync(new URL(src.slice(1), root), 'utf8')).join('\n');
     assert.ok(preloaded.includes('supabase'), `${page} preloads supabase-js`);

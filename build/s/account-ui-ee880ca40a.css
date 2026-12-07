@@ -1,0 +1,17 @@
+/* Log in / Sign up dialog (account-ui.js). Builds on .site-dialog in marketing.css. */
+.account-wide{width:100%}
+.site-dialog .account-wide{margin-top:12px}
+.account-form{display:flex;flex-direction:column;gap:0}
+.account-input{width:100%;min-height:48px;border-radius:999px;border:1px solid #6e9e77;background:#06110e;color:#f1ebd8;padding:10px 20px;font-size:15px}
+.account-input::placeholder{color:#7d927f}
+.account-input:focus-visible{outline:3px solid #edc47b;outline-offset:3px}
+.site-dialog .account-or{text-align:center;margin:16px 0 4px;font-size:13px;color:#7f9884}
+.account-turnstile:not(:empty){margin-top:14px;display:flex;justify-content:center}
+.site-dialog .account-switch{font-size:14px;margin-top:22px}
+.account-switch .text-link{padding:0;font-size:14px}
+.site-dialog .account-notice{font-size:14px;border-radius:8px;padding:10px 14px;margin-top:16px}
+.site-dialog .account-notice-ok{background:#123a24;color:#bfeccd}
+.site-dialog .account-notice-error{background:#3a1715;color:#f3c2b8}
+.account-nav .button{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.site-dialog .account-links{display:flex;gap:28px;margin:18px 0 0}
+.account-links .text-link{font-size:14px;padding:4px 0}
