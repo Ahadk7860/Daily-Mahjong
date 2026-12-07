@@ -97,3 +97,14 @@
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .acct-public{font-size:14px;padding:10px 0 4px;margin-top:2px;min-height:44px;gap:8px}
 .acct-public[hidden]{display:none}
+/* Shown until a signed-in page has its data: grey shapes in the page's layout, never "Loading" text. */
+.acct-skeleton{display:grid;gap:14px;padding:28px}
+.acct-skeleton+.acct-skeleton{margin-top:18px}
+.sk-row{display:flex;align-items:center;gap:16px;margin-bottom:6px}
+.sk{display:block;border-radius:8px;background:linear-gradient(90deg,#ffffff0d 25%,#ffffff1c 50%,#ffffff0d 75%) 0 0/200% 100%;animation:sk-shine 1.4s ease-in-out infinite}
+.sk-avatar{width:56px;height:56px;border-radius:12px;flex:none}
+.sk-title{height:26px;width:min(260px,60%)}
+.sk-line{height:14px;width:100%}
+.sk-short{width:55%}
+@keyframes sk-shine{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
