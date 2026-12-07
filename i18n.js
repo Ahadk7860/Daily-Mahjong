@@ -231,7 +231,7 @@ const CSS = `
 .lang-switch button:focus-visible{outline:3px solid #4BE653;outline-offset:2px}
 .lang-switch-full{flex-wrap:wrap;border-radius:14px}
 .lang-switch-full button{min-height:44px;padding:0 16px;font-size:15px}
-:root:not([data-lang=en]) body{font-family:Arial,Helvetica,"PingFang SC","PingFang HK","Microsoft YaHei","Microsoft JhengHei","Noto Sans CJK SC","Noto Sans CJK TC",sans-serif}
+:root:not([data-lang=en]) body{font-family:var(--font-ui,Arial,Helvetica,"PingFang SC","PingFang HK","Microsoft YaHei","Microsoft JhengHei","Noto Sans CJK SC","Noto Sans CJK TC",sans-serif)}
 `;
 
 if (inBrowser) {

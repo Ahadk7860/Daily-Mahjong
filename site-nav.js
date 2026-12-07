@@ -45,6 +45,36 @@ let signedIn = false;
 let profile = null;
 let account = null;
 let unread = 0;
+let rail = null;
+
+// ---- The side rail (master plan, phase 4), behind a switch while it is tried out ----------------
+// ?nav=rail turns it on for this browser, ?nav=top turns it off. On screens 900 px and wider the
+// rail replaces the header and the status line; phones keep the header and its drawer.
+const RAIL_KEY = 'cm:nav';
+try {
+  const asked = new URLSearchParams(location.search).get('nav');
+  if (asked === 'rail') localStorage.setItem(RAIL_KEY, 'rail');
+  if (asked === 'top') localStorage.removeItem(RAIL_KEY);
+} catch { /* storage blocked: no rail */ }
+const railWanted = (() => { try { return localStorage.getItem(RAIL_KEY) === 'rail'; } catch { return false; } })();
+
+const ICONS = {
+  home: '<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
+  play: '<rect x="5" y="3.5" width="9" height="12.5" rx="1.8"/><path d="M10 8v12.5h9.5V8.6"/><path d="M14 8h5.5"/>',
+  tournaments: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5A3.5 3.5 0 0 1 16.5 11M12 14v4M8 20.5h8"/>',
+  learn: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/>',
+  friends: '<circle cx="9" cy="8.5" r="3.5"/><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M16 14.6c2.6-.2 4.5 1.6 5 4.4"/>',
+  bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2H4.5z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
+  settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
+  person: '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.8-4 3.8-6.5 7.5-6.5s6.7 2.5 7.5 6.5"/>',
+};
+const icon = (name) => {
+  const span = document.createElement('span');
+  span.className = 'rail-icon';
+  span.setAttribute('aria-hidden', 'true');
+  span.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
+  return span;
+};
 
 if (header) {
   // ---- The button -------------------------------------------------------------------------
@@ -113,6 +143,7 @@ if (header) {
     mailCount.textContent = unread ? (unread > 99 ? '99+' : String(unread)) : '';
     mailLink.setAttribute('aria-label', unread ? `Mailbox, ${unread} unread` : 'Mailbox');
     renderRows();
+    rail?.render();
   }
   // Asks the account how many letters are unread. Quietly gives up: the menu must never break
   // because the mailbox could not be reached.
@@ -196,10 +227,11 @@ if (header) {
     try { if (signedIn) localStorage.setItem('cm:home', '1'); else localStorage.removeItem('cm:home'); } catch { /* storage blocked */ }
     profile = signedIn ? next ?? null : null;
     renderFoot();
+    rail?.render();
     countMail();
   });
   document.addEventListener('account:profile', (event) => {
-    if (event.detail?.profile) { profile = event.detail.profile; renderFoot(); }
+    if (event.detail?.profile) { profile = event.detail.profile; renderFoot(); rail?.render(); }
   });
   renderFoot();
 
@@ -214,9 +246,82 @@ if (header) {
     eventDetail.textContent = now.detail;
     eventButton.textContent = now.live ? 'Go to the tournament' : 'Join tonight';
     if (lineText) lineText.textContent = `${now.text} · ${now.detail}`;
+    rail?.tonight(now);
     if (line) line.classList.toggle('is-live', now.live);
   }
   tick();
   setInterval(() => { if (!document.hidden) tick(); }, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+
+  if (railWanted) rail = buildRail();
 }
+
+function buildRail() {
+  const wide = matchMedia('(min-width:900px)');
+  const nav = el('ul', { class: 'rail-rows' });
+  const tonightText = el('b');
+  const tonightDetail = el('small');
+  const tonight = el('a', { class: 'rail-tonight', href: '/tournaments/' },
+    el('i', { 'aria-hidden': 'true' }), el('span', {}, tonightText, tonightDetail));
+  const foot = el('div', { class: 'rail-foot' });
+  const aside = el('aside', { class: 'site-rail', 'aria-label': 'Site' },
+    el('a', { class: 'rail-brand', href: signedIn ? '/home/' : '/', 'aria-label': 'Cloud Mahjong home' },
+      el('img', { src: '/assets/branding/cloud-mahjong/icon-128.png', alt: '', width: '98', height: '128' }),
+      el('span', {}, 'Cloud Mahjong')),
+    el('nav', { 'aria-label': 'Main' }, nav),
+    tonight,
+    foot);
+  document.body.prepend(aside);
+  const apply = () => document.documentElement.classList.toggle('has-rail', wide.matches);
+  apply();
+  wide.addEventListener('change', apply);
+
+  const row = (href, label, name, extra) => el('li', {},
+    el('a', { href, 'aria-current': here.startsWith(href) ? 'page' : null, title: label },
+      icon(name), el('span', { class: 'rail-label' }, label), extra ?? null));
+
+  function render() {
+    const pages = [
+      ...(signedIn ? [['/home/', 'Home', 'home']] : []),
+      ['/play/', 'Play', 'play'],
+      ['/tournaments/', 'Tournaments', 'tournaments'],
+      ['/learn/', 'Learn', 'learn'],
+    ];
+    nav.replaceChildren(...pages.map(([href, label, name]) => row(href, label, name)));
+    aside.querySelector('.rail-brand').setAttribute('href', signedIn ? '/home/' : '/');
+    const account = globalThis.dailyMahjongAccount;
+    if (signedIn) {
+      const named = profile && !isGuestName(profile.displayName);
+      const count = unread ? el('b', { class: 'rail-count' }, unread > 99 ? '99+' : String(unread)) : null;
+      const tool = (href, label, name, extra) => el('a', { class: 'rail-tool', href, title: label, 'aria-label': label,
+        'aria-current': here.startsWith(href) ? 'page' : null }, icon(name), extra ?? null);
+      foot.replaceChildren(
+        el('a', { class: 'rail-me', href: named ? `/u/${encodeURIComponent(profile.displayName)}` : '/account/', title: 'Your profile' },
+          el('img', { src: `/tiles/${avatarTile(profile?.avatar)}.webp`, alt: '', width: '100', height: '125' }),
+          el('span', { class: 'rail-label' }, named ? profile.displayName : 'Pick your table name')),
+        el('div', { class: 'rail-tools' },
+          tool('/friends/', 'Friends', 'friends'),
+          tool('/inbox/', unread ? `Messages and alerts, ${unread} unread` : 'Messages and alerts', 'bell', count),
+          tool('/settings/', 'Settings', 'settings')));
+    } else {
+      const go = (kind) => (event) => { if (account) { event.preventDefault(); account.open(kind); } };
+      foot.replaceChildren(
+        el('div', { class: 'rail-lang' }, languageSwitch()),
+        el('a', { class: 'button button-jade rail-signup', href: '/account/', onclick: go('signup') }, 'Sign up'),
+        el('a', { class: 'button button-outline rail-login', href: '/account/', onclick: go('login') }, 'Log in'),
+        // Middle widths have no room for two buttons: one icon that opens the same sheet.
+        el('a', { class: 'rail-tool rail-signin', href: '/account/', title: 'Log in or sign up', 'aria-label': 'Log in or sign up',
+          onclick: go('login') }, icon('person')));
+    }
+  }
+  function setTonight(now) {
+    tonightText.textContent = 'Nightly 7';
+    tonightDetail.textContent = now.live ? `Live · ${now.detail.toLowerCase()}` : now.detail;
+    tonight.classList.toggle('is-live', now.live);
+    tonight.title = `${now.text} · ${now.detail}`;
+  }
+  render();
+  try { setTonight(eventLine(new Date())); } catch { /* no time zones: the row keeps its label */ }
+  return { render, tonight: setTonight };
+}
+
