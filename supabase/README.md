@@ -48,8 +48,9 @@ status) and the internal `app.*` tables.
   role, including the table owner. Corrections are new `adjustment` rows with a note.
 * Staff powers (reads and writes) need a two-factor (`aal2`) session. `app.config.require_staff_mfa`
   controls this; it is on in production and off in the local seed.
-* Display names: 3–16 letters, digits or `_`, unique ignoring case, filtered against
-  `app.blocked_name_fragments` (add words there).
+* Display names (usernames): 1–16 letters, digits or dashes (no dash at either end, no two
+  together), unique ignoring case, filtered against `app.blocked_name_fragments` (add words
+  there; fragments are 3+ letters, so 1–2 character names never match one).
 * Venmo handle unique across accounts. 18+ checked from the birth date at tournament entry.
 * `record_hand()` is idempotent on (game, hand number), requires deltas summing to zero, and
   requires `seed_hash = sha256(seed)`.

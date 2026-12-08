@@ -101,7 +101,7 @@ export const AVATARS = Object.freeze([
 export const avatarTile = (id) => (AVATARS.find((a) => a.id === id) ?? AVATARS[0]).tile;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const NAME_RE = /^(?=.{3,16}$)[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/;
+const NAME_RE = /^(?=.{1,16}$)[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/;
 const VENMO_RE = /^[A-Za-z0-9_-]{5,30}$/;
 const trimmed = (v) => String(v ?? '').trim();
 const orNull = (v) => (trimmed(v) === '' ? null : trimmed(v));
@@ -109,7 +109,7 @@ const orNull = (v) => (trimmed(v) === '' ? null : trimmed(v));
 /** Why a username is not acceptable, in the player's words; null when it is fine. */
 export function nameProblem(name) {
   const n = String(name ?? '');
-  if (n.length < 3) return 'Too short. Use at least 3 characters.';
+  if (n.length < 1) return 'Type a username.';
   if (n.length > 16) return 'Too long. Use 16 characters or fewer.';
   if (/[^A-Za-z0-9-]/.test(n)) return 'Use only letters, numbers and dashes.';
   if (/^-|-$/.test(n)) return 'A username cannot start or end with a dash.';
@@ -196,7 +196,7 @@ export function differs(a, b) {
 export const ACCOUNT_MESSAGES = Object.freeze({
   name_taken: 'That name is taken. Try another.',
   name_not_allowed: 'That name is not allowed. Try another.',
-  name_invalid: 'Use 3 to 16 letters, numbers or dashes.',
+  name_invalid: 'Use 1 to 16 letters, numbers or dashes.',
   name_change_limit: 'You can change your username once every 30 days.',
   avatar_invalid: 'Pick one of the pictures.',
   venmo_taken: 'That Venmo name is already on another account.',

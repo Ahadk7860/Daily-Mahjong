@@ -1,7 +1,7 @@
 // Decisions for the public profile page (/profile/?u=name), kept apart from the page so they can
 // be tested without a browser.
 
-const SHAPE = /^(?=.{3,16}$)[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/;
+const SHAPE = /^(?=.{1,16}$)[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/;
 
 /** The username a profile link asks for, or '' when it is not a possible username. */
 export function wantedName(search) {

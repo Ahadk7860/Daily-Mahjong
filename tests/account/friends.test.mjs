@@ -91,7 +91,9 @@ import { wantedName, profileLink, sinceText, relation, statTiles } from '../../p
 test('profile: the link names a possible username or nothing', () => {
   assert.equal(wantedName('?u=Mei-Wong'), 'Mei-Wong');
   assert.equal(wantedName('?u=%40Mei-Wong'), 'Mei-Wong');
-  for (const bad of ['', '?u=', '?u=ab', '?u=bad_name', '?u=a--b', '?u=-abc', '?u=%25', '?u=abc*', '?u=' + 'a'.repeat(17)]) {
+  assert.equal(wantedName('?u=K'), 'K', 'one-character names have profiles');
+  assert.equal(profileLink('K'), 'https://cloudmahjong.com/u/K');
+  for (const bad of ['', '?u=', '?u=-', '?u=bad_name', '?u=a--b', '?u=-abc', '?u=%25', '?u=abc*', '?u=' + 'a'.repeat(17)]) {
     assert.equal(wantedName(bad), '', bad);
   }
   assert.equal(profileLink('Mei-Wong'), 'https://cloudmahjong.com/u/Mei-Wong');

@@ -42,7 +42,9 @@ test('profile: the name rule and the picture list', () => {
   assert.deepEqual(checkProfile({ displayName: '  Lucky-8 ', avatar: 'winds-east' }),
     { values: { displayName: 'Lucky-8', avatar: 'winds-east' }, errors: {} });
   for (const bad of ['Lucky_8', '-Lucky', 'Lucky-', 'Lu--cky', 'Lücky', 'a.b']) assert.ok(checkProfile({ displayName: bad }).errors.displayName, bad);
-  assert.ok(checkProfile({ displayName: 'ab' }).errors.displayName);
+  for (const short of ['a', 'Z', '7', 'ab']) assert.deepEqual(checkProfile({ displayName: short }).errors, {}, `${short}: one character is enough`);
+  assert.ok(checkProfile({ displayName: '' }).errors.displayName);
+  assert.ok(checkProfile({ displayName: '-' }).errors.displayName);
   assert.ok(checkProfile({ displayName: 'has space' }).errors.displayName);
   assert.ok(checkProfile({ displayName: 'x'.repeat(17) }).errors.displayName);
   assert.ok(checkProfile({ displayName: 'Fine', avatar: 'not-a-picture' }).errors.avatar);

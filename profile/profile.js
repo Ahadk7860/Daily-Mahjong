@@ -142,7 +142,7 @@ document.addEventListener('account:change', (event) => { if (event.detail?.accou
 
 (async () => {
   if (!wanted) {
-    return state('No player by that name.', 'Usernames are 3 to 16 letters, numbers or dashes. Check the link and try again.',
+    return state('No player by that name.', 'Usernames are 1 to 16 letters, numbers or dashes. Check the link and try again.',
       el('a', { class: 'button button-outline', href: '/friends/' }, 'Go to Friends'));
   }
   // The last visit's copy of this card draws at once; the live one follows.

@@ -35,7 +35,7 @@ const MESSAGES = {
   invalid_email: 'Enter a valid email address.',
   name_taken: 'That name is taken. Try another.',
   name_not_allowed: 'That name is not allowed. Try another.',
-  name_invalid: 'Use 3 to 16 letters, numbers or dashes.',
+  name_invalid: 'Use 1 to 16 letters, numbers or dashes.',
   rate_limited: 'Too many tries. Wait a minute and try again.',
   over_email_send_rate_limit: 'Too many emails sent just now. Wait a few minutes and try again.',
   over_request_rate_limit: 'Too many tries. Wait a minute and try again.',
@@ -278,7 +278,7 @@ function renderAccount() {
   const name = profile?.displayName ?? '';
   const needsName = !name || /^Guest[a-z0-9]{6}$/i.test(name);
   const input = el('input', { name: 'display-name', value: needsName ? '' : name, required: '',
-    pattern: '[A-Za-z0-9]+(-[A-Za-z0-9]+)*', minlength: '3', maxlength: '16', class: 'account-input',
+    pattern: '[A-Za-z0-9]+(-[A-Za-z0-9]+)*', minlength: '1', maxlength: '16', class: 'account-input',
     placeholder: 'Pick a table name', 'aria-label': 'Table name', autocomplete: 'nickname' });
   const save = el('button', { class: 'button button-jade account-wide', type: 'submit' }, 'Save name');
   const form = el('form', { class: 'account-form' }, input, save);
