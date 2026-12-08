@@ -7,6 +7,7 @@ import { avatarTile } from '/account/form-model.js';
 import { resolveConfig } from '/lib/account/config.js';
 import { friendMessage, requestOutcome } from '/friends/model.js';
 import { wantedName, profileLink, sinceText, relation, statTiles } from '/profile/model.js';
+import { readCache, writeCache, savedUserId } from '/account/page-cache.js';
 
 const root = document.querySelector('#profile-root');
 const wanted = wantedName(location.search);
@@ -37,6 +38,9 @@ function button(text, cls, work, done) {
   b.addEventListener('click', async () => {
     b.disabled = true;
     try {
+      // Drawn from the last visit's copy: sign-in may still be loading.
+      account ??= await globalThis.dailyMahjongAccount?.ensure();
+      if (!account) throw new Error('Sign-in did not load.');
       const result = await work();
       await loadSocial();
       render();
@@ -88,6 +92,7 @@ function actions() {
 }
 
 function render() {
+  drawn = JSON.stringify([player, viewer, social, stats]);
   document.title = `${player.displayName} — Cloud Mahjong`;
   status = el('p', { class: 'acct-status', role: 'status' });
   const card = el('section', { class: 'acct-card profile-card' },
@@ -102,6 +107,12 @@ function render() {
         el('ul', { class: 'stat-tiles' }, statTiles(stats).map((t) => el('li', {}, el('b', {}, t.value), el('span', {}, t.label)))))
     : null;
   root.replaceChildren(...[card, mine].filter(Boolean));
+}
+
+let drawn = null;         // what is on screen, so the same data is not drawn twice
+function renderIfChanged() {
+  const key = JSON.stringify([player, viewer, social, stats]);
+  if (key !== drawn) render();
 }
 
 async function loadSocial() {
@@ -119,11 +130,12 @@ async function showViewer(next) {
   viewer = id;
   try {
     await loadSocial();
-    stats = viewer === player.id ? await account.stats.getMyStats().catch(() => null) : null;
+    stats = viewer === player.id ? await account.stats.getMyStats().catch(() => readCache('stats')) : null;
+    if (stats && viewer === player.id) writeCache('stats', stats, { user: viewer });
   } catch (error) {
     console.error('[profile]', error);       // the public card still shows; actions fall back to Add friend
   }
-  render();
+  renderIfChanged();
 }
 
 document.addEventListener('account:change', (event) => { if (event.detail?.account) showViewer(event.detail.account); });
@@ -133,18 +145,35 @@ document.addEventListener('account:change', (event) => { if (event.detail?.accou
     return state('No player by that name.', 'Usernames are 3 to 16 letters, numbers or dashes. Check the link and try again.',
       el('a', { class: 'button button-outline', href: '/friends/' }, 'Go to Friends'));
   }
+  // The last visit's copy of this card draws at once; the live one follows.
+  const cacheName = `player:${wanted.toLowerCase()}`;
+  const saved = readCache(cacheName, { shared: true });
+  if (saved) {
+    player = saved;
+    viewer = hasSavedSession() ? savedUserId() : null;
+    if (viewer === player.id) stats = readCache('stats');
+    else if (viewer) {
+      const lists = readCache('friends');
+      if (lists) social = { friends: lists.friends, requests: lists.requests, blocked: lists.blocked };
+    }
+    renderIfChanged();
+  }
   try {
-    player = await findPlayer(wanted);
+    const found = await findPlayer(wanted);
+    if (found) writeCache(cacheName, found, { shared: true });
+    player = found;
   } catch (error) {
     console.error('[profile]', error);
-    return state('This profile did not load.', 'This is usually a connection problem.',
-      el('button', { class: 'button button-jade', type: 'button', onclick: () => location.reload() }, 'Try again'));
+    if (!saved) {
+      return state('This profile did not load.', 'This is usually a connection problem.',
+        el('button', { class: 'button button-jade', type: 'button', onclick: () => location.reload() }, 'Try again'));
+    }
   }
   if (!player) {
     return state(`No player called ${wanted}.`, 'They may have changed their username. Ask them for a new link.',
       el('a', { class: 'button button-outline', href: '/friends/' }, 'Go to Friends'));
   }
-  render();
+  renderIfChanged();
   const api = globalThis.dailyMahjongAccount;
   if (api && hasSavedSession()) { const loaded = await api.ensure(); if (loaded) showViewer(loaded); }
 })();

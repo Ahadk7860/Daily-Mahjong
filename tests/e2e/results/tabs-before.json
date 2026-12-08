@@ -1,0 +1,175 @@
+{
+  "label": "before",
+  "SB_DELAY": 800,
+  "SITE_DELAY": 150,
+  "summary": {
+    "Friends": {
+      "clickToContentMs": 2005,
+      "pageReadyMs": 1985,
+      "runs": [
+        {
+          "ready": 2024,
+          "wall": 2054,
+          "sbDuring": 6
+        },
+        {
+          "ready": 1962,
+          "wall": 1984,
+          "sbDuring": 6
+        },
+        {
+          "ready": 1985,
+          "wall": 2005,
+          "sbDuring": 6
+        }
+      ]
+    },
+    "Mailbox": {
+      "clickToContentMs": 1820,
+      "pageReadyMs": 1796,
+      "runs": [
+        {
+          "ready": 1796,
+          "wall": 1820,
+          "sbDuring": 5
+        },
+        {
+          "ready": 1798,
+          "wall": 1821,
+          "sbDuring": 5
+        },
+        {
+          "ready": 1788,
+          "wall": 1816,
+          "sbDuring": 5
+        }
+      ]
+    },
+    "Settings": {
+      "clickToContentMs": 367,
+      "pageReadyMs": 328,
+      "runs": [
+        {
+          "ready": 342,
+          "wall": 384,
+          "sbDuring": 2
+        },
+        {
+          "ready": 328,
+          "wall": 367,
+          "sbDuring": 2
+        },
+        {
+          "ready": 328,
+          "wall": 366,
+          "sbDuring": 2
+        }
+      ]
+    },
+    "Profile": {
+      "clickToContentMs": 1318,
+      "pageReadyMs": 1292,
+      "runs": [
+        {
+          "ready": 1297,
+          "wall": 1323,
+          "sbDuring": 5
+        },
+        {
+          "ready": 1288,
+          "wall": 1318,
+          "sbDuring": 5
+        },
+        {
+          "ready": 1292,
+          "wall": 1317,
+          "sbDuring": 3
+        }
+      ]
+    },
+    "Home": {
+      "clickToContentMs": 2650,
+      "pageReadyMs": 2621,
+      "runs": [
+        {
+          "ready": 2613,
+          "wall": 2649,
+          "sbDuring": 5
+        },
+        {
+          "ready": 2623,
+          "wall": 2650,
+          "sbDuring": 5
+        },
+        {
+          "ready": 2621,
+          "wall": 2650,
+          "sbDuring": 5
+        }
+      ]
+    },
+    "Play": {
+      "clickToContentMs": 414,
+      "pageReadyMs": 343,
+      "runs": [
+        {
+          "ready": 365,
+          "wall": 452,
+          "sbDuring": 2
+        },
+        {
+          "ready": 343,
+          "wall": 414,
+          "sbDuring": 2
+        },
+        {
+          "ready": 337,
+          "wall": 404,
+          "sbDuring": 2
+        }
+      ]
+    },
+    "Tournaments": {
+      "clickToContentMs": 1182,
+      "pageReadyMs": 1145,
+      "runs": [
+        {
+          "ready": 1169,
+          "wall": 1235,
+          "sbDuring": 5
+        },
+        {
+          "ready": 1131,
+          "wall": 1169,
+          "sbDuring": 3
+        },
+        {
+          "ready": 1145,
+          "wall": 1182,
+          "sbDuring": 3
+        }
+      ]
+    },
+    "Learn": {
+      "clickToContentMs": 711,
+      "pageReadyMs": 654,
+      "runs": [
+        {
+          "ready": 670,
+          "wall": 725,
+          "sbDuring": 0
+        },
+        {
+          "ready": 652,
+          "wall": 711,
+          "sbDuring": 0
+        },
+        {
+          "ready": 654,
+          "wall": 700,
+          "sbDuring": 0
+        }
+      ]
+    }
+  }
+}

@@ -10,6 +10,8 @@
 // first time the visitor reaches for Log in / Sign up.
 
 const dialog = document.querySelector('#account-dialog');
+// Loaded when first needed, so the front page does not fetch it for visitors.
+const pageCache = () => import('/account/page-cache.js');
 const nav = document.querySelector('.account-nav');
 const triggers = [...document.querySelectorAll('[data-account]')];
 // Read before lib/account tidies the URL: a Google or email link just brought the player back.
@@ -97,8 +99,31 @@ function keepLast(state, next) {
     if (state?.signedIn && !state.isGuest && next) {
       localStorage.setItem(LAST, JSON.stringify({ id: state.user?.id, displayName: next.displayName,
         avatar: next.avatar ?? null }));
-    } else if (state) localStorage.removeItem(LAST);
+    } else if (state) {
+      localStorage.removeItem(LAST);
+      if (Object.keys(localStorage).some((k) => k.startsWith('cm:cache:'))) pageCache().then((m) => m.clearPageCache()).catch(() => {});
+    }
   } catch { /* storage blocked */ }
+}
+
+// Once the page has settled, fetch what the other tabs show (Mailbox, Friends, your profile,
+// the schedule) so their first click draws at once. A pointer resting on one of those links refreshes it again.
+let warmTimer = 0;
+function warmSoon() {
+  const state = account?.auth.state();
+  if (!state?.signedIn || state.isGuest || warmTimer) return;
+  const idle = globalThis.requestIdleCallback ?? ((fn) => setTimeout(fn, 1));
+  warmTimer = setTimeout(() => idle(() => pageCache().then((m) => m.warmPageCache(account)).catch(() => {}), { timeout: 3000 }), 1500);
+}
+const WARM_LINKS = [['/inbox/', 'mail'], ['/friends/', 'friends'], ['/u/', 'stats'], ['/profile/', 'stats'], ['/tournaments/', 'tournaments']];
+for (const type of ['pointerover', 'focusin', 'touchstart']) {
+  document.addEventListener(type, (event) => {
+    const link = event.target.closest?.('a[href]');
+    if (!link || !account) return;
+    const path = new URL(link.href, location.href).pathname;
+    const name = WARM_LINKS.find(([prefix]) => path.startsWith(prefix))?.[1];
+    if (name) pageCache().then((m) => m.warmPageCache(account, [name], { fresh: 15000 })).catch(() => {});
+  }, { passive: true });
 }
 
 let accountPromise = null;
@@ -121,9 +146,14 @@ function ensureAccount() {
         seen = now;
         refresh();
       });
-      await refresh();
-      if (returning || state.error) open('login');
-      else if (dialog.open && state.signedIn && !state.isGuest) open('account');
+      // The page can start its own reads now; the profile for the header comes in alongside
+      // (one request, shared with the page's own getMyProfile). Waiting for it first put a whole
+      // round trip to the database in front of every page's data.
+      refresh().then(() => {
+        if (returning || state.error) open('login');
+        else if (dialog.open && state.signedIn && !state.isGuest) open('account');
+        warmSoon();
+      });
       return account;
     } catch (error) {
       console.error('[account]', error);

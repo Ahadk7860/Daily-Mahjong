@@ -5,6 +5,7 @@ import { el, hasSavedSession } from '/account/dom.js';
 import { avatarTile, isGuestName } from '/account/form-model.js';
 import { tonight, nightsInARow, recentResults, calendarFile, ordinal, gameHistory, weekOfNights, landingUrl } from '/home/home-model.js';
 import { artIcon } from '/lib/icons.js';
+import { readCache, writeCache } from '/account/page-cache.js';
 
 const ART = '/assets/home/nightly-table-720.26e44d1b.webp';
 const ART_WIDE = '/assets/home/nightly-table-1280.bdad5fc7.webp';
@@ -74,12 +75,25 @@ const history = el('section', { class: 'home-history', 'aria-labelledby': 'home-
   el('div', { class: 'home-card-head' }, artIcon('tiles', 44, 'home-card-icon'), el('h2', { id: 'home-history' }, 'Game history')),
   el('div', { class: 'home-history-body' }, el('p', { class: 'acct-card-note' }, 'Loading your games…')));
 let historyFor = null;
+let historyDrawn = null;  // the games on screen, as JSON, so an unchanged list is not redrawn
 async function loadHistory() {
-  const body = history.querySelector('.home-history-body');
+  if (historyDrawn === null) {
+    const saved = readCache('games');
+    if (saved) drawHistory(saved);
+  }
   if (!account?.stats?.getRecentGames || historyFor === shown) return;
   historyFor = shown;
-  let rows = [];
-  try { rows = gameHistory(await account.stats.getRecentGames({ limit: 10 })); } catch (error) { console.error('[home]', error); historyFor = null; }
+  let games = null;
+  try { games = await account.stats.getRecentGames({ limit: 10 }); writeCache('games', games, { user: shown }); }
+  catch (error) { console.error('[home]', error); historyFor = null; if (historyDrawn !== null) return; games = []; }
+  drawHistory(games);
+}
+function drawHistory(games) {
+  const json = JSON.stringify(games);
+  if (json === historyDrawn) return;
+  historyDrawn = json;
+  const body = history.querySelector('.home-history-body');
+  const rows = gameHistory(games);
   if (!rows.length) {
     body.replaceChildren(el('div', { class: 'home-history-empty' },
       el('p', {}, 'Your finished games will show here, with who you played and how you placed.'),
@@ -101,7 +115,10 @@ async function loadHistory() {
       el('td', { class: 'home-history-date' }, g.ended ? when.format(g.ended) : ''))))));
 }
 
+let drawnKey = null;      // what render() last drew, so the same data is not drawn twice
+const drawKey = () => JSON.stringify([profile?.displayName, profile?.avatar, entries]);
 function render() {
+  drawnKey = drawKey();
   const named = !isGuestName(profile.displayName);
   const streak = nightsInARow(entries);
   const results = recentResults(entries);
@@ -166,6 +183,7 @@ async function show(next) {
     keepSaved(key);
   } catch (error) {
     console.error('[home]', error);
+    if (drawnKey) { shown = null; return; }   // keep the last visit's Home on screen
     root.replaceChildren(el('section', { class: 'acct-card acct-state' }, el('h2', {}, 'Your home did not load.'),
       el('p', {}, 'This is usually a connection problem.'),
       el('div', { class: 'acct-state-actions' },
@@ -174,7 +192,7 @@ async function show(next) {
     shown = null;
     return;
   }
-  render();
+  if (drawKey() !== drawnKey) render(); else loadHistory();
 }
 
 async function refreshEntries() {

@@ -1,0 +1,17 @@
+{
+  "prerender": [
+    {
+      "where": {
+        "and": [
+          { "href_matches": "/*" },
+          { "not": { "href_matches": "/play/*" } },
+          { "not": { "href_matches": "/new" } },
+          { "not": { "href_matches": "/r/*" } },
+          { "not": { "href_matches": "/admin/*" } },
+          { "not": { "selector_matches": "[download], [target=_blank], [rel~=nofollow], [href*='?']:not([href^='/profile/?u=']), [data-no-prerender]" } }
+        ]
+      },
+      "eagerness": "moderate"
+    }
+  ]
+}

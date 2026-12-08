@@ -60,7 +60,11 @@ function lastPlayer() {
 let profile = lastPlayer();
 let signedIn = Boolean(profile);
 let account = null;
-let unread = 0;
+// The unread count from the last page, so the badge does not vanish and come back on every click.
+const UNREAD = 'cm:unread';
+let unread = (() => {
+  try { const saved = JSON.parse(localStorage.getItem(UNREAD)); return profile && saved?.id === profile.id ? Number(saved.n) || 0 : 0; } catch { return 0; }
+})();
 let rail = null;
 
 // ---- The side rail (master plan, phase 4) ----------------------------------------------------
@@ -150,7 +154,11 @@ if (header) {
     foot);
   const menu = el('dialog', { class: 'site-menu', id: 'site-menu', 'aria-label': 'Menu' }, closeButton, panel);
   document.body.append(menu);
+  let rowsKey = null;
   function renderRows() {
+    const key = JSON.stringify([signedIn, unread]);
+    if (key === rowsKey) return;
+    rowsKey = key;
     const pages = signedIn ? [...PAGES.slice(0, 2), ...MEMBER_PAGES, ...PAGES.slice(2)] : PAGES;
     rows.replaceChildren(...pages.map((p) => el('li', {},
       el('a', { href: p.href, 'aria-current': here.startsWith(p.href) ? 'page' : null },
@@ -167,8 +175,10 @@ if (header) {
   // Asks the account how many letters are unread. Quietly gives up: the menu must never break
   // because the mailbox could not be reached.
   async function countMail() {
-    if (!signedIn || !account?.friends) { unread = 0; return renderMail(); }
-    try { unread = Number(await account.friends.unreadCount()) || 0; } catch { unread = 0; }
+    if (!signedIn) { unread = 0; try { localStorage.removeItem(UNREAD); } catch { /* storage blocked */ } return renderMail(); }
+    if (!account?.friends) return renderMail();      // sign-in still loading: keep the last count
+    try { unread = Number(await account.friends.unreadCount()) || 0; } catch { return; }
+    try { localStorage.setItem(UNREAD, JSON.stringify({ id: account.auth.state().user?.id, n: unread })); } catch { /* storage blocked */ }
     renderMail();
   }
   renderRows();
@@ -301,7 +311,13 @@ function buildRail() {
     el('a', { href, 'aria-current': here.startsWith(href) ? 'page' : null, title: label },
       icon(name), el('span', { class: 'rail-label' }, label), extra ?? null));
 
+  // Drawing the rail again recreates its pictures, which blink while they decode: only redraw
+  // when something it shows has changed (sign-in reports the same player several times).
+  let drawn = null;
   function render() {
+    const key = JSON.stringify([signedIn, profile?.displayName, profile?.avatar, unread, Boolean(globalThis.dailyMahjongAccount)]);
+    if (key === drawn) return;
+    drawn = key;
     const pages = [
       ...(signedIn ? [['/home/', 'Home', 'home']] : []),
       ['/lobby/', 'Play', 'play'],
@@ -318,7 +334,7 @@ function buildRail() {
       const tool = (href, label, name, extra) => el('a', { class: 'rail-tool', href, title: label, 'aria-label': label,
         'aria-current': here.startsWith(href) ? 'page' : null }, icon(name), extra ?? null);
       foot.replaceChildren(
-        el('a', { class: 'rail-me', href: named ? `/u/${encodeURIComponent(profile.displayName)}` : '/account/', title: 'Your profile' },
+        el('a', { class: 'rail-me', href: named ? `/profile/?u=${encodeURIComponent(profile.displayName)}` : '/account/', title: 'Your profile' },
           el('img', { src: `/tiles/${avatarTile(profile?.avatar)}.webp`, alt: '', width: '100', height: '125' }),
           el('span', { class: 'rail-label' }, named ? profile.displayName : 'Pick your table name')),
         el('div', { class: 'rail-tools' },
