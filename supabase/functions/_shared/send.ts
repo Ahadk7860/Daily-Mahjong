@@ -5,8 +5,8 @@
 // Everything else is a dry run that reports what would have been sent.
 //
 // Secrets (Supabase dashboard > Edge Functions > Secrets):
-//   RESEND_API_KEY        from resend.com, with mahjong.money verified as a sending domain
-//   WELCOME_FROM          optional, default "Cloud Mahjong <hello@mahjong.money>"
+//   RESEND_API_KEY        from resend.com, with cloudmahjong.com verified as a sending domain
+//   WELCOME_FROM          optional, default "Cloud Mahjong <hello@cloudmahjong.com>"
 //   WELCOME_REPLY_TO      optional, where replies go
 //   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN
 //   TWILIO_MESSAGING_SERVICE_SID  (or TWILIO_FROM, a verified toll-free number in +E.164)
@@ -34,7 +34,7 @@ export async function sendEmail(msg: { to: string; subject: string; html: string
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      from: env('WELCOME_FROM') || 'Cloud Mahjong <hello@mahjong.money>',
+      from: env('WELCOME_FROM') || 'Cloud Mahjong <hello@cloudmahjong.com>',
       to: [msg.to],
       ...(env('WELCOME_REPLY_TO') ? { reply_to: env('WELCOME_REPLY_TO') } : {}),
       subject: msg.subject,

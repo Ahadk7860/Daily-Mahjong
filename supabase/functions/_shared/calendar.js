@@ -9,10 +9,10 @@
 //
 // Plain ES module, no DOM: the site, Node tests and the Deno email function all import it.
 
-export const SITE = 'https://mahjong.money';
+export const SITE = 'https://cloudmahjong.com';
 export const TZ = 'America/Los_Angeles';
 export const NIGHTLY = Object.freeze({
-  uid: 'nightly-7@mahjong.money',
+  uid: 'nightly-7@cloudmahjong.com',
   title: 'Nightly 7 · Cloud Mahjong',
   hour: 19,
   minutes: 60,

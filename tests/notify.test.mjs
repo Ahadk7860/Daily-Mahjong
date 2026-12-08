@@ -35,7 +35,7 @@ test('welcome email: three languages, calendar and text blocks, escaping', () =>
     assert.ok(m.subject.includes('Mei-Wong'));
     assert.ok(m.html.includes(STRINGS[lang].calOnTitle) && m.html.includes(STRINGS[lang].smsTitle));
     assert.ok(m.html.includes('(415) •••-0123') && !m.html.includes('5550123'), 'the number is masked');
-    assert.ok(m.text.includes('https://mahjong.money/tournaments/?join=tonight'));
+    assert.ok(m.text.includes('https://cloudmahjong.com/tournaments/?join=tonight'));
     assert.ok(SMS[lang].confirm.includes('STOP') && SMS[lang].nightly.includes('STOP'));
   }
   const plain = welcomeEmail({ name: 'GuestAb12cd', email: 'a<b>@x.com', calendar: false });
@@ -58,7 +58,7 @@ test('phone numbers become +E.164', () => {
 });
 
 // lib/require-account.js in a pretend browser.
-function gate({ href = 'https://mahjong.money/', storage = {}, page = false } = {}) {
+function gate({ href = 'https://cloudmahjong.com/', storage = {}, page = false } = {}) {
   const listeners = [];
   const loc = new URL(href);
   const location = { get href() { return loc.href; }, set href(v) { location.went = v; }, replace(v) { location.went = v; },
@@ -89,12 +89,12 @@ test('gate: which links need an account', () => {
 test('gate: accounts, guests and the table page', () => {
   assert.ok(gate({ storage: ACCOUNT }).api.hasFullAccount());
   assert.ok(!gate({ storage: GUEST }).api.hasFullAccount(), 'a guest session is not an account');
-  const out = gate({ href: 'https://mahjong.money/play/?room=AB12', page: true });
+  const out = gate({ href: 'https://cloudmahjong.com/play/?room=AB12', page: true });
   assert.equal(out.location.went, '/join/?next=%2Fplay%2F%3Froom%3DAB12');
-  assert.equal(gate({ href: 'https://mahjong.money/play/', page: true, storage: ACCOUNT }).location.went, null);
+  assert.equal(gate({ href: 'https://cloudmahjong.com/play/', page: true, storage: ACCOUNT }).location.went, null);
   assert.equal(gate({ href: 'http://localhost:8000/play/?seed=1', page: true }).location.went, null, 'local dev is let in');
   assert.ok(gate({ href: 'http://localhost:8000/play/?gate', page: true }).location.went, '?gate checks locally');
-  assert.equal(gate({ href: 'https://mahjong.money/play/?token=dev:a:A', page: true }).location.went, null);
+  assert.equal(gate({ href: 'https://cloudmahjong.com/play/?token=dev:a:A', page: true }).location.went, null);
   // A click on Practice while signed out goes to sign-up.
   const g = gate();
   assert.equal(g.listeners.length, 1);

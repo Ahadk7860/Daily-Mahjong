@@ -10,7 +10,7 @@ import { welcomeEmail, SMS } from '../_shared/welcome-email.js';
 import { nightlyIcs } from '../_shared/calendar.js';
 import { sendEmail, sendSms, json, STOPPED } from '../_shared/send.ts';
 
-const ORIGINS = ['https://mahjong.money', 'https://www.mahjong.money', 'https://dailymahjong.vercel.app',
+const ORIGINS = ['https://cloudmahjong.com', 'https://www.cloudmahjong.com', 'https://mahjong.money', 'https://www.mahjong.money', 'https://dailymahjong.vercel.app',
   'https://mahjong8.vercel.app', 'http://localhost:8000', 'http://127.0.0.1:8000'];
 const NEW_FOR_MS = 2 * 864e5;   // only accounts made in the last two days get a welcome
 
