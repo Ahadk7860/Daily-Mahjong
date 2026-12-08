@@ -12,7 +12,7 @@ export interface LadderOut { kind: 'ladder'; arm: string; strong: number; weak: 
 export interface MatchRec { levels: number[]; raw: number[][]; rel: number[][] }
 export interface MatchOut {
   kind: 'matches'; arm: string; from: number; recs: MatchRec[];
-  hands: number; discards: number; draws: number; ms: number; winGain: number; wins: number; faan: number[];
+  hands: number; discards: number; draws: number; ms: number; winGain: number; wins: number; faan: number[]; selfDraws: number;
 }
 
 // The 4 levels at match m: 4 different levels, the same for every arm.
@@ -47,11 +47,11 @@ export function runJob(job: Job): LadderOut | MatchOut {
     return { kind: 'ladder', arm: job.arm, strong: job.strong, weak: job.weak, perDeal, wins, ms };
   }
 
-  const out: MatchOut = { kind: 'matches', arm: job.arm, from: job.from, recs: [], hands: 0, discards: 0, draws: 0, ms: 0, winGain: 0, wins: 0, faan: [] };
+  const out: MatchOut = { kind: 'matches', arm: job.arm, from: job.from, recs: [], hands: 0, discards: 0, draws: 0, ms: 0, winGain: 0, wins: 0, faan: [], selfDraws: 0 };
   const note = (h: ReturnType<typeof playHand>) => {
     out.hands++; out.discards += h.discards; out.ms += h.ms;
     if (h.winner === null) out.draws++;
-    else { out.wins++; out.winGain += h.deltas[h.winner]; out.faan.push(h.faan); }
+    else { out.wins++; out.winGain += h.deltas[h.winner]; out.faan.push(h.faan); if (h.selfDraw) out.selfDraws++; }
   };
   const scoring = arm.scoring ?? 'raw';
   if (scoring === 'field') {

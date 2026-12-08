@@ -9,7 +9,8 @@
 import { Worker } from 'node:worker_threads';
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
-import { ARMS, LEVELS, armById, setMistakes } from './sim.ts';
+import { gzipSync } from 'node:zlib';
+import { ARMS, LEVELS, RULE_ARMS, armById, setMistakes } from './sim.ts';
 import { FIELD_TABLES } from './jobs.ts';
 import type { Job, LadderOut, MatchOut } from './jobs.ts';
 import { armStats, ladderStats } from './stats.ts';
@@ -17,12 +18,15 @@ import type { ArmStats } from './stats.ts';
 
 const args = new Map<string, string>();
 for (let i = 2; i < process.argv.length; i += 2) args.set(process.argv[i].replace(/^--/, ''), process.argv[i + 1]);
-const armIds = (args.get('arms') ?? 'all') === 'all' ? ARMS.map(a => a.id) : args.get('arms')!.split(',');
+// --arms all | rules (the 8 rules, luck checks, pairs, all-together) | a,b,c
+const armArg = args.get('arms') ?? 'all';
+const armIds = armArg === 'all' ? ARMS.map(a => a.id) : armArg === 'rules' ? RULE_ARMS : armArg.split(',');
 const MATCHES = Number(args.get('matches') ?? 25000);
 const LADDER = Number(args.get('ladder') ?? 1500);
 const PAIRS = args.get('pairs') ?? 'adjacent';
 const WORKERS = Number(args.get('workers') ?? availableParallelism());
 const OUT = args.get('out') ?? 'docs/research/skill-experiment/results/stage1';
+const RAW = args.get('raw') ?? '/mnt/project-files/skill-experiment/raw';
 const mistakes = args.get('mistakes')?.split(',').map(Number);
 if (mistakes) setMistakes(mistakes);
 
@@ -64,7 +68,7 @@ const normalFile = `${OUT}/normal.json`;
 if (existsSync(normalFile)) normalLadder = (JSON.parse(readFileSync(normalFile, 'utf8')) as ArmStats).ladder;
 
 // Normal first, so duplicate arms can reuse its ladder (rotating seats already cancels deal luck there).
-const order = [...armIds].sort((a, b) => (a === 'normal' ? -1 : b === 'normal' ? 1 : 0));
+const order = ['normal', ...armIds.filter(a => a !== 'normal')].filter(a => armIds.includes(a));
 for (const id of order) {
   const arm = armById(id);
   // Restart-safe: an arm whose results are already written is skipped (pass --force 1 to redo).
@@ -76,7 +80,9 @@ for (const id of order) {
   const dup = arm.scoring === 'rotate' || arm.scoring === 'field';
   const reuse = dup && normalLadder && !arm.variant;
   if (PAIRS === 'adjacent' && LADDER > 0 && !reuse) {
-    for (let s = 1; s < LEVELS.length; s++) for (let d = 0; d < LADDER; d += 100) jobs.push(pool.run({ kind: 'ladder', arm: id, strong: s, weak: s - 1, from: d, to: Math.min(LADDER, d + 100), mistakes }));
+    // Every neighbouring pair, plus Master vs Beginner and Master vs Medium.
+    const pairs: [number, number][] = [...Array.from({ length: LEVELS.length - 1 }, (_, i) => [i + 1, i] as [number, number]), [9, 3], [9, 6]];
+    for (const [st, wk] of pairs) for (let d = 0; d < LADDER; d += 100) jobs.push(pool.run({ kind: 'ladder', arm: id, strong: st, weak: wk, from: d, to: Math.min(LADDER, d + 100), mistakes }));
   }
   const outs = await Promise.all(jobs);
   const matchOuts = outs.filter((o): o is MatchOut => o.kind === 'matches');
@@ -89,6 +95,9 @@ for (const id of order) {
     const st = armStats(arm, matchOuts, ladder);
     done.push(st);
     writeFileSync(`${OUT}/${id}.json`, JSON.stringify(st, null, 1));
+    // Raw matches, kept outside the repo so metrics can be recomputed later.
+    mkdirSync(RAW, { recursive: true });
+    writeFileSync(`${RAW}/${id}.json.gz`, gzipSync(JSON.stringify({ arm: id, recs: matchOuts.flatMap(o => o.recs) })));
     console.log(`${arm.label}: ${hands} match hands, skill share hand ${(100 * st.skillShare.hand).toFixed(1)}% night ${(100 * st.skillShare.night).toFixed(1)}%, ` +
       `Master top-3 of 10 @16 hands ${(100 * st.field[3].top3).toFixed(0)}%, ${((Date.now() - ta) / 1000).toFixed(0)} s`);
   } else {

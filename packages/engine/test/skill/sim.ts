@@ -53,6 +53,32 @@ export const ARMS: Arm[] = [
   { id: 'flat+noFlowers+drawTwo', label: 'Combo: flat + no flowers + draw 2', group: 'combo', variant: { pay: 'flat', flowers: 'none', drawTwo: true } },
   { id: 'dup-field+flat+noFlowers', label: 'Combo: Same Wall + flat + no flowers', group: 'combo', variant: { pay: 'flat', flowers: 'none' }, scoring: 'field' },
 ];
+// The user's 8 rules (8 Dec 2026). Triple Charleston and public pick reuse the arms above.
+export const RULES8: { id: string; label: string; variant: Variant }[] = [
+  { id: 'charleston', label: 'Triple Charleston', variant: { charleston: true } },
+  { id: 'doubleCharleston', label: 'Double Charleston (6 passes)', variant: { doubleCharleston: true } },
+  { id: 'publicPick', label: 'Public tile market', variant: { publicRow: 3 } },
+  { id: 'tokens', label: 'Draw tokens (2 a hand, see 3 take 1)', variant: { drawTokens: 2 } },
+  { id: 'draft', label: 'Opening draft (10 dealt + 3 drafted)', variant: { draft: true } },
+  { id: 'equalStart', label: 'Equal start (East draws first)', variant: { equalStart: true } },
+  { id: 'noBonus', label: 'No random bonuses (no flowers, no last-tile faan)', variant: { flowers: 'none', noLastTile: true } },
+  { id: 'visibleWall', label: 'Visible draw wall', variant: { visibleWall: true } },
+];
+for (const r of RULES8) if (!ARMS.some(a => a.id === r.id)) ARMS.push({ id: r.id, label: `R ${r.label}`, group: 'C+', variant: r.variant });
+for (let i = 0; i < RULES8.length; i++) for (let j = i + 1; j < RULES8.length; j++) {
+  const a = RULES8[i], b = RULES8[j];
+  if (a.id === 'charleston' && b.id === 'doubleCharleston') continue;   // alternatives, not cumulative
+  const id = `${a.id}+${b.id}`;
+  if (!ARMS.some(x => x.id === id)) ARMS.push({ id, label: `Pair: ${a.label} + ${b.label}`, group: 'combo', variant: { ...a.variant, ...b.variant } });
+}
+for (const which of ['charleston', 'doubleCharleston']) {
+  const v: Variant = {};
+  for (const r of RULES8) if (r.id !== (which === 'charleston' ? 'doubleCharleston' : 'charleston')) Object.assign(v, r.variant);
+  ARMS.push({ id: `all8-${which}`, label: `All compatible rules (${which === 'charleston' ? 'triple' : 'double'} Charleston)`, group: 'combo', variant: v });
+}
+export const RULE_ARMS = [...RULES8.map(r => r.id), 'spicyPay', 'bigFlowers', 'luckyHand',
+  ...ARMS.filter(a => a.label.startsWith('Pair:')).map(a => a.id), 'all8-charleston', 'all8-doubleCharleston'];
+
 export const armById = (id: string): Arm => { const a = ARMS.find(x => x.id === id); if (!a) throw new Error(`unknown arm ${id}`); return a; };
 
 // ---- Playing ----
@@ -92,9 +118,30 @@ export function levelAction(g: Game, p: number, lv: Level, rand: Rand): Action {
     const k = randomPick(near, rand);
     a = { type: 'discard', tile: g.pid[g.hands[p].find(u => kindOf(u) === k)!] };
   }
-  // openWallTop: the seat that draws next knows its draw, and skips a pung/chow that leaves it no
+  // visibleWall: the bot knows its own next draw (assuming no claims in between) and, among
+  // discards its plan rates as equally good, keeps the one that works best with that tile.
+  if (g.variant?.visibleWall && a.type === 'discard' && lv.base >= 1 && g.wall.length >= 4) {
+    const counts = countKinds(g.hands[p]);
+    const kinds = [...new Set(g.hands[p].map(kindOf))];
+    const vals = kinds.map(k => { counts[k]--; const v = planValue(g, p, counts, g.melds[p], lv.base); counts[k]++; return v; });
+    const best = Math.min(...vals);
+    const cands = kinds.filter((_, i) => vals[i] <= best + 0.5 + 1e-9);
+    if (cands.length > 1) {
+      const next = kindOf(g.wall[3]);
+      const chosen = kindOf(g.uidOf[a.tile]);
+      let pick = chosen, low = Infinity;
+      for (const k of cands) {
+        counts[k]--; counts[next]++;
+        const v = (shanten(counts, g.melds[p].length) < 0 ? -10 : 0) + planValue(g, p, counts, g.melds[p], lv.base) + (k === chosen ? -1e-6 : 0);
+        counts[k]++; counts[next]--;
+        if (v < low) { low = v; pick = k; }
+      }
+      if (pick !== chosen) a = { type: 'discard', tile: g.pid[g.hands[p].find(u => kindOf(u) === pick)!] };
+    }
+  }
+  // openWallTop / visibleWall: the seat that draws next knows its draw, and skips a pung/chow that leaves it no
   // better off than simply drawing that tile. 
-  if (g.variant?.openWallTop && g.phase === 'claim' && g.claim && (a.type === 'pung' || a.type === 'chow') && lv.base >= 1
+  if ((g.variant?.openWallTop || g.variant?.visibleWall) && g.phase === 'claim' && g.claim && (a.type === 'pung' || a.type === 'chow') && lv.base >= 1
       && p === (g.claim.from + 1) % 4 && g.wall.length) {
     const counts = countKinds(g.hands[p]);
     const c = counts.slice();
@@ -138,6 +185,39 @@ export function hooksFor(levels: Level[], rand: Rand): VariantHooks {
       }
       return best;
     },
+    useToken(g, p) {
+      const lv = levels[p];
+      if (lv.base < 0) return false;
+      if (rand() < lv.mistake) return rand() < 0.5;
+      // Spend a look when the hand is close (one or two tiles away), or late in the wall.
+      return shanten(countKinds(g.hands[p]), g.melds[p].length) <= 1 || g.wall.length < 24;
+    },
+    pickOf(g, p, tiles) {
+      const lv = levels[p];
+      if (lv.base < 0 || rand() < lv.mistake) return tiles[Math.floor(rand() * tiles.length)];
+      const counts = countKinds(g.hands[p]);
+      let best = tiles[0], low = Infinity;
+      for (const u of tiles) {
+        counts[kindOf(u)]++;
+        const v = (shanten(counts, g.melds[p].length) < 0 ? -10 : 0) + bestAfterDiscard(g, p, counts, lv.base);
+        counts[kindOf(u)]--;
+        if (v < low) { low = v; best = u; }
+      }
+      return best;
+    },
+    draftPick(g, p, pool) {
+      const lv = levels[p];
+      if (lv.base < 0 || rand() < lv.mistake) return pool[Math.floor(rand() * pool.length)];
+      const counts = countKinds(g.hands[p]);
+      let best = pool[0], low = Infinity;
+      for (const u of pool) {
+        counts[kindOf(u)]++;
+        const v = planValue(g, p, counts, g.melds[p], lv.base);
+        counts[kindOf(u)]--;
+        if (v < low) { low = v; best = u; }
+      }
+      return best;
+    },
     pass(g, p) {
       const lv = levels[p];
       const hand = g.hands[p].slice();
@@ -155,7 +235,7 @@ export function hooksFor(levels: Level[], rand: Rand): VariantHooks {
   };
 }
 
-export interface HandOut { deltas: number[]; winner: number | null; faan: number; discards: number; ms: number }
+export interface HandOut { deltas: number[]; winner: number | null; faan: number; selfDraw: boolean; discards: number; ms: number }
 
 // One hand. seatLevels[s] = the level sitting in seat s.
 export function playHand(arm: Arm, seed: number, dealer: number, seatLevels: Level[], botSeed: number): HandOut {
@@ -171,7 +251,7 @@ export function playHand(arm: Arm, seed: number, dealer: number, seatLevels: Lev
     g.advance();
   }
   const r = g.result!;
-  return { deltas: g.scores.slice(), winner: r.type === 'win' ? r.winner! : null, faan: r.faan ?? 0, discards: g.discardCount, ms: performance.now() - t0 };
+  return { deltas: g.scores.slice(), winner: r.type === 'win' ? r.winner! : null, faan: r.faan ?? 0, selfDraw: !!r.selfDraw, discards: g.discardCount, ms: performance.now() - t0 };
 }
 
 // Deterministic seeds so every arm sees the same deals.

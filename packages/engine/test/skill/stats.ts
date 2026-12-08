@@ -28,9 +28,13 @@ export interface LadderStat { pair: string; strong: number; weak: number; hands:
 export interface ArmStats {
   arm: string; label: string; hands: number; unit: number;
   length: { discardsPerHand: number; drawRate: number; msPerHand: number; minutesPerHand: number; avgWinFaan: number };
+  feel: { faanHist: number[]; selfDrawShare: number; limitShare: number };   // how the game looks: winning faan 0-13, self-draw share of wins, 10+ faan wins
   ladder: LadderStat[];
   perLevel: { level: string; meanPerHand: number; sdPerHand: number; plays: number }[];
   skillShare: { hand: number; match: number; night: number };
+  skillShareCI: { hand: [number, number]; match: [number, number]; night: [number, number] };   // 95% bootstrap over matches
+  handWinShare: number[];                 // share of a level's hands that it won
+  singleHand: { pair: string; ahead: number; tie: number; behind: number }[];   // same table, same hand
   matrix: number[][];                     // [i][j] = chance level i finishes ahead of level j in a 4-hand match
   adjacentMatchWin: number; topVsMediumMatchWin: number; topVsBottomMatchWin: number;
   upsetMatch: number;                     // lowest level at the table finishes 1st in the match
@@ -82,6 +86,48 @@ export function armStats(arm: { id: string; label: string }, outs: MatchOut[], l
   }
   const matrix = ahead.map((row, i) => row.map((v, j) => (met[i][j] ? v / met[i][j] : NaN)));
   const adjacent = mean(Array.from({ length: L - 1 }, (_, i) => matrix[i + 1][i]).filter(x => !Number.isNaN(x)));
+
+  // Single hands at the same table: how often the stronger player scores more than the weaker one.
+  const hp: [number, number][] = [[9, 3], [9, 6], [6, 3], [9, 0]];
+  const hc = hp.map(() => [0, 0, 0]);
+  const won = new Array(L).fill(0), playsN = new Array(L).fill(0);
+  for (const r of recs) {
+    r.levels.forEach((lv, i) => { for (const v of r.raw[i]) { playsN[lv]++; if (v > 0) won[lv]++; } });
+    hp.forEach(([a, b], k) => {
+      const ia = r.levels.indexOf(a), ib = r.levels.indexOf(b);
+      if (ia < 0 || ib < 0) return;
+      for (let h = 0; h < 4; h++) { const d = r.rel[ia][h] - r.rel[ib][h]; hc[k][d > 1e-9 ? 0 : d < -1e-9 ? 2 : 1]++; }
+    });
+  }
+  const singleHand = hp.map(([a, b], k) => { const t = hc[k][0] + hc[k][1] + hc[k][2] || 1; return { pair: `${LEVELS[a].name} vs ${LEVELS[b].name}`, ahead: hc[k][0] / t, tie: hc[k][1] / t, behind: hc[k][2] / t }; });
+  const handWinShare = won.map((w, i) => w / Math.max(1, playsN[i]));
+
+  // Bootstrap (resampling whole matches) for the skill-share intervals.
+  const shareFrom = (idx: number[]) => {
+    const s1 = new Array(L).fill(0), s2 = new Array(L).fill(0), n = new Array(L).fill(0);
+    const m1 = new Array(L).fill(0), m2 = new Array(L).fill(0), mn = new Array(L).fill(0);
+    for (const ri of idx) {
+      const r = recs[ri];
+      r.levels.forEach((lv, i) => {
+        let t = 0;
+        for (const v of r.rel[i]) { const x = v / unit; s1[lv] += x; s2[lv] += x * x; n[lv]++; t += x; }
+        m1[lv] += t; m2[lv] += t * t; mn[lv]++;
+      });
+    }
+    const split = (a: number[], b: number[], c: number[]) => {
+      const mus = a.map((x, i) => x / c[i]);
+      const vars = b.map((x, i) => (x - a[i] * a[i] / c[i]) / (c[i] - 1));
+      return [variance(mus) * (L - 1) / L, mean(vars)];
+    };
+    const [bh, wh] = split(s1, s2, n), [bm, wm] = split(m1, m2, mn);
+    const nm = NIGHT_HANDS / 4;
+    return [bh / (bh + wh), bm / (bm + wm), bm * nm / (bm * nm + wm)];
+  };
+  const brand = mulberry32(777);
+  const boots: number[][] = [];
+  for (let b = 0; b < 200; b++) boots.push(shareFrom(Array.from({ length: recs.length }, () => Math.floor(brand() * recs.length))));
+  const ci = (k: number): [number, number] => { const v = boots.map(x => x[k]).sort((a, b) => a - b); return [v[4], v[194]]; };
+  const skillShareCI = { hand: ci(0), match: ci(1), night: ci(2) };
 
   // Variance split: between-level variance over total, levels weighted equally.
   const mu = plays.map(mean), s2 = plays.map(variance);
@@ -161,8 +207,13 @@ export function armStats(arm: { id: string; label: string }, outs: MatchOut[], l
     arm: arm.id, label: arm.label, hands, unit,
     length: { discardsPerHand: discards / hands, drawRate: draws / hands, msPerHand: ms / hands, minutesPerHand: discards / hands * 5 / 60, avgWinFaan: mean(faan) },
     ladder,
+    feel: {
+      faanHist: Array.from({ length: 14 }, (_, f) => faan.filter(x => x === f).length / Math.max(1, faan.length)),
+      selfDrawShare: outs.reduce((a, o) => a + o.selfDraws, 0) / Math.max(1, wins),
+      limitShare: faan.filter(x => x >= 10).length / Math.max(1, faan.length),
+    },
     perLevel: LEVELS.map((lv, i) => ({ level: lv.name, meanPerHand: mu[i], sdPerHand: Math.sqrt(s2[i]), plays: plays[i].length })),
-    skillShare, matrix, adjacentMatchWin: adjacent, topVsMediumMatchWin: matrix[9][6], topVsBottomMatchWin: matrix[9][0],
+    skillShare, skillShareCI, handWinShare, singleHand, matrix, adjacentMatchWin: adjacent, topVsMediumMatchWin: matrix[9][6], topVsBottomMatchWin: matrix[9][0],
     upsetMatch: upset / recs.length, elo, handsToTell, field, firstLengthTop3At80, rankCorr, steps,
   };
 }
