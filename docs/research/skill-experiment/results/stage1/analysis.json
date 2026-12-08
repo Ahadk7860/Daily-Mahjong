@@ -1,0 +1,1453 @@
+{
+ "base": "normal",
+ "target": 0.18279876279652063,
+ "rows": [
+  {
+   "id": "all8-charleston",
+   "label": "All compatible rules (triple Charleston)",
+   "parts": [
+    "charleston",
+    "publicPick",
+    "tokens",
+    "draft",
+    "equalStart",
+    "noBonus",
+    "visibleWall"
+   ],
+   "gain": 0.0769505039779893,
+   "gainLo": 0.06447347391890162,
+   "gainHi": 0.08942753403707698,
+   "handGain": 0.022486284447262125,
+   "ruleCost": 17,
+   "drift": 1.1686891047126515,
+   "cost": 22.843445523563258,
+   "mbEdge": 0.7368543916181985,
+   "mmEdge": 0.38321626947617177,
+   "strongBenefit": true,
+   "lengthChange": -0.5229060377048564,
+   "upsetMatch": 0.015499999999999998,
+   "top3At16": 0.90175,
+   "handsToTell": 19,
+   "ladderMonotone": true
+  },
+  {
+   "id": "all8-doubleCharleston",
+   "label": "All compatible rules (double Charleston)",
+   "parts": [
+    "doubleCharleston",
+    "publicPick",
+    "tokens",
+    "draft",
+    "equalStart",
+    "noBonus",
+    "visibleWall"
+   ],
+   "gain": 0.07157004465023142,
+   "gainLo": 0.059360022825128464,
+   "gainHi": 0.08378006647533438,
+   "handGain": 0.02069416927348977,
+   "ruleCost": 17.5,
+   "drift": 1.2792041674163568,
+   "cost": 23.896020837081785,
+   "mbEdge": 0.78701258479018,
+   "mmEdge": 0.30302828767756296,
+   "strongBenefit": true,
+   "lengthChange": -0.5762624194923596,
+   "upsetMatch": 0.01671180555555555,
+   "top3At16": 0.88225,
+   "handsToTell": 20,
+   "ladderMonotone": true
+  },
+  {
+   "id": "bigFlowers",
+   "label": "C- Big flowers",
+   "parts": [
+    "bigFlowers"
+   ],
+   "gain": -0.0033660648971909346,
+   "gainLo": -0.017277459076100586,
+   "gainHi": 0.010545329281718719,
+   "handGain": -0.0009017014528387712,
+   "ruleCost": 1,
+   "drift": 0.6765246992414016,
+   "cost": 4.382623496207008,
+   "mbEdge": 0.4143597534330196,
+   "mmEdge": 0.034054128968326,
+   "strongBenefit": false,
+   "lengthChange": -0.18984787490374622,
+   "upsetMatch": 0.02959722222222223,
+   "top3At16": 0.6915,
+   "handsToTell": 309,
+   "ladderMonotone": false
+  },
+  {
+   "id": "charleston+draft",
+   "label": "Pair: Triple Charleston + Opening draft (10 dealt + 3 drafted)",
+   "parts": [
+    "charleston",
+    "draft"
+   ],
+   "gain": 0.032281829611869095,
+   "gainLo": 0.017854030709465542,
+   "gainHi": 0.04670962851427265,
+   "handGain": 0.008337076427285407,
+   "ruleCost": 6,
+   "drift": 0.6704337988549769,
+   "cost": 9.352168994274884,
+   "mbEdge": 0.6356458869670153,
+   "mmEdge": 0.3065199148565299,
+   "strongBenefit": true,
+   "lengthChange": -0.31099111729573814,
+   "upsetMatch": 0.01936458333333333,
+   "top3At16": 0.87375,
+   "handsToTell": 28,
+   "ladderMonotone": true
+  },
+  {
+   "id": "charleston+equalStart",
+   "label": "Pair: Triple Charleston + Equal start (East draws first)",
+   "parts": [
+    "charleston",
+    "equalStart"
+   ],
+   "gain": 0.04826639966079371,
+   "gainLo": 0.03526925859336233,
+   "gainHi": 0.0612635407282251,
+   "handGain": 0.012242611043414384,
+   "ruleCost": 2.5,
+   "drift": 0.5587018578678005,
+   "cost": 5.293509289339003,
+   "mbEdge": 0.5951915338628976,
+   "mmEdge": 0.3654005258318673,
+   "strongBenefit": true,
+   "lengthChange": -0.24670921342318952,
+   "upsetMatch": 0.021527777777777767,
+   "top3At16": 0.864,
+   "handsToTell": 26,
+   "ladderMonotone": true
+  },
+  {
+   "id": "charleston+noBonus",
+   "label": "Pair: Triple Charleston + No random bonuses (no flowers, no last-tile faan)",
+   "parts": [
+    "charleston",
+    "noBonus"
+   ],
+   "gain": 0.05058764425506901,
+   "gainLo": 0.03587681956619457,
+   "gainHi": 0.06529846894394345,
+   "handGain": 0.013414280547177554,
+   "ruleCost": 3.5,
+   "drift": 0.5226493964069485,
+   "cost": 6.113246982034743,
+   "mbEdge": 0.5897008979709165,
+   "mmEdge": 0.4573156830371395,
+   "strongBenefit": true,
+   "lengthChange": -0.17861751976544693,
+   "upsetMatch": 0.01977083333333333,
+   "top3At16": 0.883,
+   "handsToTell": 24,
+   "ladderMonotone": true
+  },
+  {
+   "id": "charleston+publicPick",
+   "label": "Combo: Charleston + public pick",
+   "parts": [
+    "charleston",
+    "publicPick"
+   ],
+   "gain": -0.0014531992944051275,
+   "gainLo": -0.015956347360891514,
+   "gainHi": 0.013049948772081259,
+   "handGain": 0.0000887061690859961,
+   "ruleCost": 5,
+   "drift": 0.9854013646300391,
+   "cost": 9.927006823150196,
+   "mbEdge": 0.5446691113436871,
+   "mmEdge": 0.29044870648623916,
+   "strongBenefit": true,
+   "lengthChange": -0.5077591388746767,
+   "upsetMatch": 0.024548611111111104,
+   "top3At16": 0.822,
+   "handsToTell": 39,
+   "ladderMonotone": true
+  },
+  {
+   "id": "charleston+tokens",
+   "label": "Pair: Triple Charleston + Draw tokens (2 a hand, see 3 take 1)",
+   "parts": [
+    "charleston",
+    "tokens"
+   ],
+   "gain": 0.01966546773816824,
+   "gainLo": 0.0054638535603160066,
+   "gainHi": 0.033867081916020475,
+   "handGain": 0.004251525566935359,
+   "ruleCost": 5,
+   "drift": 0.6356002694530025,
+   "cost": 8.178001347265013,
+   "mbEdge": 0.6089141971334391,
+   "mmEdge": 0.30947856409277363,
+   "strongBenefit": true,
+   "lengthChange": -0.33573152997673084,
+   "upsetMatch": 0.02151388888888888,
+   "top3At16": 0.851,
+   "handsToTell": 32,
+   "ladderMonotone": true
+  },
+  {
+   "id": "charleston+visibleWall",
+   "label": "Pair: Triple Charleston + Visible draw wall",
+   "parts": [
+    "charleston",
+    "visibleWall"
+   ],
+   "gain": 0.023478279304683936,
+   "gainLo": 0.008336863439864227,
+   "gainHi": 0.03861969516950364,
+   "handGain": 0.005383498039014875,
+   "ruleCost": 5,
+   "drift": 0.6309579212337157,
+   "cost": 8.154789606168578,
+   "mbEdge": 0.6456022391945843,
+   "mmEdge": 0.32783823274145624,
+   "strongBenefit": true,
+   "lengthChange": -0.30425003666256434,
+   "upsetMatch": 0.020215277777777773,
+   "top3At16": 0.84675,
+   "handsToTell": 30,
+   "ladderMonotone": true
+  },
+  {
+   "id": "charleston",
+   "label": "C+ Charleston (3 passes: right, across, left)",
+   "parts": [
+    "charleston"
+   ],
+   "gain": 0.013562130506360015,
+   "gainLo": -0.0012613723536265588,
+   "gainHi": 0.02838563336634659,
+   "handGain": 0.0029431466283977026,
+   "ruleCost": 2,
+   "drift": 0.5593598595073088,
+   "cost": 4.796799297536544,
+   "mbEdge": 0.5786845585621089,
+   "mmEdge": 0.3431018716829512,
+   "strongBenefit": true,
+   "lengthChange": -0.2536650486306903,
+   "upsetMatch": 0.022461805555555547,
+   "top3At16": 0.872,
+   "handsToTell": 33,
+   "ladderMonotone": true
+  },
+  {
+   "id": "doubleCharleston+draft",
+   "label": "Pair: Double Charleston (6 passes) + Opening draft (10 dealt + 3 drafted)",
+   "parts": [
+    "doubleCharleston",
+    "draft"
+   ],
+   "gain": 0.033945764650952004,
+   "gainLo": 0.020097934179756853,
+   "gainHi": 0.047793595122147155,
+   "handGain": 0.008360602812156448,
+   "ruleCost": 6.5,
+   "drift": 0.8028893768784588,
+   "cost": 10.514446884392294,
+   "mbEdge": 0.7047546525359433,
+   "mmEdge": 0.31857067283555296,
+   "strongBenefit": true,
+   "lengthChange": -0.38126869459608614,
+   "upsetMatch": 0.018336805555555554,
+   "top3At16": 0.8785,
+   "handsToTell": 27,
+   "ladderMonotone": true
+  },
+  {
+   "id": "doubleCharleston+equalStart",
+   "label": "Pair: Double Charleston (6 passes) + Equal start (East draws first)",
+   "parts": [
+    "doubleCharleston",
+    "equalStart"
+   ],
+   "gain": 0.05079115643596521,
+   "gainLo": 0.037667969623160824,
+   "gainHi": 0.0639143432487696,
+   "handGain": 0.013012121617928918,
+   "ruleCost": 3,
+   "drift": 0.7268719686412307,
+   "cost": 6.634359843206154,
+   "mbEdge": 0.6740451268416554,
+   "mmEdge": 0.35589777398551814,
+   "strongBenefit": true,
+   "lengthChange": -0.33553937294469516,
+   "upsetMatch": 0.020791666666666656,
+   "top3At16": 0.87075,
+   "handsToTell": 24,
+   "ladderMonotone": true
+  },
+  {
+   "id": "doubleCharleston+noBonus",
+   "label": "Pair: Double Charleston (6 passes) + No random bonuses (no flowers, no last-tile faan)",
+   "parts": [
+    "doubleCharleston",
+    "noBonus"
+   ],
+   "gain": 0.05297293305147388,
+   "gainLo": 0.03866402842142504,
+   "gainHi": 0.06728183768152272,
+   "handGain": 0.013961691971450876,
+   "ruleCost": 4,
+   "drift": 0.7219487968482454,
+   "cost": 7.609743984241227,
+   "mbEdge": 0.6526282874008619,
+   "mmEdge": 0.4324639318436968,
+   "strongBenefit": true,
+   "lengthChange": -0.2861631196577268,
+   "upsetMatch": 0.017840277777777778,
+   "top3At16": 0.898,
+   "handsToTell": 21,
+   "ladderMonotone": true
+  },
+  {
+   "id": "doubleCharleston+publicPick",
+   "label": "Pair: Double Charleston (6 passes) + Public tile market",
+   "parts": [
+    "doubleCharleston",
+    "publicPick"
+   ],
+   "gain": -0.006784403491863711,
+   "gainLo": -0.020161735749685845,
+   "gainHi": 0.006592928765958423,
+   "handGain": -0.0014841499768178737,
+   "ruleCost": 5.5,
+   "drift": 1.0979015336517963,
+   "cost": 10.989507668258982,
+   "mbEdge": 0.6261406503870782,
+   "mmEdge": 0.28496949070534267,
+   "strongBenefit": true,
+   "lengthChange": -0.5759133264252387,
+   "upsetMatch": 0.02413194444444444,
+   "top3At16": 0.82225,
+   "handsToTell": 34,
+   "ladderMonotone": true
+  },
+  {
+   "id": "doubleCharleston+tokens",
+   "label": "Pair: Double Charleston (6 passes) + Draw tokens (2 a hand, see 3 take 1)",
+   "parts": [
+    "doubleCharleston",
+    "tokens"
+   ],
+   "gain": 0.010342262885547404,
+   "gainLo": -0.0030894749500667805,
+   "gainHi": 0.02377400072116159,
+   "handGain": 0.0019812813193677906,
+   "ruleCost": 5.5,
+   "drift": 0.7878075801469188,
+   "cost": 9.439037900734593,
+   "mbEdge": 0.647407124624455,
+   "mmEdge": 0.31483777963510956,
+   "strongBenefit": true,
+   "lengthChange": -0.4285687792044013,
+   "upsetMatch": 0.021934027777777768,
+   "top3At16": 0.858,
+   "handsToTell": 30,
+   "ladderMonotone": true
+  },
+  {
+   "id": "doubleCharleston+visibleWall",
+   "label": "Pair: Double Charleston (6 passes) + Visible draw wall",
+   "parts": [
+    "doubleCharleston",
+    "visibleWall"
+   ],
+   "gain": 0.01268989885462013,
+   "gainLo": -0.0010700182138890391,
+   "gainHi": 0.026449815923129297,
+   "handGain": 0.003187388556883289,
+   "ruleCost": 5.5,
+   "drift": 0.7937631234672001,
+   "cost": 9.468815617336,
+   "mbEdge": 0.6911014230812124,
+   "mmEdge": 0.3397752703571068,
+   "strongBenefit": true,
+   "lengthChange": -0.3963091512098179,
+   "upsetMatch": 0.020100694444444435,
+   "top3At16": 0.83825,
+   "handsToTell": 30,
+   "ladderMonotone": true
+  },
+  {
+   "id": "doubleCharleston",
+   "label": "R Double Charleston (6 passes)",
+   "parts": [
+    "doubleCharleston"
+   ],
+   "gain": 0.014072160756978369,
+   "gainLo": -0.0004221535877545479,
+   "gainHi": 0.028566475101711286,
+   "handGain": 0.003436464642072326,
+   "ruleCost": 2.5,
+   "drift": 0.7410892712200793,
+   "cost": 6.2054463561003965,
+   "mbEdge": 0.6578027834062462,
+   "mmEdge": 0.3340267116614869,
+   "strongBenefit": true,
+   "lengthChange": -0.3495504725457784,
+   "upsetMatch": 0.020312499999999994,
+   "top3At16": 0.85875,
+   "handsToTell": 28,
+   "ladderMonotone": true
+  },
+  {
+   "id": "draft+equalStart",
+   "label": "Pair: Opening draft (10 dealt + 3 drafted) + Equal start (East draws first)",
+   "parts": [
+    "draft",
+    "equalStart"
+   ],
+   "gain": 0.018920211807026965,
+   "gainLo": 0.00468043596062959,
+   "gainHi": 0.033159987653424344,
+   "handGain": 0.004471796265119725,
+   "ruleCost": 4.5,
+   "drift": 0.20572341166759425,
+   "cost": 5.5286170583379715,
+   "mbEdge": 0.45903004776789946,
+   "mmEdge": 0.1473739360478491,
+   "strongBenefit": true,
+   "lengthChange": -0.09223038833330977,
+   "upsetMatch": 0.02623958333333333,
+   "top3At16": 0.78325,
+   "handsToTell": 68,
+   "ladderMonotone": true
+  },
+  {
+   "id": "draft+noBonus",
+   "label": "Pair: Opening draft (10 dealt + 3 drafted) + No random bonuses (no flowers, no last-tile faan)",
+   "parts": [
+    "draft",
+    "noBonus"
+   ],
+   "gain": 0.005788860147782904,
+   "gainLo": -0.009554986434405287,
+   "gainHi": 0.021132706729971095,
+   "handGain": 0.0009116386852310587,
+   "ruleCost": 5.5,
+   "drift": 0.19770300410600844,
+   "cost": 6.488515020530042,
+   "mbEdge": 0.40703170277003287,
+   "mmEdge": 0.14184950093214327,
+   "strongBenefit": true,
+   "lengthChange": 0.023248819044647373,
+   "upsetMatch": 0.027947916666666663,
+   "top3At16": 0.8045,
+   "handsToTell": 63,
+   "ladderMonotone": true
+  },
+  {
+   "id": "draft+visibleWall",
+   "label": "Pair: Opening draft (10 dealt + 3 drafted) + Visible draw wall",
+   "parts": [
+    "draft",
+    "visibleWall"
+   ],
+   "gain": 0.039039058250946446,
+   "gainLo": 0.024971870003887488,
+   "gainHi": 0.053106246498005404,
+   "handGain": 0.009487367104631647,
+   "ruleCost": 7,
+   "drift": 0.3284580877463511,
+   "cost": 8.642290438731756,
+   "mbEdge": 0.5406088423900631,
+   "mmEdge": 0.14990935188601345,
+   "strongBenefit": true,
+   "lengthChange": -0.1511153757262188,
+   "upsetMatch": 0.022249999999999992,
+   "top3At16": 0.7755,
+   "handsToTell": 50,
+   "ladderMonotone": true
+  },
+  {
+   "id": "draft",
+   "label": "R Opening draft (10 dealt + 3 drafted)",
+   "parts": [
+    "draft"
+   ],
+   "gain": 0.02638808841970952,
+   "gainLo": 0.011187538519696796,
+   "gainHi": 0.041588638319722246,
+   "handGain": 0.005659548907982495,
+   "ruleCost": 4,
+   "drift": 0.20531895188236182,
+   "cost": 5.026594759411809,
+   "mbEdge": 0.46269897710384544,
+   "mmEdge": 0.1457877519505852,
+   "strongBenefit": true,
+   "lengthChange": -0.09357424079660548,
+   "upsetMatch": 0.025468750000000005,
+   "top3At16": 0.807,
+   "handsToTell": 57,
+   "ladderMonotone": true
+  },
+  {
+   "id": "drawTwo",
+   "label": "C+ Draw 2 keep 1",
+   "parts": [
+    "drawTwo"
+   ],
+   "gain": 0.04476508142801361,
+   "gainLo": 0.030259802511666267,
+   "gainHi": 0.05927036034436095,
+   "handGain": 0.011325778462683178,
+   "ruleCost": 2,
+   "drift": 0.4956232228746397,
+   "cost": 4.478116114373199,
+   "mbEdge": 0.47469561372112684,
+   "mmEdge": 0.09959504728113992,
+   "strongBenefit": true,
+   "lengthChange": -0.20809422146557688,
+   "upsetMatch": 0.024329861111111104,
+   "top3At16": 0.76975,
+   "handsToTell": 89,
+   "ladderMonotone": true
+  },
+  {
+   "id": "dup-field+flat+noFlowers",
+   "label": "Combo: Same Wall + flat + no flowers",
+   "parts": [
+    "dup-field",
+    "flatPay",
+    "noFlowers"
+   ],
+   "gain": 0.046124372296477256,
+   "gainLo": 0.03422253849288219,
+   "gainHi": 0.05802620610007232,
+   "handGain": 0.014257314014524763,
+   "ruleCost": 3.25,
+   "drift": 0.3166338262132702,
+   "cost": 4.8331691310663505,
+   "mbEdge": 0.308529735160327,
+   "mmEdge": 0.06023255498722247,
+   "strongBenefit": false,
+   "lengthChange": 0.1002428534493276,
+   "upsetMatch": 0.05149305555555556,
+   "top3At16": 0.73525,
+   "handsToTell": 186,
+   "ladderMonotone": true
+  },
+  {
+   "id": "dup-field+seatStreams",
+   "label": "B4. Same Wall + seat-locked draws",
+   "parts": [
+    "dup-field",
+    "seatStreams"
+   ],
+   "gain": -0.02735742055622159,
+   "gainLo": -0.04119899724728472,
+   "gainHi": -0.013515843865158458,
+   "handGain": -0.00481572192149838,
+   "ruleCost": 1.5,
+   "drift": 0.06642148125602614,
+   "cost": 1.8321074062801306,
+   "mbEdge": 0.3717303188103288,
+   "mmEdge": 0.0718688810534161,
+   "strongBenefit": false,
+   "lengthChange": -0.014319361246960427,
+   "upsetMatch": 0.05790277777777776,
+   "top3At16": 0.75125,
+   "handsToTell": 131,
+   "ladderMonotone": true
+  },
+  {
+   "id": "dup-field",
+   "label": "B2. Duplicate, Same Wall (field)",
+   "parts": [
+    "dup-field"
+   ],
+   "gain": -0.04017049059249078,
+   "gainLo": -0.05523610446837844,
+   "gainHi": -0.025104876716603122,
+   "handGain": -0.007112239845559427,
+   "ruleCost": 1,
+   "drift": 0.009291707119232972,
+   "cost": 1.0464585355961649,
+   "mbEdge": 0.3740422470155512,
+   "mmEdge": 0.0827351725186716,
+   "strongBenefit": true,
+   "lengthChange": -0.00012358517956556625,
+   "upsetMatch": 0.053631944444444454,
+   "top3At16": 0.731,
+   "handsToTell": 122,
+   "ladderMonotone": true
+  },
+  {
+   "id": "dup-rotate",
+   "label": "B1. Duplicate, seats rotated",
+   "parts": [
+    "dup-rotate"
+   ],
+   "gain": 0.012255056121732832,
+   "gainLo": -0.001583999823200186,
+   "gainHi": 0.02609411206666585,
+   "handGain": 0.0185991637495644,
+   "ruleCost": 1,
+   "drift": 0.0048903318191061695,
+   "cost": 1.0244516590955308,
+   "mbEdge": 0.37056061964954634,
+   "mmEdge": 0.08196506421387317,
+   "strongBenefit": true,
+   "lengthChange": -0.0009540838200506885,
+   "upsetMatch": 0.03244791666666669,
+   "top3At16": 0.78525,
+   "handsToTell": 86,
+   "ladderMonotone": true
+  },
+  {
+   "id": "equalStart+noBonus",
+   "label": "Pair: Equal start (East draws first) + No random bonuses (no flowers, no last-tile faan)",
+   "parts": [
+    "equalStart",
+    "noBonus"
+   ],
+   "gain": -0.043533388793324246,
+   "gainLo": -0.05915241266893928,
+   "gainHi": -0.027914364917709208,
+   "handGain": -0.009142378602351224,
+   "ruleCost": 2,
+   "drift": 0.3323968826256254,
+   "cost": 3.6619844131281267,
+   "mbEdge": 0.3171881607020166,
+   "mmEdge": 0.08571594283257596,
+   "strongBenefit": false,
+   "lengthChange": 0.10216660560135393,
+   "upsetMatch": 0.037079861111111126,
+   "top3At16": 0.718,
+   "handsToTell": 136,
+   "ladderMonotone": true
+  },
+  {
+   "id": "equalStart+visibleWall",
+   "label": "Pair: Equal start (East draws first) + Visible draw wall",
+   "parts": [
+    "equalStart",
+    "visibleWall"
+   ],
+   "gain": 0.030516265414929467,
+   "gainLo": 0.017042555862536522,
+   "gainHi": 0.04398997496732241,
+   "handGain": 0.007008063948015966,
+   "ruleCost": 3.5,
+   "drift": 0.15126102843212016,
+   "cost": 4.256305142160601,
+   "mbEdge": 0.4589327877096377,
+   "mmEdge": 0.12672331598400843,
+   "strongBenefit": true,
+   "lengthChange": -0.056650791763336095,
+   "upsetMatch": 0.02388888888888888,
+   "top3At16": 0.732,
+   "handsToTell": 83,
+   "ladderMonotone": true
+  },
+  {
+   "id": "equalStart",
+   "label": "R Equal start (East draws first)",
+   "parts": [
+    "equalStart"
+   ],
+   "gain": 0.0010506773667005032,
+   "gainLo": -0.013117541827829654,
+   "gainHi": 0.01521889656123066,
+   "handGain": 0.00009341307237460683,
+   "ruleCost": 0.5,
+   "drift": 0.0013210912643712206,
+   "cost": 0.506605456321856,
+   "mbEdge": 0.3744335044750559,
+   "mmEdge": 0.08752349942348686,
+   "strongBenefit": true,
+   "lengthChange": 0.00011719552967615066,
+   "upsetMatch": 0.030916666666666683,
+   "top3At16": 0.759,
+   "handsToTell": 127,
+   "ladderMonotone": true
+  },
+  {
+   "id": "flat+noFlowers+drawTwo",
+   "label": "Combo: flat + no flowers + draw 2",
+   "parts": [
+    "flatPay",
+    "noFlowers",
+    "drawTwo"
+   ],
+   "gain": 0.15419984235088624,
+   "gainLo": 0.14328992541108257,
+   "gainHi": 0.1651097592906899,
+   "handGain": 0.05888566311513535,
+   "ruleCost": 4.25,
+   "drift": 0.37646680137533517,
+   "cost": 6.132334006876675,
+   "mbEdge": 0.4391040217038321,
+   "mmEdge": 0.08436386000603295,
+   "strongBenefit": true,
+   "lengthChange": -0.11100520569451844,
+   "upsetMatch": 0.021881944444444437,
+   "top3At16": 0.8025,
+   "handsToTell": 58,
+   "ladderMonotone": true
+  },
+  {
+   "id": "flat+noFlowers",
+   "label": "Combo: flat pay + no flowers",
+   "parts": [
+    "flatPay",
+    "noFlowers"
+   ],
+   "gain": 0.0797980879810668,
+   "gainLo": 0.06834925733763404,
+   "gainHi": 0.09124691862449956,
+   "handGain": 0.02280063348051914,
+   "ruleCost": 2.25,
+   "drift": 0.3235118793351686,
+   "cost": 3.8675593966758433,
+   "mbEdge": 0.30900897646820713,
+   "mmEdge": 0.060326114619048674,
+   "strongBenefit": false,
+   "lengthChange": 0.10189979875719746,
+   "upsetMatch": 0.03617361111111112,
+   "top3At16": 0.7305,
+   "handsToTell": 150,
+   "ladderMonotone": true
+  },
+  {
+   "id": "flatPay",
+   "label": "C+ Flat pay (faan, cap 8)",
+   "parts": [
+    "flatPay"
+   ],
+   "gain": 0.1061350664167422,
+   "gainLo": 0.0948555402532471,
+   "gainHi": 0.11741459258023729,
+   "handGain": 0.033474901440782384,
+   "ruleCost": 1,
+   "drift": 0.0024932772748630684,
+   "cost": 1.0124663863743153,
+   "mbEdge": 0.34375384341717613,
+   "mmEdge": 0.040501543775097744,
+   "strongBenefit": false,
+   "lengthChange": -0.00003802620909720833,
+   "upsetMatch": 0.029732638888888895,
+   "top3At16": 0.749,
+   "handsToTell": 309,
+   "ladderMonotone": false
+  },
+  {
+   "id": "luckyHand",
+   "label": "C- Lucky hand (1 in 10 pays 5x)",
+   "parts": [
+    "luckyHand"
+   ],
+   "gain": -0.11355958368424512,
+   "gainLo": -0.13115500354271895,
+   "gainHi": -0.0959641638257713,
+   "handGain": -0.019967667873350706,
+   "ruleCost": 1,
+   "drift": 0,
+   "cost": 1,
+   "mbEdge": 0.37053488878933544,
+   "mmEdge": 0.07486455182768098,
+   "strongBenefit": false,
+   "lengthChange": 0,
+   "upsetMatch": 0.032510416666666674,
+   "top3At16": 0.72825,
+   "handsToTell": 214,
+   "ladderMonotone": true
+  },
+  {
+   "id": "minFaan1",
+   "label": "C+ 1-faan minimum",
+   "parts": [
+    "minFaan1"
+   ],
+   "gain": -0.09059610585164146,
+   "gainLo": -0.11191957002249742,
+   "gainHi": -0.06927264168078551,
+   "handGain": -0.01648954614619659,
+   "ruleCost": 0.5,
+   "drift": 1.479580593255529,
+   "cost": 7.897902966277645,
+   "mbEdge": 0.5206035601155128,
+   "mmEdge": 0.056541882565044756,
+   "strongBenefit": false,
+   "lengthChange": -0.293216981445236,
+   "upsetMatch": 0.03077430555555556,
+   "top3At16": 0.66975,
+   "handsToTell": 272,
+   "ladderMonotone": true
+  },
+  {
+   "id": "noBonus+visibleWall",
+   "label": "Pair: No random bonuses (no flowers, no last-tile faan) + Visible draw wall",
+   "parts": [
+    "noBonus",
+    "visibleWall"
+   ],
+   "gain": 0.004383344123734201,
+   "gainLo": -0.008661762544301845,
+   "gainHi": 0.017428450791770245,
+   "handGain": 0.0004881992258556969,
+   "ruleCost": 4.5,
+   "drift": 0.188011514454461,
+   "cost": 5.440057572272305,
+   "mbEdge": 0.3744311385554708,
+   "mmEdge": 0.13226565600499549,
+   "strongBenefit": true,
+   "lengthChange": 0.04525820185589713,
+   "upsetMatch": 0.02804513888888889,
+   "top3At16": 0.714,
+   "handsToTell": 80,
+   "ladderMonotone": true
+  },
+  {
+   "id": "noBonus",
+   "label": "R No random bonuses (no flowers, no last-tile faan)",
+   "parts": [
+    "noBonus"
+   ],
+   "gain": -0.04354313247838393,
+   "gainLo": -0.05915037697523498,
+   "gainHi": -0.027935887981532875,
+   "handGain": -0.009149803445641431,
+   "ruleCost": 1.5,
+   "drift": 0.332358222499802,
+   "cost": 3.16179111249901,
+   "mbEdge": 0.3174358069877288,
+   "mmEdge": 0.08571550229071834,
+   "strongBenefit": false,
+   "lengthChange": 0.10211424164128591,
+   "upsetMatch": 0.0371527777777778,
+   "top3At16": 0.7175,
+   "handsToTell": 137,
+   "ladderMonotone": true
+  },
+  {
+   "id": "noFlowers",
+   "label": "C+ No flowers",
+   "parts": [
+    "noFlowers"
+   ],
+   "gain": -0.04128541361680782,
+   "gainLo": -0.056842503273796335,
+   "gainHi": -0.025728323959819305,
+   "handGain": -0.008710794522194643,
+   "ruleCost": 1.25,
+   "drift": 0.32394049689692506,
+   "cost": 2.869702484484625,
+   "mbEdge": 0.320681542539003,
+   "mmEdge": 0.08515553242903377,
+   "strongBenefit": false,
+   "lengthChange": 0.1020550204959707,
+   "upsetMatch": 0.036406250000000015,
+   "top3At16": 0.71725,
+   "handsToTell": 142,
+   "ladderMonotone": true
+  },
+  {
+   "id": "openWallTop",
+   "label": "C+ Open top wall tile",
+   "parts": [
+    "openWallTop"
+   ],
+   "gain": 0.014431576647966238,
+   "gainLo": 0.0005394200542627858,
+   "gainHi": 0.028323733241669688,
+   "handGain": 0.0031599008357943784,
+   "ruleCost": 2,
+   "drift": 0.026068652696277696,
+   "cost": 2.1303432634813886,
+   "mbEdge": 0.4011769324765169,
+   "mmEdge": 0.09551650802594597,
+   "strongBenefit": true,
+   "lengthChange": -0.008881769191196653,
+   "upsetMatch": 0.0287951388888889,
+   "top3At16": 0.77275,
+   "handsToTell": 94,
+   "ladderMonotone": true
+  },
+  {
+   "id": "pass3",
+   "label": "C+ Pass 3 after deal",
+   "parts": [
+    "pass3"
+   ],
+   "gain": 0.017909771320904988,
+   "gainLo": 0.0031864867058053904,
+   "gainHi": 0.03263305593600459,
+   "handGain": 0.003662561941704376,
+   "ruleCost": 1.5,
+   "drift": 0.249234199000834,
+   "cost": 2.74617099500417,
+   "mbEdge": 0.4650815079943613,
+   "mmEdge": 0.17417651981140062,
+   "strongBenefit": true,
+   "lengthChange": -0.09967214862263318,
+   "upsetMatch": 0.026624999999999996,
+   "top3At16": 0.81,
+   "handsToTell": 53,
+   "ladderMonotone": true
+  },
+  {
+   "id": "publicPick+draft",
+   "label": "Pair: Public tile market + Opening draft (10 dealt + 3 drafted)",
+   "parts": [
+    "publicPick",
+    "draft"
+   ],
+   "gain": 0.03588196525193976,
+   "gainLo": 0.022322201254372315,
+   "gainHi": 0.04944172924950721,
+   "handGain": 0.008858066393639522,
+   "ruleCost": 7,
+   "drift": 0.7814384874808724,
+   "cost": 10.907192437404362,
+   "mbEdge": 0.44903035340597885,
+   "mmEdge": 0.1323324551274394,
+   "strongBenefit": true,
+   "lengthChange": -0.38446912996501126,
+   "upsetMatch": 0.02418055555555555,
+   "top3At16": 0.8065,
+   "handsToTell": 60,
+   "ladderMonotone": true
+  },
+  {
+   "id": "publicPick+equalStart",
+   "label": "Pair: Public tile market + Equal start (East draws first)",
+   "parts": [
+    "publicPick",
+    "equalStart"
+   ],
+   "gain": 0.04468354361610716,
+   "gainLo": 0.031234631033338477,
+   "gainHi": 0.05813245619887584,
+   "handGain": 0.011930474747830946,
+   "ruleCost": 3.5,
+   "drift": 0.6713350312722002,
+   "cost": 6.856675156361001,
+   "mbEdge": 0.43876913066995155,
+   "mmEdge": 0.11190389084319369,
+   "strongBenefit": true,
+   "lengthChange": -0.30844959509100345,
+   "upsetMatch": 0.024399305555555556,
+   "top3At16": 0.78175,
+   "handsToTell": 67,
+   "ladderMonotone": true
+  },
+  {
+   "id": "publicPick+noBonus",
+   "label": "Pair: Public tile market + No random bonuses (no flowers, no last-tile faan)",
+   "parts": [
+    "publicPick",
+    "noBonus"
+   ],
+   "gain": 0.04568179347764201,
+   "gainLo": 0.031801846357699524,
+   "gainHi": 0.05956174059758449,
+   "handGain": 0.011662140850356342,
+   "ruleCost": 4.5,
+   "drift": 0.514024499330387,
+   "cost": 7.070122496651935,
+   "mbEdge": 0.46696554307024274,
+   "mmEdge": 0.16019027747470316,
+   "strongBenefit": true,
+   "lengthChange": -0.17411686856661612,
+   "upsetMatch": 0.022006944444444423,
+   "top3At16": 0.819,
+   "handsToTell": 45,
+   "ladderMonotone": true
+  },
+  {
+   "id": "publicPick+tokens",
+   "label": "Pair: Public tile market + Draw tokens (2 a hand, see 3 take 1)",
+   "parts": [
+    "publicPick",
+    "tokens"
+   ],
+   "gain": 0.025180452422991717,
+   "gainLo": 0.010986084346841285,
+   "gainHi": 0.03937482049914215,
+   "handGain": 0.0072640276716212995,
+   "ruleCost": 6,
+   "drift": 0.7570263018753837,
+   "cost": 9.785131509376917,
+   "mbEdge": 0.423769826277423,
+   "mmEdge": 0.11749510586762779,
+   "strongBenefit": true,
+   "lengthChange": -0.3490779501442113,
+   "upsetMatch": 0.025409722222222215,
+   "top3At16": 0.783,
+   "handsToTell": 70,
+   "ladderMonotone": true
+  },
+  {
+   "id": "publicPick+visibleWall",
+   "label": "Pair: Public tile market + Visible draw wall",
+   "parts": [
+    "publicPick",
+    "visibleWall"
+   ],
+   "gain": 0.03950779438583418,
+   "gainLo": 0.02591945697681107,
+   "gainHi": 0.053096131794857296,
+   "handGain": 0.01059622129204485,
+   "ruleCost": 6,
+   "drift": 0.7159282779977426,
+   "cost": 9.579641389988712,
+   "mbEdge": 0.4787647062881108,
+   "mmEdge": 0.13934968131777173,
+   "strongBenefit": true,
+   "lengthChange": -0.32975331120228757,
+   "upsetMatch": 0.023704861111111114,
+   "top3At16": 0.7585,
+   "handsToTell": 69,
+   "ladderMonotone": true
+  },
+  {
+   "id": "publicPick",
+   "label": "C+ Public pick (3 face-up tiles)",
+   "parts": [
+    "publicPick"
+   ],
+   "gain": 0.03566164108161329,
+   "gainLo": 0.02133977608844886,
+   "gainHi": 0.04998350607477772,
+   "handGain": 0.008853810028483983,
+   "ruleCost": 3,
+   "drift": 0.6622039421607433,
+   "cost": 6.311019710803716,
+   "mbEdge": 0.42700796853549444,
+   "mmEdge": 0.12830073995520885,
+   "strongBenefit": true,
+   "lengthChange": -0.3010916794758368,
+   "upsetMatch": 0.024347222222222215,
+   "top3At16": 0.7795,
+   "handsToTell": 66,
+   "ladderMonotone": true
+  },
+  {
+   "id": "seatStreams",
+   "label": "B3. Seat-locked draws (claims never shift draws)",
+   "parts": [
+    "seatStreams"
+   ],
+   "gain": -0.019724105070147546,
+   "gainLo": -0.03404477129342833,
+   "gainHi": -0.005403438846866761,
+   "handGain": -0.0048967877324192985,
+   "ruleCost": 0.5,
+   "drift": 0.06082053440539026,
+   "cost": 0.8041026720269513,
+   "mbEdge": 0.36676238065260724,
+   "mmEdge": 0.0709083993857365,
+   "strongBenefit": false,
+   "lengthChange": -0.014746065183467882,
+   "upsetMatch": 0.03097569444444446,
+   "top3At16": 0.7435,
+   "handsToTell": 152,
+   "ladderMonotone": true
+  },
+  {
+   "id": "spicyPay",
+   "label": "C- Uncapped doubling",
+   "parts": [
+    "spicyPay"
+   ],
+   "gain": -0.4900676604361828,
+   "gainLo": -0.5234035435646266,
+   "gainHi": -0.456731777307739,
+   "handGain": -0.048468737262211695,
+   "ruleCost": 1,
+   "drift": 0.0003821481985459496,
+   "cost": 1.0019107409927297,
+   "mbEdge": 0.4044155048974393,
+   "mmEdge": 0.13847886853779592,
+   "strongBenefit": true,
+   "lengthChange": 0.000023065077649153665,
+   "upsetMatch": 0.031065972222222227,
+   "top3At16": 0.73725,
+   "handsToTell": 502,
+   "ladderMonotone": true
+  },
+  {
+   "id": "tokens+draft",
+   "label": "Pair: Draw tokens (2 a hand, see 3 take 1) + Opening draft (10 dealt + 3 drafted)",
+   "parts": [
+    "tokens",
+    "draft"
+   ],
+   "gain": 0.0375458316580084,
+   "gainLo": 0.022515313411832633,
+   "gainHi": 0.052576349904184166,
+   "handGain": 0.009258887264353782,
+   "ruleCost": 7,
+   "drift": 0.34415877384095134,
+   "cost": 8.720793869204757,
+   "mbEdge": 0.4825218294481505,
+   "mmEdge": 0.11841114330967967,
+   "strongBenefit": true,
+   "lengthChange": -0.1739275167467269,
+   "upsetMatch": 0.025559027777777767,
+   "top3At16": 0.7935,
+   "handsToTell": 69,
+   "ladderMonotone": true
+  },
+  {
+   "id": "tokens+equalStart",
+   "label": "Pair: Draw tokens (2 a hand, see 3 take 1) + Equal start (East draws first)",
+   "parts": [
+    "tokens",
+    "equalStart"
+   ],
+   "gain": 0.017733305022683443,
+   "gainLo": 0.0034961152195210256,
+   "gainHi": 0.03197049482584586,
+   "handGain": 0.003895029457857198,
+   "ruleCost": 3.5,
+   "drift": 0.16619161276946562,
+   "cost": 4.330958063847328,
+   "mbEdge": 0.3892614827391058,
+   "mmEdge": 0.07705262334722436,
+   "strongBenefit": false,
+   "lengthChange": -0.07324860865373672,
+   "upsetMatch": 0.02704861111111111,
+   "top3At16": 0.754,
+   "handsToTell": 121,
+   "ladderMonotone": true
+  },
+  {
+   "id": "tokens+noBonus",
+   "label": "Pair: Draw tokens (2 a hand, see 3 take 1) + No random bonuses (no flowers, no last-tile faan)",
+   "parts": [
+    "tokens",
+    "noBonus"
+   ],
+   "gain": -0.02414823525248555,
+   "gainLo": -0.039118229781309494,
+   "gainHi": -0.00917824072366161,
+   "handGain": -0.005500668248869536,
+   "ruleCost": 4.5,
+   "drift": 0.21906520903373947,
+   "cost": 5.595326045168697,
+   "mbEdge": 0.35526302188665676,
+   "mmEdge": 0.1124728663880275,
+   "strongBenefit": true,
+   "lengthChange": 0.04112877373112056,
+   "upsetMatch": 0.030267361111111113,
+   "top3At16": 0.736,
+   "handsToTell": 135,
+   "ladderMonotone": true
+  },
+  {
+   "id": "tokens+visibleWall",
+   "label": "Pair: Draw tokens (2 a hand, see 3 take 1) + Visible draw wall",
+   "parts": [
+    "tokens",
+    "visibleWall"
+   ],
+   "gain": 0.032807868749090585,
+   "gainLo": 0.01832063233857232,
+   "gainHi": 0.04729510515960885,
+   "handGain": 0.0081731769140896,
+   "ruleCost": 6,
+   "drift": 0.2849361851855581,
+   "cost": 7.42468092592779,
+   "mbEdge": 0.46581352169985785,
+   "mmEdge": 0.09807381361478135,
+   "strongBenefit": true,
+   "lengthChange": -0.12218085919596078,
+   "upsetMatch": 0.023944444444444442,
+   "top3At16": 0.76575,
+   "handsToTell": 75,
+   "ladderMonotone": true
+  },
+  {
+   "id": "tokens",
+   "label": "R Draw tokens (2 a hand, see 3 take 1)",
+   "parts": [
+    "tokens"
+   ],
+   "gain": 0.015260221204875912,
+   "gainLo": 0.0008856159617388077,
+   "gainHi": 0.02963482644801302,
+   "handGain": 0.002926966652321089,
+   "ruleCost": 3,
+   "drift": 0.16776612542634586,
+   "cost": 3.8388306271317294,
+   "mbEdge": 0.39354860602638403,
+   "mmEdge": 0.07375044521525459,
+   "strongBenefit": false,
+   "lengthChange": -0.07258127985310658,
+   "upsetMatch": 0.02756944444444445,
+   "top3At16": 0.75175,
+   "handsToTell": 116,
+   "ladderMonotone": true
+  },
+  {
+   "id": "visibleWall",
+   "label": "R Visible draw wall",
+   "parts": [
+    "visibleWall"
+   ],
+   "gain": 0.029846326306565252,
+   "gainLo": 0.017030664090847497,
+   "gainHi": 0.042661988522283006,
+   "handGain": 0.007211867419865577,
+   "ruleCost": 3,
+   "drift": 0.15027898662574982,
+   "cost": 3.751394933128749,
+   "mbEdge": 0.4482466945045383,
+   "mmEdge": 0.12136116465839186,
+   "strongBenefit": true,
+   "lengthChange": -0.05659172646314026,
+   "upsetMatch": 0.024253472222222214,
+   "top3At16": 0.73075,
+   "handsToTell": 83,
+   "ladderMonotone": true
+  }
+ ],
+ "frontier": [
+  "openWallTop",
+  "pass3",
+  "visibleWall",
+  "equalStart+visibleWall",
+  "charleston+noBonus",
+  "flat+noFlowers+drawTwo"
+ ],
+ "inter": [
+  {
+   "a": "charleston",
+   "b": "publicPick",
+   "i": -0.050676970882378436
+  },
+  {
+   "a": "charleston",
+   "b": "tokens",
+   "i": -0.009156883973067687
+  },
+  {
+   "a": "charleston",
+   "b": "draft",
+   "i": -0.007668389314200441
+  },
+  {
+   "a": "charleston",
+   "b": "equalStart",
+   "i": 0.033653591787733195
+  },
+  {
+   "a": "charleston",
+   "b": "noBonus",
+   "i": 0.08056864622709292
+  },
+  {
+   "a": "charleston",
+   "b": "visibleWall",
+   "i": -0.01993017750824133
+  },
+  {
+   "a": "doubleCharleston",
+   "b": "publicPick",
+   "i": -0.05651820533045537
+  },
+  {
+   "a": "doubleCharleston",
+   "b": "tokens",
+   "i": -0.018990119076306877
+  },
+  {
+   "a": "doubleCharleston",
+   "b": "draft",
+   "i": -0.006514484525735886
+  },
+  {
+   "a": "doubleCharleston",
+   "b": "equalStart",
+   "i": 0.03566831831228634
+  },
+  {
+   "a": "doubleCharleston",
+   "b": "noBonus",
+   "i": 0.08244390477287944
+  },
+  {
+   "a": "doubleCharleston",
+   "b": "visibleWall",
+   "i": -0.03122858820892349
+  },
+  {
+   "a": "publicPick",
+   "b": "tokens",
+   "i": -0.02574140986349749
+  },
+  {
+   "a": "publicPick",
+   "b": "draft",
+   "i": -0.026167764249383052
+  },
+  {
+   "a": "publicPick",
+   "b": "equalStart",
+   "i": 0.007971225167793361
+  },
+  {
+   "a": "publicPick",
+   "b": "noBonus",
+   "i": 0.05356328487441264
+  },
+  {
+   "a": "publicPick",
+   "b": "visibleWall",
+   "i": -0.026000173002344362
+  },
+  {
+   "a": "tokens",
+   "b": "draft",
+   "i": -0.004102477966577034
+  },
+  {
+   "a": "tokens",
+   "b": "equalStart",
+   "i": 0.0014224064511070278
+  },
+  {
+   "a": "tokens",
+   "b": "noBonus",
+   "i": 0.004134676021022465
+  },
+  {
+   "a": "tokens",
+   "b": "visibleWall",
+   "i": -0.012298678762350579
+  },
+  {
+   "a": "draft",
+   "b": "equalStart",
+   "i": -0.008518553979383059
+  },
+  {
+   "a": "draft",
+   "b": "noBonus",
+   "i": 0.02294390420645731
+  },
+  {
+   "a": "draft",
+   "b": "visibleWall",
+   "i": -0.017195356475328327
+  },
+  {
+   "a": "equalStart",
+   "b": "noBonus",
+   "i": -0.001040933681640821
+  },
+  {
+   "a": "equalStart",
+   "b": "visibleWall",
+   "i": -0.0003807382583362884
+  },
+  {
+   "a": "noBonus",
+   "b": "visibleWall",
+   "i": 0.018080150295552877
+  }
+ ],
+ "predFrontier": [
+  {
+   "set": [
+    "equalStart"
+   ],
+   "gain": 0.0010506773667005032,
+   "cost": 0.5
+  },
+  {
+   "set": [
+    "charleston"
+   ],
+   "gain": 0.013562130506360015,
+   "cost": 2
+  },
+  {
+   "set": [
+    "charleston",
+    "equalStart"
+   ],
+   "gain": 0.04826639966079371,
+   "cost": 2.5
+  },
+  {
+   "set": [
+    "doubleCharleston",
+    "equalStart"
+   ],
+   "gain": 0.05079115643596521,
+   "cost": 3
+  },
+  {
+   "set": [
+    "charleston",
+    "equalStart",
+    "noBonus"
+   ],
+   "gain": 0.08425097972786189,
+   "cost": 4
+  },
+  {
+   "set": [
+    "doubleCharleston",
+    "equalStart",
+    "noBonus"
+   ],
+   "gain": 0.0886509950488199,
+   "cost": 4.5
+  },
+  {
+   "set": [
+    "charleston",
+    "publicPick",
+    "noBonus"
+   ],
+   "gain": 0.08913559932871651,
+   "cost": 6.5
+  },
+  {
+   "set": [
+    "charleston",
+    "publicPick",
+    "equalStart",
+    "noBonus"
+   ],
+   "gain": 0.13077015996930275,
+   "cost": 7
+  },
+  {
+   "set": [
+    "charleston",
+    "publicPick",
+    "equalStart",
+    "noBonus",
+    "visibleWall"
+   ],
+   "gain": 0.1323855478024989,
+   "cost": 10
+  },
+  {
+   "set": [
+    "charleston",
+    "publicPick",
+    "draft",
+    "equalStart",
+    "noBonus"
+   ],
+   "gain": 0.13774744505250303,
+   "cost": 11
+  }
+ ]
+}
