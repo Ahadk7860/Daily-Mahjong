@@ -97,7 +97,7 @@ html.signed-in .mail-link{display:grid}
 .site-menu-rows i{font-style:normal;display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#F3EEDC;color:#14291E;font:700 12px/1 var(--font-ui,Arial,Helvetica,sans-serif);margin-left:8px;vertical-align:2px}
 .site-menu-rows i:empty{display:none}
 
-/* ---- The side rail (?nav=rail while it is tried out; site-nav.js) ----
+/* ---- The side rail (site-nav.js) ----
    170 px with labels from 1280 px, 56 px icons only from 900 to 1279 px. Phones keep the header. */
 .site-rail{display:none}
 @media(min-width:900px){
