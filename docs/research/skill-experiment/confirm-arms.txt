@@ -1,0 +1,1 @@
+normal,charleston,charleston+noBonus,doubleCharleston+noBonus,pass3,draft,all8-charleston

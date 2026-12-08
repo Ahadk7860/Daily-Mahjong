@@ -256,5 +256,7 @@ export function playHand(arm: Arm, seed: number, dealer: number, seatLevels: Lev
   return { deltas: g.scores.slice(), winner: r.type === 'win' ? r.winner! : null, faan: r.faan ?? 0, selfDraw: !!r.selfDraw, discards: g.discardCount, ms: performance.now() - t0 };
 }
 
-// Deterministic seeds so every arm sees the same deals.
-export const dealSeed = (stream: number, i: number): number => (Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(stream + 7, 0x85ebca6b)) >>> 0;
+// Deterministic seeds so every arm sees the same deals. SKILL_DEAL_OFFSET (env) moves every
+// stream to a fresh set of deals, for the confirmation rerun.
+const DEAL_OFFSET = Number(globalThis.process?.env?.SKILL_DEAL_OFFSET ?? 0) || 0;
+export const dealSeed = (stream: number, i: number): number => (Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(stream + 7 + DEAL_OFFSET, 0x85ebca6b)) >>> 0;
