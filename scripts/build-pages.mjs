@@ -31,6 +31,7 @@ export const PAGES = [
   { page: 'inbox', script: 'inbox/inbox.js', account: true },
   { page: 'profile', script: 'profile/profile.js', account: true },
   { page: 'tournaments', script: 'tournaments/tournaments.js', account: false },
+  { page: 'lobby', script: 'lobby/lobby.js', account: false },
 ];
 const SHARED = ['account-ui.js', 'site-nav.js'];
 const START = '<!-- build:modules (written by `npm run build`, do not edit) -->';

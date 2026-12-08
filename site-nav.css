@@ -40,13 +40,14 @@ html.menu-open{overflow:hidden}
 .site-menu-event .button{width:100%;min-height:48px}
 .site-menu .button:hover{transform:none}
 .site-menu-rows{list-style:none;margin:0;padding:0}
-.site-menu-rows a{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;min-height:56px;padding:11px 12px;border-radius:10px;border-bottom:1px solid #9fd5af14}
+.site-menu-rows a{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:0 12px;min-height:56px;padding:11px 12px;border-radius:10px;border-bottom:1px solid #9fd5af14}
 .site-menu-rows li:last-child a{border-bottom:0}
 .site-menu-rows a:hover,.site-menu-account:hover{background:#253a2f}
 .site-menu-rows a:focus-visible,.site-menu-account:focus-visible{outline:3px solid #4BE653;outline-offset:-3px}
 .site-menu-rows b{font-size:17px;font-weight:600}
-.site-menu-rows span{grid-column:2;color:#9fb5a3;font-size:22px}
+.site-menu-rows a>span:not(.rail-icon){grid-column:3;color:#9fb5a3;font-size:22px}
 .site-menu-rows a[aria-current=page] b{color:#4BE653}
+.site-menu-rows .rail-icon{display:grid;place-items:center;width:30px;height:30px}.site-menu-rows .rail-icon img{width:30px;height:30px;object-fit:contain;filter:drop-shadow(0 2px 3px #0007)}
 .site-menu-foot{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom));border-top:1px solid #cfe8d62b;background:#06110e}
 .site-menu-foot .button{min-height:48px;width:100%;padding-inline:12px}
 .button-ivory{background:#F3EEDC;color:#14291E;border-color:#F3EEDC}
@@ -110,9 +111,23 @@ html.has-rail .site-rail{position:fixed;z-index:20;inset:0 auto 0 0;width:170px;
 .rail-rows a,.rail-tonight,.rail-me{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 10px;border-radius:10px;font-size:15px;font-weight:600;color:#e6e9dd}
 .rail-rows a:hover,.rail-tonight:hover,.rail-me:hover,.rail-tool:hover{background:#253a2f}
 .rail-rows a[aria-current=page]{background:#253a2f;color:#4BE653}
+.rail-has-fly{position:relative}
+.rail-fly{display:none;position:absolute;z-index:30;left:100%;top:-8px;padding-left:10px}
+.rail-has-fly:hover .rail-fly,.rail-has-fly:focus-within .rail-fly,.rail-has-fly.is-open .rail-fly{display:block}
+.rail-fly ul{list-style:none;margin:0;padding:8px;width:320px;display:grid;gap:2px;background:#1b2b23;border:1px solid #cfe8d633;border-radius:12px;box-shadow:0 18px 50px #000a}
+.rail-fly a{display:flex;align-items:center;gap:14px;min-height:60px;padding:10px 12px;border-radius:10px;color:#f1ebd8}
+.rail-fly a:hover{background:#253a2f}
+.rail-fly a:focus-visible{outline:3px solid #4BE653;outline-offset:-3px}
+.rail-fly img{width:36px;height:36px;flex:none;object-fit:contain;filter:drop-shadow(0 2px 3px #0007)}
+.rail-fly b{display:block;font-size:16px}
+.rail-fly small{display:block;font-size:13px;font-weight:400;color:#b9c7bb;line-height:1.35}
+@media(prefers-reduced-motion:no-preference){.rail-has-fly:hover .rail-fly ul{animation:rail-fly-in .14s ease-out}}
+@keyframes rail-fly-in{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
 .rail-rows a:focus-visible,.rail-tonight:focus-visible,.rail-me:focus-visible,.rail-tool:focus-visible{outline:3px solid #4BE653;outline-offset:-3px}
 .rail-icon{display:grid;place-items:center;width:24px;height:24px;flex:none}
 .rail-icon svg{width:24px;height:24px}
+.rail-icon.is-art{width:28px;height:28px}
+.rail-icon.is-art img{width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 2px 3px #0007)}
 .rail-tonight{margin-top:10px;border:1px solid #cfe8d633;align-items:flex-start}
 .rail-tonight i{width:8px;height:8px;margin:7px 8px 0 8px;border-radius:50%;background:#7d9a82;flex:none}
 .rail-tonight.is-live i{background:#4BE653;box-shadow:0 0 10px #4BE653}
@@ -120,6 +135,7 @@ html.has-rail .site-rail{position:fixed;z-index:20;inset:0 auto 0 0;width:170px;
 .rail-tonight small{display:block;font-size:13px;font-weight:400;color:#c5d1c6}
 .rail-foot{margin-top:auto;display:grid;gap:8px}
 .rail-me img{height:34px;width:auto;flex:none}
+.rail-me{min-width:0;overflow:hidden}
 .rail-me .rail-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rail-tools{display:flex;gap:4px;padding:0 4px}
 .rail-tool{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:10px;color:#e6e9dd}
@@ -135,7 +151,7 @@ html.has-rail .site-rail{position:fixed;z-index:20;inset:0 auto 0 0;width:170px;
 html.has-rail body{padding-left:64px}
 html.has-rail .site-rail{width:64px;padding-inline:8px;align-items:center}
 .site-rail .rail-label,.rail-brand span,.rail-tonight span,.rail-lang{display:none}
-.rail-rows a,.rail-me,.rail-tonight{justify-content:center;padding:8px}
+.rail-rows>li>a,.rail-me,.rail-tonight{justify-content:center;padding:8px}
 .rail-tonight{border:0;align-items:center}
 .rail-tonight i{margin:0}
 .rail-tools{flex-direction:column;padding:0}

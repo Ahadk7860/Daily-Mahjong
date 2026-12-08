@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="/build/s/i18n-boot-ae935fcff2.js" data-src="/i18n-boot.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#06110e">
+<meta name="description" content="Play Hong Kong Mahjong online at Cloud Mahjong: a table with people, practice against bots, or the free Nightly 7 tournament.">
+<title>Play — Cloud Mahjong</title>
+<link rel="stylesheet" href="/build/s/marketing-7091f157be.css" data-src="/marketing.css"><link rel="stylesheet" href="/build/s/storefront-15be2c6281.css" data-src="/storefront.css"><link rel="stylesheet" href="/build/s/ui-c602ec6d9c.css" data-src="/ui.css"><link rel="stylesheet" href="/build/s/account-ui-ee880ca40a.css" data-src="/account-ui.css"><link rel="stylesheet" href="/build/s/lobby/lobby-0359af76d8.css" data-src="/lobby/lobby.css">
+<script src="/build/s/brand.config-6378d7ae0e.js" data-src="/brand.config.js" defer></script><script src="/build/s/marketing-7e84828d87.js" data-src="/marketing.js" defer></script>
+<!-- build:modules (written by `npm run build`, do not edit) -->
+<link rel="modulepreload" href="/build/chunks/chunk-424MHUYU.js">
+<link rel="modulepreload" href="/build/chunks/chunk-FQHQKSLW.js">
+<link rel="modulepreload" href="/build/chunks/chunk-ZEG5WPYK.js">
+<script type="module" src="/build/account-ui-DHE3IURR.js"></script>
+<script type="module" src="/build/lobby/lobby-M5CO6OU6.js"></script>
+<script type="module" src="/build/site-nav-TAZZWIX5.js"></script>
+<!-- /build:modules -->
+<link rel="stylesheet" href="/build/s/site-nav-4d62d6d759.css" data-src="/site-nav.css">
+</head>
+<body>
+<header class="site-header guide-header">
+<a class="brand navbar-brand" href="/" aria-label="Cloud Mahjong home"><img class="navbar-icon" src="/assets/branding/cloud-mahjong/icon-128.png" data-asset="navbarIcon" alt="" width="98" height="128"></a>
+<nav class="main-nav" aria-label="Main navigation"><a href="/#play">Play</a><a href="/tournaments/">Tournaments</a><a href="/learn/">Learn</a><a href="/#about">Our house</a></nav>
+<div class="account-nav"><button class="button button-outline" data-account="login">Log in</button><button class="button button-jade" data-account="signup">Sign up</button></div>
+</header>
+<aside class="status-line" aria-label="Tonight’s tournament"><p><a href="/tournaments/"><i aria-hidden="true"></i><span data-status-text>Nightly 7 tonight at 7 PM Pacific</span> <u>See tournaments</u></a></p></aside>
+<main class="lobby-main section-shell">
+<div class="lobby-stage" aria-hidden="true"><div class="mj-table"><div class="mj-rim"></div><div class="mj-felt"></div></div></div>
+<section class="lobby-pick" aria-labelledby="lobby-title">
+<h1 id="lobby-title">Play</h1>
+<p>Hong Kong rules, four to a table.</p>
+<ul class="lobby-options">
+<li class="is-main"><a href="/play/?new"><img src="/assets/icons/online.796fc809.webp" alt="" width="64" height="64"><span><b>Play online</b><small>Sit at a table with people. Bots fill any empty seats.</small></span><span class="go" aria-hidden="true">›</span></a></li>
+<li><a href="/play/"><img src="/assets/icons/bots.69814603.webp" alt="" width="64" height="64"><span><b>Play bots</b><small>Practice any time, from easy to master.</small></span><span class="go" aria-hidden="true">›</span></a></li>
+<li><a href="/tournaments/"><img src="/assets/icons/tournaments.9997f67e.webp" alt="" width="64" height="64"><span><b>Tournaments</b><small>The Nightly 7: free, one hour, every night at 7 PM Pacific.</small></span><span class="go" aria-hidden="true">›</span></a></li>
+</ul>
+<p class="lobby-tonight"><span data-lobby-tonight>Nightly 7 tonight at 7 PM Pacific.</span> <a href="/tournaments/">See tournaments</a></p>
+</section>
+</main>
+
+<footer class="site-footer section-shell"><a class="brand" href="/"><span class="brand-seal" lang="zh-HK">東</span><span data-brand-name>Cloud Mahjong</span></a><p>A little Hong Kong. Every day.</p><a href="/learn/">Learn the rules ↗</a></footer>
+
+<dialog id="account-dialog" class="site-dialog" aria-labelledby="account-title"><button class="dialog-close" aria-label="Close">×</button><h2 id="account-title">Welcome back.</h2></dialog>
+<dialog id="birth-dialog" class="site-dialog" aria-labelledby="birth-title">
+<button class="dialog-close" type="button" aria-label="Close" data-close>×</button>
+<span class="brand-seal" lang="zh-HK">東</span>
+<p class="eyebrow">ONE MORE THING</p>
+<h2 id="birth-title">Your date of birth.</h2>
+<p>Tournaments are for players 18 and over. We ask once and keep it private.</p>
+<form class="account-form" id="birth-form"><input class="account-input" type="date" name="birth" required aria-label="Date of birth" max=""><button class="button button-jade account-wide" type="submit">Save and join</button></form>
+<p class="account-notice account-notice-error" id="birth-error" role="status" hidden></p>
+</dialog>
+</body>
+</html>
