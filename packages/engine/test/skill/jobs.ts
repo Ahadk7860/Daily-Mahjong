@@ -5,7 +5,10 @@ import { LEVELS, armById, dealSeed, playHand, setMistakes } from './sim.ts';
 
 export interface LadderJob { kind: 'ladder'; arm: string; strong: number; weak: number; from: number; to: number; mistakes?: number[] }
 export interface MatchJob { kind: 'matches'; arm: string; from: number; to: number; mistakes?: number[] }
-export type Job = LadderJob | MatchJob;
+// Solo duplicate: every level plays the same deal, in the same seat, against the same three Master bots.
+export interface SoloJob { kind: 'solo'; arm: string; from: number; to: number; mistakes?: number[] }
+export type Job = LadderJob | MatchJob | SoloJob;
+export interface SoloOut { kind: 'solo'; arm: string; scores: number[][]; won: number[][] }   // [deal][level]
 
 export interface LadderOut { kind: 'ladder'; arm: string; strong: number; weak: number; perDeal: number[]; wins: [number, number]; ms: number }
 // One match: 4 players (by lineup index), 4 hand plays. raw/rel are [player][play].
@@ -26,9 +29,24 @@ export function lineup(m: number): number[] {
 
 export const FIELD_TABLES = 6;
 
-export function runJob(job: Job): LadderOut | MatchOut {
+export function runJob(job: Job): LadderOut | MatchOut | SoloOut {
   if (job.mistakes) setMistakes(job.mistakes);
   const arm = armById(job.arm);
+  if (job.kind === 'solo') {
+    const scores: number[][] = [], won: number[][] = [];
+    for (let d = job.from; d < job.to; d++) {
+      const seat = d % 4;
+      const row: number[] = [], w: number[] = [];
+      for (let l = 0; l < LEVELS.length; l++) {
+        const lv = [0, 1, 2, 3].map(s => LEVELS[s === seat ? l : LEVELS.length - 1]);
+        // Same bot seed for every level: the Master bots decide the same way in the same position.
+        const h = playHand(arm, dealSeed(7, d), 0, lv, dealSeed(8, d));
+        row.push(h.deltas[seat]); w.push(h.winner === seat ? 1 : 0);
+      }
+      scores.push(row); won.push(w);
+    }
+    return { kind: 'solo', arm: job.arm, scores, won };
+  }
   if (job.kind === 'ladder') {
     const perDeal: number[] = [];
     const wins: [number, number] = [0, 0];
