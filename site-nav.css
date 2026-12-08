@@ -1,7 +1,7 @@
 /* The crossed-tiles menu button, the side panel and the status line (site-nav.js). */
 
 /* ---- Status line: when tonight's tournament is. Dark, so green stays for buttons. ---- */
-.status-line{position:relative;z-index:5;background:#0b1c13;border-block:1px solid #9fd5af24;color:#cfdccf;text-align:center;padding:9px 20px;font-size:14px;line-height:1.5;min-height:40px}
+.status-line{position:relative;z-index:5;background:#1b2b23;border-block:1px solid #cfe8d633;color:#cfdccf;text-align:center;padding:9px 20px;font-size:14px;line-height:1.5;min-height:40px}
 .status-line p{margin:0}
 .status-line a{display:inline-block;padding:2px 4px}
 .status-line a:hover{color:#f1ebd8}
@@ -28,34 +28,34 @@
 .site-menu-panel{position:absolute;inset:0 auto 0 0;width:min(88vw,360px);display:flex;flex-direction:column;background:#091713;border-right:1px solid #9fd5af30;transform:translateX(-102%);transition:transform .32s cubic-bezier(.22,.8,.24,1);will-change:transform;overflow:hidden}
 .site-menu.is-open .site-menu-panel{transform:none}
 html.menu-open{overflow:hidden}
-.site-menu-top{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:var(--menu-y,12px) 18px 12px 70px;border-bottom:1px solid #9fd5af1f;flex:none}
+.site-menu-top{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:var(--menu-y,12px) 18px 12px 70px;border-bottom:1px solid #cfe8d62b;flex:none}
 .site-menu-brand{display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:16px;min-height:44px}
 .site-menu-brand img{width:28px;height:37px;object-fit:contain}
 .site-menu-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px 14px 20px}
-.site-menu-event{background:#0b2b20;border:1px solid #9fd5af33;border-radius:12px;padding:16px 16px 18px;margin-bottom:14px}
+.site-menu-event{background:#0b2b20;border:1px solid #cfe8d647;border-radius:12px;padding:16px 16px 18px;margin-bottom:14px}
 .site-menu-eyebrow{font-size:11px;font-weight:600;letter-spacing:2px;color:#87dca8;margin:0 0 6px}
 .site-menu-event-text{margin:0 0 14px;line-height:1.45}
 .site-menu-event-text b{display:block;font-size:16px}
-.site-menu-event-text span{display:block;font-size:14px;color:#a9bbab}
+.site-menu-event-text span{display:block;font-size:14px;color:#c5d1c6}
 .site-menu-event .button{width:100%;min-height:48px}
 .site-menu .button:hover{transform:none}
 .site-menu-rows{list-style:none;margin:0;padding:0}
 .site-menu-rows a{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;min-height:56px;padding:11px 12px;border-radius:10px;border-bottom:1px solid #9fd5af14}
 .site-menu-rows li:last-child a{border-bottom:0}
-.site-menu-rows a:hover,.site-menu-account:hover{background:#12291c}
+.site-menu-rows a:hover,.site-menu-account:hover{background:#253a2f}
 .site-menu-rows a:focus-visible,.site-menu-account:focus-visible{outline:3px solid #4BE653;outline-offset:-3px}
 .site-menu-rows b{font-size:17px;font-weight:600}
-.site-menu-rows span{grid-column:2;color:#7d9a82;font-size:22px}
+.site-menu-rows span{grid-column:2;color:#9fb5a3;font-size:22px}
 .site-menu-rows a[aria-current=page] b{color:#4BE653}
-.site-menu-foot{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom));border-top:1px solid #9fd5af1f;background:#06110e}
+.site-menu-foot{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom));border-top:1px solid #cfe8d62b;background:#06110e}
 .site-menu-foot .button{min-height:48px;width:100%;padding-inline:12px}
 .button-ivory{background:#F3EEDC;color:#14291E;border-color:#F3EEDC}
 .button-ivory:hover{background:#fff}
 .site-menu-account{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;min-height:56px;padding:6px 10px;border-radius:10px}
 .site-menu-account img{height:44px;width:auto}
 .site-menu-account b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.site-menu-account small{display:block;font-size:13px;color:#93a897}
-.site-menu-account>span:last-child{color:#7d9a82;font-size:22px}
+.site-menu-account small{display:block;font-size:13px;color:#b9c7bb}
+.site-menu-account>span:last-child{color:#9fb5a3;font-size:22px}
 .site-menu-account>span:nth-child(2){min-width:0}
 
 /* Below 900 px the header is the logo and the button; the links live in the panel. */
@@ -81,7 +81,7 @@ html.signed-in .site-header:has(.lang-header)>.brand{margin-left:0}
 .account-nav .mail-link{align-self:center}
 }
 @media(min-width:900px) and (max-width:1100px){body:not(.home) .site-header .menu-toggle{left:24px}}
-.site-menu-lang{margin-top:18px;padding:14px 4px 4px;border-top:1px solid #9fd5af1f}
+.site-menu-lang{margin-top:18px;padding:14px 4px 4px;border-top:1px solid #cfe8d62b}
 .site-footer .lang-switch{flex-basis:100%;width:max-content;max-width:100%}
 @media(max-width:760px){.status-line{font-size:13px;padding:8px 14px}.status-line u{display:none}}
 @media(prefers-reduced-motion:reduce){.menu-toggle i,.site-menu,.site-menu-panel{transition:none}}
@@ -103,27 +103,27 @@ html.signed-in .mail-link{display:grid}
 @media(min-width:900px){
 html.has-rail body{padding-left:170px}
 html.has-rail .site-header,html.has-rail .status-line{display:none}
-html.has-rail .site-rail{position:fixed;z-index:20;inset:0 auto 0 0;width:170px;display:flex;flex-direction:column;gap:6px;padding:14px 10px calc(12px + env(safe-area-inset-bottom));background:#081410;border-right:1px solid #9fd5af1f;font-family:var(--font-ui,Arial,Helvetica,sans-serif)}
+html.has-rail .site-rail{position:fixed;z-index:20;inset:0 auto 0 0;width:170px;display:flex;flex-direction:column;gap:6px;padding:14px 10px calc(12px + env(safe-area-inset-bottom));background:#0e1b15;border-right:1px solid #cfe8d62b;font-family:var(--font-ui,Arial,Helvetica,sans-serif)}
 .rail-brand{display:flex;align-items:center;gap:10px;padding:6px 8px 14px;font-weight:700;font-size:15px;line-height:1.2}
 .rail-brand img{width:30px;height:auto;flex:none}
 .rail-rows{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .rail-rows a,.rail-tonight,.rail-me{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 10px;border-radius:10px;font-size:15px;font-weight:600;color:#e6e9dd}
-.rail-rows a:hover,.rail-tonight:hover,.rail-me:hover,.rail-tool:hover{background:#12291c}
-.rail-rows a[aria-current=page]{background:#12291c;color:#4BE653}
+.rail-rows a:hover,.rail-tonight:hover,.rail-me:hover,.rail-tool:hover{background:#253a2f}
+.rail-rows a[aria-current=page]{background:#253a2f;color:#4BE653}
 .rail-rows a:focus-visible,.rail-tonight:focus-visible,.rail-me:focus-visible,.rail-tool:focus-visible{outline:3px solid #4BE653;outline-offset:-3px}
 .rail-icon{display:grid;place-items:center;width:24px;height:24px;flex:none}
 .rail-icon svg{width:24px;height:24px}
-.rail-tonight{margin-top:10px;border:1px solid #9fd5af24;align-items:flex-start}
+.rail-tonight{margin-top:10px;border:1px solid #cfe8d633;align-items:flex-start}
 .rail-tonight i{width:8px;height:8px;margin:7px 8px 0 8px;border-radius:50%;background:#7d9a82;flex:none}
 .rail-tonight.is-live i{background:#4BE653;box-shadow:0 0 10px #4BE653}
 .rail-tonight b{display:block;font-size:14px}
-.rail-tonight small{display:block;font-size:13px;font-weight:400;color:#a9bbab}
+.rail-tonight small{display:block;font-size:13px;font-weight:400;color:#c5d1c6}
 .rail-foot{margin-top:auto;display:grid;gap:8px}
 .rail-me img{height:34px;width:auto;flex:none}
 .rail-me .rail-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rail-tools{display:flex;gap:4px;padding:0 4px}
 .rail-tool{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:10px;color:#e6e9dd}
-.rail-tool[aria-current=page]{color:#4BE653;background:#12291c}
+.rail-tool[aria-current=page]{color:#4BE653;background:#253a2f}
 .rail-count{position:absolute;top:4px;right:3px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#F3EEDC;color:#14291E;font:700 11px/18px var(--font-ui,Arial,Helvetica,sans-serif);text-align:center}
 .rail-foot .button{width:100%;min-height:44px;padding-inline:10px;font-size:15px}
 .rail-lang .lang-switch{width:100%;justify-content:space-between}
