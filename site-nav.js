@@ -229,6 +229,8 @@ if (header) {
     document.documentElement.classList.toggle('signed-in', signedIn);
     // The front page reads this to send returning players straight to Home.
     try { if (signedIn) localStorage.setItem('cm:home', '1'); else localStorage.removeItem('cm:home'); } catch { /* storage blocked */ }
+    // On the front page, a confirmed sign-in the instant check missed still goes to Home.
+    if (signedIn && !state.cached) globalThis.cmToHome?.();
     profile = signedIn ? next ?? null : null;
     renderFoot();
     rail?.render();
