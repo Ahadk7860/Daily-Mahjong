@@ -84,3 +84,46 @@ export function calendarFile({ start, end, title = 'Cloud Mahjong: Nightly 7', u
     'BEGIN:VALARM', 'TRIGGER:-PT10M', 'ACTION:DISPLAY', 'DESCRIPTION:Nightly 7 starts in 10 minutes', 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
 }
+
+const KIND = { solo: 'Bots', room: 'Online', tournament: 'Tournament' };
+const BOT = ['', 'Easy bot', 'Medium bot', 'Hard bot', 'Expert bot', 'Master bot'];
+
+/**
+ * Rows for the game history table: your place (by final points, ties share the better place),
+ * your points, and the other players, newest first.
+ */
+export function gameHistory(games = []) {
+  return games.filter((g) => g && Array.isArray(g.seats) && g.seats.length).map((g) => {
+    const me = g.seats.find((s) => s.seat === g.mySeat);
+    const myPoints = me?.points ?? 0;
+    const place = 1 + g.seats.filter((s) => s.points > myPoints).length;
+    return {
+      id: g.id,
+      kind: g.kind,
+      kindLabel: KIND[g.kind] ?? 'Game',
+      ended: g.endedAt ? new Date(g.endedAt) : null,
+      place,
+      points: myPoints,
+      won: place === 1,
+      players: g.seats.map((s) => ({
+        me: s.seat === g.mySeat,
+        name: s.userId ? (s.name ?? 'Player') : (BOT[s.botLevel ?? 0] || 'Bot'),
+        bot: !s.userId,
+        avatar: s.avatar,
+        points: s.points,
+      })),
+    };
+  });
+}
+
+/** The last seven Pacific nights, oldest first, each marked if the player entered that night. */
+export function weekOfNights(entries = [], now = new Date()) {
+  const days = new Set(entries.filter((e) => e.status !== 'withdrawn' && Number.isFinite(startOf(e)))
+    .map((e) => dayNumber(pacificDay(startOf(e)))));
+  const today = dayNumber(pacificDay(now.getTime()));
+  const name = new Intl.DateTimeFormat('en-US', { weekday: 'narrow', timeZone: 'UTC' });
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = today - 6 + i;
+    return { day, letter: name.format(new Date(day * 24 * HOUR)), played: days.has(day), today: day === today };
+  });
+}

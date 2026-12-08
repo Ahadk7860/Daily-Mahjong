@@ -3,7 +3,11 @@
 
 import { el, hasSavedSession } from '/account/dom.js';
 import { avatarTile, isGuestName } from '/account/form-model.js';
-import { tonight, nightsInARow, recentResults, calendarFile, ordinal } from '/home/home-model.js';
+import { tonight, nightsInARow, recentResults, calendarFile, ordinal, gameHistory, weekOfNights } from '/home/home-model.js';
+import { artIcon } from '/lib/icons.js';
+
+const ART = '/assets/home/nightly-table-720.26e44d1b.webp';
+const ART_WIDE = '/assets/home/nightly-table-1280.bdad5fc7.webp';
 
 const root = document.querySelector('#home-root');
 const FLAG = 'cm:home';
@@ -24,8 +28,11 @@ function tonightCard() {
   const calendar = el('a', { class: 'button button-quiet', download: 'nightly-7.ics' }, 'Add to calendar');
   const manage = el('a', { class: 'text-link', href: '/tournaments/' }, 'See the field and rules');
   const last = el('p', { class: 'home-tonight-last' });
+  const art = el('img', { class: 'home-tonight-art', src: ART, srcset: `${ART} 720w, ${ART_WIDE} 1280w`,
+    sizes: '(min-width: 900px) 640px, 100vw', alt: '', width: '720', height: '403', decoding: 'async', fetchpriority: 'low' });
   const node = el('section', { class: 'home-tonight', 'aria-live': 'polite', 'aria-label': 'Tonight’s tournament' },
-    el('div', {}, label, title, detail, when, last),
+    art,
+    el('div', { class: 'home-tonight-copy' }, label, title, detail, when, last),
     el('div', { class: 'home-tonight-actions' }, main, calendar, manage));
   let fileFor = 0;
   const update = () => {
@@ -46,8 +53,53 @@ function tonightCard() {
   return { node, update };
 }
 
-const row = (href, title, note) => el('li', {}, el('a', { href },
-  el('b', {}, title), el('small', {}, note), el('span', { 'aria-hidden': 'true' }, '›')));
+const row = (href, title, note, icon) => el('li', {}, el('a', { href },
+  artIcon(icon, 48, 'home-row-icon'), el('b', {}, title), el('small', {}, note), el('span', { 'aria-hidden': 'true' }, '›')));
+
+// Seven boxes for the last seven nights, filled on the nights the player entered.
+function streakCard(streak) {
+  const week = weekOfNights(entries);
+  return el('section', { class: 'acct-card home-streak', 'aria-labelledby': 'home-streak' },
+    el('div', { class: 'home-card-head' }, artIcon('streak', 44, 'home-card-icon'),
+      el('div', {}, el('h2', { id: 'home-streak' }, streak > 0 ? `${streak}-night streak` : 'Start your streak'),
+        el('p', {}, streak > 0 ? 'Play tonight to keep it going.' : 'Play the Nightly 7 to light the first box.'))),
+    el('ol', { class: 'home-week', 'aria-label': 'The last seven nights' }, week.map((d) => el('li', {
+      class: [d.played ? 'is-played' : '', d.today ? 'is-today' : ''].join(' ').trim() || null,
+      'aria-label': `${d.today ? 'Tonight' : d.letter}: ${d.played ? 'played' : 'not played'}` },
+      el('span', { 'aria-hidden': 'true' }, d.letter), el('i', { 'aria-hidden': 'true' })))));
+}
+
+// Last games, like a chess site's game history: filled in after the page is up.
+const history = el('section', { class: 'home-history', 'aria-labelledby': 'home-history' },
+  el('div', { class: 'home-card-head' }, artIcon('tiles', 44, 'home-card-icon'), el('h2', { id: 'home-history' }, 'Game history')),
+  el('div', { class: 'home-history-body' }, el('p', { class: 'acct-card-note' }, 'Loading your games…')));
+let historyFor = null;
+async function loadHistory() {
+  const body = history.querySelector('.home-history-body');
+  if (!account?.stats?.getRecentGames || historyFor === shown) return;
+  historyFor = shown;
+  let rows = [];
+  try { rows = gameHistory(await account.stats.getRecentGames({ limit: 10 })); } catch (error) { console.error('[home]', error); historyFor = null; }
+  if (!rows.length) {
+    body.replaceChildren(el('div', { class: 'home-history-empty' },
+      el('p', {}, 'Your finished games will show here, with who you played and how you placed.'),
+      el('a', { class: 'button button-jade', href: '/lobby/' }, 'Play a game')));
+    return;
+  }
+  const when = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+  const kindIcon = { solo: 'bots', room: 'online', tournament: 'tournaments' };
+  body.replaceChildren(el('table', { class: 'home-history-table' },
+    el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Game'), el('th', { scope: 'col' }, 'Players'),
+      el('th', { scope: 'col' }, 'Place'), el('th', { scope: 'col' }, 'Points'), el('th', { scope: 'col' }, 'Date'))),
+    el('tbody', {}, rows.map((g) => el('tr', {},
+      el('td', { class: 'home-history-kind' }, artIcon(kindIcon[g.kind] ?? 'tiles', 32, 'home-history-icon'), el('span', {}, g.kindLabel)),
+      el('td', {}, el('ul', { class: 'home-history-players' }, g.players.map((p) => el('li', { class: p.me ? 'is-me' : null },
+        el('img', { src: p.bot ? '/assets/icons/bots.69814603.webp' : `/tiles/${avatarTile(p.avatar)}.webp`, alt: '', width: '20', height: '25', loading: 'lazy' }),
+        el('span', {}, p.name), el('small', {}, String(p.points)))))),
+      el('td', { class: g.won ? 'home-history-place is-win' : 'home-history-place' }, ordinal(g.place)),
+      el('td', { class: g.points >= 0 ? 'home-history-points is-up' : 'home-history-points is-down' }, `${g.points > 0 ? '+' : ''}${g.points}`),
+      el('td', { class: 'home-history-date' }, g.ended ? when.format(g.ended) : ''))))));
+}
 
 function render() {
   const named = !isGuestName(profile.displayName);
@@ -64,20 +116,23 @@ function render() {
     el('div', { class: 'home-grid' },
       el('div', {}, card.node,
         el('nav', { 'aria-label': 'Play' }, el('ul', { class: 'home-rows' },
-          row('/play/', 'Practice', 'A quick game against bots, any time'),
-          row('/new', 'Play with friends', 'Open a private table and share the link'),
-          row('/tournaments/', 'Tournaments', 'Schedule, standings and rules')))),
+          row('/play/', 'Practice', 'A quick game against bots, any time', 'bots'),
+          row('/new', 'Play with friends', 'Open a private table and share the link', 'friends'),
+          row('/tournaments/', 'Tournaments', 'Schedule, standings and rules', 'tournaments')))),
       el('div', {},
         el('section', { class: 'acct-card', 'aria-labelledby': 'home-results' },
-          el('h2', { id: 'home-results' }, 'Your results'),
+          el('div', { class: 'home-card-head' }, artIcon('results', 44, 'home-card-icon'), el('h2', { id: 'home-results' }, 'Your results')),
           results.length
             ? el('ol', { class: 'home-results' }, results.map((r) => el('li', {},
                 el('span', {}, r.name, el('small', {}, day.format(r.start))),
                 el('b', {}, ordinal(r.place)), el('span', { class: 'home-points' }, `${r.points} pts`))))
             : el('p', { class: 'acct-card-note' }, 'No finished tournaments yet. Your places and points will show here after your first Nightly 7.')),
+        streakCard(streak),
         el('a', { class: 'acct-card home-learn', href: '/learn/hong-kong/' },
-          el('img', { src: '/tiles/winds-east.webp', alt: '', width: '100', height: '125', loading: 'lazy' }),
-          el('span', {}, el('b', {}, 'New to Hong Kong rules?'), el('small', {}, 'Faan, calls and winning hands in ten minutes.'))))));
+          artIcon('learn', 56, 'home-learn-icon'),
+          el('span', {}, el('b', {}, 'New to Hong Kong rules?'), el('small', {}, 'Faan, calls and winning hands in ten minutes.'))))),
+    history);
+  loadHistory();
 }
 
 // The last visit's results, so Home draws at once for a returning player and then catches up.
