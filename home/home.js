@@ -3,7 +3,7 @@
 
 import { el, hasSavedSession } from '/account/dom.js';
 import { avatarTile, isGuestName } from '/account/form-model.js';
-import { tonight, nightsInARow, recentResults, calendarFile, ordinal, gameHistory, weekOfNights } from '/home/home-model.js';
+import { tonight, nightsInARow, recentResults, calendarFile, ordinal, gameHistory, weekOfNights, landingUrl } from '/home/home-model.js';
 import { artIcon } from '/lib/icons.js';
 
 const ART = '/assets/home/nightly-table-720.26e44d1b.webp';
@@ -11,7 +11,7 @@ const ART_WIDE = '/assets/home/nightly-table-1280.bdad5fc7.webp';
 
 const root = document.querySelector('#home-root');
 const FLAG = 'cm:home';
-const toLanding = () => { try { localStorage.removeItem(FLAG); localStorage.removeItem('cm:home-entries'); } catch { /* nothing to clear */ } location.replace('/?landing'); };
+const toLanding = () => { try { localStorage.removeItem(FLAG); localStorage.removeItem('cm:home-entries'); } catch { /* nothing to clear */ } location.replace(landingUrl(location)); };
 
 let account = null;
 let profile = null;
@@ -189,7 +189,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ca
 
 (async () => {
   const api = globalThis.dailyMahjongAccount;
-  if (!api || !hasSavedSession()) return toLanding();
+  // A first sign-in arrives with its tokens in the address before any session is saved.
+  const arriving = /[?&#](code|access_token)=/.test(location.search + location.hash);
+  if (!api || (!hasSavedSession() && !arriving)) return toLanding();
   drawFromLastVisit();
   const loaded = await api.ensure();
   if (!loaded) {

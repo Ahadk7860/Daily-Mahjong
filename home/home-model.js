@@ -127,3 +127,13 @@ export function weekOfNights(entries = [], now = new Date()) {
     return { day, letter: name.format(new Date(day * 24 * HOUR)), played: days.has(day), today: day === today };
   });
 }
+
+// A failed sign-in link keeps its error so the front page can say what went wrong.
+const AUTH_ERRORS = ['error', 'error_code', 'error_description'];
+export function landingUrl({ search, hash }) {
+  const found = new URLSearchParams(search);
+  const fromHash = new URLSearchParams(String(hash).replace(/^#/, ''));
+  const out = new URLSearchParams('landing');
+  for (const key of AUTH_ERRORS) { const v = found.get(key) ?? fromHash.get(key); if (v) out.set(key, v); }
+  return `/?${out.toString().replace(/^landing=(&|$)/, 'landing$1')}`;
+}
