@@ -3,8 +3,8 @@
 // browser. A hand is its seed plus the ordered actions the players took.
 import { countKinds, isBonus, kindOf } from './tiles.ts';
 import { isWideSeed, seedStream, sha256Hex, step } from './rng.ts';
-import { PAY, scoreHand } from './scoring.ts';
-import type { Score, ScoreContext } from './scoring.ts';
+import { scoreHand, unitFor } from './scoring.ts';
+import type { PayRule, Score, ScoreContext } from './scoring.ts';
 import { breakWallFor, takeHead, takeTail, wallSlot } from './wall.ts';
 import type { WallSlot } from './wall.ts';
 import { ENGINE_VERSION } from './protocol.ts';
@@ -48,7 +48,23 @@ export type Decision = { type: 'win' | 'kong' | 'pung' | 'pass' } | { type: 'cho
 type Phase = PlayerView['phase'];
 interface NextDeal { dealer: number; roundWind: number; dealerPasses: number; streak: number }
 
-export interface GameOptions { seed?: number | string; minFaan?: number; dealer?: number }
+// Experimental rule flags for the skill experiment (packages/engine/test/skill/). All off by
+// default: live tables never set them, so the live game is unchanged.
+export interface Variant {
+  flowers?: 'normal' | 'none' | 'big';   // none: 136 tiles; big: flowers worth more (see scoring.ts)
+  pay?: PayRule;                          // payout table (see unitFor)
+  luckyHand?: boolean;                    // one hand in ten, fixed by the seed, pays 5 times
+  drawTwo?: boolean;                      // each wall draw shows 2 tiles; keep 1, the other goes to the far end of the wall
+  pass3?: boolean;                        // after the deal everyone passes 3 tiles to the next seat
+  openWallTop?: boolean;                  // the next wall tile is face up (information only)
+}
+// Decisions the variants add, answered synchronously by the simulation's bots.
+export interface VariantHooks {
+  keepDraw?: (g: Game, p: number, a: number, b: number) => number;
+  pass?: (g: Game, p: number) => number[];
+}
+
+export interface GameOptions { seed?: number | string; minFaan?: number; dealer?: number; variant?: Variant; hooks?: VariantHooks }
 
 export class Game {
   rngState: number;
@@ -93,11 +109,18 @@ export class Game {
   drawCtx: { kongDraw: boolean; lastTile: boolean } | null = null;
   dealQueue: [number, number][] = [];
   disconnected: number[] = [];   // seats played by autoPlay(): tournament seats whose player has dropped
+  variant?: Variant;
+  lucky?: boolean;
+  passed?: boolean;
+  declare hooks?: VariantHooks;
 
   constructor(opts: GameOptions = {}) {
     this.rngState = (typeof opts.seed === 'number' ? opts.seed : Math.floor(Math.random() * 2 ** 32)) >>> 0;
     this.minFaan = opts.minFaan ?? 3;
     this.dealer = opts.dealer ?? 0;
+    if (opts.variant) this.variant = opts.variant;
+    // Kept off the enumerable fields so snapshots stay plain data.
+    if (opts.hooks) Object.defineProperty(this, 'hooks', { value: opts.hooks, enumerable: false, writable: true });
   }
 
   private rand(): number {
@@ -149,9 +172,11 @@ export class Game {
     this.pid = ids;
     this.uidOf = new Array(144);
     ids.forEach((id, uid) => { this.uidOf[id] = uid; });
-    this.wall = order;
+    this.wall = this.variant?.flowers === 'none' ? order.filter(u => u < 136) : order;
+    if (this.variant?.luckyHand) this.lucky = step((Number(this.handSeed) ^ 0x2545f491) >>> 0).value < 0.1;
+    if (this.variant?.pass3) this.passed = false;
     this.wallIndex = new Array(144);
-    order.forEach((uid, k) => { this.wallIndex[uid] = k; });
+    this.wall.forEach((uid, k) => { this.wallIndex[uid] = k; });
     this.headTaken = 0;
     this.tailTaken = 0;
     this.hands = [[], [], [], []];
@@ -216,6 +241,7 @@ export class Game {
       this.hands[p].push(replacement);
       return { p, flower, replacement };
     }
+    if (this.variant?.pass3 && !this.passed && this.hooks?.pass) this.passTiles();
     this.turn = this.dealer;
     this.phase = 'discard';
     this.canSelfWin = true;
@@ -224,12 +250,29 @@ export class Game {
     return null;
   }
 
+  // pass3 variant: everyone picks 3 tiles at once, then each set moves to the next seat.
+  private passTiles(): void {
+    this.passed = true;
+    const out = [0, 1, 2, 3].map(p => this.hooks!.pass!(this, p).slice(0, 3));
+    for (let p = 0; p < 4; p++) {
+      for (const u of out[p]) { const i = this.hands[p].indexOf(u); if (i < 0) throw new Error('pass: tile not in hand'); this.hands[p].splice(i, 1); }
+    }
+    for (let p = 0; p < 4; p++) this.hands[(p + 1) % 4].push(...out[p]);
+  }
+
   drawStep(): { type: 'exhausted' } | { type: 'flower' | 'draw'; p: number; uid: number; tail: boolean } | null {
     if (this.phase !== 'draw') return null;
     const p = this.turn;
     if (!this.wall.length) { this.finishDraw(); return { type: 'exhausted' }; }
     const tail = this.fromTail;
-    const uid = tail ? this.takeTail() : this.takeHead();
+    let uid = tail ? this.takeTail() : this.takeHead();
+    // drawTwo variant: a plain wall draw shows the next tile too; the player keeps one.
+    if (this.variant?.drawTwo && this.hooks?.keepDraw && !tail && !isBonus(kindOf(uid)) && this.wall.length > 0 && !isBonus(kindOf(this.wall[0]))) {
+      const other = this.takeHead();
+      const keep = this.hooks.keepDraw(this, p, uid, other);
+      this.wall.push(keep === uid ? other : uid);
+      uid = keep === uid ? uid : other;
+    }
     this.firstTurn = false;
     if (isBonus(kindOf(uid))) {
       this.flowers[p].push(uid);
@@ -255,6 +298,7 @@ export class Game {
       flowers: this.flowers[p].map(kindOf),
       seatWind: this.seatWind(p),
       roundWind: this.roundWind,
+      ...(this.variant?.flowers ? { flowerRule: this.variant.flowers } : {}),
       ...extra,
     });
   }
@@ -431,7 +475,7 @@ export class Game {
   }
 
   private finishWin(winner: number, score: Score, from: number | null, uid: number | null, robbed = false): void {
-    const unit = PAY[score.faan];
+    const unit = unitFor(score.faan, this.variant?.pay) * (this.lucky ? 5 : 1);
     const deltas = [0, 0, 0, 0];
     for (let q = 0; q < 4; q++) {
       if (q === winner) continue;

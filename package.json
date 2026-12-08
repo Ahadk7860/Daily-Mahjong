@@ -10,7 +10,8 @@
     "build": "node scripts/build-rules.mjs && node scripts/build-pages.mjs",
     "check:build": "node scripts/build-rules.mjs --check && node scripts/build-pages.mjs --check",
     "simulate": "node packages/engine/test/simulate.ts",
-    "ladder": "node packages/engine/test/ladder.ts 2500 3 1"
+    "ladder": "node packages/engine/test/ladder.ts 2500 3 1",
+    "skill": "node packages/engine/test/skill/run.ts"
   },
   "devDependencies": {
     "@supabase/supabase-js": "2.120.0",
