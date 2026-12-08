@@ -63,6 +63,7 @@ export interface Variant {
   equalStart?: boolean;                   // dealer starts with 13 and draws on the first turn
   noLastTile?: boolean;                   // no faan for winning on the last tile or last discard
   visibleWall?: boolean;                  // the whole draw order is face up (information only; read by the simulation's bots)
+  seatStreams?: boolean;                  // after the deal each seat owns every 4th wall tile, so a claim never shifts anyone's draws
   publicRow?: number;                     // this many wall tiles lie face up; a draw may take one of them instead of the blind wall tile
   openWallTop?: boolean;                  // the next wall tile is face up (information only)
 }
@@ -126,6 +127,7 @@ export class Game {
   passed?: boolean;
   row?: number[];
   tokens?: number[];
+  owner?: number[];                       // seatStreams: uid -> seat that draws it
   declare hooks?: VariantHooks;
 
   constructor(opts: GameOptions = {}) {
@@ -189,6 +191,7 @@ export class Game {
     this.wall = this.variant?.flowers === 'none' ? order.filter(u => u < 136) : order;
     if (this.variant?.luckyHand) this.lucky = step((Number(this.handSeed) ^ 0x2545f491) >>> 0).value < 0.1;
     if (this.variant?.pass3 || this.variant?.charleston || this.variant?.doubleCharleston || this.variant?.draft) this.passed = false;
+    if (this.variant?.seatStreams) this.owner = undefined;
     if (this.variant?.drawTokens) this.tokens = [0, 1, 2, 3].map(() => this.variant!.drawTokens!);
     if (this.variant?.publicRow) this.row = [];
     this.wallIndex = new Array(144);
@@ -325,6 +328,15 @@ export class Game {
     if (!this.wall.length) { this.finishDraw(); return { type: 'exhausted' }; }
     const tail = this.fromTail;
     let uid: number;
+    if (this.variant?.seatStreams && !tail) {
+      // Each seat draws its own next tile; if it has none left the hand is a draw.
+      if (!this.owner) { this.owner = []; this.wall.forEach((u, i) => { this.owner![u] = (this.dealer + 1 + i) % 4; }); }
+      const i = this.wall.findIndex(u => this.owner![u] === p);
+      if (i < 0) { this.finishDraw(); return { type: 'exhausted' }; }
+      uid = this.wall.splice(i, 1)[0];
+      this.headTaken++;
+      return this.afterDraw(p, uid, tail);
+    }
     const pick = !tail && this.row && this.row.length && this.hooks?.pickRow ? this.hooks.pickRow(this, p, this.row.slice()) : -1;
     if (pick >= 0 && this.row!.includes(pick)) { uid = pick; this.row!.splice(this.row!.indexOf(pick), 1); this.fillRow(); }
     else if (!tail && this.tokens && this.tokens[p] > 0 && this.hooks?.useToken && this.hooks.pickOf && this.wall.length > 1 && this.hooks.useToken(this, p)) {
@@ -342,6 +354,10 @@ export class Game {
       this.wall.push(keep === uid ? other : uid);
       uid = keep === uid ? uid : other;
     }
+    return this.afterDraw(p, uid, tail);
+  }
+
+  private afterDraw(p: number, uid: number, tail: boolean): { type: 'flower' | 'draw'; p: number; uid: number; tail: boolean } {
     this.firstTurn = false;
     if (isBonus(kindOf(uid))) {
       this.flowers[p].push(uid);

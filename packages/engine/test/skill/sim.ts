@@ -37,6 +37,8 @@ export const ARMS: Arm[] = [
   { id: 'normal', label: 'A. Normal (today)', group: 'A' },
   { id: 'dup-rotate', label: 'B1. Duplicate, seats rotated', group: 'B', scoring: 'rotate' },
   { id: 'dup-field', label: 'B2. Duplicate, Same Wall (field)', group: 'B', scoring: 'field' },
+  { id: 'seatStreams', label: 'B3. Seat-locked draws (claims never shift draws)', group: 'B', variant: { seatStreams: true } },
+  { id: 'dup-field+seatStreams', label: 'B4. Same Wall + seat-locked draws', group: 'B', variant: { seatStreams: true }, scoring: 'field' },
   { id: 'flatPay', label: 'C+ Flat pay (faan, cap 8)', group: 'C+', variant: { pay: 'flat' } },
   { id: 'noFlowers', label: 'C+ No flowers', group: 'C+', variant: { flowers: 'none' } },
   { id: 'drawTwo', label: 'C+ Draw 2 keep 1', group: 'C+', variant: { drawTwo: true } },
