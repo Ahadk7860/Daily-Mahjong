@@ -387,7 +387,7 @@ Rules:
 ### Email
 - Sender name: **Cloud Mahjong**. Reply-to is a real inbox ("Questions? Just reply to this email.").
 - Welcome email: subject "Your seat is ready, {name}", explains the Nightly 7 in three steps, adds the nightly calendar invite, then practice and learn links. Versions exist in English, 廣東話 and 简体 (`/mnt/project-files/signup-reminders/welcome-email/`).
-- **Fix before sending:** the welcome drafts still point to mahjong.money; switch every link and the footer to cloudmahjong.com.
+- Links, footer, calendar invite and the logo use cloudmahjong.com and the C2 tile (updated 8 Dec 2026 in PR 58). Default sender: hello@cloudmahjong.com.
 - One idea per email, plain layout, green primary button, footer with why they got it.
 
 ### Text messages
