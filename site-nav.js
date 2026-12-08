@@ -287,7 +287,7 @@ function buildRail() {
   const foot = el('div', { class: 'rail-foot' });
   const aside = el('aside', { class: 'site-rail', 'aria-label': 'Site' },
     el('a', { class: 'rail-brand', href: signedIn ? '/home/' : '/', 'aria-label': 'Cloud Mahjong home' },
-      el('img', { src: '/assets/branding/cloud-mahjong/icon-128.png', alt: '', width: '98', height: '128' }),
+      el('img', { src: '/assets/branding/c2/logo-160.d35c7ce938.png', alt: '', width: '160', height: '160' }),
       el('span', {}, 'Cloud Mahjong')),
     el('nav', { 'aria-label': 'Main' }, nav),
     tonight,

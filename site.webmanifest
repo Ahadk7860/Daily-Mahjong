@@ -1,0 +1,25 @@
+{
+  "name": "Cloud Mahjong",
+  "short_name": "Cloud Mahjong",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#06110e",
+  "theme_color": "#06110e",
+  "icons": [
+    {
+      "src": "/assets/branding/c2/icon-192.686e6aeedd.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/branding/c2/icon-512.c399ad0ad5.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/branding/c2/icon.effcdc1db7.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
