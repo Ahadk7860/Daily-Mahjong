@@ -102,8 +102,11 @@ html.signed-in .mail-link{display:grid}
    170 px with labels from 1280 px, 56 px icons only from 900 to 1279 px. Phones keep the header. */
 .site-rail{display:none}
 @media(min-width:900px){
-html.has-rail body{padding-left:170px}
-html.has-rail .site-header,html.has-rail .status-line{display:none}
+/* No has-rail class needed: the page makes room and hides the header from the first paint, and a
+   plain strip holds the rail's place until site-nav.js draws it, so nothing jumps between pages. */
+body:has(.site-header){padding-left:170px}
+body:has(.site-header) .site-header,body:has(.site-header) .status-line{display:none}
+body:has(.site-header):before{content:'';position:fixed;z-index:19;inset:0 auto 0 0;width:170px;background:#0e1b15;border-right:1px solid #cfe8d62b}
 html.has-rail .site-rail{position:fixed;z-index:20;inset:0 auto 0 0;width:170px;display:flex;flex-direction:column;gap:6px;padding:14px 10px calc(12px + env(safe-area-inset-bottom));background:#0e1b15;border-right:1px solid #cfe8d62b;font-family:var(--font-ui,Arial,Helvetica,sans-serif)}
 .rail-brand{display:flex;align-items:center;gap:10px;padding:6px 8px 14px;font-weight:700;font-size:15px;line-height:1.2}
 .rail-brand img{width:30px;height:auto;flex:none}
@@ -148,7 +151,8 @@ html.has-rail .site-rail{position:fixed;z-index:20;inset:0 auto 0 0;width:170px;
 }
 /* Middle widths: icons only. */
 @media(min-width:900px) and (max-width:1279px){
-html.has-rail body{padding-left:64px}
+body:has(.site-header){padding-left:64px}
+body:has(.site-header):before{width:64px}
 html.has-rail .site-rail{width:64px;padding-inline:8px;align-items:center}
 .site-rail .rail-label,.rail-brand span,.rail-tonight span,.rail-lang{display:none}
 .rail-rows>li>a,.rail-me,.rail-tonight{justify-content:center;padding:8px}

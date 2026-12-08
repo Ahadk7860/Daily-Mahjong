@@ -42,8 +42,23 @@ const MEMBER_PAGES = [
   { href: '/inbox/', label: 'Mailbox', count: true, icon: 'inbox' },
 ];
 
-let signedIn = false;
-let profile = null;
+// A returning player's last profile (kept by account-ui.js), so the rail draws signed in at once
+// instead of flashing the visitor's rows until sign-in has loaded. Checked against the saved session.
+function lastPlayer() {
+  try {
+    if (localStorage.getItem('cm:home') !== '1') return null;
+    const last = JSON.parse(localStorage.getItem('cm:last-profile'));
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!/^sb-.+-auth-token$/.test(key)) continue;
+      const saved = JSON.parse(localStorage.getItem(key));
+      if (last && saved?.user?.id === last.id && saved.user.is_anonymous !== true) return last;
+    }
+  } catch { /* storage blocked */ }
+  return null;
+}
+let profile = lastPlayer();
+let signedIn = Boolean(profile);
 let account = null;
 let unread = 0;
 let rail = null;
