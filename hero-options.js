@@ -1,12 +1,12 @@
-// The front page shows the storefront with players inside and a sign reading "Mahjong Club". Other hero versions can be compared with ?hero= on the
+// The front page shows the storefront with players inside and a sign reading "Cloud Mahjong". Other hero versions can be compared with ?hero= on the
 // front page; without it the page is unchanged.
 //   ?hero=empty   the storefront with nobody inside (computer sizes; phones show the jade wall)
-//   ?hero=cloud   the sign reads "Cloud Mahjong"
+//   ?hero=club    the sign reads "Mahjong Club"
 //   ?hero=money   the sign reads "Mahjong Money"
 (() => {
   const pick = new URLSearchParams(location.search).get('hero');
   const signs = {
-    cloud: ['Cloud Mahjong', '/assets/hero/cloud-mahjong/wordmark-on'],
+    club: ['Mahjong Club', '/assets/hero/options/wordmark-mahjong-club'],
     money: ['Mahjong Money', '/assets/hero/options/wordmark-mahjong-money']
   };
   const root = document.documentElement;

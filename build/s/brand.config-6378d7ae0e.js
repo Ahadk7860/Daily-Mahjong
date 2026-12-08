@@ -1,7 +1,7 @@
 /* Rename here and replace only the English wordmark + navbar brand files. The house, dragon and Chinese lettering stay. */
 window.MAHJONG_BRAND = Object.freeze({
   name: 'Cloud Mahjong',
-  heroName: 'Mahjong Club',
+  heroName: 'Cloud Mahjong',
   artworkVersion: 'cloud-mahjong-storefront-v1',
   exactGeometryOff: true, // Same pixels; code dims the unpowered state.
   generatedOffReferences: { surround: 'assets/dragon-fascia-off.webp' },
@@ -11,7 +11,7 @@ window.MAHJONG_BRAND = Object.freeze({
     navbarWordmark: 'assets/branding/cloud-mahjong/wordmark-480.png',
     surroundOn: 'assets/dragon-fascia-on.webp',
     surroundOff: 'assets/dragon-fascia-off.webp',
-    wordmarkOn: 'assets/hero/options/wordmark-mahjong-club.webp',
-    wordmarkOff: 'assets/hero/options/wordmark-mahjong-club.webp'
+    wordmarkOn: 'assets/hero/cloud-mahjong/wordmark-on.webp',
+    wordmarkOff: 'assets/hero/cloud-mahjong/wordmark-on.webp'
   }
 });
