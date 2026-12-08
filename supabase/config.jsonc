@@ -193,8 +193,8 @@
     "additional_redirect_urls": [
       "http://127.0.0.1:8000/**",
       "http://localhost:8000/**",
-      "https://mahjong.money/**",
-      "https://www.mahjong.money/**",
+      "https://cloudmahjong.com/**",
+      "https://www.cloudmahjong.com/**",
       "https://dailymahjong.vercel.app/**",
       "https://mahjong8.vercel.app/**"
     ],

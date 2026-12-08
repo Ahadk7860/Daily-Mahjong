@@ -10,7 +10,7 @@ import { AVATARS, avatarTile, isGuestName, checkProfile, checkEmail, checkPrizeD
          differs, accountMessage } from './form-model.js';
 
 const root = document.querySelector('#account-root');
-const CONTACT = 'hello@mahjong.money';
+const CONTACT = 'hello@cloudmahjong.com';
 
 // ISO country codes offered for prize details; names come from the browser in English.
 const COUNTRIES = ('US CA HK GB AU NZ SG MY TW CN MO JP KR PH TH VN ID IN IE FR DE NL BE ES PT IT CH AT SE NO DK FI '

@@ -76,10 +76,10 @@ export function recentResults(entries = [], limit = 5) {
 }
 
 /** A calendar file (.ics) for one event. */
-export function calendarFile({ start, end, title = 'Cloud Mahjong: Nightly 7', url = 'https://mahjong.money/tournaments/' }) {
+export function calendarFile({ start, end, title = 'Cloud Mahjong: Nightly 7', url = 'https://cloudmahjong.com/tournaments/' }) {
   const stamp = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cloud Mahjong//Nightly 7//EN', 'BEGIN:VEVENT',
-    `UID:nightly7-${stamp(start)}@mahjong.money`, `DTSTAMP:${stamp(start)}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
+    `UID:nightly7-${stamp(start)}@cloudmahjong.com`, `DTSTAMP:${stamp(start)}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
     `SUMMARY:${title}`, `DESCRIPTION:Take your seat a few minutes early. ${url}`, `URL:${url}`,
     'BEGIN:VALARM', 'TRIGGER:-PT10M', 'ACTION:DISPLAY', 'DESCRIPTION:Nightly 7 starts in 10 minutes', 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR'].join('\r\n');

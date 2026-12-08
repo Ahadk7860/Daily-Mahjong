@@ -32,7 +32,7 @@ export function usernameFrom(text) {
   return t.replace(/^@/, '').trim();
 }
 
-export const friendLink = (name, origin = 'https://mahjong.money') => `${origin}/u/${encodeURIComponent(name)}`;
+export const friendLink = (name, origin = 'https://cloudmahjong.com') => `${origin}/u/${encodeURIComponent(name)}`;
 
 /** "just now", "5 min ago", "3 h ago", "2 days ago", then a date. */
 export function ago(when, now = new Date(), locale) {
