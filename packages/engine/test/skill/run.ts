@@ -67,6 +67,8 @@ if (existsSync(normalFile)) normalLadder = (JSON.parse(readFileSync(normalFile, 
 const order = [...armIds].sort((a, b) => (a === 'normal' ? -1 : b === 'normal' ? 1 : 0));
 for (const id of order) {
   const arm = armById(id);
+  // Restart-safe: an arm whose results are already written is skipped (pass --force 1 to redo).
+  if (MATCHES > 0 && existsSync(`${OUT}/${id}.json`) && !args.get('force')) { console.log(`${arm.label}: already done, skipped`); continue; }
   const ta = Date.now();
   const jobs: Promise<LadderOut | MatchOut>[] = [];
   const CH = 60;                                     // a multiple of FIELD_TABLES

@@ -56,12 +56,15 @@ export interface Variant {
   luckyHand?: boolean;                    // one hand in ten, fixed by the seed, pays 5 times
   drawTwo?: boolean;                      // each wall draw shows 2 tiles; keep 1, the other goes to the far end of the wall
   pass3?: boolean;                        // after the deal everyone passes 3 tiles to the next seat
+  charleston?: boolean;                   // after the deal, three rounds of passing 3 tiles: right, across, left
+  publicRow?: number;                     // this many wall tiles lie face up; a draw may take one of them instead of the blind wall tile
   openWallTop?: boolean;                  // the next wall tile is face up (information only)
 }
 // Decisions the variants add, answered synchronously by the simulation's bots.
 export interface VariantHooks {
   keepDraw?: (g: Game, p: number, a: number, b: number) => number;
   pass?: (g: Game, p: number) => number[];
+  pickRow?: (g: Game, p: number, row: number[]) => number;   // a row uid, or -1 to draw blind
 }
 
 export interface GameOptions { seed?: number | string; minFaan?: number; dealer?: number; variant?: Variant; hooks?: VariantHooks }
@@ -112,6 +115,7 @@ export class Game {
   variant?: Variant;
   lucky?: boolean;
   passed?: boolean;
+  row?: number[];
   declare hooks?: VariantHooks;
 
   constructor(opts: GameOptions = {}) {
@@ -174,7 +178,8 @@ export class Game {
     ids.forEach((id, uid) => { this.uidOf[id] = uid; });
     this.wall = this.variant?.flowers === 'none' ? order.filter(u => u < 136) : order;
     if (this.variant?.luckyHand) this.lucky = step((Number(this.handSeed) ^ 0x2545f491) >>> 0).value < 0.1;
-    if (this.variant?.pass3) this.passed = false;
+    if (this.variant?.pass3 || this.variant?.charleston) this.passed = false;
+    if (this.variant?.publicRow) this.row = [];
     this.wallIndex = new Array(144);
     this.wall.forEach((uid, k) => { this.wallIndex[uid] = k; });
     this.headTaken = 0;
@@ -241,7 +246,8 @@ export class Game {
       this.hands[p].push(replacement);
       return { p, flower, replacement };
     }
-    if (this.variant?.pass3 && !this.passed && this.hooks?.pass) this.passTiles();
+    if ((this.variant?.pass3 || this.variant?.charleston) && !this.passed && this.hooks?.pass) this.passTiles();
+    if (this.variant?.publicRow && this.row) this.fillRow();
     this.turn = this.dealer;
     this.phase = 'discard';
     this.canSelfWin = true;
@@ -250,14 +256,27 @@ export class Game {
     return null;
   }
 
-  // pass3 variant: everyone picks 3 tiles at once, then each set moves to the next seat.
+  // pass3 / charleston variants: everyone picks 3 tiles at once, then each set moves on
+  // (pass3: one round to the next seat; charleston: right, across, left).
   private passTiles(): void {
     this.passed = true;
-    const out = [0, 1, 2, 3].map(p => this.hooks!.pass!(this, p).slice(0, 3));
-    for (let p = 0; p < 4; p++) {
-      for (const u of out[p]) { const i = this.hands[p].indexOf(u); if (i < 0) throw new Error('pass: tile not in hand'); this.hands[p].splice(i, 1); }
+    for (const offset of this.variant?.charleston ? [1, 2, 3] : [1]) {
+      const out = [0, 1, 2, 3].map(p => this.hooks!.pass!(this, p).slice(0, 3));
+      for (let p = 0; p < 4; p++) {
+        for (const u of out[p]) { const i = this.hands[p].indexOf(u); if (i < 0) throw new Error('pass: tile not in hand'); this.hands[p].splice(i, 1); }
+      }
+      for (let p = 0; p < 4; p++) this.hands[(p + offset) % 4].push(...out[p]);
     }
-    for (let p = 0; p < 4; p++) this.hands[(p + 1) % 4].push(...out[p]);
+  }
+
+  // publicRow variant: keep the face-up row full from the head of the wall. A flower turned up
+  // goes to the far end of the wall instead.
+  private fillRow(): void {
+    let guard = 0;
+    while (this.row!.length < this.variant!.publicRow! && this.wall.length > 0 && guard++ < 16) {
+      const u = this.takeHead();
+      if (isBonus(kindOf(u))) this.wall.push(u); else this.row!.push(u);
+    }
   }
 
   drawStep(): { type: 'exhausted' } | { type: 'flower' | 'draw'; p: number; uid: number; tail: boolean } | null {
@@ -265,7 +284,10 @@ export class Game {
     const p = this.turn;
     if (!this.wall.length) { this.finishDraw(); return { type: 'exhausted' }; }
     const tail = this.fromTail;
-    let uid = tail ? this.takeTail() : this.takeHead();
+    let uid: number;
+    const pick = !tail && this.row && this.row.length && this.hooks?.pickRow ? this.hooks.pickRow(this, p, this.row.slice()) : -1;
+    if (pick >= 0 && this.row!.includes(pick)) { uid = pick; this.row!.splice(this.row!.indexOf(pick), 1); this.fillRow(); }
+    else uid = tail ? this.takeTail() : this.takeHead();
     // drawTwo variant: a plain wall draw shows the next tile too; the player keeps one.
     if (this.variant?.drawTwo && this.hooks?.keepDraw && !tail && !isBonus(kindOf(uid)) && this.wall.length > 0 && !isBonus(kindOf(this.wall[0]))) {
       const other = this.takeHead();

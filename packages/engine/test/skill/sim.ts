@@ -41,6 +41,9 @@ export const ARMS: Arm[] = [
   { id: 'noFlowers', label: 'C+ No flowers', group: 'C+', variant: { flowers: 'none' } },
   { id: 'drawTwo', label: 'C+ Draw 2 keep 1', group: 'C+', variant: { drawTwo: true } },
   { id: 'pass3', label: 'C+ Pass 3 after deal', group: 'C+', variant: { pass3: true } },
+  { id: 'charleston', label: 'C+ Charleston (3 passes: right, across, left)', group: 'C+', variant: { charleston: true } },
+  { id: 'publicPick', label: 'C+ Public pick (3 face-up tiles)', group: 'C+', variant: { publicRow: 3 } },
+  { id: 'charleston+publicPick', label: 'Combo: Charleston + public pick', group: 'combo', variant: { charleston: true, publicRow: 3 } },
   { id: 'openWallTop', label: 'C+ Open top wall tile', group: 'C+', variant: { openWallTop: true } },
   { id: 'minFaan1', label: 'C+ 1-faan minimum', group: 'C+', minFaan: 1 },
   { id: 'spicyPay', label: 'C- Uncapped doubling', group: 'C-', variant: { pay: 'spicy' } },
@@ -119,6 +122,21 @@ export function hooksFor(levels: Level[], rand: Rand): VariantHooks {
         return v;
       };
       return score(a) <= score(b) ? a : b;
+    },
+    pickRow(g, p, row) {
+      const lv = levels[p];
+      if (lv.base < 0 || rand() < lv.mistake) return rand() < 0.5 ? -1 : row[Math.floor(rand() * row.length)];
+      // Take the face-up tile that helps most, if it brings the hand nearer than it is now; else draw blind.
+      const counts = countKinds(g.hands[p]);
+      const now = planValue(g, p, counts, g.melds[p], lv.base);
+      let best = -1, bestV = now - 1e-9;
+      for (const u of row) {
+        counts[kindOf(u)]++;
+        const v = (shanten(counts, g.melds[p].length) < 0 ? -10 : 0) + bestAfterDiscard(g, p, counts, lv.base);
+        counts[kindOf(u)]--;
+        if (v < bestV) { bestV = v; best = u; }
+      }
+      return best;
     },
     pass(g, p) {
       const lv = levels[p];
