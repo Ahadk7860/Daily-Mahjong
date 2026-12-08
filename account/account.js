@@ -122,7 +122,7 @@ function profileCard(identity) {
   const guestName = isGuestName(profile.displayName);
   const name = field({
     label: 'Table name',
-    hint: 'What other players see at the table and on the standings. 3 to 16 letters, numbers or dashes. You can change it once every 30 days.',
+    hint: 'What other players see at the table and on the standings. 1 to 16 letters, numbers or dashes. You can change it once every 30 days.',
     input: el('input', { type: 'text', name: 'displayName', value: guestName ? '' : profile.displayName,
       maxlength: '16', autocomplete: 'nickname', autocapitalize: 'off', spellcheck: 'false',
       placeholder: 'Pick a table name' }),
