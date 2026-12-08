@@ -3,6 +3,7 @@
 import { el, setStatus, hasSavedSession } from '/account/dom.js';
 import { avatarTile, isGuestName, nameProblem } from '/account/form-model.js';
 import { friendMessage, requestOutcome, usernameFrom, friendLink } from '/friends/model.js';
+import { readCache, writeCache, friendsProfile } from '/account/page-cache.js';
 
 const root = document.querySelector('#friends-root');
 const wanted = usernameFrom(new URLSearchParams(location.search).get('add') ?? '');   // from a /u/name link
@@ -26,12 +27,20 @@ function showSignedOut() {
     el('button', { class: 'button button-outline', type: 'button', onclick: open('login') }, 'Log in'));
 }
 
+// The page may be drawn from the last visit's copy while sign-in is still loading.
+async function signedIn() {
+  account ??= await globalThis.dailyMahjongAccount?.ensure();
+  if (!account) throw new Error('Sign-in did not load.');
+  return account;
+}
+
 // Runs one action: the button shows it is working, the list is refreshed, the result is said once.
 function act(button, work, done) {
   return async () => {
     const label = button.textContent;
     button.disabled = true;
     try {
+      await signedIn();
       const result = await work();
       await load();
       render();
@@ -61,7 +70,7 @@ function addCard() {
     if (problem) { setStatus(status, 'error', name ? `That is not a username. ${problem}` : 'Type a username first.'); input.focus(); return; }
     send.disabled = true; send.textContent = 'Sending…';
     try {
-      const result = await account.friends.request(name);
+      const result = await (await signedIn()).friends.request(name);
       input.value = '';
       await load(); render();
       setStatus(status, 'ok', requestOutcome(result, name));
@@ -139,7 +148,8 @@ function privacyCard() {
     const before = profile.private.friendRequests ?? 'everyone';
     select.disabled = true;
     try {
-      profile.private.friendRequests = await account.friends.setWhoCanAsk(select.value);
+      profile.private.friendRequests = await (await signedIn()).friends.setWhoCanAsk(select.value);
+      writeCache('friends', { ...data, profile: friendsProfile(profile) });
       setStatus(status, 'ok', select.value === 'nobody' ? 'Saved. Nobody can send you friend requests now.' : 'Saved. Players who know your username can send you requests.');
     } catch (error) {
       console.error('[friends]', error);
@@ -165,34 +175,48 @@ function render() {
   status.style.margin = '0 0 22px';
 }
 
+// Returns true when the lists differ from the copy saved last time.
 async function load() {
   const [friends, requests, blocked] = await Promise.all([account.friends.list(), account.friends.requests(), account.friends.blocked()]);
   data = { friends, requests, blocked };
+  return writeCache('friends', { ...data, profile: friendsProfile(profile) }, { user: account.auth.state().user?.id });
 }
 
 async function show(next) {
   const s = next?.auth.state();
   if (!s?.signedIn || s.isGuest) { if (shown !== 'out') showSignedOut(); return; }
   if (shown === s.user.id) return;
+  const drawn = shown === 'cache';
   shown = s.user.id; account = next;
+  let changed = true;
   try {
     profile = await account.profiles.getMyProfile();
-    await load();
+    changed = await load();
   } catch (error) {
     console.error('[friends]', error);
     shown = null;
+    if (drawn) return;          // keep the last visit's lists on screen
     state('Your friends did not load.', 'This is usually a connection problem. Nothing has been changed.',
       el('button', { class: 'button button-jade', type: 'button', onclick: () => show(next) }, 'Try again'));
     return;
   }
-  render();
-  if (wanted) setStatus(status, 'info', `Press Send request to ask ${wanted} to be friends.`);
+  // Redraw only when something changed, so a half-typed name in the box is not lost.
+  if (!drawn || changed) render();
+  if (wanted && !drawn) setStatus(status, 'info', `Press Send request to ask ${wanted} to be friends.`);
 }
 
 document.addEventListener('account:change', (event) => { if (event.detail?.account) show(event.detail.account); });
 (async () => {
   const api = globalThis.dailyMahjongAccount;
   if (!api || !hasSavedSession()) return showSignedOut();
+  // A returning player sees the last visit's lists at once; the real ones follow.
+  const saved = readCache('friends');
+  if (saved?.profile) {
+    ({ profile, ...data } = saved);
+    shown = 'cache';
+    render();
+    if (wanted) setStatus(status, 'info', `Press Send request to ask ${wanted} to be friends.`);
+  }
   const loaded = await api.ensure();
   if (!loaded) return state('Sign-in did not load.', 'Check your connection and try again.',
     el('button', { class: 'button button-jade', type: 'button', onclick: () => location.reload() }, 'Try again'));

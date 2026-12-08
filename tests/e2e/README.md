@@ -26,6 +26,13 @@ A failing page also gets a screenshot `tests/e2e/results/fail-<page>-<size>.png`
 | `down` | Loads each page with every outside host unreachable (the sign-in library and the human check), and fails on an uncaught error or a page stuck on "Loading…". |
 | `repeat` | Visits each page twice. Fails if a file marked as never changing is fetched again, if the page itself is not re-checked with the server, or if the second visit breaks. Also opens the table from its service worker with the network off. |
 
+## Tab switching speed
+
+`node tests/e2e/tabs.mjs <label>` signs a returning player in (fake Supabase answering after 800 ms,
+the site after 150 ms), opens Home, then clicks through the side rail and reports click-to-content
+time per tab. Results: `results/tabs-<label>.json` (`tabs-before.json` and `tabs-after.json` are the
+8 Dec 2026 numbers for the page cache, prefetch and rail work).
+
 Playing hands at the table is covered by a separate suite, not here.
 
 ## Record load numbers

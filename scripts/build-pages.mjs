@@ -32,6 +32,11 @@ export const PAGES = [
   { page: 'profile', script: 'profile/profile.js', account: true },
   { page: 'tournaments', script: 'tournaments/tournaments.js', account: false },
   { page: 'lobby', script: 'lobby/lobby.js', account: false },
+  // The guides: only the menu and rail, no sign-in button (`script: null`, `menuOnly`).
+  { page: 'learn', script: null, menuOnly: true },
+  { page: 'learn/hong-kong', script: null, menuOnly: true },
+  { page: 'learn/american', script: null, menuOnly: true },
+  { page: 'tournaments/rules', script: null, menuOnly: true },
 ];
 const SHARED = ['account-ui.js', 'site-nav.js'];
 const START = '<!-- build:modules (written by `npm run build`, do not edit) -->';
@@ -53,7 +58,7 @@ const sitePaths = {
 };
 
 async function bundle() {
-  const entryPoints = [...SHARED, ...PAGES.map((p) => p.script)].map((f) => join(root, f));
+  const entryPoints = [...SHARED, ...PAGES.map((p) => p.script).filter(Boolean)].map((f) => join(root, f));
   const result = await build({
     entryPoints,
     outdir,
@@ -98,15 +103,23 @@ function graph(meta, entry, { lazy }) {
 
 function tagsFor(meta, p) {
   const url = (out) => '/' + out;
-  const scripts = [SHARED[0], p.script, SHARED[1]].map((e) => graph(meta, e, { lazy: false }));
+  const scripts = (p.menuOnly ? [SHARED[1]] : [SHARED[0], p.script, SHARED[1]]).map((e) => graph(meta, e, { lazy: false }));
   const preload = new Set();
   for (const s of scripts) for (const o of s.all) if (o !== s.main) preload.add(o);
   if (p.account) for (const o of graph(meta, SHARED[0], { lazy: true }).all) preload.add(o);
   for (const s of scripts) preload.delete(s.main);
+  // The other pages' scripts, fetched when the browser is idle, so the first click to another tab
+  // finds its code already here (the files never change, so this costs one download per deploy).
+  const mine = new Set([...preload, ...scripts.map((s) => s.main)]);
+  const others = new Set();
+  for (const q of PAGES) if (q !== p && q.script) for (const o of graph(meta, q.script, { lazy: false }).all) if (!mine.has(o)) others.add(o);
   return [
     START,
     ...[...preload].sort().map((o) => `<link rel="modulepreload" href="${url(o)}">`),
-    ...scripts.map((s) => `<script type="module" src="${url(s.main)}"></script>`),
+    ...[...others].sort().map((o) => `<link rel="prefetch" href="${url(o)}" as="script" crossorigin>`),
+    // The menu and side rail block the first paint (Chrome): its file is cached for a year, and
+    // a page that paints before the rail is drawn shows an empty strip that then fills in.
+    ...scripts.map((s, i) => `<script type="module" src="${url(s.main)}"${i === scripts.length - 1 ? ' blocking="render"' : ''}></script>`),
     END,
   ].join('\n');
 }

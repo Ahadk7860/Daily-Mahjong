@@ -163,3 +163,12 @@ html.has-rail .site-rail{width:64px;padding-inline:8px;align-items:center}
 .rail-signin{display:grid;background:#4BE653;color:#14291E}
 .rail-signin:hover{background:#70F276}
 }
+
+/* Moving between pages: the old page stays on screen until the new one is ready, then the two
+   cross-fade quickly, and the rail (drawn in the same place on both) does not move or fade.
+   Chrome 126+ and Safari 18.2+; other browsers navigate as before. */
+@view-transition{navigation:auto}
+@media(min-width:900px){html.has-rail .site-rail{view-transition-name:site-rail}}
+::view-transition-group(site-rail),::view-transition-old(site-rail),::view-transition-new(site-rail){animation:none}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.12s}
+@media(prefers-reduced-motion:reduce){@view-transition{navigation:none}}

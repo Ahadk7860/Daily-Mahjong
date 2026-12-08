@@ -7,6 +7,7 @@
 // row for a night yet, the night still shows, from the fixed schedule, with joining not open yet.
 
 import { resolveConfig } from '/lib/account/config.js';
+import { readCache, writeCache } from '/account/page-cache.js';
 
 const ZONE = 'America/Los_Angeles';
 const HOUR = 3600e3;
@@ -115,16 +116,9 @@ function phase(ev, now = Date.now()) {
   return 'upcoming';
 }
 
-async function load() {
-  const since = new Date(Date.now() - 10 * 24 * HOUR).toISOString();
-  let rows = [];
-  try {
-    rows = await rest(`tournaments?select=id,name,status,start_at,reg_opens_at,format,entry_cents,max_players&status=neq.draft&start_at=gte.${encodeURIComponent(since)}&order=start_at.asc&limit=80`);
-  } catch (err) {
-    console.warn('[tournaments] schedule unavailable', err);
-    note('Live player counts are unavailable right now. The schedule below is still right.', true);
-  }
-  // Fixed nightly starts, matched to their database rows where there are any.
+// Builds the list from the database rows (fixed nightly starts, matched to their rows where
+// there are any), with player counts from `counts` (id -> number) where known.
+function buildEvents(rows, counts = {}) {
   const used = new Set();
   const list = [];
   for (const start of nightlyStarts()) {
@@ -133,22 +127,38 @@ async function load() {
     list.push(toEvent(row, start));
   }
   for (const r of rows) if (!used.has(r.id)) list.push(toEvent(r));
-  events = list.sort((a, b) => a.startAt - b.startAt);
+  for (const e of list) if (e.id && typeof counts[e.id] === 'number') e.players = counts[e.id];
+  return list.sort((a, b) => a.startAt - b.startAt);
+}
+
+async function load() {
+  // The last visit's schedule and counts draw at once (public data); the live ones follow.
+  const saved = readCache('tournaments', { shared: true, maxAge: 2 * 24 * HOUR });
+  if (saved?.rows && !events.length) { events = buildEvents(saved.rows, saved.counts); render(); }
+  const since = new Date(Date.now() - 10 * 24 * HOUR).toISOString();
+  let rows = saved?.rows ?? [];
+  let fresh = false;
+  try {
+    rows = await rest(`tournaments?select=id,name,status,start_at,reg_opens_at,format,entry_cents,max_players&status=neq.draft&start_at=gte.${encodeURIComponent(since)}&order=start_at.asc&limit=80`);
+    fresh = true;
+  } catch (err) {
+    console.warn('[tournaments] schedule unavailable', err);
+    note('Live player counts are unavailable right now. The schedule below is still right.', true);
+  }
+  events = buildEvents(rows, saved?.counts);
   render();
   // Player counts for what is coming up or on now; results for the last few that finished.
   const now = Date.now();
+  const counts = {};
   await Promise.all(events.filter((e) => e.id && phase(e, now) !== 'finished').slice(0, 12).map(async (e) => {
-    try { const [f] = await rest('rpc/tournament_field', { p_tournament_id: e.id }); e.players = f?.registered ?? 0; } catch { /* stays – */ }
+    try { const [f] = await rest('rpc/tournament_field', { p_tournament_id: e.id }); e.players = f?.registered ?? 0; counts[e.id] = e.players; } catch { /* stays as it was */ }
   }));
+  if (fresh) writeCache('tournaments', { rows, counts }, { shared: true });
   render();
   loadBoard();
   autoJoin();
 }
 
-// Arriving from "Join tonight" on the home page (/tournaments/?join=tonight): carry on as if the
-// Join button here had been pressed. A visitor without an account gets the sign-up sheet, and
-// the join completes once they are in.
-let wantJoin = new URLSearchParams(location.search).get('join') === 'tonight';
 async function autoJoin() {
   if (!wantJoin) return;
   wantJoin = false;

@@ -8,6 +8,11 @@
 
 /*
   X-Content-Type-Options: nosniff
+  Speculation-Rules: "/speculation-rules.json"
+# Chrome reads this list of links to open in the background when the pointer rests on one
+# (or a finger presses it), so the next page is already drawn when the click lands.
+/speculation-rules.json
+  Content-Type: application/speculationrules+json
 
 # These files carry a hash of their content in their names, so they never change.
 /play/assets/*.webp
