@@ -11,6 +11,7 @@
 import { eventLine } from '/site-nav-model.js';
 import { avatarTile, isGuestName } from '/account/form-model.js';
 import { languageSwitch } from '/i18n.js';
+import { ICON_ART, artIcon } from '/lib/icons.js';
 
 const header = document.querySelector('.site-header');
 
@@ -29,16 +30,16 @@ const tiles = () => [el('i', { class: 't', 'aria-hidden': 'true' }), el('i', { c
 
 const here = location.pathname.replace(/index\.html$/, '');
 const PAGES = [
-  { href: '/play/', label: 'Play' },
-  { href: '/tournaments/', label: 'Tournaments' },
-  { href: '/learn/', label: 'Learn' },
-  { href: '/settings/', label: 'Settings' },
+  { href: '/lobby/', label: 'Play', icon: 'play' },
+  { href: '/tournaments/', label: 'Tournaments', icon: 'tournaments' },
+  { href: '/learn/', label: 'Learn', icon: 'learn' },
+  { href: '/settings/', label: 'Settings', icon: 'settings' },
 ];
 
 // Rows only signed-in players see, placed after Tournaments.
 const MEMBER_PAGES = [
-  { href: '/friends/', label: 'Friends' },
-  { href: '/inbox/', label: 'Mailbox', count: true },
+  { href: '/friends/', label: 'Friends', icon: 'friends' },
+  { href: '/inbox/', label: 'Mailbox', count: true, icon: 'inbox' },
 ];
 
 let signedIn = false;
@@ -61,8 +62,17 @@ const ICONS = {
   settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
   person: '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.8-4 3.8-6.5 7.5-6.5s6.7 2.5 7.5 6.5"/>',
 };
+// Rail and menu names for the illustrated icons (lib/icons.js); anything else keeps its line icon.
+const ART = { home: 'home', play: 'tiles', tournaments: 'tournaments', learn: 'learn', friends: 'friends',
+  bell: 'bell', settings: 'settings', inbox: 'bell' };
 const icon = (name) => {
   const span = document.createElement('span');
+  if (ART[name] && ICON_ART[ART[name]]) {
+    span.className = 'rail-icon is-art';
+    span.setAttribute('aria-hidden', 'true');
+    span.append(artIcon(ART[name], 28));
+    return span;
+  }
   span.className = 'rail-icon';
   span.setAttribute('aria-hidden', 'true');
   span.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
@@ -129,6 +139,7 @@ if (header) {
     const pages = signedIn ? [...PAGES.slice(0, 2), ...MEMBER_PAGES, ...PAGES.slice(2)] : PAGES;
     rows.replaceChildren(...pages.map((p) => el('li', {},
       el('a', { href: p.href, 'aria-current': here.startsWith(p.href) ? 'page' : null },
+        icon(p.icon),
         el('b', {}, p.label, p.count ? el('i', { 'aria-label': unread ? `${unread} unread` : null }, unread ? String(unread) : '') : null),
         el('span', { 'aria-hidden': 'true' }, '›')))));
   }
@@ -276,11 +287,12 @@ function buildRail() {
   function render() {
     const pages = [
       ...(signedIn ? [['/home/', 'Home', 'home']] : []),
-      ['/play/', 'Play', 'play'],
+      ['/lobby/', 'Play', 'play'],
       ['/tournaments/', 'Tournaments', 'tournaments'],
       ['/learn/', 'Learn', 'learn'],
     ];
     nav.replaceChildren(...pages.map(([href, label, name]) => row(href, label, name)));
+    addPlayMenu(nav.querySelector('a[href="/lobby/"]'));
     aside.querySelector('.rail-brand').setAttribute('href', signedIn ? '/home/' : '/');
     const account = globalThis.dailyMahjongAccount;
     if (signedIn) {
@@ -307,6 +319,31 @@ function buildRail() {
           onclick: go('login') }, icon('person')));
     }
   }
+  // Play opens a small menu beside the rail, like chess.com's: on hover with a mouse, on focus
+  // with the keyboard, and on the first tap on a touch screen (the second tap goes to the page).
+  function addPlayMenu(link) {
+    if (!link) return;
+    const li = link.parentElement;
+    li.classList.add('rail-has-fly');
+    const item = (href, label, art, line) => el('li', {},
+      el('a', { href }, artIcon(art, 36), el('span', {}, el('b', {}, label), el('small', {}, line))));
+    const fly = el('div', { class: 'rail-fly', id: 'rail-play-menu' },
+      el('ul', {},
+        item('/play/?new', 'Play online', 'online', 'A table with people; bots fill empty seats'),
+        item('/play/', 'Play bots', 'bots', 'Practice any time, easy to master'),
+        item('/tournaments/', 'Tournaments', 'tournaments', 'Nightly 7, free every night')));
+    li.append(fly);
+    link.setAttribute('aria-controls', 'rail-play-menu');
+    link.setAttribute('aria-haspopup', 'true');
+    let touched = false;
+    link.addEventListener('pointerdown', (event) => { touched = event.pointerType === 'touch'; });
+    link.addEventListener('click', (event) => {
+      if (touched && !li.classList.contains('is-open')) { event.preventDefault(); li.classList.add('is-open'); }
+    });
+    document.addEventListener('pointerdown', (event) => { if (!li.contains(event.target)) li.classList.remove('is-open'); });
+    li.addEventListener('keydown', (event) => { if (event.key === 'Escape') { li.classList.remove('is-open'); link.focus(); link.blur(); } });
+  }
+
   function setTonight(now) {
     tonightText.textContent = 'Nightly 7';
     tonightDetail.textContent = now.live ? `Live · ${now.detail.toLowerCase()}` : now.detail;
