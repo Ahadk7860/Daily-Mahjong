@@ -10,7 +10,7 @@ export function wantedName(search) {
   return SHAPE.test(name) ? name : '';
 }
 
-export const profileLink = (name, origin = 'https://mahjong.money') => `${origin}/u/${encodeURIComponent(name)}`;
+export const profileLink = (name, origin = 'https://cloudmahjong.com') => `${origin}/u/${encodeURIComponent(name)}`;
 
 /** "Playing since December 2026" */
 export function sinceText(createdAt, locale) {

@@ -1,7 +1,7 @@
 // Entry point: read the environment, start the server, drain on SIGTERM.
 //
 //   PORT                        port to listen on (Railway sets it)
-//   ALLOWED_ORIGINS             comma-separated site origins allowed to connect, e.g. https://mahjong.money
+//   ALLOWED_ORIGINS             comma-separated site origins allowed to connect, e.g. https://cloudmahjong.com
 //   REDIS_URL                   live table state; without it tables live in memory and die with the process
 //   SUPABASE_URL                with SUPABASE_SERVICE_ROLE_KEY: sign-in checks and finished hands
 //   SUPABASE_SERVICE_ROLE_KEY   server only; never ship it to a browser
