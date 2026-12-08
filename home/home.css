@@ -8,8 +8,11 @@
 .home-player small{display:block;color:#c5d1c6;font-size:14px}
 .home-player-edit{font-size:14px;color:#a2e5ba;border-bottom:1px solid #81c79c5c}
 .home-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
-.home-tonight{display:grid;gap:22px;background:linear-gradient(135deg,#1f3d2c,#172a21);border:1px solid #cfe8d647;border-radius:12px;padding:30px 32px;margin-bottom:18px}
+.home-tonight{position:relative;overflow:hidden;isolation:isolate;display:grid;gap:22px;background:linear-gradient(135deg,#1f3d2c,#172a21);border:1px solid #cfe8d647;border-radius:12px;padding:30px 32px;margin-bottom:18px}
 .home-tonight[data-state=live],.home-tonight[data-state=soon]{border-color:#4BE65388;box-shadow:0 10px 60px #4be6531a}
+.home-tonight-art{position:absolute;z-index:-1;right:0;top:0;height:100%;width:58%;object-fit:cover;object-position:75% 50%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 40%);mask-image:linear-gradient(90deg,transparent,#000 40%);opacity:.9}
+.home-tonight:after{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#172a21 40%,#172a21b3 58%,transparent 88%)}
+.home-tonight-copy{max-width:420px}
 .home-tonight .eyebrow{margin-bottom:8px}
 .home-tonight h2{font-size:clamp(30px,3vw,40px);margin:0 0 10px}
 .home-tonight-detail{margin:0;color:#dfe6d6;font-size:17px}
@@ -20,12 +23,14 @@
 .home-tonight-actions .text-link{font-size:14px;padding:6px 0}
 .home-tonight [hidden]{display:none}
 .home-rows{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.home-rows a{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 14px;min-height:72px;padding:14px 20px;border-radius:12px;background:#1b2b23;border:1px solid #cfe8d633}
+.home-rows a{display:grid;grid-template-columns:48px 1fr auto;align-items:center;gap:0 16px;min-height:80px;padding:14px 20px;border-radius:12px;background:#1b2b23;border:1px solid #cfe8d633}
 .home-rows a:hover{background:#253a2f;border-color:#9fd5af55}
 .home-rows a:focus-visible,.home-learn:focus-visible{outline:3px solid #4BE653;outline-offset:2px}
 .home-rows b{font-size:18px}
-.home-rows small{grid-column:1;color:#b9c7bb;font-size:14px;line-height:1.4}
-.home-rows span{grid-row:1/3;grid-column:2;color:#9fb5a3;font-size:24px}
+.home-row-icon{grid-row:1/3;width:48px;height:48px;object-fit:contain;filter:drop-shadow(0 3px 4px #0008)}
+.home-rows b{grid-column:2}
+.home-rows small{grid-column:2;color:#b9c7bb;font-size:14px;line-height:1.4}
+.home-rows span{grid-row:1/3;grid-column:3;color:#9fb5a3;font-size:24px}
 .home-results{list-style:none;margin:8px 0 0;padding:0}
 .home-results li{display:grid;grid-template-columns:1fr auto auto;gap:16px;align-items:baseline;padding:12px 0;border-top:1px solid #cfe8d62b;font-size:15px}
 .home-results li:first-child{border-top:0}
@@ -34,9 +39,44 @@
 .home-points{color:#c5d1c6;font-variant-numeric:tabular-nums;min-width:64px;text-align:right}
 .home-learn{display:flex;align-items:center;gap:16px;padding:20px 24px}
 .home-learn:hover{border-color:#9fd5af55}
-.home-learn img{height:62px;width:auto}
+.home-learn-icon{width:56px;height:56px;object-fit:contain;flex:none;filter:drop-shadow(0 3px 4px #0008)}
 .home-learn b{display:block;font-size:17px}
 .home-learn small{display:block;color:#b9c7bb;font-size:14px}
+.home-grid>div>.acct-card+.acct-card{margin-top:18px}
+.home-card-head{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.home-card-head h2{margin:0}
+.home-card-head p{margin:2px 0 0;color:#b9c7bb;font-size:14px}
+.home-card-icon{width:44px;height:44px;object-fit:contain;flex:none;filter:drop-shadow(0 3px 4px #0008)}
+.home-week{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.home-week li{display:grid;justify-items:center;gap:6px;font-size:13px;color:#b9c7bb}
+.home-week i{display:block;width:100%;max-width:40px;aspect-ratio:1;border-radius:8px;border:2px solid #cfe8d63d;background:#0e1b15}
+.home-week .is-today i{border-color:#4BE653aa}
+.home-week .is-played i{background:linear-gradient(135deg,#ff9a3c,#4BE653);border-color:transparent;box-shadow:0 0 14px #4be65355}
+.home-week .is-today span{color:#4BE653;font-weight:700}
+.home-history{margin-top:32px;background:#1b2b23;border:1px solid #cfe8d633;border-radius:12px;padding:24px 28px}
+.home-history .home-card-head{margin-bottom:12px}
+.home-history-empty{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap}
+.home-history-empty p{margin:0;color:#c5d1c6}
+.home-history-table{width:100%;border-collapse:collapse;font-size:15px}
+.home-history-table th{text-align:left;font-size:13px;font-weight:600;color:#b9c7bb;padding:8px 10px;border-bottom:1px solid #cfe8d62b}
+.home-history-table td{padding:12px 10px;border-bottom:1px solid #cfe8d61f;vertical-align:middle}
+.home-history-table tr:last-child td{border-bottom:0}
+.home-history-kind{white-space:nowrap}
+.home-history-kind span{margin-left:8px;vertical-align:middle}
+.home-history-icon{display:inline-block;width:32px;height:32px;object-fit:contain;vertical-align:middle}
+.home-history-players{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}
+.home-history-players li{display:flex;align-items:center;gap:8px;min-width:0}
+.home-history-players img{width:20px;height:auto;flex:none}
+.home-history-players span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-history-players small{margin-left:auto;color:#b9c7bb;font-variant-numeric:tabular-nums}
+.home-history-players .is-me span{font-weight:700;color:#f1ebd8}
+.home-history-place{font-weight:700;font-size:17px}
+.home-history-place.is-win{color:#4BE653}
+.home-history-points{font-variant-numeric:tabular-nums;font-weight:600}
+.home-history-points.is-up{color:#7fe8a0}.home-history-points.is-down{color:#f3b9ad}
+.home-history-date{color:#b9c7bb;white-space:nowrap}
+@media(max-width:760px){.home-history{padding:18px 14px}.home-history-table th:nth-child(1),.home-history-table td:nth-child(1){display:none}.home-history-players{grid-template-columns:1fr}.home-history-players small{display:none}}
+@media(max-width:899px){.home-tonight-art{width:100%;opacity:.45}.home-tonight:after{background:linear-gradient(90deg,#172a21 10%,#172a21aa)}}
 @media(max-width:899px){.home-grid{grid-template-columns:1fr;gap:18px}}
 @media(max-width:760px){
 .home-main{padding-top:18px}
