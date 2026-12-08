@@ -47,16 +47,9 @@ let account = null;
 let unread = 0;
 let rail = null;
 
-// ---- The side rail (master plan, phase 4), behind a switch while it is tried out ----------------
-// ?nav=rail turns it on for this browser, ?nav=top turns it off. On screens 900 px and wider the
-// rail replaces the header and the status line; phones keep the header and its drawer.
-const RAIL_KEY = 'cm:nav';
-try {
-  const asked = new URLSearchParams(location.search).get('nav');
-  if (asked === 'rail') localStorage.setItem(RAIL_KEY, 'rail');
-  if (asked === 'top') localStorage.removeItem(RAIL_KEY);
-} catch { /* storage blocked: no rail */ }
-const railWanted = (() => { try { return localStorage.getItem(RAIL_KEY) === 'rail'; } catch { return false; } })();
+// ---- The side rail (master plan, phase 4) ----------------------------------------------------
+// On screens 900 px and wider the rail replaces the header and the status line; phones keep the
+// header and its drawer.
 
 const ICONS = {
   home: '<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
@@ -253,7 +246,7 @@ if (header) {
   setInterval(() => { if (!document.hidden) tick(); }, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 
-  if (railWanted) rail = buildRail();
+  rail = buildRail();
 }
 
 function buildRail() {
