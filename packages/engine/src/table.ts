@@ -7,6 +7,7 @@ import { botAction } from './bot.ts';
 import type { Action, GameEvent, HandLog, PromptInfo, ResultView, SeatInfo, ServerMsg, Standing } from './protocol.ts';
 
 export interface TableConfig {
+  variant?: 'american';        // absent = Hong Kong. The room around the table picks the engine from this (see the server's room.ts).
   minFaan: number;
   maxHands: number;            // 0 = play until stopped
   turnMs: number;              // time to discard; 0 = no limit

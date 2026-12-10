@@ -272,8 +272,9 @@ export class SupabaseBackend implements Backend {
     return rows.map(r => {
       const f = r.format ?? {};
       const format: TournamentSpec['format'] = {};
-      const set = (k: Exclude<keyof TournamentSpec['format'], 'kind'>, v: number | undefined) => { if (v !== undefined) format[k] = v; };
+      const set = (k: Exclude<keyof TournamentSpec['format'], 'kind' | 'variant'>, v: number | undefined) => { if (v !== undefined) format[k] = v; };
       if (f.kind === 'arena') format.kind = 'arena';
+      if (f.variant === 'american') format.variant = 'american';
       const mins = (k: 'arenaMs' | 'joinMs', v: number | undefined) => set(k, v === undefined ? undefined : v * 60000);
       mins('arenaMs', num(f.minutes));
       mins('joinMs', num(f.join_minutes));

@@ -22,6 +22,7 @@ export interface TournamentFormat {
   breakMs: number;             // between rounds
   smallFieldHands: number;     // fewer than 8 players: one round of this many hands, no final
   minFaan: number;
+  variant?: 'american';        // the game every table of the event plays; absent = Hong Kong
   // Arena (the Nightly 7): no rounds. Players are seated at a new short match as soon as they finish one.
   kind: 'rounds' | 'arena';
   arenaMs: number;             // how long the event is billed to run

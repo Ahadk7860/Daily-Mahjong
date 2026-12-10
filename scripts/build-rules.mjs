@@ -2,6 +2,7 @@
 //   rules/engine.js   the rules engine, for the table
 //   play/host.js      a room run in the host's browser (lobby + table), for rooms with no game server
 //   admin/money.js    prize and settlement sums, for the admin console
+//   test-american/rules/engine.js, test-american/play/host.js   the same two for the American test site
 // The site has no build step on its host, so the bundles are committed;
 // `--check` fails when one is out of date with its source.
 // The bundles are minified (about a third fewer bytes over the wire after compression). Exported
@@ -15,6 +16,10 @@ const bundles = [
   { out: 'play/host.js', entry: 'packages/server/src/host-bundle.ts', from: 'packages/server/src (peer.ts, lobby.ts, room.ts) and packages/engine/src', target: 'es2020',
     // The table page already has the engine: share it rather than carry a second copy.
     alias: { '@daily-mahjong/engine': '../rules/engine.js' }, external: ['../rules/engine.js'] },
+  // The American test site (/test-american/): its own engine file, so the Hong Kong pages carry none of it.
+  { out: 'test-american/rules/engine.js', entry: 'packages/engine/src/american/bundle.ts', from: 'packages/engine/src and packages/engine/src/american', target: 'es2020' },
+  { out: 'test-american/play/host.js', entry: 'packages/server/src/american-host-bundle.ts', from: 'packages/server/src (american.ts, peer.ts, lobby.ts, room.ts)', target: 'es2020',
+    alias: { '@daily-mahjong/engine': '../rules/engine.js', '@daily-mahjong/engine/american': '../rules/engine.js' }, external: ['../rules/engine.js'] },
   { out: 'admin/money.js', entry: 'packages/server/src/admin-bundle.ts', from: 'packages/payouts/src and packages/server/src/settle.ts', target: 'es2022' },
 ];
 const check = process.argv.includes('--check');

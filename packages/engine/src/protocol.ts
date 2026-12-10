@@ -130,6 +130,7 @@ export interface RoomRules {
   speed: 'fast' | 'normal' | 'slow';             // 10, 20 or 40 seconds a turn
   botLevel: 0 | 1 | 2;                           // Beginner, Medium or Master (see bot.ts)
   tiles: string;                                 // the tile set new players see by default
+  variant?: 'american';                          // which game the room plays; absent = Hong Kong. Set when the room is made, never changed.
 }
 
 export const DEFAULT_RULES: RoomRules = { minFaan: 3, hands: 8, speed: 'normal', botLevel: 1, tiles: 'neon' };

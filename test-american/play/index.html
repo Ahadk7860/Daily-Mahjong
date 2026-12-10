@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<meta name="theme-color" content="#101716">
+<meta name="mahjong8:game-server" content="wss://daily-mahjong-production.up.railway.app/ws">
+<title>Play American Mahjong (test) · Cloud Mahjong</title>
+<link rel="stylesheet" href="./table.css">
+
+<header class="bar">
+ <a class="brand" href="../"><b>雲</b><span>American Mahjong</span><em>test</em></a>
+ <div class="meta"><span id="round">Table</span><span id="wall">Wall 152</span></div>
+ <div class="tools">
+  <button id="cardBtn" type="button" aria-expanded="false">Card</button>
+  <button id="sortBtn" type="button" aria-pressed="false" title="Show the discards grouped by tile">Sort discards</button>
+  <button id="sound" type="button" aria-pressed="true">Sound on</button>
+  <button id="help" type="button">Guide</button>
+  <button id="friends" type="button" hidden>Play with friends</button>
+  <button id="newgame" type="button">New game</button>
+ </div>
+</header>
+
+<main id="table" aria-label="American mahjong table">
+ <section class="opp" data-rel="2"></section>
+ <section class="opp" data-rel="3"></section>
+ <section id="floor" aria-label="Discards"><p id="floorNote"></p><div id="discards"></div></section>
+ <section class="opp" data-rel="1"></section>
+ <section id="me">
+  <div id="myplate" class="plate"></div>
+  <div id="mymelds" class="melds"></div>
+  <div id="rack" aria-label="Your tiles"></div>
+ </section>
+</main>
+
+<div id="callout" aria-live="polite"></div>
+<footer class="dock"><p id="status" role="status">Setting the table…</p><div id="actions"></div></footer>
+<div id="timer"><i></i></div>
+<div id="error" role="alert"></div>
+
+<aside id="card" hidden aria-label="The card">
+ <header><h2>The card</h2><button id="cardClose" type="button" aria-label="Close the card">Close</button></header>
+ <p class="legend">Three colors mean three different suits: <b class="sa">blue</b>, <b class="sb">green</b>, <b class="sc">red</b>. Which suit takes which color is up to you. <b>0</b> is a white dragon. <b>X</b> may be exposed, <b>C</b> must stay concealed. Jokers fill groups of three or more.</p>
+ <div id="closest"></div>
+ <div id="cardBody"></div>
+</aside>
+
+<dialog id="start">
+ <h2>American Mahjong</h2>
+ <p>Four players, 152 tiles with flowers and jokers, and a card of hands. You sit East and start. This is a test table: tell us what feels off.</p>
+ <form method="dialog">
+  <h3>Opponents</h3>
+  <div class="choices">
+   <label><input type="radio" name="skill" value="0"><span>Beginner<small>Learning the card</small></span></label>
+   <label><input type="radio" name="skill" value="1"><span>Medium<small>Plays the nearest hand</small></span></label>
+   <label><input type="radio" name="skill" value="2"><span>Master<small>Counts tiles, plays for points</small></span></label>
+  </div>
+  <h3>The Charleston</h3>
+  <div class="choices">
+   <label><input type="radio" name="charleston" value="1"><span>Play it<small>Pass tiles before the hand</small></span></label>
+   <label><input type="radio" name="charleston" value="0"><span>Skip it<small>Quick practice hands</small></span></label>
+  </div>
+  <div class="row"><button type="button" id="friends2" hidden>Play with friends</button><button class="primary" value="go">Deal me in</button></div>
+ </form>
+</dialog>
+
+<dialog id="result"><div id="resultBody"></div><div class="row"><button id="again" class="primary">Next hand</button></div></dialog>
+
+<dialog id="guide">
+ <h2>Table guide</h2>
+ <p><b>The goal:</b> make one of the hands on the card. Open the card with the Card button; it also shows which hands your tiles are closest to.</p>
+ <p><b>The Charleston:</b> before play, everyone passes three tiles right, then across, then left. On the last pass you may pass fewer of your own and send on tiles you are handed without looking (a blind pass). If all four players agree, a second Charleston goes left, across, right. Then you may trade up to three tiles with the player across. Jokers are never passed.</p>
+ <p><b>Your turn:</b> click a tile to lift it, click it again (or press Discard) to throw it. East starts with 14 tiles and throws first.</p>
+ <p><b>Calling:</b> when anyone throws a tile you can use, call it for a pung (3), kong (4), quint (5) or sextet (6). The group is laid face up and you then throw a tile. A tile can be called for a pair or a single only when it gives you Mahjong. The table only offers calls that still fit a hand on the card.</p>
+ <p><b>Jokers:</b> a joker stands for any tile in a group of three or more. On your turn you may trade the real tile from your hand for a joker in anyone's exposure. A thrown joker is dead: nobody may call it.</p>
+ <p><b>Points:</b> the card gives each hand its value. On a thrown tile the thrower pays double and the others pay single. A self-picked Mahjong is paid double by everyone. A hand with no jokers doubles again (pairs-and-singles hands excepted).</p>
+ <p><a href="../rules/" target="_blank" rel="noopener">The full rules</a> · <a href="../card/" target="_blank" rel="noopener">The card on its own page</a></p>
+ <form method="dialog" class="row"><button>Close</button></form>
+</dialog>
+
+<script src="/play/sound.js" defer></script>
+<script type="module" src="./main.js"></script>
+</html>

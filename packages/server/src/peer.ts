@@ -106,7 +106,7 @@ export class PeerServer {
         const room = this.room = TableRoom.create({
           id: this.code, gameId: globalThis.crypto.randomUUID(), kind: 'room', startAfterMs: 0, leaveMs: this.opts.roomLeaveMs, botSkill: r.botLevel,
           seats: lobby.seats.map(s => s.kind === 'human' ? { user: s.user } : { user: null, skill: r.botLevel }),
-          config: { ...this.opts.tableConfig, minFaan: r.minFaan, maxHands: r.hands, turnMs: TURN_MS[r.speed] },
+          config: { ...this.opts.tableConfig, minFaan: r.minFaan, maxHands: r.hands, turnMs: TURN_MS[r.speed], ...(r.variant ? { variant: r.variant } : {}) },
         }, this.hooks());
         for (const p of this.peers) {
           if (!p.user) continue;

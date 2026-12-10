@@ -11,6 +11,7 @@
 //   GUEST_SECRET                signs guest passes; without it one is made and kept in Redis
 //   DEV_AUTH=1                  local play without Supabase: tokens are "dev:<id>:<name>"
 import { GameServer } from './server.ts';
+import './american.ts';                 // this server also runs American tables
 import { MemoryBackend, SupabaseBackend } from './backend.ts';
 import type { Backend } from './backend.ts';
 import { MemoryStore, RedisStore } from './store.ts';

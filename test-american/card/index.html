@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1211">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/test-american/site.css">
+<title>The card — American Mahjong (test)</title>
+</head>
+<body>
+<header class="bar"><a class="brand" href="/test-american/"><b>雲</b> American Mahjong <em>Test</em></a><nav aria-label="American test site"><a href="/test-american/play/">Play</a><a href="/test-american/tournaments/">Tournaments</a><a href="/test-american/card/">The card</a><a href="/test-american/rules/">Rules</a><a href="/">Cloud Mahjong</a></nav></header>
+<main class="narrow">
+<p class="eyebrow" id="edition"></p>
+<h1 id="cardName">The card</h1>
+<p>Three colours mean three different suits: <b class="sa">blue</b>, <b class="sb">green</b>, <b class="sc">red</b>. Which suit takes which colour is up to you. <b>F</b> is a flower, <b>D</b> a dragon, <b>0</b> a white dragon (soap) used as a zero, <b>N E W S</b> the winds.</p>
+<p><b>X</b> hands may be exposed: you can call tiles for them. <b>C</b> hands must stay concealed until the winning tile. The number is what the hand is worth. Jokers may fill any group of three or more, never a pair or a single.</p>
+<div class="row"><button class="btn" type="button" onclick="print()">Print the card</button><a class="btn primary" href="/test-american/play/">Play</a></div>
+<div id="cardBody"></div>
+</main>
+<footer><p>This is a test build of American mahjong on Cloud Mahjong. The card, the tile art and the rules text are our own; no league card is reproduced here.</p></footer>
+<script type="module">
+import { CARD, SECTIONS, CARD_NAME, CARD_EDITION, showHand } from '/test-american/rules/engine.js';
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text ?? '' });
+const SUIT = { a: 'sa', b: 'sb', c: 'sc' };
+document.getElementById('cardName').textContent = CARD_NAME;
+document.getElementById('edition').textContent = CARD_EDITION + ' · ' + CARD.length + ' hands';
+const body = document.getElementById('cardBody');
+for (const sec of SECTIONS) {
+  body.append(el('div', 'cardsec', sec));
+  for (const h of CARD.filter(x => x.section === sec)) {
+    const row = el('div', 'hand');
+    h.groups.forEach((_, which) => {
+      const pat = el('div', 'pat' + (which ? ' alt' : ''));
+      if (which) pat.append(el('span', 'sn', 'or'));
+      for (const g of showHand(h, which)) pat.append(el('span', SUIT[g.suit] || 'sn', g.text));
+      row.append(pat);
+      if (!which) { const val = el('div', 'val'); val.append(el('i', '', h.concealed ? 'C' : 'X'), String(h.value)); row.append(val); }
+    });
+    if (h.note) row.append(el('div', 'note', h.note));
+    body.append(row);
+  }
+}
+</script>
+</body>
+</html>

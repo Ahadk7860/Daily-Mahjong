@@ -1,0 +1,61 @@
+/* Pages of the American test site (/test-american/). The table has its own sheet in play/. */
+@font-face{font-family:Instrument;src:url(/instrument-serif.ttf)}
+*{box-sizing:border-box}
+html{background:#0b1211}
+body{margin:0;color:#f3ecda;font:17px/1.55 system-ui,sans-serif;background:radial-gradient(ellipse at 50% 0,#17332c 0,#0f211d 45%,#0a1312 100%) fixed;min-height:100vh}
+a{color:#f1c98b}
+a:focus-visible,button:focus-visible{outline:2px solid #f3be76;outline-offset:3px}
+.bar{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;padding:12px clamp(14px,4vw,40px);border-bottom:1px solid #ffffff14;background:#0c1210cc}
+.brand{font:26px Instrument,Georgia,serif;color:inherit;text-decoration:none;display:flex;align-items:baseline;gap:8px;margin-right:auto;white-space:nowrap}
+.brand b{color:#e9b378;font-weight:400}
+.brand em{font:600 11px system-ui;letter-spacing:.08em;text-transform:uppercase;font-style:normal;background:#35508c;color:#e8eeff;border-radius:5px;padding:2px 6px}
+.bar nav{display:flex;gap:4px 18px;flex-wrap:wrap}
+.bar nav a{color:#d6dfd3;text-decoration:none;padding:4px 0}
+.bar nav a:hover,.bar nav a[aria-current]{color:#ffe2a6}
+main{max-width:1060px;margin:0 auto;padding:clamp(22px,5vw,56px) clamp(14px,4vw,40px) 70px}
+main.narrow{max-width:760px}
+h1{font:400 clamp(40px,7vw,68px)/1.05 Instrument,Georgia,serif;margin:0 0 14px}
+h2{font:400 32px/1.15 Instrument,Georgia,serif;margin:44px 0 10px}
+h3{font-size:18px;margin:24px 0 4px;color:#ffe2a6}
+p,li{color:#d3dccf}
+.lead{font-size:20px;max-width:46em}
+.eyebrow{font:600 13px system-ui;letter-spacing:.1em;text-transform:uppercase;color:#c9b48d;margin:0 0 10px}
+.btn{display:inline-block;font:600 17px system-ui;color:#f3ecda;background:#1e2b24;border:1px solid #ffffff40;border-radius:10px;padding:12px 20px;text-decoration:none;cursor:pointer}
+.btn:hover{border-color:#ecd397}
+.btn.primary{background:#edbd79;color:#201a13;border-color:#edbd79}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:18px}
+.cards a{display:block;background:#111c18e0;border:1px solid #ffffff26;border-radius:14px;padding:18px 18px 16px;text-decoration:none;color:inherit}
+.cards a:hover{border-color:#e9b378}
+.cards b{display:block;font:400 25px Instrument,Georgia,serif;color:#ffe2a6;margin-bottom:4px}
+.cards span{color:#b9c8bd;font-size:15px}
+.tiles{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 6px}
+.tiles img{width:clamp(34px,5.2vw,52px);height:auto;border-radius:14%}
+.tileset h3{font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:#c9b48d;margin:18px 0 2px}
+.note{background:#172a24;border:1px solid #ffffff1f;border-radius:12px;padding:12px 16px;color:#c7d3c8;font-size:15px}
+table{border-collapse:collapse;width:100%;margin:10px 0}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #ffffff17;vertical-align:middle}
+th{font:600 13px system-ui;letter-spacing:.06em;text-transform:uppercase;color:#c9b48d}
+footer{max-width:1060px;margin:0 auto;padding:0 clamp(14px,4vw,40px) 40px;color:#93a498;font-size:14px}
+
+/* The card */
+.cardsec{margin:30px 0 4px;font:600 14px system-ui;letter-spacing:.06em;text-transform:uppercase;color:#c9b48d;border-bottom:1px solid #ffffff1c;padding-bottom:4px}
+.hand{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid #ffffff0f}
+.hand .pat{font:600 clamp(16px,2.6vw,21px) ui-monospace,Menlo,Consolas,monospace;letter-spacing:.03em;display:flex;flex-wrap:wrap;gap:0 11px}
+.hand .val{font-variant-numeric:tabular-nums;color:#ffe2a6;white-space:nowrap}
+.hand .val i{font-style:normal;color:#a9b9af;margin-right:6px}
+.hand .note{grid-column:1/-1;color:#9fb0a5;font-size:14px;background:none;border:0;padding:0}
+.hand .alt{grid-column:1/-1}
+.sa{color:#8fc2ff}.sb{color:#86e0a8}.sc{color:#ff9b93}.sn{color:#f3ecda}
+@media print{body{background:#fff;color:#000}.bar,footer{display:none}p,li,.hand .note{color:#333}.sn{color:#000}.sa{color:#1750a8}.sb{color:#137a3c}.sc{color:#b3261e}.hand .val,.cardsec,h1{color:#000}}
+
+/* Tournaments */
+.feature{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:#111c18e0;border:1px solid #e9b37866;border-radius:16px;padding:20px 22px;margin:20px 0}
+.feature h2{margin:0}
+.feature .grow{flex:1;min-width:240px}
+.clock{font-variant-numeric:tabular-nums;color:#ffe2a6}
+.badge{font:600 12px system-ui;letter-spacing:.05em;text-transform:uppercase;border-radius:20px;padding:3px 9px;background:#26382f;color:#cfe3d3}
+.badge.live{background:#7a2a22;color:#ffd9d3}
+#notice{margin:12px 0}
+#notice.err{border-color:#ff9b9366;color:#ffc9c3}
