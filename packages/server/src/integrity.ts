@@ -48,6 +48,7 @@ export function addressFingerprint(address: string, salt: string): string {
 export function passedWins(summary: HandSummary): { seat: number; from: number }[] {
   const out: { seat: number; from: number }[] = [];
   const log = summary.log;
+  if ((log as { variant?: string }).variant) return out;      // another game's log: this check reads Hong Kong hands only
   const g = new Game({ minFaan: log.setup.minFaan, dealer: log.setup.dealer });
   g.roundWind = log.setup.roundWind;
   g.dealerPasses = log.setup.dealerPasses;

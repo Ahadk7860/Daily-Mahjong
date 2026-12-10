@@ -7,9 +7,27 @@
 // Rebuilding = the record plus the hand's actions replayed through the engine.
 import { randomHex } from './random.ts';
 import { Game, Table } from '@daily-mahjong/engine';
+import type { TableIO } from '@daily-mahjong/engine';
 import type { Action, HandSummary, SeatSetup, ServerMsg, Standing, TableConfig, TableState } from '@daily-mahjong/engine';
 import type { Store } from './store.ts';
 import type { User } from './backend.ts';
+
+// The games a room can run. Hong Kong is always here; another game is added by whoever starts the
+// process or builds the page (see american.ts), so a page that only plays Hong Kong carries only that.
+export interface TableEngine {
+  create(seats: SeatSetup[], config: Partial<TableConfig>, io: TableIO): Table;
+  restore(state: TableState, io: TableIO): Table;
+  // A saved game, ready to have the hand's saved actions played into it again.
+  game(data: Record<string, unknown>): { advance(): unknown; apply(p: number, a: Action): unknown; snapshot(): Record<string, unknown> };
+}
+export const ENGINES: Record<string, TableEngine> = {
+  hk: { create: (seats, config, io) => new Table(seats, config, io), restore: (state, io) => Table.restore(state, io), game: data => Game.restore(data) },
+};
+function engineFor(variant: string | undefined): TableEngine {
+  const engine = ENGINES[variant ?? 'hk'];
+  if (!engine) throw new Error(`This server does not run ${variant} tables`);
+  return engine;
+}
 
 export interface Conn {
   send(msg: ServerMsg): void;
@@ -85,7 +103,7 @@ export class TableRoom {
     const room = new TableRoom({ id: opts.id, gameId: opts.gameId, kind: opts.kind, users: opts.seats.map(s => s.user?.id ?? null), createdAt: hooks.now() }, hooks);
     const seats: SeatSetup[] = opts.seats.map((s, i) => s.user ? { name: s.user.name, kind: 'human' } : { name: BOT_NAMES[i], kind: 'bot', skill: s.skill ?? 1 });
     // Tournament seats that lose their player never decide a hand; in a friendly room a gentle bot keeps the game moving.
-    room.table = new Table(seats, { awayPolicy: opts.kind === 'tournament' ? 'default' : 'bot', ...opts.config }, room.io());
+    room.table = engineFor(opts.config?.variant).create(seats, { awayPolicy: opts.kind === 'tournament' ? 'default' : 'bot', ...opts.config }, room.io());
     room.leaveMs = opts.leaveMs ?? 0;
     room.botSkill = opts.botSkill ?? 1;
     for (let p = 0; p < 4; p++) room.table.setConnected(p, false);
@@ -110,8 +128,9 @@ export class TableRoom {
     room.game0 = rec.table.game;
     room.logHand = rec.logHand;
     let game = rec.table.game;
+    const engine = engineFor(rec.table.config.variant);
     if (rec.logHand !== null) {
-      const g = Game.restore(rec.table.game);
+      const g = engine.game(rec.table.game);
       const actions = (await hooks.store.lrange(logKey(id, rec.logHand))).map(s => JSON.parse(s) as [number, Action]);
       let applied = 0;
       try {
@@ -123,7 +142,7 @@ export class TableRoom {
       }
       game = g.snapshot();
     }
-    room.table = Table.restore({ ...rec.table, game }, room.io());
+    room.table = engine.restore({ ...rec.table, game }, room.io());
     return room;
   }
 

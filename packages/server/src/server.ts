@@ -333,7 +333,7 @@ export class GameServer {
           id: lobby.code, kind: 'room', startAfterMs: 0, leaveMs: this.opts.roomLeaveMs, botSkill: r.botLevel, rules: { ...r },
           host: hostSeat && hostSeat.kind === 'human' ? hostSeat.user : null,
           seats: lobby.seats.map(s => s.kind === 'human' ? { user: s.user } : { user: null, skill: r.botLevel }),
-          config: { minFaan: r.minFaan, maxHands: r.hands, turnMs: TURN_MS[r.speed] },
+          config: { minFaan: r.minFaan, maxHands: r.hands, turnMs: TURN_MS[r.speed], ...(r.variant ? { variant: r.variant } : {}) },
         });
         for (const s of this.sockets) {
           if (s.lobby !== lobby || !s.user) continue;
@@ -385,7 +385,7 @@ export class GameServer {
         const room = await this.createRoom({
           id: slot.code, kind: 'tournament', startAfterMs: this.opts.tournamentStartMs,
           seats: seats.map(user => user ? { user } : { user: null, skill: MASTER }),
-          config: { maxHands: hands, minFaan: t.format.minFaan },
+          config: { maxHands: hands, minFaan: t.format.minFaan, ...(t.format.variant ? { variant: t.format.variant } : {}) },
           tournament: { id: t.spec.id, round: t.round, tableNo: slot.no },
         });
         for (const s of this.sockets) {
