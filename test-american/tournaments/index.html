@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1211">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/test-american/site.css">
+<title>Tournaments — American Mahjong (test)</title>
+</head>
+<body>
+<header class="bar"><a class="brand" href="/test-american/"><b>雲</b> American Mahjong <em>Test</em></a><nav aria-label="American test site"><a href="/test-american/play/">Play</a><a href="/test-american/tournaments/" aria-current="page">Tournaments</a><a href="/test-american/card/">The card</a><a href="/test-american/rules/">Rules</a><a href="/">Cloud Mahjong</a></nav></header>
+<main>
+<p class="eyebrow">Tournaments · American</p>
+<h1>American Arena</h1>
+<p class="lead">Every night at 6 PM Pacific: one hour of four-hand American matches from our card. You are re-seated after every match. Free entry.</p>
+
+<section class="feature" aria-labelledby="f-name">
+<div class="grow">
+<p class="eyebrow" id="f-label">Next event</p>
+<h2 id="f-name">American Arena</h2>
+<p><span id="f-clock-label">Starts in</span> <b class="clock" id="f-clock">–</b> · <b id="f-count">–</b> players · Arena · 1 hour · Free</p>
+<p id="f-when"></p>
+</div>
+<div><button class="btn primary" id="f-act" type="button" disabled>Opens soon</button></div>
+</section>
+<p class="note" id="notice" role="status" hidden></p>
+
+<h2>Schedule</h2>
+<table><thead><tr><th>Event</th><th>Starts</th><th>Players</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="4">Loading…</td></tr></tbody></table>
+
+<h2>How it works</h2>
+<ul>
+<li>Join any time from when the event opens until 40 minutes after it starts. You need a free Cloud Mahjong account.</li>
+<li>Each match is four hands of American mahjong, with the Charleston, at a table of four. Bots fill a table that has waited 30 seconds; matches with bots are not ranked.</li>
+<li>Match places score 4, 2, 1 and 0. After two first places in a row, further first places score 8.</li>
+<li>Play at least three matches to be ranked. <a href="/test-american/rules/">Full rules</a> · <a href="/test-american/card/">The card</a></li>
+</ul>
+</main>
+<footer><p>This is a test build of American mahjong on Cloud Mahjong. The card, the tile art and the rules text are our own; no league card is reproduced here.</p></footer>
+<script type="module" src="./tournaments.js"></script>
+</body>
+</html>
