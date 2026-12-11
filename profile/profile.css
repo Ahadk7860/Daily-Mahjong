@@ -17,3 +17,18 @@
 .profile-actions .button{flex:1 1 150px}
 .stat-tiles{grid-template-columns:repeat(2,1fr)}
 }
+/* Your own profile: Overview, Stats and Games tabs, like a chess site's profile. */
+.profile-tabs{display:flex;gap:4px;border-bottom:1px solid #cfe8d62b;margin:0 0 22px;overflow-x:auto}
+.profile-tabs button{appearance:none;background:none;border:0;border-bottom:3px solid transparent;color:#b9c7bb;font:600 17px/1 var(--font-ui,Arial,Helvetica,sans-serif);padding:14px 18px 13px;min-height:48px;cursor:pointer;white-space:nowrap}
+.profile-tabs button:hover{color:#f1ebd8}
+.profile-tabs button[aria-selected=true]{color:#f1ebd8;border-bottom-color:#4BE653}
+.profile-tabs button:focus-visible{outline:3px solid #4BE653;outline-offset:-3px;border-radius:6px}
+.profile-panel:focus{outline:none}
+.profile-panel .history{margin-top:0}
+.profile-panel .history-head .text-link,.profile-panel .history-head button.text-link{appearance:none;background:none;border:0;cursor:pointer;font:600 15px/1.2 var(--font-ui,Arial,Helvetica,sans-serif);min-height:44px}
+.profile-panel .acct-card .history-head{margin-bottom:4px}
+.stat-tiles small{display:block;font-size:12px;color:#8fa394;margin-top:4px;line-height:1.35}
+.stat-group+.stat-group{margin-top:24px}
+.stat-group h3{font:600 15px/1.2 var(--font-ui,Arial,Helvetica,sans-serif);color:#c5d1c6;margin:0 0 10px}
+.profile-stats .stat-tiles{grid-template-columns:repeat(4,1fr)}
+@media(max-width:760px){.profile-tabs button{flex:1 1 0;padding:14px 8px 13px}.profile-stats .stat-tiles{grid-template-columns:repeat(2,1fr)}}

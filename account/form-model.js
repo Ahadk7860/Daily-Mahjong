@@ -215,3 +215,17 @@ export const ACCOUNT_MESSAGES = Object.freeze({
 export const accountMessage = (error) => ACCOUNT_MESSAGES[error?.code]
   ?? (/fetch|network/i.test(error?.message ?? '') ? 'You seem to be offline. Nothing was saved. Try again.' : null)
   ?? 'That did not save. Try again.';
+
+const DAY = 24 * 3600 * 1000;
+/**
+ * Whether a player can change their username now, and if not, when. A first name (or a name never
+ * changed) can always be set; after a change the next one waits 30 days (the database enforces it).
+ * @returns {{ canChange: boolean, days: number, date: Date|null }}
+ */
+export function nameChangeWindow(nameChangedAt, now = new Date()) {
+  const last = nameChangedAt ? new Date(nameChangedAt).getTime() : NaN;
+  if (!Number.isFinite(last)) return { canChange: true, days: 0, date: null };
+  const next = last + 30 * DAY;
+  if (next <= now.getTime()) return { canChange: true, days: 0, date: null };
+  return { canChange: false, days: Math.max(1, Math.ceil((next - now.getTime()) / DAY)), date: new Date(next) };
+}
