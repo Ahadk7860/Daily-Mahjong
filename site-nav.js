@@ -231,9 +231,9 @@ if (header) {
     const openSheet = (kind) => () => { close({ instant: true }); account?.open(kind); };
     if (signedIn) {
       const named = profile && !isGuestName(profile.displayName);
-      foot.replaceChildren(el('a', { class: 'site-menu-account', href: '/account/' },
+      foot.replaceChildren(el('a', { class: 'site-menu-account', href: named ? `/profile/?u=${encodeURIComponent(profile.displayName)}` : '/account/' },
         avatarImg(profile?.avatar, { size: 44, user: profile?.id }),
-        el('span', {}, el('b', {}, named ? profile.displayName : 'Pick your username'), el('small', {}, 'Account')),
+        el('span', {}, el('b', {}, named ? profile.displayName : 'Pick your username'), el('small', {}, named ? 'Your profile' : 'Account')),
         el('span', { 'aria-hidden': 'true' }, '›')));
     } else {
       // Pages without the sign-in sheet (the guides) send the visitor to the Account page.

@@ -91,3 +91,13 @@ export function statGroups(stats) {
     ] },
   ];
 }
+
+/** The three numbers beside the name, like a social profile's counts. */
+export function headerCounts(stats) {
+  const s = stats ?? {};
+  return [
+    { label: (s.hands ?? 0) === 1 ? 'hand' : 'hands', value: String(s.hands ?? 0) },
+    { label: (s.wins ?? 0) === 1 ? 'win' : 'wins', value: String(s.wins ?? 0) },
+    { label: 'faan best', value: String(s.biggestFaan ?? 0) },
+  ];
+}

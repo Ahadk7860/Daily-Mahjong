@@ -175,5 +175,5 @@ html.has-rail .site-rail{width:64px;padding-inline:8px;align-items:center}
 .site-footer .footer-logo{width:44px;height:44px;flex:none;filter:drop-shadow(0 3px 4px #0008)}
 /* Player pictures: one square with rounded corners everywhere. Tile faces sit centred inside. */
 .avatar{aspect-ratio:1/1;object-fit:cover;border-radius:22%;background:#13251c;flex:none}
-.avatar.avatar-tile{object-fit:contain;padding:9%;background:radial-gradient(circle at 50% 40%,#24432f,#0e1b15 75%)}
+.avatar.avatar-tile{object-fit:contain;padding:0;background:radial-gradient(circle at 50% 40%,#24432f,#0e1b15 75%)}
 .avatar.avatar-bot{background:none;object-fit:contain;border-radius:0;padding:0}

@@ -78,6 +78,7 @@
 .acct-methods span{color:#b9c7bb;font-size:14px;overflow-wrap:anywhere;text-align:right}
 .acct-identity{display:flex;align-items:center;gap:16px;margin-bottom:26px}
 .acct-identity img{height:64px;width:auto}
+.acct-public{margin-left:14px}
 .acct-identity b{display:block;font:700 22px/1.25 var(--font-ui,Arial,Helvetica,sans-serif)}
 .acct-identity small{color:#b9c7bb;font-size:14px;overflow-wrap:anywhere}
 

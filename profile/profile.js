@@ -7,7 +7,7 @@ import { el, setStatus, hasSavedSession } from '/account/dom.js';
 import { avatarImg } from '/account/avatar.js';
 import { resolveConfig } from '/lib/account/config.js';
 import { friendMessage, requestOutcome } from '/friends/model.js';
-import { wantedName, profileLink, sinceText, relation, statTiles, TABS, wantedTab, tabHref, statGroups } from '/profile/model.js';
+import { wantedName, profileLink, sinceText, relation, statTiles, TABS, wantedTab, tabHref, statGroups, headerCounts } from '/profile/model.js';
 import { readCache, writeCache, savedUserId } from '/account/page-cache.js';
 import { gameHistory } from '/home/home-model.js';
 import { historyTable, historyRow, historyEmpty } from '/account/game-history.js';
@@ -73,13 +73,16 @@ function actions() {
       return [el('button', { class: 'button button-jade', type: 'button', onclick: open('signup') }, `Sign up to add ${name}`),
         el('button', { class: 'button button-outline', type: 'button', onclick: open('login') }, 'Log in')];
     case 'self': {
-      const copy = el('button', { class: 'button button-outline', type: 'button' }, 'Copy my profile link');
+      const copy = el('button', { class: 'button button-quiet', type: 'button' }, 'Share profile');
       copy.addEventListener('click', async () => {
         const link = profileLink(name, location.origin);
-        try { await navigator.clipboard.writeText(link); setStatus(status, 'ok', 'Your profile link is copied.'); }
+        try {
+          if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: `${name} on Cloud Mahjong`, url: link }); return; }
+          await navigator.clipboard.writeText(link); setStatus(status, 'ok', 'Your profile link is copied.');
+        }
         catch { setStatus(status, 'info', `Copy this link by hand: ${link}`); }
       });
-      return [el('a', { class: 'button button-jade', href: '/account/' }, 'Edit profile'), copy];
+      return [el('a', { class: 'button button-quiet', href: '/account/' }, 'Edit profile'), copy];
     }
     case 'friends':
       return [el('p', { class: 'profile-note' }, 'You are friends.'),
@@ -106,8 +109,9 @@ function render() {
   status = el('p', { class: 'acct-status', role: 'status' });
   const card = el('section', { class: 'acct-card profile-card' },
     avatarImg(player.avatar, { size: 120, user: player.id }),
-    el('h1', {}, player.displayName),
-    el('p', {}, sinceText(player.createdAt)),
+    el('div', { class: 'profile-id' }, el('h1', {}, player.displayName), el('p', {}, sinceText(player.createdAt)),
+      viewer === player.id && stats ? el('ul', { class: 'profile-counts' },
+        headerCounts(stats).map((c) => el('li', {}, el('b', {}, c.value), ' ', el('span', {}, c.label)))) : null),
     el('div', { class: 'profile-actions' }, actions(), status));
   if (viewer !== player.id) return root.replaceChildren(card);
   root.replaceChildren(card, tabBar(), el('div', { class: 'profile-panel', id: 'profile-panel', role: 'tabpanel',

@@ -359,7 +359,7 @@ function render() {
   unsaved.clear();
   const picture = el('img', { alt: '', width: '64', height: '64', class: 'avatar' });
   const nameNode = el('b');
-  const publicLink = el('a', { class: 'text-link acct-public', href: '/profile/' }, 'View public profile');
+  const publicLink = el('a', { class: 'text-link acct-public', href: '/profile/' }, '← Back to your profile');
   const identity = {
     update() {
       setAvatar(picture, profile.avatar, profile.id);
