@@ -90,7 +90,7 @@ const BOT = ['', 'Easy bot', 'Medium bot', 'Hard bot', 'Expert bot', 'Master bot
 
 /**
  * Rows for the game history table: your place (by final points, ties share the better place),
- * your points, and the other players, newest first.
+ * your points, your best hand, and the other players, newest first.
  */
 export function gameHistory(games = []) {
   return games.filter((g) => g && Array.isArray(g.seats) && g.seats.length).map((g) => {
@@ -105,6 +105,11 @@ export function gameHistory(games = []) {
       place,
       points: myPoints,
       won: place === 1,
+      // Your biggest winning hand: null when the hands were not read, 0 when you won none.
+      bestFaan: Array.isArray(g.hands)
+        ? g.hands.reduce((best, h) => (h && h.winner === g.mySeat ? Math.max(best, Number(h.faan) || 0) : best), 0)
+        : null,
+      handsPlayed: Array.isArray(g.hands) ? g.hands.length : null,
       players: g.seats.map((s) => ({
         me: s.seat === g.mySeat,
         name: s.userId ? (s.name ?? 'Player') : (BOT[s.botLevel ?? 0] || 'Bot'),

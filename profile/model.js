@@ -45,3 +45,49 @@ export function statTiles(stats) {
     { label: 'Biggest hand', value: `${stats?.biggestFaan ?? 0} faan` },
   ];
 }
+
+/** The tabs on your own profile. Other players see only the card: games and figures are private. */
+export const TABS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'stats', label: 'Stats' },
+  { id: 'games', label: 'Games' },
+];
+
+/** The tab a link asks for (?tab=games), or 'overview'. */
+export function wantedTab(search) {
+  const tab = new URLSearchParams(search).get('tab') ?? '';
+  return TABS.some((t) => t.id === tab) ? tab : 'overview';
+}
+
+/** The page's own address for a tab: straight to /profile/, which skips the /u/ redirect. */
+export function tabHref(name, tab = 'overview') {
+  const u = `/profile/?u=${encodeURIComponent(name)}`;
+  return tab === 'overview' ? u : `${u}&tab=${tab}`;
+}
+
+export const gamesLink = (name) => tabHref(name, 'games');
+
+/** Every figure, for the Stats tab, in groups. */
+export function statGroups(stats) {
+  const pct = (n) => `${Math.round((n ?? 0) * 100)}%`;
+  const s = stats ?? {};
+  const avg = Number(s.averageFaan ?? 0);
+  return [
+    { title: 'Hands', tiles: [
+      { label: 'Hands played', value: String(s.hands ?? 0) },
+      { label: 'Hands won', value: String(s.wins ?? 0) },
+      { label: 'Win rate', value: pct(s.winRate) },
+      { label: 'Dealt in', value: pct(s.dealInRate), note: `${s.dealIns ?? 0} times you threw the winning tile` },
+    ] },
+    { title: 'Winning hands', tiles: [
+      { label: 'Biggest hand', value: `${s.biggestFaan ?? 0} faan` },
+      { label: 'Average win', value: `${Number.isInteger(avg) ? avg : avg.toFixed(1)} faan` },
+      { label: 'Self-drawn', value: pct(s.selfDrawRate), note: `${s.selfDraws ?? 0} of your wins` },
+      { label: 'Points', value: `${(s.points ?? 0) > 0 ? '+' : ''}${s.points ?? 0}` },
+    ] },
+    { title: 'Streaks', tiles: [
+      { label: 'Current streak', value: String(s.currentStreak ?? 0), note: 'hands won in a row' },
+      { label: 'Best streak', value: String(s.bestStreak ?? 0), note: 'hands won in a row' },
+    ] },
+  ];
+}

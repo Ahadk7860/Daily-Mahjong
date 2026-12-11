@@ -5,6 +5,8 @@ import { el, hasSavedSession } from '/account/dom.js';
 import { avatarTile, isGuestName } from '/account/form-model.js';
 import { tonight, nightsInARow, recentResults, calendarFile, ordinal, gameHistory, weekOfNights, landingUrl } from '/home/home-model.js';
 import { artIcon } from '/lib/icons.js';
+import { historyTable, historyEmpty } from '/account/game-history.js';
+import { gamesLink } from '/profile/model.js';
 import { readCache, writeCache } from '/account/page-cache.js';
 
 const ART = '/assets/home/nightly-table-720.26e44d1b.webp';
@@ -70,10 +72,12 @@ function streakCard(streak) {
       el('span', { 'aria-hidden': 'true' }, d.letter), el('i', { 'aria-hidden': 'true' })))));
 }
 
-// Last games, like a chess site's game history: filled in after the page is up.
-const history = el('section', { class: 'home-history', 'aria-labelledby': 'home-history' },
-  el('div', { class: 'home-card-head' }, artIcon('tiles', 44, 'home-card-icon'), el('h2', { id: 'home-history' }, 'Game history')),
-  el('div', { class: 'home-history-body' }, el('p', { class: 'acct-card-note' }, 'Loading your games…')));
+// Last games, like a chess site's game history: filled in after the page is up. "View all"
+// opens the Games tab of your profile, which pages through every game.
+const allGames = el('a', { class: 'text-link', href: '/account/', hidden: true }, 'View all games');
+const history = el('section', { class: 'history', 'aria-labelledby': 'home-history' },
+  el('div', { class: 'history-head' }, artIcon('tiles', 44, 'history-head-icon'), el('h2', { id: 'home-history' }, 'Game history'), allGames),
+  el('div', { class: 'history-body' }, el('p', { class: 'acct-card-note' }, 'Loading your games…')));
 let historyFor = null;
 let historyDrawn = null;  // the games on screen, as JSON, so an unchanged list is not redrawn
 async function loadHistory() {
@@ -92,27 +96,10 @@ function drawHistory(games) {
   const json = JSON.stringify(games);
   if (json === historyDrawn) return;
   historyDrawn = json;
-  const body = history.querySelector('.home-history-body');
+  const body = history.querySelector('.history-body');
   const rows = gameHistory(games);
-  if (!rows.length) {
-    body.replaceChildren(el('div', { class: 'home-history-empty' },
-      el('p', {}, 'Your finished games will show here, with who you played and how you placed.'),
-      el('a', { class: 'button button-jade', href: '/lobby/' }, 'Play a game')));
-    return;
-  }
-  const when = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
-  const kindIcon = { solo: 'bots', room: 'online', tournament: 'tournaments' };
-  body.replaceChildren(el('table', { class: 'home-history-table' },
-    el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Game'), el('th', { scope: 'col' }, 'Players'),
-      el('th', { scope: 'col' }, 'Place'), el('th', { scope: 'col' }, 'Points'), el('th', { scope: 'col' }, 'Date'))),
-    el('tbody', {}, rows.map((g) => el('tr', {},
-      el('td', { class: 'home-history-kind' }, artIcon(kindIcon[g.kind] ?? 'tiles', 32, 'home-history-icon'), el('span', {}, g.kindLabel)),
-      el('td', {}, el('ul', { class: 'home-history-players' }, g.players.map((p) => el('li', { class: p.me ? 'is-me' : null },
-        el('img', { src: p.bot ? '/assets/icons/bots.69814603.webp' : `/tiles/${avatarTile(p.avatar)}.webp`, alt: '', width: '20', height: '25', loading: 'lazy' }),
-        el('span', {}, p.name), el('small', {}, String(p.points)))))),
-      el('td', { class: g.won ? 'home-history-place is-win' : 'home-history-place' }, ordinal(g.place)),
-      el('td', { class: g.points >= 0 ? 'home-history-points is-up' : 'home-history-points is-down' }, `${g.points > 0 ? '+' : ''}${g.points}`),
-      el('td', { class: 'home-history-date' }, g.ended ? when.format(g.ended) : ''))))));
+  allGames.hidden = !rows.length;
+  body.replaceChildren(rows.length ? historyTable(rows) : historyEmpty());
 }
 
 let drawnKey = null;      // what render() last drew, so the same data is not drawn twice
@@ -120,6 +107,7 @@ const drawKey = () => JSON.stringify([profile?.displayName, profile?.avatar, ent
 function render() {
   drawnKey = drawKey();
   const named = !isGuestName(profile.displayName);
+  allGames.href = named ? gamesLink(profile.displayName) : '/account/';
   const streak = nightsInARow(entries);
   const results = recentResults(entries);
   const day = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
