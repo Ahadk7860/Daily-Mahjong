@@ -2,7 +2,7 @@
 // Shared by Home (last 10 games) and the profile's Games tab (every game, a page at a time).
 
 import { el } from '/account/dom.js';
-import { avatarTile } from '/account/form-model.js';
+import { avatarImg } from '/account/avatar.js';
 import { artIcon } from '/lib/icons.js';
 import { ordinal } from '/home/home-model.js';
 
@@ -32,7 +32,7 @@ export function historyRow(g, when = new Intl.DateTimeFormat(undefined, { month:
   return el('tr', {},
     el('td', { class: 'history-kind' }, artIcon(KIND_ICON[g.kind] ?? 'tiles', 32, 'history-icon'), el('span', {}, g.kindLabel)),
     el('td', {}, el('ul', { class: 'history-players' }, g.players.map((p) => el('li', { class: p.me ? 'is-me' : null },
-      el('img', { src: p.bot ? BOT_ART : `/tiles/${avatarTile(p.avatar)}.webp`, alt: '', width: '20', height: '25', loading: 'lazy' }),
+      p.bot ? el('img', { src: BOT_ART, alt: '', width: '20', height: '20', loading: 'lazy', class: 'avatar avatar-bot' }) : avatarImg(p.avatar, { size: 20, lazy: true, user: p.userId }),
       el('span', {}, p.name), el('small', {}, String(p.points)))))),
     el('td', { class: g.won ? 'history-place is-win' : 'history-place' }, ordinal(g.place)),
     el('td', { class: g.points >= 0 ? 'history-points is-up' : 'history-points is-down' }, `${g.points > 0 ? '+' : ''}${g.points}`),

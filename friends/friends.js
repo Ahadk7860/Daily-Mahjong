@@ -1,7 +1,8 @@
 // The Friends page: add by username, answer requests, invite a friend to a table, remove, block.
 
 import { el, setStatus, hasSavedSession } from '/account/dom.js';
-import { avatarTile, isGuestName, nameProblem } from '/account/form-model.js';
+import { isGuestName, nameProblem } from '/account/form-model.js';
+import { avatarImg } from '/account/avatar.js';
 import { friendMessage, requestOutcome, usernameFrom, friendLink } from '/friends/model.js';
 import { readCache, writeCache, friendsProfile } from '/account/page-cache.js';
 
@@ -14,7 +15,7 @@ let shown = null;
 let data = { friends: [], requests: [], blocked: [] };
 let status = null;          // the page's one status line
 
-const tile = (p) => el('img', { src: `/tiles/${avatarTile(p.avatar)}.webp`, alt: '', width: '100', height: '125', loading: 'lazy' });
+const tile = (p) => avatarImg(p.avatar, { size: 56, lazy: true, user: p.id });
 const state = (title, text, ...actions) => root.replaceChildren(el('section', { class: 'acct-card acct-state' },
   el('h2', {}, title), el('p', {}, text), actions.length ? el('div', { class: 'acct-state-actions' }, actions) : null));
 
