@@ -1,0 +1,76 @@
+/* Team dashboard. One page, the site's dark jade look, readable on a phone. */
+:root {
+  --bg: #101716; --panel: #16211f; --line: #263532; --ink: #eef3f1; --quiet: #9fb3ad;
+  --jade: #3fae86; --jade-soft: rgba(63, 174, 134, .16); --up: #5cc995; --down: #e0806a;
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); }
+main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 64px; }
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 16px; margin: 0 0 12px; }
+.quiet { color: var(--quiet); }
+.small { font-size: 13px; }
+button, select, input { font: inherit; color: inherit; }
+.button { background: var(--jade); color: #06130f; border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 600; cursor: pointer; }
+.button-quiet { background: transparent; color: var(--quiet); border: 1px solid var(--line); }
+select, input[type=date], input[type=password] { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+
+/* Login */
+.login { max-width: 340px; margin: 18vh auto 0; display: grid; gap: 12px; }
+.login input { padding: 12px; }
+.error { color: var(--down); min-height: 1.4em; margin: 0; }
+
+/* Header and filters */
+header.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 20px; }
+header.top h1 { margin-right: auto; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { background: none; border: 0; padding: 8px 12px; cursor: pointer; color: var(--quiet); }
+.seg button[aria-pressed=true] { background: var(--jade-soft); color: var(--ink); font-weight: 600; }
+
+/* Panels */
+.grid { display: grid; gap: 16px; }
+.cards { grid-template-columns: repeat(4, 1fr); }
+.two { grid-template-columns: 1fr 1fr; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+section { margin-top: 16px; }
+.card .num { font-size: 30px; font-weight: 700; letter-spacing: -.5px; }
+.card .delta { font-size: 13px; }
+.delta.up { color: var(--up); } .delta.down { color: var(--down); }
+
+/* Funnel */
+.funnel { display: grid; gap: 6px; }
+.stage { display: grid; grid-template-columns: 220px 1fr 120px; gap: 12px; align-items: center; background: none; border: 0; padding: 4px 6px; border-radius: 8px; text-align: left; cursor: pointer; }
+.stage:hover, .stage:focus-visible { background: rgba(255, 255, 255, .04); }
+.stage .bar { height: 26px; background: var(--jade); border-radius: 0 4px 4px 0; min-width: 2px; }
+.stage .num { font-variant-numeric: tabular-nums; }
+.stage .drop { color: var(--down); font-size: 12px; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+th { color: var(--quiet); font-weight: 500; font-size: 13px; }
+td.n, th.n { text-align: right; }
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.stat-row { display: flex; flex-wrap: wrap; gap: 24px; }
+.stat-row .num { font-size: 24px; font-weight: 700; }
+
+/* Line chart */
+.chart svg { width: 100%; height: 180px; display: block; }
+.chart .tip { position: absolute; pointer-events: none; background: #0b100f; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 13px; }
+.chart { position: relative; }
+
+.players { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; width: min(720px, 94vw); max-height: 80vh; padding: 16px; }
+.players::backdrop { background: rgba(0, 0, 0, .6); }
+.notice { background: var(--jade-soft); border-radius: 10px; padding: 12px; }
+
+@media (max-width: 760px) {
+  .cards { grid-template-columns: 1fr 1fr; }
+  .two { grid-template-columns: 1fr; }
+  .stage { grid-template-columns: 1fr 92px; }
+  .stage .name { grid-column: 1 / -1; }
+  .ads .wide { display: none; }
+}

@@ -18,6 +18,14 @@
   } catch (e) { /* storage blocked: English */ }
   var root = document.documentElement;
   root.dataset.lang = lang;
+  // Usage analytics (analytics.js): calls made before it loads wait in a queue. It loads after
+  // the page has, so it never slows the first paint.
+  window.cmTrack = window.cmTrack || function () { (window.cmTrack.q = window.cmTrack.q || []).push(arguments); };
+  addEventListener('load', function () {
+    var s = document.createElement('script');
+    s.src = '/analytics.js'; s.async = true;
+    document.head.appendChild(s);
+  });
   if (lang === 'en') return;
   root.lang = lang === 'yue' ? 'yue-Hant-HK' : 'zh-Hans';
   root.classList.add('i18n-wait');

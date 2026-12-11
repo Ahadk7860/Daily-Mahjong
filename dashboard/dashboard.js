@@ -1,0 +1,307 @@
+// Team dashboard (dashboard.cloudmahjong.com, also /dashboard/). One page: sign in with the
+// shared password, then the funnel, play time, Meta ads and landing page numbers for a date range.
+// Every number comes from Supabase functions in supabase/migrations/*_analytics_dashboard.sql;
+// the password is checked there and never stored here. The session token lives in this tab only.
+const cfg = globalThis.MAHJONG8_CONFIG || {};
+const URL_ = cfg.supabaseUrl || 'https://jmrtabokpufywnqryojw.supabase.co';
+const KEY = cfg.supabaseAnonKey || 'sb_publishable_lYGCnU7awNXT1zk8YaFncA_H5m2YBaj';
+const TZ = 'Asia/Hong_Kong';
+
+const STAGES = [
+  'Landing page visit', 'Clicks Play or Sign up', 'Starts sign-up', 'Account created',
+  'Username made', 'Reminders set', 'Joins a room or tournament', 'First game started',
+  'First game or tournament played',
+];
+const SOURCES = [['all', 'All'], ['meta', 'Meta ads'], ['instagram', 'Instagram'], ['direct', 'Direct'], ['other', 'Other']];
+const RANGES = [['today', 'Today'], ['7d', '7 days'], ['30d', '30 days'], ['custom', 'Custom']];
+const KIND = { solo: 'Solo vs bots (per sitting)', room: 'Rooms with friends', tournament: 'Tournament tables' };
+
+const app = document.getElementById('app');
+const dialog = document.getElementById('players');
+const state = { range: '7d', source: 'all', from: '', to: '', data: null };
+
+// ---------- helpers ----------
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (k === 'class') n.className = v;
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) n.append(k instanceof Node ? k : String(k));
+  return n;
+}
+const fmt = (n) => (n == null ? '–' : Number(n).toLocaleString('en-US'));
+const money = (cents) => (cents == null ? '–' : '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const per = (cents, n) => (n ? money(Math.round(cents / n)) : '–');
+const pct = (a, b) => (b ? `${Math.round((a / b) * 1000) / 10}%` : '–');
+const when = (iso) => new Date(iso).toLocaleString('en-GB', { timeZone: TZ, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+async function rpc(fn, args) {
+  const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: `Bearer ${KEY}` },
+    body: JSON.stringify(args),
+  });
+  const body = await r.json().catch(() => null);
+  if (!r.ok) {
+    const err = new Error(body?.message || `Request failed (${r.status})`);
+    err.expired = body?.code === '28000';
+    throw err;
+  }
+  return body;
+}
+
+// Midnight in Hong Kong for a YYYY-MM-DD day, as an ISO instant.
+const hkMidnight = (day) => new Date(`${day}T00:00:00+08:00`).toISOString();
+const hkToday = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
+const addDays = (day, n) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+function rangeBounds() {
+  const today = hkToday();
+  if (state.range === 'custom' && state.from && state.to) return [hkMidnight(state.from), hkMidnight(addDays(state.to, 1))];
+  const days = state.range === 'today' ? 1 : state.range === '30d' ? 30 : 7;
+  return [hkMidnight(addDays(today, 1 - days)), hkMidnight(addDays(today, 1))];
+}
+
+// ---------- sign-in ----------
+const token = () => sessionStorage.getItem('cm:dash-token');
+
+function showLogin(message = '') {
+  const pass = el('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Password', 'aria-label': 'Password', required: true });
+  const error = el('p', { class: 'error', role: 'alert' }, message);
+  const go = el('button', { class: 'button', type: 'submit' }, 'Log in');
+  const form = el('form', { class: 'login' },
+    el('h1', {}, 'Cloud Mahjong Dashboard'),
+    el('p', { class: 'quiet small' }, 'Team only. Enter the dashboard password.'),
+    pass, go, error);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    go.disabled = true; error.textContent = '';
+    try {
+      const res = await rpc('dashboard_login', { p_password: pass.value });
+      if (res?.token) { sessionStorage.setItem('cm:dash-token', res.token); load(); return; }
+      error.textContent = res?.error === 'locked'
+        ? 'Too many wrong tries. Wait 15 minutes and try again.'
+        : 'That password is not right.';
+    } catch (err) { error.textContent = err.message; }
+    go.disabled = false; pass.select();
+  });
+  app.replaceChildren(form);
+  pass.focus();
+}
+
+async function logout() {
+  const t = token();
+  sessionStorage.removeItem('cm:dash-token');
+  if (t) rpc('dashboard_logout', { p_token: t }).catch(() => {});
+  showLogin();
+}
+
+// ---------- data ----------
+async function load() {
+  if (!token()) return showLogin();
+  if (!state.data) app.replaceChildren(el('p', { class: 'quiet' }, 'Loading…'));
+  const [from, to] = rangeBounds();
+  try {
+    state.data = await rpc('dashboard_data', { p_token: token(), p_from: from, p_to: to, p_source: state.source });
+    render();
+  } catch (err) {
+    if (err.expired) { sessionStorage.removeItem('cm:dash-token'); return showLogin('Your session ended. Log in again.'); }
+    app.replaceChildren(el('p', { class: 'error' }, `Could not load the numbers: ${err.message}`));
+  }
+}
+
+// ---------- page ----------
+function seg(options, current, onPick) {
+  return el('div', { class: 'seg', role: 'group' }, options.map(([v, label]) =>
+    el('button', { type: 'button', 'aria-pressed': String(v === current), onclick: () => onPick(v) }, label)));
+}
+
+function header() {
+  const filters = el('div', { class: 'filters' },
+    seg(RANGES, state.range, (v) => { state.range = v; if (v !== 'custom') load(); else render(); }),
+    seg(SOURCES, state.source, (v) => { state.source = v; load(); }));
+  if (state.range === 'custom') {
+    const today = hkToday();
+    const from = el('input', { type: 'date', value: state.from || addDays(today, -13), max: today, 'aria-label': 'From' });
+    const to = el('input', { type: 'date', value: state.to || today, max: today, 'aria-label': 'To' });
+    const apply = el('button', { class: 'button', type: 'button', onclick: () => { state.from = from.value; state.to = to.value; load(); } }, 'Apply');
+    filters.append(from, to, apply);
+  }
+  return el('header', { class: 'top' },
+    el('h1', {}, 'Cloud Mahjong Dashboard'),
+    filters,
+    el('button', { class: 'button button-quiet', type: 'button', onclick: logout }, 'Log out'));
+}
+
+function cards(d) {
+  const items = [['visitors', 'Visitors'], ['new_players', 'New players'], ['usernames', 'Usernames made'], ['first_games', 'First games played']];
+  return el('div', { class: 'grid cards' }, items.map(([k, label]) => {
+    const now = d.cards[k] ?? 0, before = d.previous[k] ?? 0;
+    const change = before ? Math.round(((now - before) / before) * 100) : null;
+    return el('div', { class: 'panel card' },
+      el('div', { class: 'quiet small' }, label),
+      el('div', { class: 'num' }, fmt(now)),
+      el('div', { class: `delta ${change > 0 ? 'up' : change < 0 ? 'down' : 'quiet'}` },
+        change == null ? `${fmt(before)} the period before` : `${change > 0 ? '+' : ''}${change}% vs the period before`));
+  }));
+}
+
+function funnel(d) {
+  const rows = d.funnel || [];
+  const top = rows[0]?.count || 0;
+  return el('section', { class: 'panel' },
+    el('h2', {}, 'Funnel: landing page to first game'),
+    el('p', { class: 'quiet small' }, 'Visitors first seen in this period and how far they got. Click a step to see who is in it.'),
+    el('div', { class: 'funnel' }, rows.map((r, i) => {
+      const prev = i ? rows[i - 1].count : null;
+      const width = top ? Math.max((r.count / top) * 100, 0.5) : 0.5;
+      return el('button', { class: 'stage', type: 'button', onclick: () => players(r.stage),
+        title: `${STAGES[i]}: ${fmt(r.count)} (${pct(r.count, top)} of visitors)` },
+        el('span', { class: 'name' }, `${i + 1}. ${STAGES[i]}`),
+        el('span', { class: 'track' }, el('span', { class: 'bar', style: `display:block;width:${width}%` })),
+        el('span', { class: 'num' }, `${fmt(r.count)} · ${pct(r.count, top)}`,
+          prev != null && prev > r.count ? el('div', { class: 'drop' }, `−${pct(prev - r.count, prev)} from step ${i}`) : null));
+    })));
+}
+
+function playtime(d) {
+  const p = d.playtime;
+  return el('section', { class: 'panel' },
+    el('h2', {}, 'Playing time'),
+    el('div', { class: 'stat-row' },
+      el('div', {}, el('div', { class: 'quiet small' }, 'Average per game'), el('div', { class: 'num' }, p.all?.avg != null ? `${p.all.avg} min` : '–')),
+      el('div', {}, el('div', { class: 'quiet small' }, 'Median per game'), el('div', { class: 'num' }, p.all?.median != null ? `${p.all.median} min` : '–')),
+      el('div', {}, el('div', { class: 'quiet small' }, 'Games finished'), el('div', { class: 'num' }, fmt(p.all?.games))),
+      el('div', {}, el('div', { class: 'quiet small' }, 'Average per tournament'), el('div', { class: 'num' }, p.tournament?.avg != null ? `${p.tournament.avg} min` : '–'))),
+    (p.by_kind || []).length ? el('table', {},
+      el('thead', {}, el('tr', {}, el('th', {}, 'Kind'), el('th', { class: 'n' }, 'Games'), el('th', { class: 'n' }, 'Average'), el('th', { class: 'n' }, 'Median'))),
+      el('tbody', {}, p.by_kind.map((k) => el('tr', {},
+        el('td', {}, KIND[k.kind] || k.kind), el('td', { class: 'n' }, fmt(k.games)),
+        el('td', { class: 'n' }, `${k.avg} min`), el('td', { class: 'n' }, `${k.median} min`))))) : null);
+}
+
+function ads(d) {
+  const a = d.ads;
+  const body = !a.connected
+    ? el('p', { class: 'notice' }, 'Meta ads are not connected yet. Once the Meta sync runs, spend and cost per player show here.')
+    : el('table', { class: 'ads' },
+      el('thead', {}, el('tr', {},
+        el('th', {}, 'Campaign'), el('th', { class: 'n' }, 'Spend'),
+        el('th', { class: 'n wide' }, 'Impressions'), el('th', { class: 'n wide' }, 'Clicks'), el('th', { class: 'n wide' }, 'CTR'), el('th', { class: 'n wide' }, 'CPC'),
+        el('th', { class: 'n wide' }, 'Sign-ups'), el('th', { class: 'n wide' }, 'Usernames'), el('th', { class: 'n' }, 'First games'),
+        el('th', { class: 'n wide' }, 'Per sign-up'), el('th', { class: 'n' }, 'Per first game'))),
+      el('tbody', {}, a.campaigns.length ? a.campaigns.map((c) => el('tr', {},
+        el('td', {}, c.campaign || c.campaign_id), el('td', { class: 'n' }, money(c.spend_cents)),
+        el('td', { class: 'n wide' }, fmt(c.impressions)), el('td', { class: 'n wide' }, fmt(c.clicks)),
+        el('td', { class: 'n wide' }, pct(c.clicks, c.impressions)), el('td', { class: 'n wide' }, per(c.spend_cents, c.clicks)),
+        el('td', { class: 'n wide' }, fmt(c.signups)), el('td', { class: 'n wide' }, fmt(c.usernames)), el('td', { class: 'n' }, fmt(c.first_games)),
+        el('td', { class: 'n wide' }, per(c.spend_cents, c.signups)), el('td', { class: 'n' }, per(c.spend_cents, c.first_games))))
+        : el('tr', {}, el('td', { colspan: 11, class: 'quiet' }, 'No ad spend in this period.'))));
+  return el('section', { class: 'panel' },
+    el('h2', {}, 'Meta ads'),
+    a.last_sync ? el('p', { class: 'quiet small' }, `Last synced ${when(a.last_sync)} HKT. Players count toward the ad they first arrived from.`) : null,
+    body);
+}
+
+// Visitors per day: one jade line, hover for the day's number.
+function lineChart(points) {
+  const W = 700, H = 180, pad = 28;
+  const wrap = el('div', { class: 'chart' });
+  if (!points.length) { wrap.append(el('p', { class: 'quiet' }, 'No visits yet in this period.')); return wrap; }
+  const max = Math.max(...points.map((p) => p.visitors), 1);
+  const x = (i) => pad + (points.length === 1 ? (W - 2 * pad) / 2 : (i / (points.length - 1)) * (W - 2 * pad));
+  const y = (v) => H - pad - (v / max) * (H - 2 * pad);
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'Visitors per day');
+  const add = (tag, attrs) => { const n = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); svg.append(n); return n; };
+  add('line', { x1: pad, x2: W - pad, y1: H - pad, y2: H - pad, stroke: '#263532' });
+  add('text', { x: pad, y: 14, fill: '#9fb3ad', 'font-size': 12 }).textContent = `${fmt(max)} max`;
+  add('path', { d: points.map((p, i) => `${i ? 'L' : 'M'}${x(i)} ${y(p.visitors)}`).join(''), fill: 'none', stroke: '#3fae86', 'stroke-width': 2 });
+  const label = (i) => new Date(`${points[i].day}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  add('text', { x: x(0), y: H - 8, fill: '#9fb3ad', 'font-size': 12 }).textContent = label(0);
+  if (points.length > 1) add('text', { x: x(points.length - 1), y: H - 8, fill: '#9fb3ad', 'font-size': 12, 'text-anchor': 'end' }).textContent = label(points.length - 1);
+  const dot = add('circle', { r: 4, fill: '#3fae86', stroke: '#16211f', 'stroke-width': 2, visibility: 'hidden' });
+  const tip = el('div', { class: 'tip', hidden: true });
+  svg.addEventListener('pointermove', (e) => {
+    const box = svg.getBoundingClientRect();
+    const px = ((e.clientX - box.left) / box.width) * W;
+    let i = Math.round(((px - pad) / (W - 2 * pad)) * (points.length - 1));
+    i = Math.max(0, Math.min(points.length - 1, i));
+    dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(points[i].visitors)); dot.setAttribute('visibility', 'visible');
+    tip.hidden = false;
+    tip.textContent = `${label(i)}: ${fmt(points[i].visitors)} visitors`;
+    tip.style.left = `${(x(i) / W) * box.width + 8}px`; tip.style.top = `${(y(points[i].visitors) / H) * box.height - 36}px`;
+  });
+  svg.addEventListener('pointerleave', () => { tip.hidden = true; dot.setAttribute('visibility', 'hidden'); });
+  wrap.append(svg, tip);
+  return wrap;
+}
+
+function list(rows, key, value) {
+  if (!rows.length) return el('p', { class: 'quiet small' }, 'Nothing yet.');
+  return el('ul', { class: 'list' }, rows.map((r) => el('li', {}, el('span', {}, r[key] ?? '–'), el('span', { class: 'quiet' }, fmt(r[value])))));
+}
+
+function landing(d) {
+  const l = d.landing;
+  return el('section', { class: 'grid two' },
+    el('div', { class: 'panel' },
+      el('h2', {}, 'Visitors per day'),
+      lineChart(l.daily || []),
+      el('p', { class: 'quiet small' }, `Average time on the landing page: ${l.landing_seconds != null ? `${l.landing_seconds} s` : '–'}`)),
+    el('div', { class: 'panel' }, el('h2', {}, 'Where visitors came from'), list(l.sources || [], 'source', 'visitors')),
+    el('div', { class: 'panel' }, el('h2', {}, 'Top pages'), list(l.pages || [], 'path', 'views')),
+    el('div', { class: 'panel' },
+      el('h2', {}, 'Button clicks'), list(l.clicks || [], 'label', 'clicks'),
+      el('h2', { style: 'margin-top:16px' }, 'Devices'), list(l.devices || [], 'device', 'visitors')));
+}
+
+function recent(d) {
+  return el('section', { class: 'panel' },
+    el('h2', {}, 'Newest players'),
+    d.recent.length ? el('table', {},
+      el('thead', {}, el('tr', {}, el('th', {}, 'Username'), el('th', {}, 'Signed up (HKT)'), el('th', {}, 'Source'), el('th', {}, 'Furthest step'))),
+      el('tbody', {}, d.recent.map((r) => el('tr', {},
+        el('td', {}, r.username), el('td', {}, when(r.at)), el('td', {}, sourceName(r.source)),
+        el('td', {}, `${r.stage}. ${STAGES[r.stage - 1]}`)))))
+      : el('p', { class: 'quiet small' }, 'No new accounts yet.'));
+}
+
+const sourceName = (s) => (SOURCES.find(([v]) => v === s)?.[1] ?? (s === 'unknown' ? 'Unknown' : s));
+
+async function players(stage) {
+  const [from, to] = rangeBounds();
+  dialog.replaceChildren(el('p', { class: 'quiet' }, 'Loading…'));
+  if (!dialog.open) dialog.showModal();
+  try {
+    const rows = await rpc('dashboard_stage_players', { p_token: token(), p_from: from, p_to: to, p_source: state.source, p_stage: stage });
+    dialog.replaceChildren(
+      el('header', { class: 'top' }, el('h2', {}, `Reached step ${stage}: ${STAGES[stage - 1]}`),
+        el('button', { class: 'button button-quiet', type: 'button', onclick: () => dialog.close() }, 'Close')),
+      rows.length ? el('table', {},
+        el('thead', {}, el('tr', {}, el('th', {}, 'Player'), el('th', {}, 'First visit (HKT)'), el('th', {}, 'Source'), el('th', {}, 'Furthest step'))),
+        el('tbody', {}, rows.map((r) => el('tr', {},
+          el('td', {}, r.username || (r.account ? 'No username yet' : 'Visitor without an account')),
+          el('td', {}, when(r.first_seen)), el('td', {}, sourceName(r.source) + (r.campaign ? ` · ${r.campaign}` : '')),
+          el('td', {}, `${r.stage}. ${STAGES[r.stage - 1]}`)))))
+        : el('p', { class: 'quiet' }, 'Nobody yet.'),
+      rows.length === 200 ? el('p', { class: 'quiet small' }, 'Showing the first 200.') : null);
+  } catch (err) {
+    dialog.replaceChildren(el('p', { class: 'error' }, err.message), el('button', { class: 'button button-quiet', onclick: () => dialog.close() }, 'Close'));
+  }
+}
+dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+
+function render() {
+  const d = state.data;
+  if (!d) return;
+  app.replaceChildren(header(), cards(d), funnel(d), playtime(d), ads(d), landing(d), recent(d));
+}
+
+load();

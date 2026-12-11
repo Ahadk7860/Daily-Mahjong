@@ -197,6 +197,7 @@ function renderNav(state, shown = profile) {
 }
 
 function open(next) {
+  if (next === 'signup' && (mode !== 'signup' || !dialog.open)) globalThis.cmTrack?.('signup_started');
   mode = next;
   render();
   if (!dialog.open) dialog.showModal();
