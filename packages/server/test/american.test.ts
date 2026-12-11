@@ -99,11 +99,12 @@ test('an American table survives a deploy mid-hand', async () => {
   await ann.gone();
   const b = await boot({ store, backend, leaseMs: 300 });
   ann = new Player(b.url, 'AMER01', users[0], false).connect();
-  stop = play([ann]);
   await until('the room to be rebuilt', () => b.server.rooms.has('AMER01'));
   const after = b.server.rooms.get('AMER01')!.table.game as unknown as AmericanGame;
   assert.equal(after.variant, 'american');
   assert.equal(after.handCount, handNo);
+  // Ann plays on only once the rebuilt hand has been checked, so her moves cannot finish it first.
+  stop = play([ann]);
   await until('the session to finish', () => ann.over, 60000);
   stop();
   await b.server.flushOutbox();
