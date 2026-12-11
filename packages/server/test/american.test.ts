@@ -93,16 +93,19 @@ test('an American table survives a deploy mid-hand', async () => {
   await until('a hand and a bit', () => ann.handsSeen >= 1 && a.server.rooms.get('AMER01')!.table.game.discardCount >= 4, 60000);
   stop();
   const before = a.server.rooms.get('AMER01')!.table.game;
-  const handNo = before.handCount;
   await a.server.drain();
+  // Read after the drain: bots can finish a hand between the wait above and the drain, and the
+  // drained state is what the next server rebuilds from.
+  const handNo = before.handCount;
   await ann.gone();
   const b = await boot({ store, backend, leaseMs: 300 });
   ann = new Player(b.url, 'AMER01', users[0], false).connect();
-  stop = play([ann]);
   await until('the room to be rebuilt', () => b.server.rooms.has('AMER01'));
   const after = b.server.rooms.get('AMER01')!.table.game as unknown as AmericanGame;
   assert.equal(after.variant, 'american');
   assert.equal(after.handCount, handNo);
+  // Answer ann's prompts only now: before the check above, the bots could finish the hand.
+  stop = play([ann]);
   await until('the session to finish', () => ann.over, 60000);
   stop();
   await b.server.flushOutbox();
