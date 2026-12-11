@@ -45,11 +45,24 @@ let saving = false;
 
 // ---- The form ---------------------------------------------------------------------------
 
+// Pictures of each look, cut from screenshots of the real table (seed 7, same deal), so a
+// player sees what Neon or After Dark, or the 3D table, looks like before picking it.
+const PREVIEWS = {
+  tiles: { neon: '/assets/settings/tiles-neon.8d5753bb.webp', 'after-dark': '/assets/settings/tiles-after-dark.e1790eae.webp' },
+  view: { '2d': '/assets/settings/view-2d.7f7cb858.webp', '3d': '/assets/settings/view-3d.22b9c28f.webp' },
+  layout: { render: '/assets/settings/view-3d.22b9c28f.webp', classic: '/assets/settings/layout-classic.e201e3ab.webp' },
+};
+const preview = (name, value) => PREVIEWS[name]?.[value]
+  ? el('img', { class: 'choice-art', src: PREVIEWS[name][value], alt: '', width: '640', height: name === 'tiles' ? '295' : '438', loading: 'lazy', decoding: 'async' })
+  : null;
+
 const choice = (name, legend, hint) => el('fieldset', { class: 'field' },
   el('legend', {}, legend),
-  el('div', { class: 'pick choice-pick' }, SETTING_CHOICES[name].map((c) => el('label', {},
+  el('div', { class: PREVIEWS[name] ? 'pick choice-pick has-art' : 'pick choice-pick' }, SETTING_CHOICES[name].map((c) => el('label', {},
     el('input', { type: 'radio', name, value: String(c.value) }),
-    el('span', {}, c.label, el('small', {}, c.note))))),
+    PREVIEWS[name]
+      ? el('span', {}, preview(name, c.value), el('span', { class: 'choice-text' }, c.label, el('small', {}, c.note)))
+      : el('span', {}, c.label, el('small', {}, c.note))))),
   hint ? el('span', { class: 'field-hint' }, hint) : null);
 const toggle = (name, title, note) => el('label', { class: 'switch' },
   el('span', {}, el('b', {}, title), el('small', {}, note)),
