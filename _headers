@@ -47,3 +47,9 @@
   X-Robots-Tag: noindex, nofollow
   Referrer-Policy: no-referrer
   Cache-Control: private, no-cache
+# The team dashboard (dashboard.cloudmahjong.com), same rules as the console.
+/dashboard/*
+  X-Frame-Options: DENY
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: no-referrer
+  Cache-Control: private, no-cache
