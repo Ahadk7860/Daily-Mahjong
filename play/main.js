@@ -371,6 +371,7 @@ async function play(ev) {
   const s = p => (p === HUMAN ? '' : 's');
   switch (ev.e) {
     case 'start':
+      if (driver instanceof LocalDriver && !AUTO) soloPlay.handStart();
       if (!game) game = new ClientTable(HUMAN);
       game.apply(ev);
       window.__mj = { game, view, ui, driver };
@@ -450,6 +451,7 @@ async function play(ev) {
       ui.reveal = true;
       refresh();
       audit.hands++;
+      if (driver instanceof LocalDriver && !AUTO) soloPlay.handEnd();
       audit.results.push(r.type === 'win' ? `${NAMES[r.winner]} ${r.faan}f${r.selfDraw ? ' self' : ''}` : 'draw');
       sound.play(r.type === 'win' ? 'win' : 'reveal', { seat: r.type === 'win' ? rel(r.winner) : 0 });
       if (r.type === 'win') { callout(r.winner === HUMAN ? '食糊!' : '食糊', `${name(r.winner)} win${s(r.winner)} with ${r.faan} faan`); }
@@ -696,6 +698,7 @@ async function makePeerRoom() {
 let lobby = null;
 let lobbyModule = null;
 let tournament = null;
+let lobbySeen = false, tourSeen = false;
 let freshRoom = false;         // this visitor has just made the room they are in
 
 // One click: make a room and walk into it, with no page load in between.
@@ -751,6 +754,26 @@ async function openRoom() {
   } finally { for (const b of buttons) b.disabled = false; }
 }
 
+// ---- Solo play time, for the team dashboard (analytics.js) ----
+// A sitting runs from the first hand dealt on this page to the last hand finished; it is reported
+// when the page is left or hidden for good, and when the game itself ends.
+const soloPlay = {
+  game: '', first: 0, last: 0, hands: 0, sent: 0,
+  handStart() {
+    if (!this.first) { this.first = Date.now(); this.game = Math.random().toString(36).slice(2, 10); globalThis.cmTrack?.('game_started', { game: this.game, kind: 'solo' }); }
+  },
+  handEnd() {
+    this.last = Date.now(); this.hands++;
+    globalThis.cmTrack?.('hand_finished', { game: this.game, kind: 'solo' });
+  },
+  report(name) {
+    if (!this.hands || this.hands === this.sent) return;
+    this.sent = this.hands;
+    globalThis.cmTrack?.(name, { game: this.game, kind: 'solo', hands: this.hands, seconds: Math.round((this.last - this.first) / 1000) });
+  },
+};
+addEventListener('pagehide', () => soloPlay.report('game_left'));
+
 // ---- Solo games survive a reload ----
 // The table in this page is saved to the device as play goes on and when the page is left,
 // and picked up again on the next visit. Test runs (?auto, ?seed) are never saved.
@@ -798,6 +821,8 @@ function session(resume) {
       const chatMode = mode => { (chat ??= chatModule.createChat({ send: body => net.chat(body) })).setMode(mode); };
       if (msg.t === 'chat') { chat?.receive(msg); return; }
       if (msg.t === 'error' && msg.code === 'chat') { chat?.error(msg.message); return; }
+      if (msg.t === 'lobby' && !lobbySeen) { lobbySeen = true; globalThis.cmTrack?.('room_joined', { room: ROOM }); }
+      if (msg.t === 'tournament' && !tourSeen) { tourSeen = true; globalThis.cmTrack?.('tournament_joined'); }
       if (msg.t === 'lobby') { chatMode({ free: true, on: msg.room.chat !== false }); lobby?.update(msg.room); return; }
       if (msg.t === 'guest') { guest.token = msg.token; saveGuest(); return; }
       // A guest pass the server no longer honours: the next try arrives as a new guest.
@@ -833,7 +858,7 @@ function session(resume) {
       driver = new LocalDriver({ seat: HUMAN, skill: settings.skill, minFaan: settings.faan, auto: AUTO, speed: SPEED, seed, maxHands: MAX_HANDS });
     }
   }
-  driver.onMessage = msg => { queue.push(msg); pump(); saveSoloSoon(); };
+  driver.onMessage = msg => { if (msg.t === 'over' && !AUTO) soloPlay.report('game_finished'); queue.push(msg); pump(); saveSoloSoon(); };
   driver.start();
 }
 
