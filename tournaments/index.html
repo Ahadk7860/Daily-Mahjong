@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#06110e">
 <meta name="description" content="Cloud Mahjong tournaments. The Nightly 7: free Hong Kong Mahjong, every night at 7 PM Pacific, one hour, house prizes.">
 <title>Tournaments — Cloud Mahjong</title>
-<link rel="stylesheet" href="/build/s/marketing-7091f157be.css" data-src="/marketing.css"><link rel="stylesheet" href="/build/s/storefront-15be2c6281.css" data-src="/storefront.css"><link rel="stylesheet" href="/build/s/ui-1de9c0bb38.css" data-src="/ui.css"><link rel="stylesheet" href="/build/s/account-ui-ee880ca40a.css" data-src="/account-ui.css"><link rel="stylesheet" href="/build/s/tournaments/tournaments-b669396905.css" data-src="/tournaments/tournaments.css">
+<link rel="stylesheet" href="/build/s/marketing-7091f157be.css" data-src="/marketing.css"><link rel="stylesheet" href="/build/s/storefront-15be2c6281.css" data-src="/storefront.css"><link rel="stylesheet" href="/build/s/ui-1de9c0bb38.css" data-src="/ui.css"><link rel="stylesheet" href="/build/s/account-ui-ee880ca40a.css" data-src="/account-ui.css"><link rel="stylesheet" href="/build/s/tournaments/tournaments-a25bebd4f1.css" data-src="/tournaments/tournaments.css">
 <script src="/build/s/brand.config-d9863a2290.js" data-src="/brand.config.js" defer></script><script src="/build/s/marketing-7e84828d87.js" data-src="/marketing.js" defer></script>
 <!-- build:modules (written by `npm run build`, do not edit) -->
 <link rel="modulepreload" href="/build/chunks/chunk-424MHUYU.js">
@@ -28,7 +28,7 @@
 <link rel="prefetch" href="/build/profile/profile-MLFGKO27.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/settings/settings-NPGQKTIJ.js" as="script" crossorigin>
 <script type="module" src="/build/account-ui-3LTV6IKC.js"></script>
-<script type="module" src="/build/tournaments/tournaments-XJWMHARD.js"></script>
+<script type="module" src="/build/tournaments/tournaments-FQMB6KCV.js"></script>
 <script type="module" src="/build/site-nav-TTNFRI5J.js" blocking="render"></script>
 <!-- /build:modules -->
 <link rel="stylesheet" href="/build/s/site-nav-cb673ad970.css" data-src="/site-nav.css">
@@ -52,7 +52,7 @@
 <p class="tour-featured-meta"><span id="featured-clock-label">Starts in</span> <b id="featured-clock" class="tour-clock">–</b> · <b id="featured-count">–</b> <span id="featured-count-label">players</span> · Arena · 1 hour · Free entry · House prizes</p>
 <p class="tour-featured-when" id="featured-when"></p>
 </div>
-<div class="tour-featured-action"><button class="button button-jade button-large" id="featured-join" type="button">Join tonight</button><button class="text-link tour-leave" id="featured-leave" type="button" hidden>Leave this event</button></div>
+<div class="tour-featured-action"><button class="button button-jade button-large" id="featured-join" type="button">Join tonight</button><button class="text-link tour-leave" id="featured-leave" type="button" hidden>Leave this event</button><button class="text-link tour-leave" id="featured-how" type="button">How it works</button></div>
 </section>
 <p class="tour-notice" id="notice" role="status" hidden></p>
 
@@ -102,6 +102,13 @@
 <p>Tournaments are for players 18 and over. We ask once and keep it private.</p>
 <form class="account-form" id="birth-form"><input class="account-input" type="date" name="birth" required aria-label="Date of birth" max=""><button class="button button-jade account-wide" type="submit">Save and join</button></form>
 <p class="account-notice account-notice-error" id="birth-error" role="status" hidden></p>
+</dialog>
+<dialog id="rules-dialog" class="site-dialog tour-rules" aria-labelledby="rules-title">
+<button class="dialog-close" type="button" aria-label="Close" data-close>×</button>
+<p class="eyebrow" id="rules-when"></p>
+<h2 id="rules-title">How it works</h2>
+<div id="rules-body"></div>
+<div class="tour-rules-actions"><button class="button button-jade account-wide" type="button" id="rules-join">Join</button><a class="text-link" href="/tournaments/rules/">Full rules ↗</a></div>
 </dialog>
 </body>
 </html>

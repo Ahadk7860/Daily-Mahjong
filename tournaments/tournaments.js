@@ -101,6 +101,10 @@ function toEvent(row, start) {
     arena: !!arena,
     hands: row?.format?.match_hands ?? 4,
     minFaan: row?.format?.min_faan ?? 3,
+    minMatches: row?.format?.min_matches ?? 3,
+    minutes,
+    kind: row?.kind ?? 'nightly',
+    house: 0,
     entryCents: row?.entry_cents ?? 0,
     players: null,
     maxPlayers: row?.max_players ?? null,
@@ -128,6 +132,7 @@ function buildEvents(rows, counts = {}) {
   }
   for (const r of rows) if (!used.has(r.id)) list.push(toEvent(r));
   for (const e of list) if (e.id && typeof counts[e.id] === 'number') e.players = counts[e.id];
+  for (const e of list) if (e.id && typeof counts[`${e.id}:house`] === 'number') e.house = counts[`${e.id}:house`];
   return list.sort((a, b) => a.startAt - b.startAt);
 }
 
@@ -151,7 +156,14 @@ async function load() {
   const now = Date.now();
   const counts = {};
   await Promise.all(events.filter((e) => e.id && phase(e, now) !== 'finished').slice(0, 12).map(async (e) => {
-    try { const [f] = await rest('rpc/tournament_field', { p_tournament_id: e.id }); e.players = f?.registered ?? 0; counts[e.id] = e.players; } catch { /* stays as it was */ }
+    // players = real entries plus house players (our bots), where the database has them.
+    try {
+      const [f] = await rest('rpc/tournament_field', { p_tournament_id: e.id });
+      e.players = f?.players ?? f?.registered ?? 0;
+      e.house = f?.house ?? 0;
+      counts[e.id] = e.players;
+      counts[`${e.id}:house`] = e.house;
+    } catch { /* stays as it was */ }
   }));
   if (fresh) writeCache('tournaments', { rows, counts }, { shared: true });
   render();
@@ -159,6 +171,8 @@ async function load() {
   autoJoin();
 }
 
+// /tournaments/?join (from a "Join tonight" link elsewhere) joins the featured event once the page knows who you are.
+let wantJoin = new URLSearchParams(location.search).has('join');
 async function autoJoin() {
   if (!wantJoin) return;
   wantJoin = false;
@@ -167,7 +181,7 @@ async function autoJoin() {
   if (!account && api) { try { await api.ensure(); } catch { /* the sheet reports it */ } }
   if (account) await loadMine();
   const ev = featured();
-  if (ev?.id && action(ev).kind === 'join') join(ev);
+  if (ev?.id && action(ev).kind === 'join') confirmJoin(ev);
 }
 
 async function getResults(id) {
@@ -252,6 +266,7 @@ async function join(ev) {
   try {
     await account.tournaments.register(ev.id);
     note(`You're in the ${ev.name}, ${dayLabel(ev.startAt).toLowerCase()} at ${fmtTime.format(ev.startAt)}. Come back a few minutes before it starts.`);
+    globalThis.cmTrack?.('tournament_joined', { event_kind: ev.kind, players_shown: ev.players, house: ev.house, from: 'tournaments' });
     if (ev.players !== null) ev.players++;
     await loadMine();
   } catch (err) {
@@ -266,6 +281,7 @@ async function leave(ev) {
   try {
     await account.tournaments.withdraw(ev.id);
     note(`You left the ${ev.name}. You can join again any time before it starts.`);
+    globalThis.cmTrack?.('tournament_left', { event_kind: ev.kind });
     if (ev.players) ev.players--;
     await loadMine();
   } catch (err) { note(err?.message ?? 'Could not leave. Try again.', true); }
@@ -292,6 +308,60 @@ function askBirthDate(ev) {
   dlg.showModal();
 }
 $('#birth-dialog [data-close]').addEventListener('click', () => $('#birth-dialog').close());
+
+// ---- Rules sheet: shown before a join (until a player has joined a few events), and from "How it works" ----
+
+const SEEN_KEY = 'cm:tour-joins';
+const joinsSeen = () => { try { return Number(localStorage.getItem(SEEN_KEY)) || 0; } catch { return 0; } };
+const markJoin = () => { try { localStorage.setItem(SEEN_KEY, String(joinsSeen() + 1)); } catch { /* private mode */ } };
+
+function rulesHtml(ev) {
+  const li = (items) => `<ul>${items.map((t) => `<li>${t}</li>`).join('')}</ul>`;
+  const joinFor = Math.round((ev.joinUntil - ev.startAt) / 60e3);
+  const how = ev.arena ? [
+    `${ev.minutes} minutes. Join any time until ${esc(fmtTime.format(ev.joinUntil))} (${joinFor} minutes in).`,
+    `Matches are ${ev.hands} hands. When yours ends, you're seated at a new table.`,
+    `Hong Kong rules, ${ev.minFaan} faan to win.`,
+  ] : [`Rounds at fixed tables, then a final table.`, `Hong Kong rules, ${ev.minFaan} faan to win.`];
+  const points = [
+    'Each match: 1st = 4 points, 2nd = 2, 3rd = 1, 4th = 0.',
+    'Win two matches in a row and every further 1st is worth 8.',
+    `Play at least ${ev.minMatches} matches to rank above players with fewer.`,
+    'Ties: total score, then fewest points lost, then biggest hand.',
+  ];
+  const prizes = ev.entryCents
+    ? [`Entry $${(ev.entryCents / 100).toFixed(0)}. Prizes by place are shown on the event before it starts.`]
+    : ['Free to enter. Final places go on your profile and the leaderboard.'];
+  const who = [
+    'Other players, and Cloud Mahjong bots marked "bot".',
+    'Bots play at a level that suits your experience. They never take a place or a prize.',
+  ];
+  return `<h3>How it works</h3>${li(how)}<h3>How points work</h3>${li(points)}<h3>Prizes</h3>${li(prizes)}<h3>Who you'll play</h3>${li(who)}`;
+}
+
+let rulesFor = null;
+function showRules(ev, joining) {
+  rulesFor = joining ? ev : null;
+  $('#rules-title').textContent = ev.name;
+  $('#rules-when').textContent = `${dayLabel(ev.startAt).toUpperCase()} · ${fmtTime.format(ev.startAt)} YOUR TIME`;
+  $('#rules-body').innerHTML = rulesHtml(ev);
+  const btn = $('#rules-join');
+  btn.hidden = !joining;
+  btn.textContent = `Join the ${ev.name}`;
+  globalThis.cmTrack?.('tournament_rules_viewed', { event_kind: ev.kind, from: joining ? 'join' : 'link' });
+  $('#rules-dialog').showModal();
+}
+function confirmJoin(ev) {
+  if (joinsSeen() >= 3) { join(ev); return; }
+  showRules(ev, true);
+}
+$('#rules-join').addEventListener('click', () => {
+  const ev = rulesFor;
+  $('#rules-dialog').close();
+  if (ev) { markJoin(); join(ev); }
+});
+$('#rules-dialog [data-close]').addEventListener('click', () => $('#rules-dialog').close());
+$('#featured-how').addEventListener('click', () => { const ev = featured(); if (ev) showRules(ev, false); });
 
 // What the button for an event says and does.
 function action(ev, now = Date.now()) {
@@ -321,7 +391,7 @@ function featured(now = Date.now()) {
 function rowHtml(ev, now) {
   const ph = phase(ev, now);
   const a = action(ev, now);
-  const players = ev.players === null ? '–' : `${ev.players}/∞`;
+  const players = ev.players === null ? '–' : String(ev.players);
   const format = ev.arena ? 'Arena · 1 hr' : 'Rounds';
   const sub = `Hong Kong · ${ev.minFaan} faan min · ${ev.entryCents ? `$${(ev.entryCents / 100).toFixed(0)}` : 'Free'}`;
   const starts = ph === 'live' ? `<span class="tour-live-dot" aria-hidden="true"></span>Live · ${Math.max(0, Math.ceil((ev.endAt - now) / 60e3))} min left`
@@ -382,7 +452,7 @@ async function onAction(btn) {
   const ev = findEvent(btn);
   if (!ev) return;
   const kind = btn.dataset.kind;
-  if (kind === 'join') join(ev);
+  if (kind === 'join') confirmJoin(ev);
   else if (kind === 'leave') leave(ev);
   else if (kind === 'link') location.href = btn.dataset.href;
   else if (kind === 'results') {
@@ -408,6 +478,7 @@ addEventListener('hashchange', () => setTab(location.hash.slice(1), false));
 
 $('#tz').textContent = `Times are in your time zone (${Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' ')}). The Nightly 7 starts at 7:00 PM Pacific.`;
 setTab(location.hash.slice(1), false);
+globalThis.cmTrack?.('tournaments_viewed', { tab, signed_in: !!globalThis.dailyMahjongAccount?.last?.() });
 load();
 // The clock ticks every second; the schedule refreshes every minute so counts and states stay current.
 setInterval(() => renderFeatured(Date.now()), 1000);

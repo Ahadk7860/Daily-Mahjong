@@ -381,10 +381,10 @@ export class GameServer {
       store: this.opts.store,
       now: Date.now,
       log: (level, msg, data) => this.log(level, msg, data),
-      openTable: async (t, slot, seats, hands) => {
+      openTable: async (t, slot, seats, hands, bots) => {
         const room = await this.createRoom({
-          id: slot.code, kind: 'tournament', startAfterMs: this.opts.tournamentStartMs,
-          seats: seats.map(user => user ? { user } : { user: null, skill: MASTER }),
+          id: slot.code, kind: 'tournament', startAfterMs: this.opts.tournamentStartMs, botSkill: bots?.skill ?? MASTER,
+          seats: seats.map((user, i) => user ? { user } : { user: null, skill: bots?.skill ?? MASTER, ...(bots?.names[i] ? { name: bots.names[i]! } : {}) }),
           config: { maxHands: hands, minFaan: t.format.minFaan, ...(t.format.variant ? { variant: t.format.variant } : {}) },
           tournament: { id: t.spec.id, round: t.round, tableNo: slot.no },
         });

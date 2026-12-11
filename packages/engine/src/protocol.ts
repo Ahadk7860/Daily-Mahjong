@@ -176,7 +176,8 @@ export type LobbyOp =
 
 // ---- Tournaments ----
 
-export interface TournamentRow { place: number; name: string; points: number; raw: number; you: boolean; prize?: number; matches?: number; fire?: boolean }   // prize: cents owed, once the event is settled
+// prize: cents owed, once the event is settled. house: a Cloud Mahjong bot that is part of the field (place 0: bots never place).
+export interface TournamentRow { place: number; name: string; points: number; raw: number; you: boolean; prize?: number; matches?: number; fire?: boolean; house?: boolean }
 
 export interface TournamentView {
   code: string;

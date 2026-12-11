@@ -266,8 +266,9 @@ export class SupabaseBackend implements Backend {
   }
 
   async dueTournaments(now: number): Promise<TournamentSpec[]> {
-    const rows = await this.rest('GET', `tournaments?status=in.(registration,check_in)&start_at=lte.${encodeURIComponent(new Date(now).toISOString())}&select=id,name,min_players,max_players,format`) as
-      { id: string; name: string; min_players: number; max_players: number; format: Record<string, unknown> | null }[];
+    const rows = await this.rest('GET', `tournaments?status=in.(registration,check_in)&start_at=lte.${encodeURIComponent(new Date(now).toISOString())}&select=*`) as
+      { id: string; name: string; min_players: number; max_players: number; format: Record<string, unknown> | null;
+        start_at: string; kind?: string; house_fill?: boolean; house_seed?: number }[];
     const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined;
     return rows.map(r => {
       const f = r.format ?? {};
@@ -290,8 +291,20 @@ export class SupabaseBackend implements Backend {
       const cap = num(f.round_cap_minutes), brk = num(f.break_minutes);
       set('roundCapMs', cap === undefined ? undefined : cap * 60000);
       set('breakMs', brk === undefined ? undefined : brk * 60000);
-      return { id: r.id, name: r.name, minPlayers: r.min_players, maxPlayers: r.max_players, format };
+      // House players: official events only, once the house-players migration is in (older databases have no such columns).
+      const house = r.house_fill && typeof r.house_seed === 'number' && r.kind !== 'custom' ? { seed: r.house_seed, startAt: Date.parse(r.start_at) } : null;
+      return { id: r.id, name: r.name, minPlayers: r.min_players, maxPlayers: r.max_players, format, house };
     });
+  }
+
+  // The bot strength that suits each player, from their saved hands. Unknown (or an older database): left out.
+  private async withLevels(list: Entrant[]): Promise<Entrant[]> {
+    if (!list.length) return list;
+    try {
+      const rows = await this.rest('POST', 'rpc/player_levels', { p_user_ids: list.map(e => e.userId) }) as { user_id: string; level: number }[];
+      const by = new Map(rows.map(r => [r.user_id, r.level]));
+      return list.map(e => by.has(e.userId) ? { ...e, level: by.get(e.userId)! } : e);
+    } catch { return list; }
   }
 
   async tournamentEntrants(id: string): Promise<Entrant[]> {
@@ -299,13 +312,13 @@ export class SupabaseBackend implements Backend {
     await this.rest('PATCH', `entries?tournament_id=eq.${t}&status=eq.paid`, { status: 'no_show' });
     const rows = await this.rest('GET', `entries?tournament_id=eq.${t}&status=eq.checked_in&select=id,user_id,registered_at,profiles(display_name)&order=registered_at`) as
       { id: string; user_id: string; registered_at: string; profiles: { display_name: string } | null }[];
-    return rows.map(r => ({ entryId: r.id, userId: r.user_id, name: r.profiles?.display_name ?? 'Player', registeredAt: Date.parse(r.registered_at) }));
+    return this.withLevels(rows.map(r => ({ entryId: r.id, userId: r.user_id, name: r.profiles?.display_name ?? 'Player', registeredAt: Date.parse(r.registered_at) })));
   }
 
   async arenaEntrants(id: string): Promise<Entrant[]> {
     const rows = await this.rest('GET', `entries?tournament_id=eq.${encodeURIComponent(id)}&status=in.(registered,paid,checked_in)&select=id,user_id,registered_at,profiles(display_name)&order=registered_at`) as
       { id: string; user_id: string; registered_at: string; profiles: { display_name: string } | null }[];
-    return rows.map(r => ({ entryId: r.id, userId: r.user_id, name: r.profiles?.display_name ?? 'Player', registeredAt: Date.parse(r.registered_at) }));
+    return this.withLevels(rows.map(r => ({ entryId: r.id, userId: r.user_id, name: r.profiles?.display_name ?? 'Player', registeredAt: Date.parse(r.registered_at) })));
   }
 
   async ensureNightly(days: number): Promise<number> {
