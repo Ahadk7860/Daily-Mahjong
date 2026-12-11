@@ -93,8 +93,9 @@ test('an American table survives a deploy mid-hand', async () => {
   await until('a hand and a bit', () => ann.handsSeen >= 1 && a.server.rooms.get('AMER01')!.table.game.discardCount >= 4, 60000);
   stop();
   const before = a.server.rooms.get('AMER01')!.table.game;
-  // Bots keep playing until the drain stops the table, so the hand it was saved in is read after it.
   await a.server.drain();
+  // Read after the drain: bots can finish a hand between the wait above and the drain, and the
+  // drained state is what the next server rebuilds from.
   const handNo = before.handCount;
   await ann.gone();
   const b = await boot({ store, backend, leaseMs: 300 });
@@ -103,7 +104,7 @@ test('an American table survives a deploy mid-hand', async () => {
   const after = b.server.rooms.get('AMER01')!.table.game as unknown as AmericanGame;
   assert.equal(after.variant, 'american');
   assert.equal(after.handCount, handNo);
-  // Ann plays on only once the rebuilt hand has been checked, so her moves cannot finish it first.
+  // Answer ann's prompts only now: before the check above, the bots could finish the hand.
   stop = play([ann]);
   await until('the session to finish', () => ann.over, 60000);
   stop();

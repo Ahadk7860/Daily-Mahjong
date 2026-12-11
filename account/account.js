@@ -1,4 +1,4 @@
-// The Account page: table name and picture, sign-in, prize details, logging out.
+// The Account page: username and picture, sign-in, prize details, logging out.
 //
 // Sign-in itself belongs to account-ui.js (the header buttons and the sheet). This page waits
 // for it, then shows either a prompt to log in or the player's details as forms. Each form
@@ -6,11 +6,11 @@
 // until something has changed.
 
 import { el, field, setStatus, guardUnsaved, hasSavedSession } from './dom.js';
-import { AVATARS, avatarTile, isGuestName, checkProfile, checkEmail, checkPrizeDetails,
+import { AVATARS, avatarTile, isGuestName, nameChangeWindow, checkProfile, checkEmail, checkPrizeDetails,
          differs, accountMessage } from './form-model.js';
 
 const root = document.querySelector('#account-root');
-const CONTACT = 'hello@cloudmahjong.com';
+const CONTACT = 'team@cloudmahjong.com';
 
 // ISO country codes offered for prize details; names come from the browser in English.
 const COUNTRIES = ('US CA HK GB AU NZ SG MY TW CN MO JP KR PH TH VN ID IN IE FR DE NL BE ES PT IT CH AT SE NO DK FI '
@@ -42,7 +42,7 @@ function showSignedOut() {
   shown = 'out';
   const open = (kind) => () => globalThis.dailyMahjongAccount?.open(kind);
   showState('Log in to see your account.',
-    'Your table name, picture and prize details are kept with your account. Practice games need no account.',
+    'Your username, picture and prize details are kept with your account. Practice games need no account.',
     el('button', { class: 'button button-jade', type: 'button', onclick: open('login') }, 'Log in'),
     el('button', { class: 'button button-outline', type: 'button', onclick: open('signup') }, 'Sign up'),
     el('a', { class: 'button button-quiet', href: '/settings/' }, 'Table settings'));
@@ -120,13 +120,23 @@ const statusLine = () => el('p', { class: 'acct-status', role: 'status' });
 
 function profileCard(identity) {
   const guestName = isGuestName(profile.displayName);
+  const when = nameChangeWindow(guestName ? null : profile.nameChangedAt);
   const name = field({
-    label: 'Table name',
-    hint: 'What other players see at the table and on the standings. 1 to 16 letters, numbers or dashes. You can change it once every 30 days.',
+    label: 'Username',
+    hint: el('ul', { class: 'field-rules' },
+      el('li', {}, 'Shown at the table and on the standings'),
+      el('li', {}, '1 to 16 letters, numbers or dashes'),
+      el('li', {}, 'One change every 30 days')),
     input: el('input', { type: 'text', name: 'displayName', value: guestName ? '' : profile.displayName,
       maxlength: '16', autocomplete: 'nickname', autocapitalize: 'off', spellcheck: 'false',
-      placeholder: 'Pick a table name' }),
+      placeholder: 'Pick a username', readonly: !when.canChange }),
   });
+  // Say up front whether the name can change now, instead of only after a refused save.
+  const day = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+  name.input.before(el('p', { class: when.canChange ? 'name-window is-open' : 'name-window is-locked' },
+    when.canChange
+      ? (guestName ? 'Pick your username. You can change it later, once every 30 days.' : 'You can change your username now.')
+      : `You can change your username again in ${when.days} ${when.days === 1 ? 'day' : 'days'} (${day.format(when.date)}).`));
   const current = AVATARS.some((a) => a.id === profile.avatar) ? profile.avatar : AVATARS[0].id;
   const avatarError = el('span', { class: 'field-error', role: 'alert' });
   const pictures = el('fieldset', { class: 'field' },
@@ -156,8 +166,8 @@ function profileCard(identity) {
   return el('section', { class: 'acct-card', 'aria-labelledby': 'card-profile' },
     el('h2', { id: 'card-profile' }, 'Profile'),
     el('p', { class: 'acct-card-note' }, guestName
-      ? 'You have not picked a table name yet. Pick one before tonight’s tournament.'
-      : 'Your name and picture at the table.'),
+      ? 'You have not picked a username yet. Pick one before tonight’s tournament.'
+      : 'Your username and picture, as other players see them.'),
     form);
 }
 
