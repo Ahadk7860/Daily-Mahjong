@@ -172,3 +172,4 @@ html.has-rail .site-rail{width:64px;padding-inline:8px;align-items:center}
 ::view-transition-group(site-rail),::view-transition-old(site-rail),::view-transition-new(site-rail){animation:none}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.12s}
 @media(prefers-reduced-motion:reduce){@view-transition{navigation:none}}
+.site-footer .footer-logo{width:44px;height:44px;flex:none;filter:drop-shadow(0 3px 4px #0008)}

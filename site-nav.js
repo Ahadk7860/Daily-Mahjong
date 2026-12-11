@@ -232,7 +232,7 @@ if (header) {
       const named = profile && !isGuestName(profile.displayName);
       foot.replaceChildren(el('a', { class: 'site-menu-account', href: '/account/' },
         el('img', { src: `/tiles/${avatarTile(profile?.avatar)}.webp`, alt: '', width: '100', height: '125' }),
-        el('span', {}, el('b', {}, named ? profile.displayName : 'Pick your table name'), el('small', {}, 'Account')),
+        el('span', {}, el('b', {}, named ? profile.displayName : 'Pick your username'), el('small', {}, 'Account')),
         el('span', { 'aria-hidden': 'true' }, '›')));
     } else {
       // Pages without the sign-in sheet (the guides) send the visitor to the Account page.
@@ -336,7 +336,7 @@ function buildRail() {
       foot.replaceChildren(
         el('a', { class: 'rail-me', href: named ? `/profile/?u=${encodeURIComponent(profile.displayName)}` : '/account/', title: 'Your profile' },
           el('img', { src: `/tiles/${avatarTile(profile?.avatar)}.webp`, alt: '', width: '100', height: '125' }),
-          el('span', { class: 'rail-label' }, named ? profile.displayName : 'Pick your table name')),
+          el('span', { class: 'rail-label' }, named ? profile.displayName : 'Pick your username')),
         el('div', { class: 'rail-tools' },
           tool('/friends/', 'Friends', 'friends'),
           tool('/inbox/', unread ? `Messages and alerts, ${unread} unread` : 'Messages and alerts', 'bell', count),

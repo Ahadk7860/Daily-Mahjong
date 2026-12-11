@@ -33,3 +33,12 @@ test('week of nights: seven boxes ending tonight, filled on nights entered', () 
   assert.equal(week[6].today, true);
   assert.deepEqual(week.map((d) => d.played), [false, false, false, false, true, false, false]);
 });
+
+test('game history: best hand is your biggest winning faan, 0 with no wins, null when hands are unknown', () => {
+  const base = { id: 'g', kind: 'room', mySeat: 0, seats: seats([100, 300, 100, -500]) };
+  const hands = [{ winner: 0, faan: 3 }, { winner: 1, faan: 10 }, { winner: 0, faan: 7 }, { winner: null, faan: 0 }];
+  assert.equal(gameHistory([{ ...base, hands }])[0].bestFaan, 7);
+  assert.equal(gameHistory([{ ...base, hands }])[0].handsPlayed, 4);
+  assert.equal(gameHistory([{ ...base, hands: [{ winner: 2, faan: 5 }] }])[0].bestFaan, 0);
+  assert.equal(gameHistory([base])[0].bestFaan, null);
+});
