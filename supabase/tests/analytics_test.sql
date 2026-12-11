@@ -124,6 +124,30 @@ create temp table da as
 select ta.check((select (j -> 'ads' -> 'campaigns' -> 0 ->> 'first_games')::int from da) = 1, 'ad brought a first game');
 select ta.check((select (j -> 'ads' -> 'campaigns' -> 0 ->> 'spend_cents')::int from da) = 5000, 'ad spend');
 
+-- Tabs: which pages people use, how they get there, and what they pick to play.
+select public.track('bbbbbbbb-0000-0000-0000-000000000002', 'page_view', '/lobby/', '{}');
+select public.track('bbbbbbbb-0000-0000-0000-000000000002', 'nav_click', '/home/', '{"tab":"play_menu","place":"side_rail"}');
+select public.track('bbbbbbbb-0000-0000-0000-000000000002', 'play_choice', '/play/', '{"mode":"bots","skill":2,"view":"3d"}');
+select public.track('cccccccc-0000-0000-0000-000000000003', 'play_choice', '/play/', '{"mode":"friends","view":"2d"}');
+select public.track('cccccccc-0000-0000-0000-000000000003', 'page_time', '/tournaments/', '{"seconds":30}');
+select public.track('cccccccc-0000-0000-0000-000000000003', 'page_view', '/tournaments/', '{}');
+create temp table dt as
+  select public.dashboard_tabs((select t from tok), now() - interval '1 day', now() + interval '1 hour', 'all') as j;
+select ta.check((select count(*) from dt, jsonb_array_elements(j -> 'tabs') x where x ->> 'tab' = 'play_menu'
+                 and (x ->> 'visitors')::int = 1) = 1, 'play menu tab counted');
+select ta.check((select (x ->> 'avg_seconds')::int from dt, jsonb_array_elements(j -> 'tabs') x where x ->> 'tab' = 'tournaments') = 30,
+                'time on the tournaments tab');
+select ta.check((select count(*) from dt, jsonb_array_elements(j -> 'entries') x where x ->> 'place' = 'side_rail') = 1, 'nav click place');
+select ta.check((select count(*) from dt, jsonb_array_elements(j -> 'choices') x where x ->> 'mode' in ('bots', 'friends')) = 2, 'play choices');
+select ta.check((select (j -> 'bot_levels' -> 0 ->> 'level') from dt) = '2', 'bot level');
+reset role;
+select ta.check(app.tab_of('/u/mei') = 'profile' and app.tab_of('/play/') = 'table' and app.tab_of('/x') = 'other', 'tab_of');
+set local role anon;
+do $$ begin
+  perform public.dashboard_tabs('bad', now() - interval '1 day', now(), 'all');
+  raise exception 'tabs without token';
+exception when sqlstate '28000' then null; end $$;
+
 -- Five wrong passwords lock the door.
 select public.dashboard_login('x') from generate_series(1, 5);
 select ta.check(public.dashboard_login('test-only-pass') ->> 'error' = 'locked', 'locked after five failures');

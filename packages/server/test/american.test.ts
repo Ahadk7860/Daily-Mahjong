@@ -93,8 +93,9 @@ test('an American table survives a deploy mid-hand', async () => {
   await until('a hand and a bit', () => ann.handsSeen >= 1 && a.server.rooms.get('AMER01')!.table.game.discardCount >= 4, 60000);
   stop();
   const before = a.server.rooms.get('AMER01')!.table.game;
-  const handNo = before.handCount;
+  // Bots keep playing until the drain stops the table, so the hand it was saved in is read after it.
   await a.server.drain();
+  const handNo = before.handCount;
   await ann.gone();
   const b = await boot({ store, backend, leaseMs: 300 });
   ann = new Player(b.url, 'AMER01', users[0], false).connect();

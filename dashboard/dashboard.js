@@ -110,7 +110,12 @@ async function load() {
   if (!state.data) app.replaceChildren(el('p', { class: 'quiet' }, 'Loading…'));
   const [from, to] = rangeBounds();
   try {
-    state.data = await rpc('dashboard_data', { p_token: token(), p_from: from, p_to: to, p_source: state.source });
+    const args = { p_token: token(), p_from: from, p_to: to, p_source: state.source };
+    const [data, tabs] = await Promise.all([rpc('dashboard_data', args), rpc('dashboard_tabs', args).catch((e) => {
+      if (e.expired) throw e;
+      return null;               // an older database without dashboard_tabs: the rest still shows
+    })]);
+    state.data = data; state.tabs = tabs;
     render();
   } catch (err) {
     if (err.expired) { sessionStorage.removeItem('cm:dash-token'); return showLogin('Your session ended. Log in again.'); }
@@ -259,6 +264,76 @@ function list(rows, key, value) {
   return el('ul', { class: 'list' }, rows.map((r) => el('li', {}, el('span', {}, r[key] ?? '–'), el('span', { class: 'quiet' }, fmt(r[value])))));
 }
 
+const TAB_NAMES = {
+  landing: 'Front page', home: 'Home', play_menu: 'Play (menu)', table: 'Game table', tournaments: 'Tournaments',
+  learn: 'Learn', friends: 'Friends', mailbox: 'Mailbox', profile: 'Profile', settings: 'Settings', account: 'Account',
+  other: 'Other pages', play_bots: 'Play bots', play_online: 'Play online', play_room: 'A room link',
+};
+const PLACE_NAMES = {
+  side_rail: 'side bar', menu: 'phone menu', play_popup: 'Play pop-up', header: 'top bar', status_bar: 'tonight bar',
+  footer: 'footer', play_page: 'Play page', home: 'Home page', page: 'page body',
+};
+const MODE_NAMES = {
+  bots: 'Bots (practice)', online: 'Online table', friends: 'Table for friends', join: "Joined a friend's room",
+  tournament: 'Tournament table', unknown: 'Unknown',
+};
+const LEVEL_NAMES = { 0: 'Beginner', 1: 'Medium', 2: 'Master' };
+const secs = (n) => (n == null ? '–' : n >= 90 ? `${Math.round(n / 60)} min` : `${n} s`);
+
+// One row of a ranked table: name, a bar as long as its share of the largest, then the numbers.
+function barRow(name, value, max, cells) {
+  const w = max ? Math.max(2, Math.round((value / max) * 100)) : 0;
+  return el('tr', {},
+    el('td', {}, name),
+    el('td', { class: 'barcell' }, el('div', { class: 'hbar', style: `width:${w}%` })),
+    ...cells.map((c) => el('td', { class: 'n' }, c)));
+}
+
+function tabsSection(t) {
+  if (!t) return el('section', { class: 'panel' }, el('h2', {}, 'Tabs and play choices'),
+    el('p', { class: 'quiet small' }, 'Not available yet: the database update for this section has not been applied.'));
+  const tabs = t.tabs || [], choices = t.choices || [], entries = t.entries || [];
+  const maxTab = Math.max(0, ...tabs.map((r) => r.visitors));
+  const picks = choices.reduce((a, r) => a + r.picks, 0);
+  const maxPick = Math.max(0, ...choices.map((r) => r.picks));
+  const g = t.games || {};
+  return el('section', { class: 'grid two' },
+    el('div', { class: 'panel' },
+      el('h2', {}, 'Which tabs people use'),
+      el('p', { class: 'quiet small' }, `Out of ${fmt(t.active)} visitors in this period. Time is how long the page stayed on screen.`),
+      tabs.length ? el('table', {},
+        el('thead', {}, el('tr', {}, el('th', {}, 'Tab'), el('th', {}, ''), el('th', { class: 'n' }, 'Visitors'),
+          el('th', { class: 'n' }, 'Share'), el('th', { class: 'n wide' }, 'Views'), el('th', { class: 'n' }, 'Avg time'))),
+        el('tbody', {}, tabs.map((r) => barRow(TAB_NAMES[r.tab] || r.tab, r.visitors, maxTab,
+          [fmt(r.visitors), rate(r.visitors, t.active), el('span', { class: 'wide' }, fmt(r.views)), secs(r.avg_seconds)]))))
+        : el('p', { class: 'quiet small' }, 'No page views yet in this period.')),
+    el('div', { class: 'panel' },
+      el('h2', {}, 'When they sit down to play'),
+      el('p', { class: 'quiet small' }, 'Each time someone starts a table, what kind it was.'),
+      choices.length ? el('table', {},
+        el('thead', {}, el('tr', {}, el('th', {}, 'Picked'), el('th', {}, ''), el('th', { class: 'n' }, 'Times'),
+          el('th', { class: 'n' }, 'Share'), el('th', { class: 'n' }, 'People'))),
+        el('tbody', {}, choices.map((r) => barRow(MODE_NAMES[r.mode] || r.mode, r.picks, maxPick,
+          [fmt(r.picks), rate(r.picks, picks), fmt(r.people)]))))
+        : el('p', { class: 'quiet small' }, 'No tables started yet in this period.'),
+      el('div', { class: 'grid three', style: 'margin-top:16px' },
+        el('div', {}, el('h3', {}, 'Bot level picked'),
+          list((t.bot_levels || []).map((r) => ({ name: LEVEL_NAMES[r.level] || r.level, n: r.picks })), 'name', 'n')),
+        el('div', {}, el('h3', {}, '2D or 3D'),
+          list((t.views || []).map((r) => ({ name: r.view.toUpperCase(), n: r.picks })), 'name', 'n')),
+        el('div', {}, el('h3', {}, 'Games finished'),
+          list([{ name: 'With bots', n: g.bots }, { name: 'Rooms', n: g.rooms }, { name: 'Tournament', n: g.tournament }], 'name', 'n')))),
+    el('div', { class: 'panel span2' },
+      el('h2', {}, 'How people get to each tab'),
+      el('p', { class: 'quiet small' }, 'Clicks on site links, by where the link was. Play bots, Play online and room links are counted apart.'),
+      entries.length ? el('table', {},
+        el('thead', {}, el('tr', {}, el('th', {}, 'Went to'), el('th', {}, 'From'), el('th', { class: 'n' }, 'Clicks'), el('th', { class: 'n' }, 'People'))),
+        el('tbody', {}, entries.map((r) => el('tr', {},
+          el('td', {}, TAB_NAMES[r.tab] || r.tab), el('td', {}, PLACE_NAMES[r.place] || r.place),
+          el('td', { class: 'n' }, fmt(r.clicks)), el('td', { class: 'n' }, fmt(r.people))))))
+        : el('p', { class: 'quiet small' }, 'No link clicks yet in this period.')));
+}
+
 function landing(d) {
   const l = d.landing;
   return el('section', { class: 'grid two' },
@@ -385,7 +460,7 @@ dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(
 function render() {
   const d = state.data;
   if (!d) return;
-  app.replaceChildren(header(), cards(d), funnel(d), channels(d), playtime(d), ads(d), landing(d), users());
+  app.replaceChildren(header(), cards(d), funnel(d), channels(d), tabsSection(state.tabs), playtime(d), ads(d), landing(d), users());
   if (!state.users) loadUsers();
 }
 

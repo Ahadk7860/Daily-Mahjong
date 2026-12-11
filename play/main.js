@@ -741,6 +741,7 @@ async function openRoom() {
     if (ROOM) return;
     ROOM = code;
     freshRoom = true;
+    playChoice(INVITE ? 'friends' : params.has('new') ? 'online' : 'friends');
     history.replaceState(null, '', roomLink(code));
     if ($('start').open) $('start').close();
     $('newgame').hidden = $('friends').hidden = $('friends2').hidden = true;
@@ -752,6 +753,13 @@ async function openRoom() {
     box.style.display = 'block';
     setTimeout(() => { box.style.display = 'none'; }, 6000);
   } finally { for (const b of buttons) b.disabled = false; }
+}
+
+// What the player sat down to play, for the team dashboard: bots, a new online table, a table
+// for friends, a friend's room, or a tournament table, with the settings they chose.
+function playChoice(mode, extra = {}) {
+  globalThis.cmTrack?.('play_choice', { mode, skill: settings.skill, faan: settings.faan, tiles: settings.tiles,
+    view: is3d ? '3d' : '2d', ...extra });
 }
 
 // ---- Solo play time, for the team dashboard (analytics.js) ----
@@ -939,6 +947,7 @@ function openStart() {
     settings.faan = Number(data.get('faan') ?? settings.faan);
     settings.skill = Number(data.get('skill') ?? settings.skill);
     save(); tilesLabel();
+    playChoice('bots');
     await view.setTileSet(settings.tiles);
     session();
   };
@@ -958,9 +967,10 @@ function openStart() {
     refresh();
     loaded();
     if (!is3d) prefetch3d();
+    if (ROOM && !AUTO) playChoice(needsAccount() ? 'tournament' : 'join');
     if (AUTO || ROOM || params.has('seed')) session();
     else if (params.has('new')) { openStart(); await openRoom(); }
-    else if (loadSolo()) session(loadSolo());
+    else if (loadSolo()) { playChoice('bots', { resumed: true }); session(loadSolo()); }
     else openStart();
   } catch (e) { loaded(); fail(e); }
 })();
