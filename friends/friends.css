@@ -31,7 +31,7 @@
 .mail{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .mail li{display:grid;grid-template-columns:auto 1fr;gap:16px;background:#1b2b23;border:1px solid #cfe8d633;border-radius:12px;padding:18px 20px}
 .mail li.is-unread{border-color:#F3EEDC66;background:#0e2318}
-.mail img,.mail .mail-house{height:48px;width:38px;object-fit:contain}
+.mail img,.mail .mail-house{height:44px;width:44px;object-fit:contain}
 .mail .mail-house{display:grid;place-items:center;border:1px solid #c7ab64a6;border-radius:8px;color:#e5c48c;font:24px serif;background:#1b2b23}
 .mail-tag{font-size:11px;font-weight:600;letter-spacing:1.6px;color:#87dca8;margin:0 0 4px;text-transform:uppercase}
 .mail-tag span{color:#b9c7bb;font-weight:400;letter-spacing:0;text-transform:none;margin-left:8px;font-size:13px}

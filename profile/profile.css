@@ -1,9 +1,12 @@
 /* The public profile page (/profile/?u=name). Builds on account/pages.css and friends.css. */
-.profile-card{display:grid;grid-template-columns:auto 1fr;gap:8px 26px;align-items:center}
-.profile-card img{height:120px;width:auto;grid-row:1/3;filter:drop-shadow(8px 12px 10px #0007)}
-.profile-card h1{font:700 clamp(30px,4.5vw,40px)/1.15 var(--font-ui,Arial,Helvetica,sans-serif);letter-spacing:-.5px;margin:0;overflow-wrap:anywhere;align-self:end}
-.profile-card p{margin:0;color:#c5d1c6;font-size:15px;align-self:start}
-.profile-actions{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px;padding-top:20px;border-top:1px solid #cfe8d62b}
+.profile-card{display:grid;grid-template-columns:auto 1fr;gap:16px 28px;align-items:center}
+.profile-card>img{height:128px;width:auto;grid-row:1/3;box-shadow:0 10px 24px #0006}
+.profile-id{align-self:end;min-width:0}
+.profile-card h1{font:700 clamp(28px,4vw,36px)/1.15 var(--font-ui,Arial,Helvetica,sans-serif);letter-spacing:-.5px;margin:0;overflow-wrap:anywhere}
+.profile-card p{margin:2px 0 0;color:#c5d1c6;font-size:15px}
+.profile-counts{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px;color:#c5d1c6}
+.profile-counts b{color:#f1ebd8;font-weight:700;font-size:17px}
+.profile-actions{grid-column:2;align-self:start;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .profile-actions .button{min-height:48px}
 .profile-actions .acct-status{flex-basis:100%}
 .profile-note{color:#bfeccd;font-size:15px;margin:0 6px 0 0}
@@ -13,8 +16,9 @@
 .stat-tiles span{display:block;font-size:13px;color:#b9c7bb;margin-top:4px}
 @media(max-width:760px){
 .profile-card{grid-template-columns:auto 1fr;gap:6px 16px}
-.profile-card img{height:84px}
-.profile-actions .button{flex:1 1 150px}
+.profile-card>img{height:84px;grid-row:1}
+.profile-actions{grid-column:1/-1}
+.profile-actions .button{flex:1 1 0;min-width:0;padding-inline:12px}
 .stat-tiles{grid-template-columns:repeat(2,1fr)}
 }
 /* Your own profile: Overview, Stats and Games tabs, like a chess site's profile. */
@@ -32,3 +36,15 @@
 .stat-group h3{font:600 15px/1.2 var(--font-ui,Arial,Helvetica,sans-serif);color:#c5d1c6;margin:0 0 10px}
 .profile-stats .stat-tiles{grid-template-columns:repeat(4,1fr)}
 @media(max-width:760px){.profile-tabs button{flex:1 1 0;padding:14px 8px 13px}.profile-stats .stat-tiles{grid-template-columns:repeat(2,1fr)}}
+.profile-actions .acct-status:empty{display:none}
+/* Showcase: up to three picked cards, big numbers, like pinned posts on a social profile. */
+.showcase .history-head{margin-bottom:4px}
+.showcase .history-head .text-link{margin-left:auto;font:600 15px/1.2 var(--font-ui,Arial,Helvetica,sans-serif)}
+.showcase-cards{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.showcase-card{background:linear-gradient(160deg,#21382c,#0b1a14);border:1px solid #4be65333;border-radius:12px;padding:18px 16px;min-height:118px;display:flex;flex-direction:column;gap:6px}
+.showcase-label{font:600 13px/1.2 var(--font-ui,Arial,Helvetica,sans-serif);letter-spacing:.04em;text-transform:uppercase;color:#9fd8ae}
+.showcase-card b{font:700 34px/1.05 var(--font-ui,Arial,Helvetica,sans-serif);color:#f1ebd8}
+.showcase-card small{font-size:13px;color:#b9c7bb;line-height:1.35}
+.showcase-awards{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;font-size:13px;color:#b9c7bb}
+.award-chip{background:#4be6531f;border:1px solid #4be65366;color:#d7f7dc;border-radius:999px;padding:3px 10px;font:600 12px/1.4 var(--font-ui,Arial,Helvetica,sans-serif)}
+@media(max-width:760px){.showcase-cards{grid-template-columns:1fr}.showcase-card{min-height:0;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 12px}.showcase-label{flex-basis:100%}.showcase-card b{font-size:28px}}

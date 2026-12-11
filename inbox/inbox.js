@@ -1,7 +1,7 @@
 // The Mailbox page: friend requests, table invites, special events and results.
 
 import { el, setStatus, hasSavedSession } from '/account/dom.js';
-import { avatarTile } from '/account/form-model.js';
+import { avatarImg } from '/account/avatar.js';
 import { mailView, ago, friendMessage } from '/friends/model.js';
 import { readCache, writeCache } from '/account/page-cache.js';
 
@@ -17,7 +17,7 @@ const state = (title, text, ...actions) => root.replaceChildren(el('section', { 
 function letter(m) {
   const view = mailView(m);
   const picture = m.from
-    ? el('img', { src: `/tiles/${avatarTile(m.from.avatar)}.webp`, alt: '', width: '100', height: '125', loading: 'lazy' })
+    ? avatarImg(m.from.avatar, { size: 56, lazy: true, user: m.from.id })
     : el('span', { class: 'mail-house', lang: 'zh-HK', 'aria-hidden': 'true' }, '東');
   const actions = view.actions.map((a) => {
     const cls = `button ${a.primary ? 'button-jade' : 'button-quiet'}`;
