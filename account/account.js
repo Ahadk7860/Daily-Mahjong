@@ -8,6 +8,7 @@
 import { el, field, setStatus, guardUnsaved, hasSavedSession } from './dom.js';
 import { setAvatar, pictureOf, PHOTO_RE } from './avatar.js';
 import { cropToSquare } from './crop.js';
+import { SHOWCASE, VISIBILITY, cleanShowcase } from '/profile/model.js';
 import { CLOUDS, TILE_AVATARS, AVATARS, DEFAULT_AVATAR, avatarArt, isGuestName, nameChangeWindow, checkProfile, checkEmail, checkPrizeDetails,
          differs, accountMessage } from './form-model.js';
 
@@ -219,6 +220,48 @@ function profileCard(identity) {
     form);
 }
 
+// What other players see on your profile: up to three showcase cards, and who sees your figures
+// and your games. The database checks the same choices before it shows anything.
+function showcaseCard() {
+  const picked = cleanShowcase(profile.showcase ?? undefined);
+  const slot = (i) => field({ label: `Card ${i + 1}`, input: el('select', { name: `showcase${i}` },
+    el('option', { value: '' }, 'Nothing'),
+    SHOWCASE.map((o) => el('option', { value: o.id, selected: picked[i] === o.id }, o.label))) });
+  const slots = [0, 1, 2].map(slot);
+  const who = (name, label, current, hint) => field({ label, hint, input: el('select', { name },
+    VISIBILITY.map((v) => el('option', { value: v.id, selected: v.id === current }, v.label))) });
+  const statsWho = who('statsVisibility', 'Who can see your figures', profile.statsVisibility ?? 'everyone',
+    'Your showcase, wins and best hands.');
+  const gamesWho = who('gamesVisibility', 'Who can see your games', profile.gamesVisibility ?? 'friends',
+    'Your recent games and who you played.');
+  const button = saveButton();
+  const status = statusLine();
+  const form = el('form', { novalidate: true },
+    el('div', { class: 'field-row showcase-slots' }, slots.map((x) => x.node)),
+    el('div', { class: 'field-row' }, statsWho.node, gamesWho.node),
+    actions(button, status));
+  const read = () => ({
+    showcase: cleanShowcase(slots.map((x) => x.input.value).filter(Boolean)),
+    statsVisibility: statsWho.input.value, gamesVisibility: gamesWho.input.value,
+  });
+  wireForm({
+    form, button, status, read,
+    check: (values) => ({ values, errors: {} }),
+    setErrors: {},
+    saved: { showcase: picked, statsVisibility: profile.statsVisibility ?? 'everyone', gamesVisibility: profile.gamesVisibility ?? 'friends' },
+    save: async (values) => {
+      const next = await account.profiles.updateProfile(values);
+      profile = { ...profile, ...next, private: profile.private };
+      return read();
+    },
+    done: 'Saved. Your profile shows it now.',
+  });
+  return el('section', { class: 'acct-card', id: 'showcase', 'aria-labelledby': 'card-showcase' },
+    el('h2', { id: 'card-showcase' }, 'Profile showcase'),
+    el('p', { class: 'acct-card-note' }, 'Pick up to three things to show at the top of your profile, in order.'),
+    form);
+}
+
 function signInCard(user) {
   const identities = user.identities?.length ? user.identities
     : (user.app_metadata?.providers ?? []).map((provider) => ({ provider }));
@@ -376,7 +419,10 @@ function render() {
   root.replaceChildren(
     el('div', { class: 'acct-identity' }, picture,
       el('div', {}, nameNode, el('small', {}, [user.email, joined].filter(Boolean).join(' · ')), publicLink)),
-    profileCard(identity), signInCard(user), prizeCard(), sessionCard());
+    profileCard(identity), showcaseCard(), signInCard(user), prizeCard(), sessionCard());
+  if (location.hash === '#card-showcase' || location.hash === '#showcase') {
+    document.getElementById('showcase')?.scrollIntoView({ block: 'start' });
+  }
 }
 
 // ---- Loading and following sign-in --------------------------------------------------------

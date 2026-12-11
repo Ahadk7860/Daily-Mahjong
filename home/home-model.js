@@ -108,8 +108,8 @@ export function gameHistory(games = []) {
       // Your biggest winning hand: null when the hands were not read, 0 when you won none.
       bestFaan: Array.isArray(g.hands)
         ? g.hands.reduce((best, h) => (h && h.winner === g.mySeat ? Math.max(best, Number(h.faan) || 0) : best), 0)
-        : null,
-      handsPlayed: Array.isArray(g.hands) ? g.hands.length : null,
+        : (g.bestFaan ?? null),
+      handsPlayed: Array.isArray(g.hands) ? g.hands.length : (g.handsPlayed ?? null),
       players: g.seats.map((s) => ({
         me: s.seat === g.mySeat,
         name: s.userId ? (s.name ?? 'Player') : (BOT[s.botLevel ?? 0] || 'Bot'),

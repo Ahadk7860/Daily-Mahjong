@@ -37,3 +37,14 @@
 .profile-stats .stat-tiles{grid-template-columns:repeat(4,1fr)}
 @media(max-width:760px){.profile-tabs button{flex:1 1 0;padding:14px 8px 13px}.profile-stats .stat-tiles{grid-template-columns:repeat(2,1fr)}}
 .profile-actions .acct-status:empty{display:none}
+/* Showcase: up to three picked cards, big numbers, like pinned posts on a social profile. */
+.showcase .history-head{margin-bottom:4px}
+.showcase .history-head .text-link{margin-left:auto;font:600 15px/1.2 var(--font-ui,Arial,Helvetica,sans-serif)}
+.showcase-cards{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.showcase-card{background:linear-gradient(160deg,#21382c,#0b1a14);border:1px solid #4be65333;border-radius:12px;padding:18px 16px;min-height:118px;display:flex;flex-direction:column;gap:6px}
+.showcase-label{font:600 13px/1.2 var(--font-ui,Arial,Helvetica,sans-serif);letter-spacing:.04em;text-transform:uppercase;color:#9fd8ae}
+.showcase-card b{font:700 34px/1.05 var(--font-ui,Arial,Helvetica,sans-serif);color:#f1ebd8}
+.showcase-card small{font-size:13px;color:#b9c7bb;line-height:1.35}
+.showcase-awards{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;font-size:13px;color:#b9c7bb}
+.award-chip{background:#4be6531f;border:1px solid #4be65366;color:#d7f7dc;border-radius:999px;padding:3px 10px;font:600 12px/1.4 var(--font-ui,Arial,Helvetica,sans-serif)}
+@media(max-width:760px){.showcase-cards{grid-template-columns:1fr}.showcase-card{min-height:0;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 12px}.showcase-label{flex-basis:100%}.showcase-card b{font-size:28px}}

@@ -218,6 +218,8 @@ export const ACCOUNT_MESSAGES = Object.freeze({
   name_invalid: 'Use 1 to 16 letters, numbers or dashes.',
   name_change_limit: 'You can change your username once every 30 days.',
   avatar_invalid: 'Pick one of the pictures.',
+  showcase_invalid: 'Pick up to three things to show.',
+  visibility_invalid: 'Pick who can see it.',
   venmo_taken: 'That Venmo name is already on another account.',
   venmo_invalid: 'Venmo names are 5 to 30 letters, numbers, dashes or underscores.',
   zelle_invalid: 'Enter the email address or phone number you use for Zelle.',

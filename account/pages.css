@@ -148,3 +148,5 @@
 .avatar-upload:hover{border-color:#4BE653;color:#4BE653}
 .avatar-upload:disabled{opacity:.5;cursor:progress}
 @media(max-width:760px){.avatar-upload{width:54px;height:54px}}
+.field-row.showcase-slots{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none}
+@media(max-width:600px){.field-row.showcase-slots{grid-template-columns:1fr}}
