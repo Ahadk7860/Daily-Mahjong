@@ -43,6 +43,15 @@ export const LIMIT = 13;
 // other two pay nothing; on a self-drawn win all three pay 2 units. A win always collects 4 or 6 units.
 export const PAY = [1, 2, 4, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384];
 
+// Experimental payout tables, used only by the skill experiment (packages/engine/test/skill/).
+// 'hk' is the live table above; 'flat' pays the faan itself, capped at 8; 'spicy' doubles every faan with no cap.
+export type PayRule = 'hk' | 'flat' | 'spicy';
+export function unitFor(faan: number, rule: PayRule = 'hk'): number {
+  if (rule === 'flat') return Math.min(faan, 8);
+  if (rule === 'spicy') return 2 ** faan;
+  return PAY[Math.min(faan, PAY.length - 1)];
+}
+
 export type FaanPart = [label: string, faan: number];
 export interface Score { complete: boolean; faan: number; parts: FaanPart[] }
 
@@ -59,6 +68,9 @@ export interface ScoreContext {
   kongDraw?: boolean;
   robKong?: boolean;
   heavenly?: boolean;
+  // Experimental (skill experiment only): 'none' = no flowers in the set, so no "No flowers" faan;
+  // 'big' = every flower 1 faan, your own 2, all eight a limit hand.
+  flowerRule?: 'normal' | 'none' | 'big';
 }
 
 export function scoreHand(ctx: ScoreContext): Score {
@@ -67,8 +79,12 @@ export function scoreHand(ctx: ScoreContext): Score {
   const bonusParts: FaanPart[] = [];
   if (selfDraw) bonusParts.push(['Self-draw', 1]);
   if (!melds.some(m => !m.concealed)) bonusParts.push(['Concealed hand', 1]);
-  if (!flowers.length) bonusParts.push(['No flowers', 1]);
-  for (let set = 0; set < 2; set++) {
+  const flowerRule = ctx.flowerRule ?? 'normal';
+  if (!flowers.length && flowerRule !== 'none') bonusParts.push(['No flowers', 1]);
+  if (flowerRule === 'big') {
+    if (flowers.length === 8) bonusParts.push(['All eight flowers', 13]);
+    else for (const k of flowers) bonusParts.push((k - 34) % 4 === seatWind ? ['Seat flower', 2] : ['Flower', 1]);
+  } else for (let set = 0; set < 2; set++) {
     const have = flowers.filter(k => k >= 34 + set * 4 && k < 38 + set * 4);
     if (have.length === 4) bonusParts.push([set ? 'All four seasons' : 'All four flowers', 2]);
     else if (have.includes(34 + set * 4 + seatWind)) bonusParts.push([set ? 'Seat season' : 'Seat flower', 1]);

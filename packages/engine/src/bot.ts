@@ -14,7 +14,7 @@
 //   3 Sensei    reserved: simulation-based play arrives with the coach's evaluator;
 //               until then it plays as Master
 import { countKinds, isDragon, kindOf } from './tiles.ts';
-import { PAY, scoreHand } from './scoring.ts';
+import { scoreHand, unitFor } from './scoring.ts';
 import type { Game } from './game.ts';
 import type { Action } from './protocol.ts';
 
@@ -111,7 +111,9 @@ function goalsFor(game: Game, p: number, counts: number[], melds: MeldShape[], s
   for (const m of melds) if (m.type !== 'chow' && scoring(m.kind)) sure++;
   for (let k = 27; k < 34; k++) if (counts[k] >= 3 && scoring(k)) sure++;
   const flowers = game.flowers[p].map(kindOf);
-  if (!flowers.length) sure++;
+  const flowerRule = game.variant?.flowers ?? 'normal';
+  if (!flowers.length && flowerRule !== 'none') sure++;
+  if (flowerRule === 'big') sure += flowers.length;
   sure += flowers.filter(k => (k - 34) % 4 === seat).length;
   if (!melds.some(m => !m.concealed)) sure++;
   // One more faan usually arrives from a self-draw or an all-chow hand.
@@ -126,7 +128,7 @@ function goalsFor(game: Game, p: number, counts: number[], melds: MeldShape[], s
   return goals;
 }
 
-function planValue(game: Game, p: number, counts: number[], melds: MeldShape[], skill: number): number {
+export function planValue(game: Game, p: number, counts: number[], melds: MeldShape[], skill: number): number {
   let best = Infinity;
   for (const [goal, penalty] of goalsFor(game, p, counts, melds, skill)) {
     best = Math.min(best, goalShanten(goal, counts, melds.length) + penalty);
@@ -261,7 +263,8 @@ export const MASTER_TUNING = { ready: 0, near: 0.1, far: 0.3, minThreat: 0.15, b
 // What a ready hand is worth: every tile it waits on, by how many are left and what the
 // win would pay (a discard win collects 4 units, a self-draw 6, each unit doubling with faan).
 export function waitValue(game: Game, p: number, counts: number[], seen: number[]): number {
-  const base = { melds: game.melds[p], flowers: game.flowers[p].map(kindOf), seatWind: game.seatWind(p), roundWind: game.roundWind };
+  const base = { melds: game.melds[p], flowers: game.flowers[p].map(kindOf), seatWind: game.seatWind(p), roundWind: game.roundWind,
+    ...(game.variant?.flowers ? { flowerRule: game.variant.flowers } : {}) };
   let total = 0;
   for (let t = 0; t < 34; t++) {
     const left = 4 - seen[t];
@@ -270,7 +273,7 @@ export function waitValue(game: Game, p: number, counts: number[], seen: number[
     const off = scoreHand({ ...base, concealedCounts: counts, selfDraw: false, winKind: t });
     if (off.complete) {
       const self = scoreHand({ ...base, concealedCounts: counts, selfDraw: true, winKind: t });
-      const pay = (s: typeof off) => s.complete && s.faan >= game.minFaan ? PAY[Math.min(s.faan, PAY.length - 1)] : 0;
+      const pay = (s: typeof off) => s.complete && s.faan >= game.minFaan ? unitFor(s.faan, game.variant?.pay) : 0;
       total += left * (0.5 * 4 * pay(off) + 0.5 * 6 * pay(self));
     }
     counts[t]--;

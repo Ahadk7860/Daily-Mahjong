@@ -1,0 +1,89 @@
+# Skill experiment (docs/research/skill-experiment). Runs only when a commit message on a
+# claude/* branch contains [skill-run]: one job per arm listed in arms.txt, plus the solo
+# duplicate test, then one job that gathers every result into a single artifact.
+# [skill-confirm] instead runs the arms in confirm-arms.txt on fresh deals (SKILL_DEAL_OFFSET)
+# and skips the solo test.
+name: Skill experiment
+on:
+  push:
+    branches: ['claude/**']
+permissions:
+  contents: read
+jobs:
+  plan:
+    if: contains(github.event.head_commit.message, '[skill-run]') || contains(github.event.head_commit.message, '[skill-confirm]')
+    runs-on: ubuntu-latest
+    outputs:
+      arms: ${{ steps.arms.outputs.arms }}
+      offset: ${{ steps.arms.outputs.offset }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: arms
+        env:
+          CONFIRM: ${{ contains(github.event.head_commit.message, '[skill-confirm]') }}
+        run: |
+          F=docs/research/skill-experiment/arms.txt; O=0
+          if [ "$CONFIRM" = "true" ]; then F=docs/research/skill-experiment/confirm-arms.txt; O=1000; fi
+          echo "arms=$(tr -d '\n' < $F | jq -Rc 'split(",")')" >> "$GITHUB_OUTPUT"
+          echo "offset=$O" >> "$GITHUB_OUTPUT"
+  arm:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SKILL_DEAL_OFFSET: ${{ needs.plan.outputs.offset }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: ${{ fromJson(needs.plan.outputs.arms) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node packages/engine/test/skill/run.ts --arms "${{ matrix.arm }}" --matches 24000 --ladder 1500 --workers 2 --out out/stage1 --raw out/raw
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arm-${{ strategy.job-index }}
+          path: out/
+          retention-days: 30
+  solo:
+    needs: plan
+    if: needs.plan.outputs.offset == '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node packages/engine/test/skill/solo.ts --arms normal,seatStreams --deals 4000 --workers 2 --out out/solo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solo
+          path: out/
+          retention-days: 30
+  gather:
+    needs: [plan, arm, solo]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+      - run: |
+          mkdir -p out/stage1 out/solo out/raw
+          cp parts/*/stage1/*.json out/stage1/ 2>/dev/null || true
+          cp parts/*/raw/*.gz out/raw/ 2>/dev/null || true
+          cp parts/solo/solo/*.json out/solo/ 2>/dev/null || true
+          node packages/engine/test/skill/summary.ts out/stage1
+          ls out/stage1 | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skill-results
+          path: out/
+          retention-days: 30

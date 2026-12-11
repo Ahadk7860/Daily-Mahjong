@@ -1,0 +1,169 @@
+{
+ "base": "normal",
+ "target": 0.19204695136403738,
+ "rows": [
+  {
+   "id": "all8-charleston",
+   "label": "All compatible rules (triple Charleston)",
+   "parts": [
+    "charleston",
+    "publicPick",
+    "tokens",
+    "draft",
+    "equalStart",
+    "noBonus",
+    "visibleWall"
+   ],
+   "gain": 0.10338254280547932,
+   "gainLo": 0.0909030319646097,
+   "gainHi": 0.11586205364634893,
+   "handGain": 0.02916565668489765,
+   "ruleCost": 17,
+   "drift": 1.176633774333954,
+   "cost": 22.88316887166977,
+   "mbEdge": 0.7731355671402231,
+   "mmEdge": 0.4036001631581042,
+   "strongBenefit": true,
+   "lengthChange": -0.5212177915429949,
+   "upsetMatch": 0.015642361111111107,
+   "top3At16": 0.88,
+   "handsToTell": 20,
+   "ladderMonotone": false
+  },
+  {
+   "id": "charleston+noBonus",
+   "label": "Pair: Triple Charleston + No random bonuses (no flowers, no last-tile faan)",
+   "parts": [
+    "charleston",
+    "noBonus"
+   ],
+   "gain": 0.0734739756992232,
+   "gainLo": 0.05750307031143234,
+   "gainHi": 0.08944488108701407,
+   "handGain": 0.01898185712614331,
+   "ruleCost": 3.5,
+   "drift": 0.5209586217114335,
+   "cost": 6.104793108557168,
+   "mbEdge": 0.5810228356566398,
+   "mmEdge": 0.4437118834358151,
+   "strongBenefit": true,
+   "lengthChange": -0.17817446290404948,
+   "upsetMatch": 0.01836805555555555,
+   "top3At16": 0.899,
+   "handsToTell": 23,
+   "ladderMonotone": true
+  },
+  {
+   "id": "charleston",
+   "label": "C+ Charleston (3 passes: right, across, left)",
+   "parts": [
+    "charleston"
+   ],
+   "gain": 0.047349384065575206,
+   "gainLo": 0.03289917616742939,
+   "gainHi": 0.06179959196372102,
+   "handGain": 0.010852135460610889,
+   "ruleCost": 2,
+   "drift": 0.5561585443875474,
+   "cost": 4.780792721937737,
+   "mbEdge": 0.6291197508500143,
+   "mmEdge": 0.35401012009496785,
+   "strongBenefit": true,
+   "lengthChange": -0.2551999852871776,
+   "upsetMatch": 0.021305555555555546,
+   "top3At16": 0.8675,
+   "handsToTell": 30,
+   "ladderMonotone": true
+  },
+  {
+   "id": "doubleCharleston+noBonus",
+   "label": "Pair: Double Charleston (6 passes) + No random bonuses (no flowers, no last-tile faan)",
+   "parts": [
+    "doubleCharleston",
+    "noBonus"
+   ],
+   "gain": 0.07893994093672085,
+   "gainLo": 0.06405435515150874,
+   "gainHi": 0.09382552672193296,
+   "handGain": 0.020455938158754683,
+   "ruleCost": 4,
+   "drift": 0.7191722437640875,
+   "cost": 7.5958612188204375,
+   "mbEdge": 0.6779008268920089,
+   "mmEdge": 0.4463014245684742,
+   "strongBenefit": true,
+   "lengthChange": -0.2843332441836036,
+   "upsetMatch": 0.01835069444444444,
+   "top3At16": 0.91275,
+   "handsToTell": 19,
+   "ladderMonotone": true
+  },
+  {
+   "id": "draft",
+   "label": "R Opening draft (10 dealt + 3 drafted)",
+   "parts": [
+    "draft"
+   ],
+   "gain": 0.03062881187437949,
+   "gainLo": 0.014519120807810842,
+   "gainHi": 0.04673850294094814,
+   "handGain": 0.006940849471354003,
+   "ruleCost": 4,
+   "drift": 0.20167524583801105,
+   "cost": 5.0083762291900555,
+   "mbEdge": 0.4548190012572252,
+   "mmEdge": 0.12693291147952238,
+   "strongBenefit": true,
+   "lengthChange": -0.09238748587163814,
+   "upsetMatch": 0.02515625,
+   "top3At16": 0.795,
+   "handsToTell": 73,
+   "ladderMonotone": true
+  },
+  {
+   "id": "pass3",
+   "label": "C+ Pass 3 after deal",
+   "parts": [
+    "pass3"
+   ],
+   "gain": 0.030335260986165458,
+   "gainLo": 0.015184721795434678,
+   "gainHi": 0.04548580017689624,
+   "handGain": 0.0060110693355991535,
+   "ruleCost": 1.5,
+   "drift": 0.24603129006744512,
+   "cost": 2.7301564503372253,
+   "mbEdge": 0.4559271647492755,
+   "mmEdge": 0.1685258504764205,
+   "strongBenefit": true,
+   "lengthChange": -0.09604465092269976,
+   "upsetMatch": 0.026916666666666665,
+   "top3At16": 0.80975,
+   "handsToTell": 53,
+   "ladderMonotone": true
+  }
+ ],
+ "frontier": [
+  "pass3",
+  "draft",
+  "charleston+noBonus"
+ ],
+ "inter": [],
+ "predFrontier": [
+  {
+   "set": [
+    "charleston"
+   ],
+   "gain": 0.047349384065575206,
+   "cost": 2
+  },
+  {
+   "set": [
+    "charleston",
+    "draft"
+   ],
+   "gain": 0.0779781959399547,
+   "cost": 6
+  }
+ ]
+}
