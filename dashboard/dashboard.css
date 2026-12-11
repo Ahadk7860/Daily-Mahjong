@@ -58,18 +58,28 @@ td.n, th.n { text-align: right; }
 .stat-row { display: flex; flex-wrap: wrap; gap: 24px; }
 .stat-row .num { font-size: 24px; font-weight: 700; }
 
+/* Tabs and play choices */
+.three { grid-template-columns: repeat(3, 1fr); }
+.span2 { grid-column: 1 / -1; }
+h3 { font-size: 13px; font-weight: 600; color: var(--quiet); margin: 0 0 6px; }
+td.barcell { width: 28%; padding-right: 12px; }
+.hbar { height: 10px; background: var(--jade); border-radius: 0 4px 4px 0; min-width: 2px; }
+
 /* Line chart */
 .chart svg { width: 100%; height: 180px; display: block; }
 .chart .tip { position: absolute; pointer-events: none; background: #0b100f; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 13px; }
 .chart { position: relative; }
 
+input[type=search] { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-width: 240px; }
+.scroll { overflow-x: auto; }
 .players { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; width: min(720px, 94vw); max-height: 80vh; padding: 16px; }
 .players::backdrop { background: rgba(0, 0, 0, .6); }
 .notice { background: var(--jade-soft); border-radius: 10px; padding: 12px; }
 
 @media (max-width: 760px) {
   .cards { grid-template-columns: 1fr 1fr; }
-  .two { grid-template-columns: 1fr; }
+  .two, .three { grid-template-columns: 1fr; }
+  td.barcell { display: none; }
   .stage { grid-template-columns: 1fr 92px; }
   .stage .name { grid-column: 1 / -1; }
   .ads .wide { display: none; }

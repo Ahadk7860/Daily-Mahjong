@@ -120,5 +120,33 @@
       else if (/^\/(play|new|r\/|lobby|tournaments)/.test(href.replace(/^https?:\/\/[^/]+/, '')) || /^play\b|play now|play free|enter/.test(text)) label = 'Play';
     }
     if (label) send('cta_click', { label: label.slice(0, 40) });
+    navClick(el);
   }, true);
+
+  // Which tab a site link leads to, and where on the page it was (menu, side rail, Play pop-up...).
+  function tabOf(u) {
+    var p = u.pathname;
+    if (/^\/play\/?$/.test(p) || /^\/r\//.test(p) || p === '/new') {
+      if (u.searchParams.has('room') || /^\/r\//.test(p)) return 'play_room';
+      return u.searchParams.has('new') || p === '/new' ? 'play_online' : 'play_bots';
+    }
+    var m = /^\/(home|lobby|tournaments|learn|rules|friends|inbox|profile|u|settings|account)(\/|$)/.exec(p);
+    if (!m) return p === '/' ? 'landing' : null;
+    return { lobby: 'play_menu', rules: 'learn', inbox: 'mailbox', u: 'profile' }[m[1]] || m[1];
+  }
+  function placeOf(el) {
+    var tests = [['.rail-fly', 'play_popup'], ['.site-menu', 'menu'], ['[class*="rail"]', 'side_rail'],
+      ['.status-line', 'status_bar'], ['header,.navbar,.main-nav', 'header'], ['footer', 'footer'],
+      ['.lobby,[class*="lobby"]', 'play_page'], ['[class*="home"]', 'home']];
+    for (var i = 0; i < tests.length; i++) if (el.closest(tests[i][0])) return tests[i][1];
+    return 'page';
+  }
+  function navClick(el) {
+    if (el.tagName !== 'A' || !el.href) return;
+    var u;
+    try { u = new URL(el.href, loc.href); } catch (e) { return; }
+    if (u.origin !== loc.origin) return;
+    var tab = tabOf(u);
+    if (tab) send('nav_click', { tab: tab, place: placeOf(el) });
+  }
 })();

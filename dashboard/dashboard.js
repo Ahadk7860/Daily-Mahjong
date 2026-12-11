@@ -12,13 +12,18 @@ const STAGES = [
   'Username made', 'Reminders set', 'Joins a room or tournament', 'First game started',
   'First game or tournament played',
 ];
-const SOURCES = [['all', 'All'], ['meta', 'Meta ads'], ['instagram', 'Instagram'], ['direct', 'Direct'], ['other', 'Other']];
+// Channels, as the database names them (app.channel_keys in the analytics migrations).
+const SOURCES = [['all', 'All sources'], ['meta_ads', 'Meta ads'], ['google_ads', 'Google ads'], ['instagram', 'Instagram'],
+  ['facebook', 'Facebook'], ['tiktok', 'TikTok'], ['youtube', 'YouTube'], ['x', 'X'], ['reddit', 'Reddit'],
+  ['linkedin', 'LinkedIn'], ['whatsapp', 'WhatsApp'], ['discord', 'Discord'], ['email', 'Email'], ['qr', 'QR / print'],
+  ['google_search', 'Google search'], ['other_search', 'Other search engines'], ['direct', 'Direct'],
+  ['referral', 'Other websites'], ['other', 'Other tagged links']];
 const RANGES = [['today', 'Today'], ['7d', '7 days'], ['30d', '30 days'], ['custom', 'Custom']];
 const KIND = { solo: 'Solo vs bots (per sitting)', room: 'Rooms with friends', tournament: 'Tournament tables' };
 
 const app = document.getElementById('app');
 const dialog = document.getElementById('players');
-const state = { range: '7d', source: 'all', from: '', to: '', data: null };
+const state = { range: '7d', source: 'all', from: '', to: '', data: null, users: null, userSearch: '', userChannel: 'all' };
 
 // ---------- helpers ----------
 function el(tag, attrs = {}, ...kids) {
@@ -105,7 +110,12 @@ async function load() {
   if (!state.data) app.replaceChildren(el('p', { class: 'quiet' }, 'Loading…'));
   const [from, to] = rangeBounds();
   try {
-    state.data = await rpc('dashboard_data', { p_token: token(), p_from: from, p_to: to, p_source: state.source });
+    const args = { p_token: token(), p_from: from, p_to: to, p_source: state.source };
+    const [data, tabs] = await Promise.all([rpc('dashboard_data', args), rpc('dashboard_tabs', args).catch((e) => {
+      if (e.expired) throw e;
+      return null;               // an older database without dashboard_tabs: the rest still shows
+    })]);
+    state.data = data; state.tabs = tabs;
     render();
   } catch (err) {
     if (err.expired) { sessionStorage.removeItem('cm:dash-token'); return showLogin('Your session ended. Log in again.'); }
@@ -119,10 +129,16 @@ function seg(options, current, onPick) {
     el('button', { type: 'button', 'aria-pressed': String(v === current), onclick: () => onPick(v) }, label)));
 }
 
+function sourcePicker(current, onPick, label = 'Source') {
+  const sel = el('select', { 'aria-label': label, onchange: () => onPick(sel.value) },
+    SOURCES.map(([v, name]) => el('option', { value: v, selected: v === current }, name)));
+  return sel;
+}
+
 function header() {
   const filters = el('div', { class: 'filters' },
     seg(RANGES, state.range, (v) => { state.range = v; if (v !== 'custom') load(); else render(); }),
-    seg(SOURCES, state.source, (v) => { state.source = v; load(); }));
+    sourcePicker(state.source, (v) => { state.source = v; load(); }));
   if (state.range === 'custom') {
     const today = hkToday();
     const from = el('input', { type: 'date', value: state.from || addDays(today, -13), max: today, 'aria-label': 'From' });
@@ -248,6 +264,76 @@ function list(rows, key, value) {
   return el('ul', { class: 'list' }, rows.map((r) => el('li', {}, el('span', {}, r[key] ?? '–'), el('span', { class: 'quiet' }, fmt(r[value])))));
 }
 
+const TAB_NAMES = {
+  landing: 'Front page', home: 'Home', play_menu: 'Play (menu)', table: 'Game table', tournaments: 'Tournaments',
+  learn: 'Learn', friends: 'Friends', mailbox: 'Mailbox', profile: 'Profile', settings: 'Settings', account: 'Account',
+  other: 'Other pages', play_bots: 'Play bots', play_online: 'Play online', play_room: 'A room link',
+};
+const PLACE_NAMES = {
+  side_rail: 'side bar', menu: 'phone menu', play_popup: 'Play pop-up', header: 'top bar', status_bar: 'tonight bar',
+  footer: 'footer', play_page: 'Play page', home: 'Home page', page: 'page body',
+};
+const MODE_NAMES = {
+  bots: 'Bots (practice)', online: 'Online table', friends: 'Table for friends', join: "Joined a friend's room",
+  tournament: 'Tournament table', unknown: 'Unknown',
+};
+const LEVEL_NAMES = { 0: 'Beginner', 1: 'Medium', 2: 'Master' };
+const secs = (n) => (n == null ? '–' : n >= 90 ? `${Math.round(n / 60)} min` : `${n} s`);
+
+// One row of a ranked table: name, a bar as long as its share of the largest, then the numbers.
+function barRow(name, value, max, cells) {
+  const w = max ? Math.max(2, Math.round((value / max) * 100)) : 0;
+  return el('tr', {},
+    el('td', {}, name),
+    el('td', { class: 'barcell' }, el('div', { class: 'hbar', style: `width:${w}%` })),
+    ...cells.map((c) => el('td', { class: 'n' }, c)));
+}
+
+function tabsSection(t) {
+  if (!t) return el('section', { class: 'panel' }, el('h2', {}, 'Tabs and play choices'),
+    el('p', { class: 'quiet small' }, 'Not available yet: the database update for this section has not been applied.'));
+  const tabs = t.tabs || [], choices = t.choices || [], entries = t.entries || [];
+  const maxTab = Math.max(0, ...tabs.map((r) => r.visitors));
+  const picks = choices.reduce((a, r) => a + r.picks, 0);
+  const maxPick = Math.max(0, ...choices.map((r) => r.picks));
+  const g = t.games || {};
+  return el('section', { class: 'grid two' },
+    el('div', { class: 'panel' },
+      el('h2', {}, 'Which tabs people use'),
+      el('p', { class: 'quiet small' }, `Out of ${fmt(t.active)} visitors in this period. Time is how long the page stayed on screen.`),
+      tabs.length ? el('table', {},
+        el('thead', {}, el('tr', {}, el('th', {}, 'Tab'), el('th', {}, ''), el('th', { class: 'n' }, 'Visitors'),
+          el('th', { class: 'n' }, 'Share'), el('th', { class: 'n wide' }, 'Views'), el('th', { class: 'n' }, 'Avg time'))),
+        el('tbody', {}, tabs.map((r) => barRow(TAB_NAMES[r.tab] || r.tab, r.visitors, maxTab,
+          [fmt(r.visitors), rate(r.visitors, t.active), el('span', { class: 'wide' }, fmt(r.views)), secs(r.avg_seconds)]))))
+        : el('p', { class: 'quiet small' }, 'No page views yet in this period.')),
+    el('div', { class: 'panel' },
+      el('h2', {}, 'When they sit down to play'),
+      el('p', { class: 'quiet small' }, 'Each time someone starts a table, what kind it was.'),
+      choices.length ? el('table', {},
+        el('thead', {}, el('tr', {}, el('th', {}, 'Picked'), el('th', {}, ''), el('th', { class: 'n' }, 'Times'),
+          el('th', { class: 'n' }, 'Share'), el('th', { class: 'n' }, 'People'))),
+        el('tbody', {}, choices.map((r) => barRow(MODE_NAMES[r.mode] || r.mode, r.picks, maxPick,
+          [fmt(r.picks), rate(r.picks, picks), fmt(r.people)]))))
+        : el('p', { class: 'quiet small' }, 'No tables started yet in this period.'),
+      el('div', { class: 'grid three', style: 'margin-top:16px' },
+        el('div', {}, el('h3', {}, 'Bot level picked'),
+          list((t.bot_levels || []).map((r) => ({ name: LEVEL_NAMES[r.level] || r.level, n: r.picks })), 'name', 'n')),
+        el('div', {}, el('h3', {}, '2D or 3D'),
+          list((t.views || []).map((r) => ({ name: r.view.toUpperCase(), n: r.picks })), 'name', 'n')),
+        el('div', {}, el('h3', {}, 'Games finished'),
+          list([{ name: 'With bots', n: g.bots }, { name: 'Rooms', n: g.rooms }, { name: 'Tournament', n: g.tournament }], 'name', 'n')))),
+    el('div', { class: 'panel span2' },
+      el('h2', {}, 'How people get to each tab'),
+      el('p', { class: 'quiet small' }, 'Clicks on site links, by where the link was. Play bots, Play online and room links are counted apart.'),
+      entries.length ? el('table', {},
+        el('thead', {}, el('tr', {}, el('th', {}, 'Went to'), el('th', {}, 'From'), el('th', { class: 'n' }, 'Clicks'), el('th', { class: 'n' }, 'People'))),
+        el('tbody', {}, entries.map((r) => el('tr', {},
+          el('td', {}, TAB_NAMES[r.tab] || r.tab), el('td', {}, PLACE_NAMES[r.place] || r.place),
+          el('td', { class: 'n' }, fmt(r.clicks)), el('td', { class: 'n' }, fmt(r.people))))))
+        : el('p', { class: 'quiet small' }, 'No link clicks yet in this period.')));
+}
+
 function landing(d) {
   const l = d.landing;
   return el('section', { class: 'grid two' },
@@ -262,15 +348,88 @@ function landing(d) {
       el('h2', { style: 'margin-top:16px' }, 'Devices'), list(l.devices || [], 'device', 'visitors')));
 }
 
-function recent(d) {
+const rate = (a, b) => (b ? pct(a, b) : '–');
+
+function channels(d) {
+  const rows = d.channels || [];
   return el('section', { class: 'panel' },
-    el('h2', {}, 'Newest players'),
-    d.recent.length ? el('table', {},
-      el('thead', {}, el('tr', {}, el('th', {}, 'Username'), el('th', {}, 'Signed up (HKT)'), el('th', {}, 'Source'), el('th', {}, 'Furthest step'))),
-      el('tbody', {}, d.recent.map((r) => el('tr', {},
-        el('td', {}, r.username), el('td', {}, when(r.at)), el('td', {}, sourceName(r.source)),
-        el('td', {}, `${r.stage}. ${STAGES[r.stage - 1]}`)))))
-      : el('p', { class: 'quiet small' }, 'No new accounts yet.'));
+    el('h2', {}, 'Where players come from'),
+    el('p', { class: 'quiet small' }, 'Visitors first seen in this period, by channel, and how many went on to sign up and play. Tagged links (cloudmahjong.com/ig, /fb, /tt ...) and ads count first; untagged visits are sorted by the site they came from.'),
+    rows.length ? el('table', {},
+      el('thead', {}, el('tr', {}, el('th', {}, 'Channel'), el('th', { class: 'n' }, 'Visitors'), el('th', { class: 'n' }, 'Sign-ups'),
+        el('th', { class: 'n wide' }, 'Usernames'), el('th', { class: 'n' }, 'First games'), el('th', { class: 'n' }, 'Visit to sign-up'))),
+      el('tbody', {}, rows.map((r) => el('tr', {},
+        el('td', {}, sourceName(r.channel)), el('td', { class: 'n' }, fmt(r.visitors)), el('td', { class: 'n' }, fmt(r.signups)),
+        el('td', { class: 'n wide' }, fmt(r.usernames)), el('td', { class: 'n' }, fmt(r.first_games)), el('td', { class: 'n' }, rate(r.signups, r.visitors))))))
+      : el('p', { class: 'quiet small' }, 'No visitors yet in this period.'),
+    (d.links || []).length ? el('div', {},
+      el('h2', { style: 'margin-top:20px' }, 'Tracked links'),
+      el('table', {},
+        el('thead', {}, el('tr', {}, el('th', {}, 'Link (source / campaign)'), el('th', { class: 'n' }, 'Visitors'), el('th', { class: 'n' }, 'Sign-ups'), el('th', { class: 'n' }, 'First games'))),
+        el('tbody', {}, d.links.map((r) => el('tr', {},
+          el('td', {}, `${r.source}${r.campaign ? ` / ${r.campaign}` : ''}`), el('td', { class: 'n' }, fmt(r.visitors)),
+          el('td', { class: 'n' }, fmt(r.signups)), el('td', { class: 'n' }, fmt(r.first_games)))))))
+      : null);
+}
+
+// Device time zone ("Asia/Hong_Kong") read as a place ("Hong Kong · Asia"); a country the player set wins.
+function place(u) {
+  if (u.country) return u.country;
+  if (!u.region) return '–';
+  const parts = u.region.split('/');
+  return parts.length > 1 ? `${parts.at(-1).replace(/_/g, ' ')} · ${parts[0]}` : u.region;
+}
+
+function csv(rows) {
+  const cols = ['username', 'email', 'signed_up', 'region', 'country', 'device', 'channel', 'link', 'stage', 'games', 'first_visit', 'last_seen', 'staff'];
+  const q = (v) => (v == null ? '' : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
+  return [cols.join(','), ...rows.map((r) => cols.map((c) => q(r[c])).join(','))].join('\n');
+}
+
+async function loadUsers() {
+  try {
+    state.users = await rpc('dashboard_users', { p_token: token(), p_search: state.userSearch || null, p_channel: state.userChannel });
+  } catch (err) {
+    if (err.expired) { sessionStorage.removeItem('cm:dash-token'); return showLogin('Your session ended. Log in again.'); }
+    state.users = { error: err.message };
+  }
+  const old = document.getElementById('users');
+  if (old) old.replaceWith(users());
+}
+
+function users() {
+  const u = state.users;
+  const box = el('section', { class: 'panel', id: 'users' }, el('h2', {}, 'All players'));
+  if (!u) { box.append(el('p', { class: 'quiet' }, 'Loading…')); return box; }
+  if (u.error) { box.append(el('p', { class: 'error' }, u.error)); return box; }
+  const search = el('input', { type: 'search', placeholder: 'Search username or email', value: state.userSearch, 'aria-label': 'Search players' });
+  let timer = 0;
+  search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { state.userSearch = search.value; loadUsers(); }, 300); });
+  const download = el('button', { class: 'button button-quiet', type: 'button', onclick: () => {
+    const a = el('a', { href: URL.createObjectURL(new Blob([csv(u.users)], { type: 'text/csv' })), download: `cloud-mahjong-players-${hkToday()}.csv` });
+    a.click(); URL.revokeObjectURL(a.href);
+  } }, 'Download CSV');
+  box.append(
+    el('div', { class: 'stat-row' },
+      el('div', {}, el('div', { class: 'quiet small' }, 'Accounts'), el('div', { class: 'num' }, fmt(u.total))),
+      el('div', {}, el('div', { class: 'quiet small' }, 'Guests (no account yet)'), el('div', { class: 'num' }, fmt(u.guests)))),
+    el('div', { class: 'grid two', style: 'margin:16px 0' },
+      el('div', {}, el('h2', {}, 'Players by region'), list(u.regions.map((r) => ({ name: place({ region: r.region }), n: r.players })), 'name', 'n')),
+      el('div', {}, el('h2', {}, 'Players by channel'), list(u.channels.map((r) => ({ name: sourceName(r.channel), n: r.players })), 'name', 'n'))),
+    el('div', { class: 'filters', style: 'margin-bottom:12px' }, search,
+      sourcePicker(state.userChannel, (v) => { state.userChannel = v; loadUsers(); }, 'Channel'), download),
+    u.users.length ? el('div', { class: 'scroll' }, el('table', {},
+      el('thead', {}, el('tr', {}, el('th', {}, 'Username'), el('th', {}, 'Email'), el('th', {}, 'Signed up (HKT)'), el('th', {}, 'Region'),
+        el('th', {}, 'Channel'), el('th', { class: 'wide' }, 'Link'), el('th', {}, 'Furthest step'), el('th', { class: 'n' }, 'Games'), el('th', { class: 'wide' }, 'Last seen'))),
+      el('tbody', {}, u.users.map((r) => el('tr', {},
+        el('td', {}, r.username || 'No username yet', r.staff ? el('span', { class: 'quiet small' }, ' (staff)') : null),
+        el('td', {}, r.email || '–'), el('td', {}, when(r.signed_up)), el('td', {}, place(r)),
+        el('td', {}, sourceName(r.channel)), el('td', { class: 'wide' }, r.link || '–'),
+        el('td', {}, `${r.stage}. ${STAGES[r.stage - 1]}`), el('td', { class: 'n' }, fmt(r.games)),
+        el('td', { class: 'wide' }, r.last_seen ? when(r.last_seen) : '–'))))))
+      : el('p', { class: 'quiet small' }, 'No players match.'),
+    u.users.length === 1000 ? el('p', { class: 'quiet small' }, 'Showing the newest 1,000. Search to find others.') : '');
+  return box;
 }
 
 const sourceName = (s) => (SOURCES.find(([v]) => v === s)?.[1] ?? (s === 'unknown' ? 'Unknown' : s));
@@ -301,7 +460,8 @@ dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(
 function render() {
   const d = state.data;
   if (!d) return;
-  app.replaceChildren(header(), cards(d), funnel(d), playtime(d), ads(d), landing(d), recent(d));
+  app.replaceChildren(header(), cards(d), funnel(d), channels(d), tabsSection(state.tabs), playtime(d), ads(d), landing(d), users());
+  if (!state.users) loadUsers();
 }
 
 load();

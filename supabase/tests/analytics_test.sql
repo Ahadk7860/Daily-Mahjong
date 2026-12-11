@@ -61,9 +61,15 @@ select ta.check((select user_id from public.analytics_visitors where visitor_id 
 select ta.check((select count(*) from public.analytics_events where name = 'account_created' and user_id = '00000000-0000-0000-0000-0000000000a1') = 1, 'account_created by trigger');
 select ta.check((select count(*) from public.analytics_events where name = 'username_set') = 1, 'username_set by trigger');
 select ta.check((select count(*) from public.analytics_events where name = 'drop_tables') = 0, 'unknown event dropped');
-select ta.check(app.source_bucket('meta', 'paid', null) = 'meta', 'meta bucket');
+select ta.check(app.source_bucket('meta', 'paid', null) = 'meta_ads', 'meta bucket');
 select ta.check(app.source_bucket(null, null, 'https://l.instagram.com/x') = 'instagram', 'instagram bucket');
 select ta.check(app.source_bucket(null, null, null) = 'direct', 'direct bucket');
+select ta.check(app.source_bucket(null, null, 'https://www.google.com.hk/') = 'google_search', 'google search');
+select ta.check(app.source_bucket(null, null, 'https://duckduckgo.com/') = 'other_search', 'other search');
+select ta.check(app.source_bucket('instagram', 'social', null) = 'instagram', 'instagram profile link');
+select ta.check(app.source_bucket('tiktok', 'social', null) = 'tiktok', 'tiktok link');
+select ta.check(app.source_bucket(null, null, 'https://m.facebook.com/') = 'facebook', 'facebook referrer');
+select ta.check(app.source_bucket(null, null, 'https://notgoogle.example/') = 'referral', 'other referral');
 
 -- Sign-in: wrong password, then right one; the data needs the token.
 set local role anon;
@@ -87,10 +93,22 @@ select ta.check((select (j -> 'funnel' -> 1 ->> 'count')::int from d) = 2, 'funn
 select ta.check((select (j -> 'funnel' -> 8 ->> 'count')::int from d) = 1, 'funnel stage 9 = 1');
 select ta.check((select (j -> 'playtime' -> 'all' ->> 'avg')::numeric from d) = 25, 'solo game 25 minutes');
 select ta.check((select (j -> 'recent' -> 0 ->> 'stage')::int from d) = 9, 'recent player reached stage 9');
-select ta.check((select j -> 'recent' -> 0 ->> 'source' from d) = 'meta', 'recent player source');
+select ta.check((select j -> 'recent' -> 0 ->> 'source' from d) = 'meta_ads', 'recent player source');
 
+select ta.check((select (x ->> 'signups')::int from d, jsonb_array_elements(j -> 'channels') x
+                 where x ->> 'channel' = 'meta_ads') = 1, 'meta ads channel has one sign-up');
+select ta.check((select count(*) from d, jsonb_array_elements(j -> 'links') x where x ->> 'campaign' = '120001') = 1, 'tagged link listed');
+create temp table du as select public.dashboard_users((select t from tok)) as j;
+select ta.check((select (j ->> 'total')::int from du) = 1, 'one account, staff left out of the total');
+select ta.check((select count(*) from du, jsonb_array_elements(j -> 'users') x where x ->> 'username' = 'mei' and x ->> 'channel' = 'meta_ads'
+                 and (x ->> 'games')::int = 1) = 1, 'mei listed with channel and games');
+select ta.check(jsonb_array_length(public.dashboard_users((select t from tok), 'zzz') -> 'users') = 0, 'search narrows');
+do $$ begin
+  perform public.dashboard_users('bad');
+  raise exception 'users without token';
+exception when sqlstate '28000' then null; end $$;
 create temp table dm as
-  select public.dashboard_data((select t from tok), now() - interval '1 day', now() + interval '1 hour', 'meta') as j;
+  select public.dashboard_data((select t from tok), now() - interval '1 day', now() + interval '1 hour', 'meta_ads') as j;
 select ta.check((select (j -> 'funnel' -> 0 ->> 'count')::int from dm) = 1, 'meta filter');
 
 select ta.check(jsonb_array_length(public.dashboard_stage_players((select t from tok),
@@ -105,6 +123,30 @@ create temp table da as
   select public.dashboard_data((select t from tok), now() - interval '1 day', now() + interval '1 hour', 'all') as j;
 select ta.check((select (j -> 'ads' -> 'campaigns' -> 0 ->> 'first_games')::int from da) = 1, 'ad brought a first game');
 select ta.check((select (j -> 'ads' -> 'campaigns' -> 0 ->> 'spend_cents')::int from da) = 5000, 'ad spend');
+
+-- Tabs: which pages people use, how they get there, and what they pick to play.
+select public.track('bbbbbbbb-0000-0000-0000-000000000002', 'page_view', '/lobby/', '{}');
+select public.track('bbbbbbbb-0000-0000-0000-000000000002', 'nav_click', '/home/', '{"tab":"play_menu","place":"side_rail"}');
+select public.track('bbbbbbbb-0000-0000-0000-000000000002', 'play_choice', '/play/', '{"mode":"bots","skill":2,"view":"3d"}');
+select public.track('cccccccc-0000-0000-0000-000000000003', 'play_choice', '/play/', '{"mode":"friends","view":"2d"}');
+select public.track('cccccccc-0000-0000-0000-000000000003', 'page_time', '/tournaments/', '{"seconds":30}');
+select public.track('cccccccc-0000-0000-0000-000000000003', 'page_view', '/tournaments/', '{}');
+create temp table dt as
+  select public.dashboard_tabs((select t from tok), now() - interval '1 day', now() + interval '1 hour', 'all') as j;
+select ta.check((select count(*) from dt, jsonb_array_elements(j -> 'tabs') x where x ->> 'tab' = 'play_menu'
+                 and (x ->> 'visitors')::int = 1) = 1, 'play menu tab counted');
+select ta.check((select (x ->> 'avg_seconds')::int from dt, jsonb_array_elements(j -> 'tabs') x where x ->> 'tab' = 'tournaments') = 30,
+                'time on the tournaments tab');
+select ta.check((select count(*) from dt, jsonb_array_elements(j -> 'entries') x where x ->> 'place' = 'side_rail') = 1, 'nav click place');
+select ta.check((select count(*) from dt, jsonb_array_elements(j -> 'choices') x where x ->> 'mode' in ('bots', 'friends')) = 2, 'play choices');
+select ta.check((select (j -> 'bot_levels' -> 0 ->> 'level') from dt) = '2', 'bot level');
+reset role;
+select ta.check(app.tab_of('/u/mei') = 'profile' and app.tab_of('/play/') = 'table' and app.tab_of('/x') = 'other', 'tab_of');
+set local role anon;
+do $$ begin
+  perform public.dashboard_tabs('bad', now() - interval '1 day', now(), 'all');
+  raise exception 'tabs without token';
+exception when sqlstate '28000' then null; end $$;
 
 -- Five wrong passwords lock the door.
 select public.dashboard_login('x') from generate_series(1, 5);
