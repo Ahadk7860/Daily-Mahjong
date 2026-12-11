@@ -2,7 +2,8 @@
 // Visitors do not see this page; they are sent to the landing page.
 
 import { el, hasSavedSession } from '/account/dom.js';
-import { avatarTile, isGuestName } from '/account/form-model.js';
+import { isGuestName } from '/account/form-model.js';
+import { avatarImg } from '/account/avatar.js';
 import { tonight, nightsInARow, recentResults, calendarFile, ordinal, gameHistory, weekOfNights, landingUrl } from '/home/home-model.js';
 import { artIcon } from '/lib/icons.js';
 import { historyTable, historyEmpty } from '/account/game-history.js';
@@ -113,11 +114,11 @@ function render() {
   const day = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   card = tonightCard();
   root.replaceChildren(
-    el('a', { class: 'home-player', href: '/account/' },
-      el('img', { src: `/tiles/${avatarTile(profile.avatar)}.webp`, alt: '', width: '100', height: '125' }),
+    el('a', { class: 'home-player', href: named ? `/profile/?u=${encodeURIComponent(profile.displayName)}` : '/account/' },
+      avatarImg(profile.avatar, { size: 58, user: profile.id }),
       el('span', {}, el('b', {}, named ? profile.displayName : 'Pick your username'),
         el('small', {}, streak > 1 ? `${streak} nights in a row` : streak === 1 ? '1 night played. Come back tomorrow to start a run.' : 'Play tonight to start a run.')),
-      el('span', { class: 'home-player-edit' }, named ? 'Account' : 'Set it now')),
+      el('span', { class: 'home-player-edit' }, named ? 'Your profile' : 'Set it now')),
     el('div', { class: 'home-grid' },
       el('div', {}, card.node,
         el('nav', { 'aria-label': 'Play' }, el('ul', { class: 'home-rows' },

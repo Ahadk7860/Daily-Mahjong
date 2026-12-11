@@ -9,7 +9,8 @@
 // Sign-in belongs to account-ui.js; this file only follows its `account:change` event.
 
 import { eventLine } from '/site-nav-model.js';
-import { avatarTile, isGuestName } from '/account/form-model.js';
+import { isGuestName } from '/account/form-model.js';
+import { avatarImg } from '/account/avatar.js';
 import { languageSwitch } from '/i18n.js';
 import { ICON_ART, artIcon } from '/lib/icons.js';
 
@@ -230,9 +231,9 @@ if (header) {
     const openSheet = (kind) => () => { close({ instant: true }); account?.open(kind); };
     if (signedIn) {
       const named = profile && !isGuestName(profile.displayName);
-      foot.replaceChildren(el('a', { class: 'site-menu-account', href: '/account/' },
-        el('img', { src: `/tiles/${avatarTile(profile?.avatar)}.webp`, alt: '', width: '100', height: '125' }),
-        el('span', {}, el('b', {}, named ? profile.displayName : 'Pick your username'), el('small', {}, 'Account')),
+      foot.replaceChildren(el('a', { class: 'site-menu-account', href: named ? `/profile/?u=${encodeURIComponent(profile.displayName)}` : '/account/' },
+        avatarImg(profile?.avatar, { size: 44, user: profile?.id }),
+        el('span', {}, el('b', {}, named ? profile.displayName : 'Pick your username'), el('small', {}, named ? 'Your profile' : 'Account')),
         el('span', { 'aria-hidden': 'true' }, '›')));
     } else {
       // Pages without the sign-in sheet (the guides) send the visitor to the Account page.
@@ -335,7 +336,7 @@ function buildRail() {
         'aria-current': here.startsWith(href) ? 'page' : null }, icon(name), extra ?? null);
       foot.replaceChildren(
         el('a', { class: 'rail-me', href: named ? `/profile/?u=${encodeURIComponent(profile.displayName)}` : '/account/', title: 'Your profile' },
-          el('img', { src: `/tiles/${avatarTile(profile?.avatar)}.webp`, alt: '', width: '100', height: '125' }),
+          avatarImg(profile?.avatar, { size: 34, user: profile?.id }),
           el('span', { class: 'rail-label' }, named ? profile.displayName : 'Pick your username')),
         el('div', { class: 'rail-tools' },
           tool('/friends/', 'Friends', 'friends'),

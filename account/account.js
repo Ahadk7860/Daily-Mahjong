@@ -6,7 +6,10 @@
 // until something has changed.
 
 import { el, field, setStatus, guardUnsaved, hasSavedSession } from './dom.js';
-import { AVATARS, avatarTile, isGuestName, nameChangeWindow, checkProfile, checkEmail, checkPrizeDetails,
+import { setAvatar, pictureOf, PHOTO_RE } from './avatar.js';
+import { cropToSquare } from './crop.js';
+import { SHOWCASE, VISIBILITY, cleanShowcase } from '/profile/model.js';
+import { CLOUDS, TILE_AVATARS, AVATARS, DEFAULT_AVATAR, avatarArt, isGuestName, nameChangeWindow, checkProfile, checkEmail, checkPrizeDetails,
          differs, accountMessage } from './form-model.js';
 
 const root = document.querySelector('#account-root');
@@ -137,14 +140,60 @@ function profileCard(identity) {
     when.canChange
       ? (guestName ? 'Pick your username. You can change it later, once every 30 days.' : 'You can change your username now.')
       : `You can change your username again in ${when.days} ${when.days === 1 ? 'day' : 'days'} (${day.format(when.date)}).`));
-  const current = AVATARS.some((a) => a.id === profile.avatar) ? profile.avatar : AVATARS[0].id;
+  const isPhoto = PHOTO_RE.test(profile.avatar ?? '');
+  const current = isPhoto || AVATARS.some((a) => a.id === profile.avatar) ? profile.avatar : DEFAULT_AVATAR;
   const avatarError = el('span', { class: 'field-error', role: 'alert' });
+  // One compact row: Upload, your photo if you have one, and the six clouds. The older tile
+  // pictures sit under "More pictures", open only when the player already uses one.
+  const option = (a) => {
+    const art = pictureOf(a.id, profile.id);
+    return el('label', { title: a.label },
+      el('input', { type: 'radio', name: 'avatar', value: a.id, checked: a.id === current, 'aria-label': a.label }),
+      el('span', {}, el('img', { src: art.src, alt: '', width: '56', height: '56', loading: 'lazy',
+        class: art.tile ? 'avatar avatar-tile' : 'avatar' })));
+  };
+  const file = el('input', { type: 'file', accept: 'image/*', class: 'visually-hidden', tabindex: '-1' });
+  const upload = el('button', { class: 'avatar-upload', type: 'button', title: 'Upload a photo' },
+    el('span', { 'aria-hidden': 'true' }, '+'), el('small', {}, 'Photo'));
+  upload.addEventListener('click', () => file.click());
+  const row = el('div', { class: 'pick avatar-pick' }, upload,
+    isPhoto ? option({ id: profile.avatar, label: 'Your photo' }) : null, CLOUDS.map(option));
+  const usesTile = TILE_AVATARS.some((a) => a.id === current);
   const pictures = el('fieldset', { class: 'field' },
     el('legend', {}, 'Picture'),
-    el('div', { class: 'pick avatar-pick' }, AVATARS.map((a) => el('label', { title: a.label },
-      el('input', { type: 'radio', name: 'avatar', value: a.id, checked: a.id === current, 'aria-label': a.label }),
-      el('span', {}, el('img', { src: `/tiles/${a.tile}.webp`, alt: '', width: '100', height: '125', loading: 'lazy' }))))),
+    row, file,
+    el('details', { class: 'avatar-more', open: usesTile },
+      el('summary', {}, 'More pictures'),
+      el('div', { class: 'pick avatar-pick' }, TILE_AVATARS.map(option))),
     avatarError);
+  // A photo is cropped to a square here, saved at once, and becomes the picture.
+  file.addEventListener('change', async () => {
+    const picked = file.files?.[0];
+    file.value = '';
+    if (!picked) return;
+    avatarError.textContent = '';
+    try {
+      const blob = await cropToSquare(picked);
+      if (!blob) return;
+      upload.disabled = true;
+      setStatus(status, 'info', 'Saving your photo…');
+      const next = await account.profiles.uploadPhoto(blob);
+      profile = { ...profile, ...next };
+      identity.update();
+      document.dispatchEvent(new CustomEvent('account:profile', { detail: { profile } }));
+      const mine = option({ id: profile.avatar, label: 'Your photo' });
+      row.querySelector('label[title="Your photo"]')?.remove();
+      upload.after(mine);
+      mine.querySelector('input').checked = true;
+      setStatus(status, 'ok', 'Photo saved. This is how you appear at the table.');
+    } catch (error) {
+      console.error('[account] photo', error);
+      avatarError.textContent = error?.message && !/^[a-z_]+$/.test(error.message) ? error.message : 'Your photo did not save. Try again.';
+      setStatus(status, 'error', '');
+    } finally {
+      upload.disabled = false;
+    }
+  });
   const button = saveButton();
   const status = statusLine();
   const form = el('form', { novalidate: true }, pictures, name.node, actions(button, status));
@@ -168,6 +217,48 @@ function profileCard(identity) {
     el('p', { class: 'acct-card-note' }, guestName
       ? 'You have not picked a username yet. Pick one before tonight’s tournament.'
       : 'Your username and picture, as other players see them.'),
+    form);
+}
+
+// What other players see on your profile: up to three showcase cards, and who sees your figures
+// and your games. The database checks the same choices before it shows anything.
+function showcaseCard() {
+  const picked = cleanShowcase(profile.showcase ?? undefined);
+  const slot = (i) => field({ label: `Card ${i + 1}`, input: el('select', { name: `showcase${i}` },
+    el('option', { value: '' }, 'Nothing'),
+    SHOWCASE.map((o) => el('option', { value: o.id, selected: picked[i] === o.id }, o.label))) });
+  const slots = [0, 1, 2].map(slot);
+  const who = (name, label, current, hint) => field({ label, hint, input: el('select', { name },
+    VISIBILITY.map((v) => el('option', { value: v.id, selected: v.id === current }, v.label))) });
+  const statsWho = who('statsVisibility', 'Who can see your figures', profile.statsVisibility ?? 'everyone',
+    'Your showcase, wins and best hands.');
+  const gamesWho = who('gamesVisibility', 'Who can see your games', profile.gamesVisibility ?? 'friends',
+    'Your recent games and who you played.');
+  const button = saveButton();
+  const status = statusLine();
+  const form = el('form', { novalidate: true },
+    el('div', { class: 'field-row showcase-slots' }, slots.map((x) => x.node)),
+    el('div', { class: 'field-row' }, statsWho.node, gamesWho.node),
+    actions(button, status));
+  const read = () => ({
+    showcase: cleanShowcase(slots.map((x) => x.input.value).filter(Boolean)),
+    statsVisibility: statsWho.input.value, gamesVisibility: gamesWho.input.value,
+  });
+  wireForm({
+    form, button, status, read,
+    check: (values) => ({ values, errors: {} }),
+    setErrors: {},
+    saved: { showcase: picked, statsVisibility: profile.statsVisibility ?? 'everyone', gamesVisibility: profile.gamesVisibility ?? 'friends' },
+    save: async (values) => {
+      const next = await account.profiles.updateProfile(values);
+      profile = { ...profile, ...next, private: profile.private };
+      return read();
+    },
+    done: 'Saved. Your profile shows it now.',
+  });
+  return el('section', { class: 'acct-card', id: 'showcase', 'aria-labelledby': 'card-showcase' },
+    el('h2', { id: 'card-showcase' }, 'Profile showcase'),
+    el('p', { class: 'acct-card-note' }, 'Pick up to three things to show at the top of your profile, in order.'),
     form);
 }
 
@@ -309,12 +400,12 @@ function render() {
   const state = account.auth.state();
   const user = state.user;
   unsaved.clear();
-  const picture = el('img', { alt: '', width: '100', height: '125' });
+  const picture = el('img', { alt: '', width: '64', height: '64', class: 'avatar' });
   const nameNode = el('b');
-  const publicLink = el('a', { class: 'text-link acct-public', href: '/profile/' }, 'View public profile');
+  const publicLink = el('a', { class: 'text-link acct-public', href: '/profile/' }, '← Back to your profile');
   const identity = {
     update() {
-      picture.src = `/tiles/${avatarTile(profile.avatar)}.webp`;
+      setAvatar(picture, profile.avatar, profile.id);
       const guest = isGuestName(profile.displayName);
       nameNode.textContent = guest ? 'New player' : profile.displayName;
       publicLink.hidden = guest;
@@ -328,7 +419,10 @@ function render() {
   root.replaceChildren(
     el('div', { class: 'acct-identity' }, picture,
       el('div', {}, nameNode, el('small', {}, [user.email, joined].filter(Boolean).join(' · ')), publicLink)),
-    profileCard(identity), signInCard(user), prizeCard(), sessionCard());
+    profileCard(identity), showcaseCard(), signInCard(user), prizeCard(), sessionCard());
+  if (location.hash === '#card-showcase' || location.hash === '#showcase') {
+    document.getElementById('showcase')?.scrollIntoView({ block: 'start' });
+  }
 }
 
 // ---- Loading and following sign-in --------------------------------------------------------

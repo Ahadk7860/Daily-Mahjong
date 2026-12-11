@@ -37,3 +37,27 @@ test('username: can change when never changed or after 30 days; otherwise says h
   assert.equal(w.days, 20);
   assert.equal(w.date.toISOString(), '2026-12-31T12:00:00.000Z');
 });
+
+import { cleanShowcase, showcaseCards, awards, DEFAULT_SHOWCASE } from '../../profile/model.js';
+
+test('showcase keeps known ids, no repeats, at most three', () => {
+  assert.deepEqual(cleanShowcase(undefined), DEFAULT_SHOWCASE);
+  assert.deepEqual(cleanShowcase(['awards', 'bogus', 'awards', 'win_rate', 'best_hand', 'hands_won']), ['awards', 'win_rate', 'best_hand']);
+  assert.deepEqual(cleanShowcase([]), []);
+});
+
+test('showcase cards read the figures', () => {
+  const stats = { hands: 40, wins: 11, winRate: 11 / 40, biggestFaan: 8, bestStreak: 3, selfDraws: 2 };
+  const [best, rate, prizes] = showcaseCards(['best_hand', 'win_rate', 'awards'], stats);
+  assert.equal(best.value, '8 faan');
+  assert.equal(rate.value, '28%');
+  assert.equal(rate.note, '11 of 40 hands');
+  assert.equal(prizes.value, '4');
+  assert.match(prizes.note, /First win · Ten wins · Hot hand · Big hand/);
+});
+
+test('awards are earned from the figures', () => {
+  assert.equal(awards({}).filter((a) => a.earned).length, 0);
+  const all = awards({ wins: 50, hands: 200, selfDraws: 12, bestStreak: 4, biggestFaan: 13 });
+  assert.ok(all.every((a) => a.earned));
+});
