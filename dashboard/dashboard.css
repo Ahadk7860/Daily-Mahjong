@@ -63,6 +63,8 @@ td.n, th.n { text-align: right; }
 .chart .tip { position: absolute; pointer-events: none; background: #0b100f; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 13px; }
 .chart { position: relative; }
 
+input[type=search] { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-width: 240px; }
+.scroll { overflow-x: auto; }
 .players { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; width: min(720px, 94vw); max-height: 80vh; padding: 16px; }
 .players::backdrop { background: rgba(0, 0, 0, .6); }
 .notice { background: var(--jade-soft); border-radius: 10px; padding: 12px; }
