@@ -32,4 +32,5 @@
 .history-more .button{min-height:48px;min-width:200px}
 .history-more [hidden]{display:none}
 @media(max-width:760px){.history{padding:18px 14px}.history-table th:nth-child(1),.history-table td:nth-child(1){display:none}.history-players{grid-template-columns:1fr}.history-players small{display:none}.history-table td{padding:12px 6px}.history-table th{padding:8px 6px}}
+@media(min-width:421px){.history-narrow{display:none}}
 @media(max-width:420px){.history-best small,.history-wide{display:none}.history-table td,.history-table th{padding-inline:4px}}

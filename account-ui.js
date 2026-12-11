@@ -280,7 +280,7 @@ function renderAccount() {
   const needsName = !name || /^Guest[a-z0-9]{6}$/i.test(name);
   const input = el('input', { name: 'display-name', value: needsName ? '' : name, required: '',
     pattern: '[A-Za-z0-9]+(-[A-Za-z0-9]+)*', minlength: '1', maxlength: '16', class: 'account-input',
-    placeholder: 'Pick a table name', 'aria-label': 'Table name', autocomplete: 'nickname' });
+    placeholder: 'Pick a username', 'aria-label': 'Username', autocomplete: 'nickname' });
   const save = el('button', { class: 'button button-jade account-wide', type: 'submit' }, 'Save name');
   const form = el('form', { class: 'account-form' }, input, save);
   form.addEventListener('submit', busy(save, 'Saving…', async () => {
@@ -302,7 +302,7 @@ function renderAccount() {
     needsName ? 'Pick your name.' : `Hello, ${name}.`,
     el('p', {}, needsName
       ? 'This is the name other players see at the table and on the standings.'
-      : `Signed in${emailAddress ? ` as ${emailAddress}` : ''}. Change your table name below.`),
+      : `Signed in${emailAddress ? ` as ${emailAddress}` : ''}. Change your username below.`),
     form,
     el('a', { class: 'button button-outline account-wide', href: '/play/' }, 'Go to the table ↗'),
     el('p', { class: 'account-links' },

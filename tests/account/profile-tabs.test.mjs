@@ -26,3 +26,14 @@ test('stats tab: every figure, with sensible empty values', () => {
   assert.equal(full['Points'], '+120');
   assert.equal(full['Dealt in'], '10%');
 });
+
+test('username: can change when never changed or after 30 days; otherwise says how long', async () => {
+  const { nameChangeWindow } = await import('../../account/form-model.js');
+  const now = new Date('2026-12-11T12:00:00Z');
+  assert.equal(nameChangeWindow(null, now).canChange, true);
+  assert.equal(nameChangeWindow('2026-11-01T00:00:00Z', now).canChange, true);
+  const w = nameChangeWindow('2026-12-01T12:00:00Z', now);
+  assert.equal(w.canChange, false);
+  assert.equal(w.days, 20);
+  assert.equal(w.date.toISOString(), '2026-12-31T12:00:00.000Z');
+});

@@ -116,3 +116,11 @@
 .choice-pick.has-art input:checked+span .choice-text:before{border-color:var(--brand-accent);background:radial-gradient(var(--brand-accent) 0 45%,transparent 50%)}
 .choice-art{display:block;width:100%;height:auto;border-bottom:1px solid #cfe8d633;opacity:.8;transition:opacity .2s}
 .choice-pick input:checked+span .choice-art,.choice-pick label:hover .choice-art{opacity:1}
+.choice-pick.has-art{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* Username: whether it can change now, and its rules as a short list. */
+.name-window{margin:0 0 8px;font-size:14px;color:#b9c7bb}
+.name-window.is-open{color:#a2e5ba}
+.name-window.is-locked{color:#f1d9a6}
+.field input[readonly]{opacity:.7;cursor:not-allowed}
+.field-rules{margin:8px 0 0;padding:0 0 0 18px;display:flex;flex-wrap:wrap;gap:2px 22px}
+.field-rules li{font-size:13px;color:#b9c7bb}

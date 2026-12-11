@@ -115,7 +115,7 @@ function render() {
   root.replaceChildren(
     el('a', { class: 'home-player', href: '/account/' },
       el('img', { src: `/tiles/${avatarTile(profile.avatar)}.webp`, alt: '', width: '100', height: '125' }),
-      el('span', {}, el('b', {}, named ? profile.displayName : 'Pick your table name'),
+      el('span', {}, el('b', {}, named ? profile.displayName : 'Pick your username'),
         el('small', {}, streak > 1 ? `${streak} nights in a row` : streak === 1 ? '1 night played. Come back tomorrow to start a run.' : 'Play tonight to start a run.')),
       el('span', { class: 'home-player-edit' }, named ? 'Account' : 'Set it now')),
     el('div', { class: 'home-grid' },

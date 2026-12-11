@@ -23,7 +23,7 @@ export function historyTable(rows) {
   return el('table', { class: 'history-table' },
     el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Game'), el('th', { scope: 'col' }, 'Players'),
       el('th', { scope: 'col' }, 'Place'), el('th', { scope: 'col' }, 'Points'),
-      el('th', { scope: 'col', title: 'Your biggest winning hand in the game' }, 'Best', el('span', { class: 'history-wide' }, ' hand')), el('th', { scope: 'col' }, 'Date'))),
+      el('th', { scope: 'col', title: 'Your biggest winning hand in the game' }, el('span', { class: 'history-wide' }, 'Best hand'), el('span', { class: 'history-narrow' }, 'Best')), el('th', { scope: 'col' }, 'Date'))),
     el('tbody', {}, rows.map((g) => historyRow(g, when))));
 }
 
