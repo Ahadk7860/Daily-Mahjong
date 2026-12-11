@@ -7,3 +7,4 @@ export * from './tournament.ts';
 export * from './settle.ts';
 export * from './integrity.ts';
 export * from './peer.ts';
+export * from './house.ts';

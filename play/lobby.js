@@ -361,7 +361,7 @@ export function createTournamentUI() {
     const t = last;
     if (!t) return;
     const table = el('table');
-    const line = r => el('tr', { className: r.you ? 'total' : '' }, el('td', { textContent: `${r.place}. ${r.name}${r.fire ? ' 🔥' : ''}${r.you ? ' (you)' : ''}` }),
+    const line = r => el('tr', { className: r.you ? 'total' : '' }, el('td', { textContent: `${r.house ? '·' : `${r.place}.`} ${r.name}${r.house ? ' (bot)' : ''}${r.fire ? ' 🔥' : ''}${r.you ? ' (you)' : ''}` }),
       el('td', { textContent: `${r.points} pts${r.matches !== undefined ? ` · ${r.matches} played` : ''} · ${r.raw > 0 ? '+' : ''}${r.raw}${r.prize ? ` · $${(r.prize / 100).toFixed(2)}` : ''}` }));
     for (const r of t.top) table.append(line(r));
     if (t.you && !t.top.some(r => r.you)) table.append(el('tr', {}, el('td', { textContent: '…' }), el('td')), line(t.you));
@@ -370,7 +370,7 @@ export function createTournamentUI() {
     dlg.replaceChildren(el('h2', { textContent: t.name }), status,
       el('h3', { textContent: t.state === 'done' ? 'Final places' : 'Standings' }), table,
       el('p', { className: 'hint', textContent: t.arena
-        ? `Points: 4 for first in a match, 2 for second, 1 for third. After two firsts in a row, each further first counts double (🔥). Play ${t.arena.minMatches} matches to be eligible for prizes. The last number is raw points.`
+        ? `Points: 4 for first in a match, 2 for second, 1 for third. After two firsts in a row, each further first counts double (🔥). Play ${t.arena.minMatches} matches to be eligible for prizes. The last number is raw points. Players marked (bot) are Cloud Mahjong bots: they play real matches but never take a place or a prize.`
         : 'Points: 4 for first at your table each round, 2 for second, 1 for third. The second number is raw points.' }),
       el('div', { className: 'row' }, el('button', { type: 'button', textContent: 'Close', onclick: () => dlg.close() })));
   }
