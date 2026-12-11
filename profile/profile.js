@@ -105,7 +105,7 @@ function render() {
   document.title = `${player.displayName} — Cloud Mahjong`;
   status = el('p', { class: 'acct-status', role: 'status' });
   const card = el('section', { class: 'acct-card profile-card' },
-    avatarImg(player.avatar, { size: 120 }),
+    avatarImg(player.avatar, { size: 120, user: player.id }),
     el('h1', {}, player.displayName),
     el('p', {}, sinceText(player.createdAt)),
     el('div', { class: 'profile-actions' }, actions(), status));

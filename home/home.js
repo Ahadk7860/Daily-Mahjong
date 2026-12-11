@@ -115,7 +115,7 @@ function render() {
   card = tonightCard();
   root.replaceChildren(
     el('a', { class: 'home-player', href: '/account/' },
-      avatarImg(profile.avatar, { size: 58 }),
+      avatarImg(profile.avatar, { size: 58, user: profile.id }),
       el('span', {}, el('b', {}, named ? profile.displayName : 'Pick your username'),
         el('small', {}, streak > 1 ? `${streak} nights in a row` : streak === 1 ? '1 night played. Come back tomorrow to start a run.' : 'Play tonight to start a run.')),
       el('span', { class: 'home-player-edit' }, named ? 'Account' : 'Set it now')),

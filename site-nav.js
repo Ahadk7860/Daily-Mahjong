@@ -232,7 +232,7 @@ if (header) {
     if (signedIn) {
       const named = profile && !isGuestName(profile.displayName);
       foot.replaceChildren(el('a', { class: 'site-menu-account', href: '/account/' },
-        avatarImg(profile?.avatar, { size: 44 }),
+        avatarImg(profile?.avatar, { size: 44, user: profile?.id }),
         el('span', {}, el('b', {}, named ? profile.displayName : 'Pick your username'), el('small', {}, 'Account')),
         el('span', { 'aria-hidden': 'true' }, '›')));
     } else {
@@ -336,7 +336,7 @@ function buildRail() {
         'aria-current': here.startsWith(href) ? 'page' : null }, icon(name), extra ?? null);
       foot.replaceChildren(
         el('a', { class: 'rail-me', href: named ? `/profile/?u=${encodeURIComponent(profile.displayName)}` : '/account/', title: 'Your profile' },
-          avatarImg(profile?.avatar, { size: 34 }),
+          avatarImg(profile?.avatar, { size: 34, user: profile?.id }),
           el('span', { class: 'rail-label' }, named ? profile.displayName : 'Pick your username')),
         el('div', { class: 'rail-tools' },
           tool('/friends/', 'Friends', 'friends'),

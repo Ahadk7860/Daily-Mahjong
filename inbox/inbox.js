@@ -17,7 +17,7 @@ const state = (title, text, ...actions) => root.replaceChildren(el('section', { 
 function letter(m) {
   const view = mailView(m);
   const picture = m.from
-    ? avatarImg(m.from.avatar, { size: 56, lazy: true })
+    ? avatarImg(m.from.avatar, { size: 56, lazy: true, user: m.from.id })
     : el('span', { class: 'mail-house', lang: 'zh-HK', 'aria-hidden': 'true' }, '東');
   const actions = view.actions.map((a) => {
     const cls = `button ${a.primary ? 'button-jade' : 'button-quiet'}`;

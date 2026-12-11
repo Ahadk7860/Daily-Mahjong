@@ -129,3 +129,21 @@
 .field input[readonly]{opacity:.7;cursor:not-allowed}
 .field-rules{margin:8px 0 0;padding:0 0 0 18px;display:flex;flex-wrap:wrap;gap:2px 22px}
 .field-rules li{font-size:13px;color:#b9c7bb}
+/* Photo crop dialog */
+.crop-dialog{max-width:440px}
+.crop-dialog h2{font:700 var(--fs-22,22px)/1.25 var(--font-ui,Arial,sans-serif);margin:0 0 6px}
+.crop-note{margin:0 0 16px;font-size:14px}
+.crop-frame{border-radius:16px;overflow:hidden;background:#06110e;border:1px solid #cfe8d63d}
+.crop-canvas{display:block;width:100%;height:auto;aspect-ratio:1;cursor:grab;touch-action:none}
+.crop-canvas:active{cursor:grabbing}
+.crop-canvas:focus-visible{outline:3px solid var(--brand-accent);outline-offset:-3px}
+.crop-zoom{display:flex;align-items:center;gap:12px;margin:16px 0 6px;color:#b9c7bb;font-size:20px}
+.crop-zoom input{flex:1;accent-color:#4BE653;min-height:44px}
+.crop-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.crop-actions .button{margin-top:10px}
+.avatar-upload{display:grid;place-items:center;align-content:center;gap:0;width:60px;height:60px;border-radius:16px;border:2px dashed #cfe8d666;background:#06110e;color:#a2e5ba;padding:0;cursor:pointer}
+.avatar-upload span{font-size:22px;line-height:1}
+.avatar-upload small{font-size:11px;font-weight:600;line-height:1.1}
+.avatar-upload:hover{border-color:#4BE653;color:#4BE653}
+.avatar-upload:disabled{opacity:.5;cursor:progress}
+@media(max-width:760px){.avatar-upload{width:54px;height:54px}}

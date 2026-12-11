@@ -15,7 +15,7 @@ let shown = null;
 let data = { friends: [], requests: [], blocked: [] };
 let status = null;          // the page's one status line
 
-const tile = (p) => avatarImg(p.avatar, { size: 56, lazy: true });
+const tile = (p) => avatarImg(p.avatar, { size: 56, lazy: true, user: p.id });
 const state = (title, text, ...actions) => root.replaceChildren(el('section', { class: 'acct-card acct-state' },
   el('h2', {}, title), el('p', {}, text), actions.length ? el('div', { class: 'acct-state-actions' }, actions) : null));
 

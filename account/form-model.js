@@ -148,7 +148,7 @@ export function checkProfile(form) {
   const displayName = trimmed(form.displayName);
   if (!NAME_RE.test(displayName)) errors.displayName = nameProblem(displayName);
   const avatar = trimmed(form.avatar) || AVATARS[0].id;
-  if (!AVATARS.some((a) => a.id === avatar)) errors.avatar = 'Pick one of the pictures.';
+  if (!AVATARS.some((a) => a.id === avatar) && !/^photo-[0-9a-f]{8}$/.test(avatar)) errors.avatar = 'Pick one of the pictures.';
   return { values: { displayName, avatar }, errors };
 }
 

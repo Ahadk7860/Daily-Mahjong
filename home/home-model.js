@@ -114,6 +114,7 @@ export function gameHistory(games = []) {
         me: s.seat === g.mySeat,
         name: s.userId ? (s.name ?? 'Player') : (BOT[s.botLevel ?? 0] || 'Bot'),
         bot: !s.userId,
+        userId: s.userId ?? null,
         avatar: s.avatar,
         points: s.points,
       })),

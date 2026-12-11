@@ -6,7 +6,8 @@
 // until something has changed.
 
 import { el, field, setStatus, guardUnsaved, hasSavedSession } from './dom.js';
-import { setAvatar } from './avatar.js';
+import { setAvatar, pictureOf, PHOTO_RE } from './avatar.js';
+import { cropToSquare } from './crop.js';
 import { CLOUDS, TILE_AVATARS, AVATARS, DEFAULT_AVATAR, avatarArt, isGuestName, nameChangeWindow, checkProfile, checkEmail, checkPrizeDetails,
          differs, accountMessage } from './form-model.js';
 
@@ -138,22 +139,60 @@ function profileCard(identity) {
     when.canChange
       ? (guestName ? 'Pick your username. You can change it later, once every 30 days.' : 'You can change your username now.')
       : `You can change your username again in ${when.days} ${when.days === 1 ? 'day' : 'days'} (${day.format(when.date)}).`));
-  const current = AVATARS.some((a) => a.id === profile.avatar) ? profile.avatar : DEFAULT_AVATAR;
+  const isPhoto = PHOTO_RE.test(profile.avatar ?? '');
+  const current = isPhoto || AVATARS.some((a) => a.id === profile.avatar) ? profile.avatar : DEFAULT_AVATAR;
   const avatarError = el('span', { class: 'field-error', role: 'alert' });
-  // One compact row: the six clouds. The older tile pictures sit under "More", open only when
-  // the player already uses one.
-  const option = (a) => el('label', { title: a.label },
-    el('input', { type: 'radio', name: 'avatar', value: a.id, checked: a.id === current, 'aria-label': a.label }),
-    el('span', {}, el('img', { src: avatarArt(a.id).src, alt: '', width: '56', height: '56', loading: 'lazy',
-      class: avatarArt(a.id).tile ? 'avatar avatar-tile' : 'avatar' })));
+  // One compact row: Upload, your photo if you have one, and the six clouds. The older tile
+  // pictures sit under "More pictures", open only when the player already uses one.
+  const option = (a) => {
+    const art = pictureOf(a.id, profile.id);
+    return el('label', { title: a.label },
+      el('input', { type: 'radio', name: 'avatar', value: a.id, checked: a.id === current, 'aria-label': a.label }),
+      el('span', {}, el('img', { src: art.src, alt: '', width: '56', height: '56', loading: 'lazy',
+        class: art.tile ? 'avatar avatar-tile' : 'avatar' })));
+  };
+  const file = el('input', { type: 'file', accept: 'image/*', class: 'visually-hidden', tabindex: '-1' });
+  const upload = el('button', { class: 'avatar-upload', type: 'button', title: 'Upload a photo' },
+    el('span', { 'aria-hidden': 'true' }, '+'), el('small', {}, 'Photo'));
+  upload.addEventListener('click', () => file.click());
+  const row = el('div', { class: 'pick avatar-pick' }, upload,
+    isPhoto ? option({ id: profile.avatar, label: 'Your photo' }) : null, CLOUDS.map(option));
   const usesTile = TILE_AVATARS.some((a) => a.id === current);
   const pictures = el('fieldset', { class: 'field' },
     el('legend', {}, 'Picture'),
-    el('div', { class: 'pick avatar-pick' }, CLOUDS.map(option)),
+    row, file,
     el('details', { class: 'avatar-more', open: usesTile },
       el('summary', {}, 'More pictures'),
       el('div', { class: 'pick avatar-pick' }, TILE_AVATARS.map(option))),
     avatarError);
+  // A photo is cropped to a square here, saved at once, and becomes the picture.
+  file.addEventListener('change', async () => {
+    const picked = file.files?.[0];
+    file.value = '';
+    if (!picked) return;
+    avatarError.textContent = '';
+    try {
+      const blob = await cropToSquare(picked);
+      if (!blob) return;
+      upload.disabled = true;
+      setStatus(status, 'info', 'Saving your photo…');
+      const next = await account.profiles.uploadPhoto(blob);
+      profile = { ...profile, ...next };
+      identity.update();
+      document.dispatchEvent(new CustomEvent('account:profile', { detail: { profile } }));
+      const mine = option({ id: profile.avatar, label: 'Your photo' });
+      row.querySelector('label[title="Your photo"]')?.remove();
+      upload.after(mine);
+      mine.querySelector('input').checked = true;
+      setStatus(status, 'ok', 'Photo saved. This is how you appear at the table.');
+    } catch (error) {
+      console.error('[account] photo', error);
+      avatarError.textContent = error?.message && !/^[a-z_]+$/.test(error.message) ? error.message : 'Your photo did not save. Try again.';
+      setStatus(status, 'error', '');
+    } finally {
+      upload.disabled = false;
+    }
+  });
   const button = saveButton();
   const status = statusLine();
   const form = el('form', { novalidate: true }, pictures, name.node, actions(button, status));
@@ -323,7 +362,7 @@ function render() {
   const publicLink = el('a', { class: 'text-link acct-public', href: '/profile/' }, 'View public profile');
   const identity = {
     update() {
-      setAvatar(picture, profile.avatar);
+      setAvatar(picture, profile.avatar, profile.id);
       const guest = isGuestName(profile.displayName);
       nameNode.textContent = guest ? 'New player' : profile.displayName;
       publicLink.hidden = guest;
