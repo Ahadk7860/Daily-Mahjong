@@ -47,8 +47,13 @@
 .pick{display:flex;flex-wrap:wrap;gap:10px}
 .pick label{position:relative;cursor:pointer}
 .pick input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
-.avatar-pick span{display:grid;place-items:center;width:58px;height:72px;border-radius:9px;border:2px solid transparent;background:#06110e;padding:5px}
-.avatar-pick img{height:100%;width:auto}
+.avatar-pick{gap:10px}
+.avatar-pick span{display:grid;place-items:center;width:60px;height:60px;border-radius:16px;border:2px solid transparent;padding:2px}
+.avatar-pick img{width:100%;height:100%}
+.avatar-pick label:hover span{border-color:#cfe8d655}
+.avatar-more{margin-top:10px}
+.avatar-more summary{cursor:pointer;font-size:14px;font-weight:600;color:#a2e5ba;padding:8px 0;min-height:44px;display:flex;align-items:center;width:max-content}
+.avatar-more .pick{margin-top:6px}
 .avatar-pick input:checked+span{border-color:var(--brand-accent);background:#253a2f}
 .avatar-pick input:focus-visible+span,.choice-pick input:focus-visible+span{outline:3px solid var(--brand-accent);outline-offset:3px}
 .choice-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));max-width:620px}
@@ -91,7 +96,7 @@
 .field input[type=text],.field input[type=email],.field input[type=date],.field select,.field-row,.field-prefix{max-width:none}
 .acct-actions .button{flex:1 1 140px}
 .save-bar .acct-actions{width:100%}
-.avatar-pick span{width:52px;height:65px}
+.avatar-pick span{width:54px;height:54px}
 }
 @media(prefers-reduced-motion:reduce){.switch input,.switch input:after{transition:none}}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

@@ -4,7 +4,7 @@
 // read (the database lets a player read only their own figures and games).
 
 import { el, setStatus, hasSavedSession } from '/account/dom.js';
-import { avatarTile } from '/account/form-model.js';
+import { avatarImg } from '/account/avatar.js';
 import { resolveConfig } from '/lib/account/config.js';
 import { friendMessage, requestOutcome } from '/friends/model.js';
 import { wantedName, profileLink, sinceText, relation, statTiles, TABS, wantedTab, tabHref, statGroups } from '/profile/model.js';
@@ -105,7 +105,7 @@ function render() {
   document.title = `${player.displayName} — Cloud Mahjong`;
   status = el('p', { class: 'acct-status', role: 'status' });
   const card = el('section', { class: 'acct-card profile-card' },
-    el('img', { src: `/tiles/${avatarTile(player.avatar)}.webp`, alt: '', width: '100', height: '125' }),
+    avatarImg(player.avatar, { size: 120 }),
     el('h1', {}, player.displayName),
     el('p', {}, sinceText(player.createdAt)),
     el('div', { class: 'profile-actions' }, actions(), status));

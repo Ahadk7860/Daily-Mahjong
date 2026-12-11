@@ -84,7 +84,19 @@ export function pickSettings({ local, localAt = 0, remote }) {
 // ---- Account ----------------------------------------------------------------------------
 
 // Preset pictures. The id is what the database stores; each one is a tile from /tiles/.
-export const AVATARS = Object.freeze([
+// Square pictures: the Cloud Mahjong tile on jade (the default for anyone without a choice) and
+// the same tile recoloured from the real logo. The tile faces below are kept for players who
+// picked one before; they show centred in the same square.
+export const CLOUDS = Object.freeze([
+  { id: 'cloud-jade', label: 'Jade cloud', src: '/assets/avatars/cloud-jade.da73a586.webp' },
+  { id: 'cloud-red', label: 'Red cloud', src: '/assets/avatars/cloud-red.c860b8c5.webp' },
+  { id: 'cloud-gold', label: 'Gold cloud', src: '/assets/avatars/cloud-gold.1706a801.webp' },
+  { id: 'cloud-blue', label: 'Blue cloud', src: '/assets/avatars/cloud-blue.1d0ab1a8.webp' },
+  { id: 'cloud-violet', label: 'Violet cloud', src: '/assets/avatars/cloud-violet.83bc2b55.webp' },
+  { id: 'cloud-pink', label: 'Pink cloud', src: '/assets/avatars/cloud-pink.eab219a4.webp' },
+]);
+export const DEFAULT_AVATAR = 'cloud-jade';
+export const TILE_AVATARS = Object.freeze([
   { id: 'lantern', label: 'Red dragon', tile: 'dragons-red' },
   { id: 'dragons-green', label: 'Green dragon', tile: 'dragons-green' },
   { id: 'dragons-white', label: 'White dragon', tile: 'dragons-white' },
@@ -98,7 +110,14 @@ export const AVATARS = Object.freeze([
   { id: 'dots-1', label: 'One dot', tile: 'dots-1' },
   { id: 'bamboo-1', label: 'One bamboo', tile: 'bamboo-1' },
 ]);
-export const avatarTile = (id) => (AVATARS.find((a) => a.id === id) ?? AVATARS[0]).tile;
+export const AVATARS = Object.freeze([...CLOUDS, ...TILE_AVATARS]);
+/** The tile face for a tile picture (old callers); clouds have none. */
+export const avatarTile = (id) => (TILE_AVATARS.find((a) => a.id === id) ?? TILE_AVATARS[0]).tile;
+/** Where a picture's image is, and whether it is a tile face (shown smaller inside the square). */
+export function avatarArt(id) {
+  const a = AVATARS.find((x) => x.id === id) ?? CLOUDS[0];
+  return a.src ? { src: a.src, tile: false, label: a.label } : { src: `/tiles/${a.tile}.webp`, tile: true, label: a.label };
+}
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NAME_RE = /^(?=.{1,16}$)[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/;

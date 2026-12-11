@@ -6,7 +6,8 @@
 // until something has changed.
 
 import { el, field, setStatus, guardUnsaved, hasSavedSession } from './dom.js';
-import { AVATARS, avatarTile, isGuestName, nameChangeWindow, checkProfile, checkEmail, checkPrizeDetails,
+import { setAvatar } from './avatar.js';
+import { CLOUDS, TILE_AVATARS, AVATARS, DEFAULT_AVATAR, avatarArt, isGuestName, nameChangeWindow, checkProfile, checkEmail, checkPrizeDetails,
          differs, accountMessage } from './form-model.js';
 
 const root = document.querySelector('#account-root');
@@ -137,13 +138,21 @@ function profileCard(identity) {
     when.canChange
       ? (guestName ? 'Pick your username. You can change it later, once every 30 days.' : 'You can change your username now.')
       : `You can change your username again in ${when.days} ${when.days === 1 ? 'day' : 'days'} (${day.format(when.date)}).`));
-  const current = AVATARS.some((a) => a.id === profile.avatar) ? profile.avatar : AVATARS[0].id;
+  const current = AVATARS.some((a) => a.id === profile.avatar) ? profile.avatar : DEFAULT_AVATAR;
   const avatarError = el('span', { class: 'field-error', role: 'alert' });
+  // One compact row: the six clouds. The older tile pictures sit under "More", open only when
+  // the player already uses one.
+  const option = (a) => el('label', { title: a.label },
+    el('input', { type: 'radio', name: 'avatar', value: a.id, checked: a.id === current, 'aria-label': a.label }),
+    el('span', {}, el('img', { src: avatarArt(a.id).src, alt: '', width: '56', height: '56', loading: 'lazy',
+      class: avatarArt(a.id).tile ? 'avatar avatar-tile' : 'avatar' })));
+  const usesTile = TILE_AVATARS.some((a) => a.id === current);
   const pictures = el('fieldset', { class: 'field' },
     el('legend', {}, 'Picture'),
-    el('div', { class: 'pick avatar-pick' }, AVATARS.map((a) => el('label', { title: a.label },
-      el('input', { type: 'radio', name: 'avatar', value: a.id, checked: a.id === current, 'aria-label': a.label }),
-      el('span', {}, el('img', { src: `/tiles/${a.tile}.webp`, alt: '', width: '100', height: '125', loading: 'lazy' }))))),
+    el('div', { class: 'pick avatar-pick' }, CLOUDS.map(option)),
+    el('details', { class: 'avatar-more', open: usesTile },
+      el('summary', {}, 'More pictures'),
+      el('div', { class: 'pick avatar-pick' }, TILE_AVATARS.map(option))),
     avatarError);
   const button = saveButton();
   const status = statusLine();
@@ -309,12 +318,12 @@ function render() {
   const state = account.auth.state();
   const user = state.user;
   unsaved.clear();
-  const picture = el('img', { alt: '', width: '100', height: '125' });
+  const picture = el('img', { alt: '', width: '64', height: '64', class: 'avatar' });
   const nameNode = el('b');
   const publicLink = el('a', { class: 'text-link acct-public', href: '/profile/' }, 'View public profile');
   const identity = {
     update() {
-      picture.src = `/tiles/${avatarTile(profile.avatar)}.webp`;
+      setAvatar(picture, profile.avatar);
       const guest = isGuestName(profile.displayName);
       nameNode.textContent = guest ? 'New player' : profile.displayName;
       publicLink.hidden = guest;
