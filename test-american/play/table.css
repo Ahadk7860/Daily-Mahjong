@@ -1,4 +1,3 @@
-@font-face{font-family:Instrument;src:url(/instrument-serif.ttf)}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:#0b1211;color:#f3ecda;font:16px system-ui,sans-serif}
 body{display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#17332c 0,#0f211d 55%,#0a1312 100%)}
@@ -9,7 +8,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #f3be76;outline-offset:3p
 button:disabled{opacity:.45;cursor:default}
 .primary{background:#edbd79;color:#201a13;border-color:#edbd79;font-weight:700}
 .bar{flex:none;display:flex;align-items:center;gap:12px;padding:8px clamp(10px,2.4vw,24px);background:#0c1210e6;border-bottom:1px solid #ffffff14;z-index:3}
-.brand{font:24px Instrument,Georgia,serif;white-space:nowrap;color:inherit;text-decoration:none;display:flex;align-items:baseline;gap:8px}
+.brand{font:700 24px system-ui,sans-serif;white-space:nowrap;color:inherit;text-decoration:none;display:flex;align-items:baseline;gap:8px}
 .brand b{color:#e9b378;font-weight:400}
 .brand em{font:600 11px system-ui;letter-spacing:.08em;text-transform:uppercase;font-style:normal;background:#35508c;color:#e8eeff;border-radius:5px;padding:2px 6px}
 .meta{color:#cdd8cc;display:flex;gap:8px;align-items:center;margin-right:auto;font-size:15px}
@@ -66,7 +65,7 @@ button.t{cursor:pointer;transition:transform .12s}
 #actions button{padding:10px 16px}
 #timer{position:fixed;left:0;right:0;bottom:0;height:3px;z-index:4;visibility:hidden}
 #timer i{display:block;height:100%;width:100%;background:#edbd79;transform-origin:left}
-#callout{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:5;pointer-events:none;font:52px Instrument,Georgia,serif;color:#ffe2a6;text-shadow:0 2px 0 #000,0 0 28px #e9a34a;opacity:0;text-align:center}
+#callout{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:5;pointer-events:none;font:700 52px system-ui,sans-serif;color:#ffe2a6;text-shadow:0 2px 0 #000,0 0 28px #e9a34a;opacity:0;text-align:center}
 #callout.show{animation:pop 1.25s ease-out both}
 #callout small{display:block;font:16px system-ui;color:#f3ecda;text-shadow:0 1px 2px #000}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-56%) scale(1)}}
@@ -75,7 +74,7 @@ button.t{cursor:pointer;transition:transform .12s}
 /* ---- Dialogs ---- */
 dialog{max-width:min(600px,94vw);max-height:92vh;overflow:auto;background:#15221cf7;color:#f2ebd8;border:1px solid #e9b378;border-radius:14px;padding:22px 24px;box-shadow:0 30px 80px #000c}
 dialog::backdrop{background:#050806b3}
-dialog h2,#card h2{font:32px Instrument,Georgia,serif;margin:0 0 4px;font-weight:400}
+dialog h2,#card h2{font:700 32px system-ui,sans-serif;margin:0 0 4px;font-weight:400}
 dialog h3{font-size:16px;letter-spacing:.02em;color:#c9b48d;margin:18px 0 8px;font-weight:600}
 dialog p{margin:8px 0;color:#d5dfd3;line-height:1.5}
 .choices{display:flex;gap:8px;flex-wrap:wrap}

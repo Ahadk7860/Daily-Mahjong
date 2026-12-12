@@ -15,7 +15,7 @@ const RULE_FIELDS = [
 
 const CSS = `
 .lobby{width:min(620px,94vw)}
-.lobby .code{font:34px Instrument,Georgia,serif;letter-spacing:.12em;color:#ffe2a6}
+.lobby .code{font:700 34px system-ui,sans-serif;letter-spacing:.12em;color:#ffe2a6}
 .lobby .share{display:flex;gap:8px;margin:10px 0 4px}
 .lobby .share input,.lobby .me-name input{flex:1;min-width:0;font:inherit;color:inherit;background:#0f1a15;border:1px solid #ffffff2e;border-radius:8px;padding:8px 10px}
 .lobby .me-name{display:flex;gap:10px;align-items:center;margin:12px 0 0;color:#c9b48d}
@@ -24,7 +24,7 @@ const CSS = `
 .lobby li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;border:1px solid #ffffff2e;border-radius:10px;padding:8px 12px;background:#0f1a15;min-height:52px}
 .lobby li.me{border-color:#edbd79;background:#22301f}
 .lobby li.asking{border-color:#e9b378;background:#2a2416}
-.lobby li .w{font:24px Instrument,Georgia,serif;color:#e9b378;width:28px;text-align:center}
+.lobby li .w{font:700 24px system-ui,sans-serif;color:#e9b378;width:28px;text-align:center}
 .lobby li .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lobby li .n.none{color:#a9b9af}
 .lobby .tag{font-size:16px;border-radius:5px;padding:1px 7px;background:#ffffff1c;color:#d8e3d6;white-space:nowrap}

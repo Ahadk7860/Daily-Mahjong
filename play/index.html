@@ -6,16 +6,15 @@
 <title>Play · Cloud Mahjong</title>
 
 <style>
-@font-face{font-family:Instrument;src:url(../instrument-serif.ttf)}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;overflow:hidden;background:#070504;color:#f3ecda;font:16px system-ui,sans-serif}
+html,body{height:100%;margin:0;overflow:hidden;background:#070504;color:#f3ecda;font:16px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 #stage{position:fixed;inset:0;width:100%;height:100%;display:none;touch-action:none}
 #stage2d{position:fixed;inset:0;overflow:hidden;display:none}
 html[data-view="3d"] #stage,html[data-view="2d"] #stage2d{display:block}
 html[data-view="2d"] .only3d,html[data-view="3d"] .only2d{display:none}
 .face{display:inline-block;width:44px;height:58px;border-radius:14%;background-size:700% 600%;flex:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#rotate{position:fixed;inset:0;z-index:8;display:none;place-items:center;text-align:center;background:#070504;font:24px Instrument,Georgia,serif;color:#e9b378;padding:24px}
+#rotate{position:fixed;inset:0;z-index:8;display:none;place-items:center;text-align:center;background:#070504;font:700 22px system-ui,sans-serif;color:#e9b378;padding:24px}
 @media(orientation:portrait) and (max-width:700px){#rotate{display:grid}}
 .vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 62%,#00000073 100%)}
 a{color:inherit;text-decoration:none}
@@ -25,9 +24,9 @@ button:focus-visible,a:focus-visible{outline:2px solid #f3be76;outline-offset:3p
 button:disabled{opacity:.45;cursor:default}
 .primary{background:#edbd79;color:#201a13;border-color:#edbd79;font-weight:700}
 .bar{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:10px clamp(10px,2.4vw,28px);background:linear-gradient(#0c1210f2,#0c1210a6 70%,transparent);z-index:3}
-.brand{font:26px Instrument,Georgia,serif;white-space:nowrap}.brand b{color:#e9b378;margin-right:8px;font-weight:400}
+.brand{display:flex;align-items:center;gap:9px;font:700 19px/1 system-ui,sans-serif;letter-spacing:-.2px;white-space:nowrap;color:#f3ecda;text-decoration:none}.brand img{width:32px;height:32px;flex:none;filter:drop-shadow(0 2px 3px #0008)}
 .meta{color:#cdd8cc;display:flex;gap:10px;align-items:center;margin-right:auto;font-size:16px}
-.meta span{background:#13201acc;border:1px solid #ffffff22;border-radius:20px;padding:4px 11px}
+.meta span{white-space:nowrap;background:#13201acc;border:1px solid #ffffff22;border-radius:20px;padding:4px 11px}
 .tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .seat{position:fixed;z-index:2;background:#111c18e8;border:1px solid #ffffff30;border-radius:10px;padding:6px 12px;display:flex;gap:9px;align-items:center;white-space:nowrap;transition:border-color .2s,box-shadow .2s}
 .seat b{color:#e9b378;font-size:18px;font-weight:600}.seat small{color:#a9b9af}.seat .score{color:#d8e3d6;font-variant-numeric:tabular-nums}
@@ -36,7 +35,7 @@ button:disabled{opacity:.45;cursor:default}
 .seat[data-seat="0"]{left:12px;top:13%}.seat[data-seat="2"]{right:12px;top:13%}
 .seat[data-seat="3"]{top:60px;left:calc(50% + 26vw)}
 .seat[data-seat="1"]{position:static;flex:none}
-#callout{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;font:52px Instrument,Georgia,serif;color:#ffe2a6;text-shadow:0 2px 0 #000,0 0 28px #e9a34a;opacity:0;text-align:center}
+#callout{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;font:800 48px/1.05 system-ui,sans-serif;letter-spacing:-.5px;color:#ffe2a6;text-shadow:0 2px 0 #000,0 0 28px #e9a34a;opacity:0;text-align:center}
 #callout.show{animation:pop 1.25s ease-out both}
 #callout small{display:block;font:16px system-ui;color:#f3ecda;text-shadow:0 1px 2px #000}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-56%) scale(1)}}
@@ -55,7 +54,7 @@ button:disabled{opacity:.45;cursor:default}
 #rack button.drawn{margin-left:6px}
 dialog{max-width:min(560px,94vw);max-height:92vh;overflow:auto;background:#15221cf7;color:#f2ebd8;border:1px solid #e9b378;border-radius:14px;padding:22px 24px;box-shadow:0 30px 80px #000c}
 dialog::backdrop{background:#050806b3}
-dialog h2{font:34px Instrument,Georgia,serif;margin:0 0 4px;font-weight:400}
+dialog h2{font:700 30px/1.2 system-ui,sans-serif;letter-spacing:-.4px;margin:0 0 4px}
 dialog h3{font-size:16px;letter-spacing:.02em;color:#c9b48d;margin:18px 0 8px;font-weight:600}
 dialog p{margin:6px 0;color:#d5dfd3;line-height:1.5}
 .choices{display:flex;gap:8px;flex-wrap:wrap}
@@ -63,6 +62,9 @@ dialog p{margin:6px 0;color:#d5dfd3;line-height:1.5}
 .choices label:has(input:checked){border-color:#edbd79;background:#22301f}
 .choices input{accent-color:#edbd79}.choices .face{width:40px;height:54px}
 .choices small{display:block;color:#a9b9af}
+.choices label:has(.set-art){flex-direction:column;align-items:stretch;padding:8px 8px 10px;gap:8px}.choices label:has(.set-art) input{position:absolute;opacity:0;pointer-events:none}.choices label:has(.set-art){position:relative}.choices label:has(.set-art) span{padding:0 4px}
+.set-art{display:block;width:100%;height:auto;aspect-ratio:640/295;object-fit:cover;border-radius:7px;background:#0a120e}
+.choices label:has(.set-art input:focus-visible),.choices label:has(input:focus-visible){outline:3px solid #edbd79;outline-offset:2px}
 .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
 .tilesrow{display:flex;flex-wrap:wrap;gap:3px;align-items:flex-end;margin:10px 0}
 .tilesrow .gap{width:10px}.tilesrow .face.win{outline:2px solid #ffd27f;box-shadow:0 0 12px #ffc66d}
@@ -70,9 +72,9 @@ dialog p{margin:6px 0;color:#d5dfd3;line-height:1.5}
 table{border-collapse:collapse;width:100%}td{padding:4px 0;border-bottom:1px solid #ffffff14}td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tr.total td{border:0;font-weight:700;color:#ffe2a6;padding-top:8px}
 .plus{color:#a8e0a0}.minus{color:#f0a090}
-#loading{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;z-index:6;background:radial-gradient(ellipse at 50% 40%,#16221c,#070504 70%);font:22px Instrument,Georgia,serif;color:#e9b378;transition:opacity .25s}
+#loading{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;z-index:6;background:radial-gradient(ellipse at 50% 40%,#16221c,#070504 70%);font:600 18px system-ui,sans-serif;color:#e9b378;transition:opacity .25s}
 #loading.done{opacity:0;pointer-events:none}
-#loading b{font-size:64px;font-weight:400;line-height:1;animation:breathe 1.6s ease-in-out infinite alternate}
+#loading img{width:84px;height:84px;animation:breathe 1.6s ease-in-out infinite alternate;filter:drop-shadow(0 6px 12px #000a)}
 #loading .track{width:180px;height:3px;border-radius:3px;background:#ffffff1c;overflow:hidden}
 #loading .track i{display:block;height:100%;background:#edbd79;transform:scaleX(.08);transform-origin:left;transition:transform .2s}
 @keyframes breathe{from{opacity:.55}to{opacity:1}}
@@ -102,7 +104,7 @@ tr.total td{border:0;font-weight:700;color:#ffe2a6;padding-top:8px}
 <div class="vignette"></div>
 
 <header class="bar">
- <a class="brand" href="../"><b>東</b><span>Cloud Mahjong</span></a>
+ <a class="brand" href="../"><img src="/assets/branding/c2/logo-160.d35c7ce938.png" alt="" width="32" height="32"><span>Cloud Mahjong</span></a>
  <div class="meta"><span id="round">Table</span><span id="wall">Wall 144</span></div>
  <div class="tools">
   <button id="tileset" type="button">Tiles: Neon</button>
@@ -125,7 +127,7 @@ tr.total td{border:0;font-weight:700;color:#ffe2a6;padding-top:8px}
 <div id="rack" aria-label="Your tiles"></div>
 <footer class="dock"><div class="seat" data-seat="1"></div><p id="status" role="status">Setting the table…</p><div id="actions"></div></footer>
 <div id="timer"><i></i></div>
-<div id="loading" role="status"><b aria-hidden="true">東</b><span>Setting the table…</span><div class="track"><i id="loadbar"></i></div></div>
+<div id="loading" role="status"><img src="/assets/branding/c2/logo-160.d35c7ce938.png" alt="" width="84" height="84"><span>Setting the table…</span><div class="track"><i id="loadbar"></i></div></div>
 <div id="error" role="alert"></div>
 <div id="rotate">Turn your phone sideways to play.</div>
 
@@ -135,8 +137,8 @@ tr.total td{border:0;font-weight:700;color:#ffe2a6;padding-top:8px}
  <form method="dialog">
   <h3>Tile set</h3>
   <div class="choices">
-   <label><input type="radio" name="tiles" value="neon"><span class="face" data-set="neon"></span><span>Neon<small>Teal backs, neon edges</small></span></label>
-   <label><input type="radio" name="tiles" value="after-dark"><span class="face" data-set="after-dark"></span><span>After Dark<small>Red lacquer backs</small></span></label>
+   <label><input type="radio" name="tiles" value="neon"><img class="set-art" src="/assets/settings/tiles-neon.8d5753bb.webp" alt="" width="640" height="295"><span>Neon<small>Teal backs, neon edges</small></span></label>
+   <label><input type="radio" name="tiles" value="after-dark"><img class="set-art" src="/assets/settings/tiles-after-dark.e1790eae.webp" alt="" width="640" height="295"><span>After Dark<small>Red lacquer backs</small></span></label>
   </div>
   <h3>Winning hand minimum</h3>
   <div class="choices">
