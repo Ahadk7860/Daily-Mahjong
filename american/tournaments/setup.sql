@@ -5,7 +5,7 @@
 -- supabase/migrations/ then). It adds rows only; it changes nothing that exists.
 --
 -- The game server reads format.variant = 'american' and seats every table of the event at an
--- American table. The events are listed at /test-american/tournaments/.
+-- American table. The events are listed at /american/tournaments/.
 --
 -- BEFORE applying: the main /tournaments/ page lists every published event and would show these
 -- rows with a link to the Hong Kong table. First make it skip rows that have format.variant

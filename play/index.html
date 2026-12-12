@@ -62,6 +62,7 @@ dialog p{margin:6px 0;color:#d5dfd3;line-height:1.5}
 .choices label:has(input:checked){border-color:#edbd79;background:#22301f}
 .choices input{accent-color:#edbd79}.choices .face{width:40px;height:54px}
 .choices small{display:block;color:#a9b9af}
+.game-pick{display:inline-flex;background:#0e1b15;border:1px solid #ffffff2e;border-radius:999px;padding:3px;margin:0 0 14px}.game-pick a{color:#c5d1c6;text-decoration:none;font:700 14px/1 system-ui,sans-serif;padding:9px 16px;border-radius:999px}.game-pick a[aria-current]{background:#edbd79;color:#201a13}.game-pick a:focus-visible{outline:3px solid #edbd79;outline-offset:2px}
 .choices label:has(.set-art){flex-direction:column;align-items:stretch;padding:8px 8px 10px;gap:8px}.choices label:has(.set-art) input{position:absolute;opacity:0;pointer-events:none}.choices label:has(.set-art){position:relative}.choices label:has(.set-art) span{padding:0 4px}
 .set-art{display:block;width:100%;height:auto;aspect-ratio:640/295;object-fit:cover;border-radius:7px;background:#0a120e}
 .choices label:has(.set-art input:focus-visible),.choices label:has(input:focus-visible){outline:3px solid #edbd79;outline-offset:2px}
@@ -132,6 +133,7 @@ tr.total td{border:0;font-weight:700;color:#ffe2a6;padding-top:8px}
 <div id="rotate">Turn your phone sideways to play.</div>
 
 <dialog id="start">
+ <nav class="game-pick" aria-label="Which game"><a href="/play/" aria-current="page">Hong Kong</a><a href="/american/play/" onclick="try{localStorage.setItem('cm:game','american')}catch(e){}">American</a></nav>
  <h2>Hong Kong Mahjong</h2>
  <p>Four players, 144 tiles, one hand at a time. You sit South; Jo deals first as East.</p>
  <form method="dialog">
@@ -152,7 +154,7 @@ tr.total td{border:0;font-weight:700;color:#ffe2a6;padding-top:8px}
    <label><input type="radio" name="skill" value="1"><span>Medium<small>Plays for the minimum</small></span></label>
    <label><input type="radio" name="skill" value="2"><span>Master<small>Chases big hands</small></span></label>
   </div>
-  <div class="row"><button type="button" id="friends2" hidden>Play with friends</button><button class="primary" value="go">Deal me in</button></div>
+  <div class="row"><button type="button" id="friends2" hidden>Play with friends</button><button class="primary" value="go" autofocus>Deal me in</button></div>
  </form>
 </dialog>
 

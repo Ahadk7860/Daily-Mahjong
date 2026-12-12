@@ -1,1 +1,0 @@
-import{e}from"../chunks/chunk-FQHQKSLW.js";var n=document.querySelector("[data-lobby-tonight]");if(n)try{let t=e(new Date);n.textContent=t.live?`Nightly 7 is live now. ${t.detail}.`:`${t.text}. ${t.detail}.`}catch{}

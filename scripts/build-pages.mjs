@@ -37,6 +37,11 @@ export const PAGES = [
   { page: 'learn/hong-kong', script: null, menuOnly: true },
   { page: 'learn/american', script: null, menuOnly: true },
   { page: 'tournaments/rules', script: null, menuOnly: true },
+  // American Mahjong's own pages: the menu and rail like the guides (its tables live in american/play/).
+  { page: 'american', script: null, menuOnly: true },
+  { page: 'american/card', script: null, menuOnly: true },
+  { page: 'american/rules', script: null, menuOnly: true },
+  { page: 'american/tournaments', script: null, menuOnly: true },
 ];
 const SHARED = ['account-ui.js', 'site-nav.js'];
 const START = '<!-- build:modules (written by `npm run build`, do not edit) -->';

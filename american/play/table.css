@@ -8,8 +8,8 @@ button:focus-visible,a:focus-visible{outline:2px solid #f3be76;outline-offset:3p
 button:disabled{opacity:.45;cursor:default}
 .primary{background:#edbd79;color:#201a13;border-color:#edbd79;font-weight:700}
 .bar{flex:none;display:flex;align-items:center;gap:12px;padding:8px clamp(10px,2.4vw,24px);background:#0c1210e6;border-bottom:1px solid #ffffff14;z-index:3}
-.brand{font:700 24px system-ui,sans-serif;white-space:nowrap;color:inherit;text-decoration:none;display:flex;align-items:baseline;gap:8px}
-.brand b{color:#e9b378;font-weight:400}
+.brand{font:700 19px/1 system-ui,sans-serif;white-space:nowrap;color:inherit;text-decoration:none;display:flex;align-items:center;gap:9px}
+.brand img{width:32px;height:32px;flex:none;filter:drop-shadow(0 2px 3px #0008)}
 .brand em{font:600 11px system-ui;letter-spacing:.08em;text-transform:uppercase;font-style:normal;background:#35508c;color:#e8eeff;border-radius:5px;padding:2px 6px}
 .meta{color:#cdd8cc;display:flex;gap:8px;align-items:center;margin-right:auto;font-size:15px}
 .meta span{background:#13201acc;border:1px solid #ffffff22;border-radius:20px;padding:4px 11px;white-space:nowrap}
@@ -127,3 +127,9 @@ tr.total td{border:0;font-weight:700;color:#ffe2a6;padding-top:8px}
  #me .plate{bottom:44px;font-size:12px;padding:3px 8px}
 }
 @media(prefers-reduced-motion:reduce){#callout.show{animation-duration:.01s}.t.pop{animation:none}}
+
+/* Hong Kong / American switch at the top of the start dialog. */
+.game-pick{display:inline-flex;background:#0e1b15;border:1px solid #ffffff2e;border-radius:999px;padding:3px;margin:0 0 14px}
+.game-pick a{color:#c5d1c6;text-decoration:none;font:700 14px/1 system-ui,sans-serif;padding:9px 16px;border-radius:999px}
+.game-pick a[aria-current]{background:#edbd79;color:#201a13}
+.game-pick a:focus-visible{outline:3px solid #edbd79;outline-offset:2px}

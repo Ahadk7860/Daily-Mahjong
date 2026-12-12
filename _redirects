@@ -9,6 +9,8 @@
 /archive/*  /play/  302
 # A player's friend link.
 /u/:name  /profile/?u=:name  302
+/test-american  /american/  301
+/test-american/*  /american/:splat  301
 # Tracked marketing links: each platform gets its own short link, so the team dashboard can tell
 # where a visitor came from (docs/tracking-links.md). Keep in step with vercel.json.
 /ig  /?utm_source=instagram&utm_medium=social&utm_campaign=profile  302

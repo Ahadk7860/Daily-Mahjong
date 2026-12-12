@@ -1,4 +1,4 @@
-"""Makes the American tile set in test-american/tiles/ from our own Neon tile art (images/tiles/neon/front).
+"""Makes the American tile set in american/tiles/ from our own Neon tile art (images/tiles/neon/front).
 
 What changes, so the set is ours and reads as American at a glance:
   - every tile gets a corner index (1-9, N E S W, R G 0, F, J), the way American players read a rack
@@ -7,7 +7,7 @@ What changes, so the set is ours and reads as American at a glance:
   - the eight flowers are one family, each marked F
   - eight jokers, drawn here: a cloud and a star (no art from any published set)
 
-Run from the repo root:  python3 test-american/tools/make_tiles.py
+Run from the repo root:  python3 american/tools/make_tiles.py
 """
 import colorsys
 import glob
@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 SRC = 'images/tiles/neon/front'
-OUT = 'test-american/tiles'
+OUT = 'american/tiles'
 SIZE = (206, 268)
 BOLD = '/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf'
 if not os.path.exists(BOLD):

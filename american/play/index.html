@@ -6,11 +6,11 @@
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <meta name="theme-color" content="#101716">
 <meta name="mahjong8:game-server" content="wss://daily-mahjong-production.up.railway.app/ws">
-<title>Play American Mahjong (test) · Cloud Mahjong</title>
+<title>Play American Mahjong · Cloud Mahjong</title>
 <link rel="stylesheet" href="./table.css">
 
 <header class="bar">
- <a class="brand" href="../"><b>雲</b><span>American Mahjong</span><em>test</em></a>
+ <a class="brand" href="../"><img src="/assets/branding/c2/logo-160.d35c7ce938.png" alt="" width="32" height="32"><span>American Mahjong</span></a>
  <div class="meta"><span id="round">Table</span><span id="wall">Wall 152</span></div>
  <div class="tools">
   <button id="cardBtn" type="button" aria-expanded="false">Card</button>
@@ -47,8 +47,9 @@
 </aside>
 
 <dialog id="start">
+ <nav class="game-pick" aria-label="Which game"><a href="/play/" onclick="try{localStorage.setItem('cm:game','hong-kong')}catch(e){}">Hong Kong</a><a href="/american/play/" aria-current="page">American</a></nav>
  <h2>American Mahjong</h2>
- <p>Four players, 152 tiles with flowers and jokers, and a card of hands. You sit East and start. This is a test table: tell us what feels off.</p>
+ <p>Four players, 152 tiles with flowers and jokers, and a card of hands. You sit East and start.</p>
  <form method="dialog">
   <h3>Opponents</h3>
   <div class="choices">
@@ -61,7 +62,7 @@
    <label><input type="radio" name="charleston" value="1"><span>Play it<small>Pass tiles before the hand</small></span></label>
    <label><input type="radio" name="charleston" value="0"><span>Skip it<small>Quick practice hands</small></span></label>
   </div>
-  <div class="row"><button type="button" id="friends2" hidden>Play with friends</button><button class="primary" value="go">Deal me in</button></div>
+  <div class="row"><button type="button" id="friends2" hidden>Play with friends</button><button class="primary" value="go" autofocus>Deal me in</button></div>
  </form>
 </dialog>
 
