@@ -25,6 +25,8 @@ export async function newPage(browser, { viewport = { width: 1440, height: 900 }
     log.external.add(new URL(route.request().url()).host);
     route.fulfill({ status: 200, contentType: 'text/javascript', body: '' });
   });
+  // How to play opens by itself on a first game; these tests are not first-time players.
+  await context.addInitScript(() => { try { localStorage.setItem('cm:guide-seen', '1'); } catch { /* ignore */ } });
   if (storage) await context.addInitScript(s => { try { if (!localStorage.getItem('mahjong3d')) localStorage.setItem('mahjong3d', JSON.stringify(s)); } catch { /* ignore */ } }, storage);
   // The page offers the "Enhanced table" button only with hardware graphics. Software WebGL fails
   // that check, so tests that start in 2.5D and switch to 3D ask the check to pass.
