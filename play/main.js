@@ -978,7 +978,28 @@ $('pauseNote').hidden = !!ROOM;
 $('liveNote').hidden = !ROOM;
 $('setFoot').hidden = !!ROOM;
 $('gear').onclick = () => { tilesLabel(); viewButtons(); openSheet(sheet, $('gear')); };
-$('help').onclick = () => openSheet($('guide'), $('help'));
+// How to play: real tile pictures in the current set, drawn when the sheet opens.
+function paintGuide() {
+  for (const box of $('guide').querySelectorAll('[data-tiles]')) {
+    const lift = box.dataset.lift === undefined ? -1 : Number(box.dataset.lift);
+    let i = 0;
+    box.replaceChildren(...box.dataset.tiles.split('|').map(g => {
+      const grp = document.createElement('span');
+      grp.className = 'grp';
+      for (const k of g.split(',')) grp.append(faceEl(Number(k), i++ === lift ? 'lift' : ''));
+      return grp;
+    }));
+  }
+}
+$('guidePause').hidden = !!ROOM;
+function openGuide() {
+  paintGuide();
+  openSheet($('guide'), $('help'));
+  try { localStorage.setItem('cm:guide-seen', '1'); } catch { /* storage blocked */ }
+}
+$('help').onclick = openGuide;
+// The first game against bots opens How to play by itself (the game waits behind it).
+const firstGame = () => { try { return !localStorage.getItem('cm:guide-seen'); } catch { return false; } };
 $('newgame').onclick = () => openStart();
 if (ROOM) $('newgame').hidden = true;
 // Rooms with friends are offered once the page knows where the game server is.
@@ -1004,6 +1025,7 @@ function openStart() {
     playChoice('bots');
     await view.setTileSet(settings.tiles);
     session();
+    if (firstGame() && !AUTO) openGuide();
   };
   if (!dlg.open) dlg.showModal();
 }
