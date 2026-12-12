@@ -30,6 +30,13 @@ const scenarios = {};
 const def = (name, fn) => { scenarios[name] = fn; };
 const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
 
+// The look of the table lives in the Settings sheet (gear). Open it before using a switch; close it after.
+const sheetOpen = page => page.evaluate(() => document.getElementById('settings').open);
+async function inSheet(page, fn) {
+  if (!(await sheetOpen(page))) await page.locator('#gear').click();
+  try { return await fn(); } finally { if (await sheetOpen(page)) await page.locator('#settingsDone').click(); }
+}
+
 async function withPage(opts, fn) {
   const p = await L.newPage(browser, opts);
   try { return await fn(p.page, p.log, p.context); }
@@ -66,8 +73,10 @@ async function switchOnce(page, want) {
   const onNav = f => { if (f === page.mainFrame()) navs.push(f.url()); };
   page.on('framenavigated', onNav);
   const t0 = Date.now();
-  await page.locator('#enhanced').click();
-  await page.waitForFunction(w => document.documentElement.dataset.view === w && !document.getElementById('enhanced').disabled && window.__mj, want, { timeout: 90000 });
+  await inSheet(page, async () => {
+    await page.locator('#enhanced').click();
+    await page.waitForFunction(w => document.documentElement.dataset.view === w && document.getElementById('enhanced').getAttribute('aria-busy') !== 'true' && window.__mj, want, { timeout: 90000 });
+  });
   const ms = Date.now() - t0;
   page.off('framenavigated', onNav);
   const reloaded = navs.length > 0 || (await page.evaluate(() => window.__marker)) !== marker;
@@ -99,8 +108,10 @@ def('switch', () => withPage({}, async (page, log) => {
       if (turn === 7) {
         // Hammer the button: it is disabled while a switch is in flight, so extra clicks must do no harm.
         const before = await L.snapshot(page);
-        for (let i = 0; i < 4; i++) { await page.locator('#enhanced').click({ force: true, timeout: 2000 }).catch(() => {}); await L.sleep(40); }
-        await page.waitForFunction(() => !document.getElementById('enhanced').disabled, null, { timeout: 60000 });
+        await inSheet(page, async () => {
+          for (let i = 0; i < 4; i++) { await page.locator('#enhanced').click({ force: true, timeout: 2000 }).catch(() => {}); await L.sleep(40); }
+          await page.waitForFunction(() => document.getElementById('enhanced').getAttribute('aria-busy') !== 'true', null, { timeout: 60000 });
+        });
         await L.settle(page);
         const after = await L.snapshot(page);
         out.rapid = { stateSame: before === after, endedIn: await page.evaluate(() => document.documentElement.dataset.view) };
@@ -110,8 +121,10 @@ def('switch', () => withPage({}, async (page, log) => {
         // Switch while the bots are moving (not on my turn): throw a tile, then switch at once.
         const view0 = await page.evaluate(() => document.documentElement.dataset.view);
         await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter');
-        await page.locator('#enhanced').click({ timeout: 3000 }).catch(() => {});
-        await page.waitForFunction(v => document.documentElement.dataset.view !== v && !document.getElementById('enhanced').disabled, view0, { timeout: 60000 });
+        await inSheet(page, async () => {
+          await page.locator('#enhanced').click({ timeout: 3000 }).catch(() => {});
+          await page.waitForFunction(v => document.documentElement.dataset.view !== v && document.getElementById('enhanced').getAttribute('aria-busy') !== 'true', view0, { timeout: 60000 });
+        });
         out.midAnimation = { endedIn: await page.evaluate(() => document.documentElement.dataset.view) };
       }
       if (turn === 10) {
@@ -140,7 +153,7 @@ def('switch-from-2d', () => withPage({ pretendGpu: true }, async (page, log) => 
   await L.toMyTurn(page, 60000);
   const s0 = await L.toMyTurn(page, 60000);
   assert(s0.view === '2d', `a first visit starts in ${s0.view}, expected 2d`);
-  assert(await page.locator('#enhanced').isVisible(), 'no Enhanced table button although graphics were reported as available');
+  assert(await page.evaluate(() => !document.getElementById('enhancedRow').hidden), 'no Enhanced table switch although graphics were reported as available');
   const first = await switchOnce(page, '3d');
   assert(first.same, 'first 2.5D to 3D switch changed the game');
   assert(first.shown.pick === first.shown.hand, `3D shows ${first.shown.pick} clickable tiles for a hand of ${first.shown.hand}`);
@@ -164,7 +177,7 @@ def('switch-from-2d', () => withPage({ pretendGpu: true }, async (page, log) => 
 def('enhanced-offer', () => withPage({}, async (page, log) => {
   await page.goto(`${srv.url}/play/?seed=7&speed=0`);
   await L.toMyTurn(page, 60000);
-  const visible = await page.locator('#enhanced').isVisible();
+  const visible = await page.evaluate(() => !document.getElementById('enhancedRow').hidden);
   await noErrors(page, log, 'enhanced-offer');
   return { enhancedButtonShown: visible, renderer: await page.evaluate(() => { const gl = document.createElement('canvas').getContext('webgl2'); const e = gl?.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown'; }) };
 }));
@@ -185,44 +198,51 @@ def('controls2d', () => withPage({}, async (page, log) => {
     await page.evaluate(() => { if (window.__mj) window.__mj.game.__old = true; });
     await page.locator('#start button.primary').click();
     await page.waitForFunction(() => !document.getElementById('start').open && window.__mj && !window.__mj.game.__old && document.querySelectorAll('#actions button').length > 0, null, { timeout: 30000 });
-    const got = await page.evaluate(() => ({ minFaan: window.__mj.game.minFaan, saved: JSON.parse(localStorage.getItem('mahjong3d') || '{}'), label: document.getElementById('tileset').textContent, faces: getComputedStyle(document.querySelector('#stage2d .flat')).getPropertyValue('--faces') }));
+    const got = await page.evaluate(() => ({ minFaan: window.__mj.game.minFaan, saved: JSON.parse(localStorage.getItem('mahjong3d') || '{}'), label: document.querySelector('#settings input[name=settiles]:checked')?.value, faces: getComputedStyle(document.querySelector('#stage2d .flat')).getPropertyValue('--faces') }));
     out.newGame.push({ field, value, minFaan: got.minFaan, saved: got.saved[field], label: got.label });
     assert(String(got.saved[field]) === value, `New game: ${field}=${value} was not saved (${got.saved[field]})`);
     if (read === 'minFaan') assert(String(got.minFaan) === value, `New game: minimum faan is ${got.minFaan}, chose ${value}`);
     if (field === 'tiles') assert(got.faces.includes(value), `New game: tile art did not change to ${value} (${got.faces})`);
   }
   await L.toMyTurn(page, 30000);
-  // Tiles button cycles the set mid-hand without touching the game.
+  // The Settings sheet pauses a game against bots, changes the look without touching the game, and resumes.
   const before = await L.snapshot(page);
-  const label0 = await page.locator('#tileset').textContent();
-  await page.locator('#tileset').click();
-  await page.waitForFunction(l => document.getElementById('tileset').textContent !== l, label0);
+  await page.locator('#gear').click();
+  assert(await sheetOpen(page), 'Settings did not open');
+  const q0 = await page.evaluate(() => window.__mj.game.discardCount);
+  await page.locator('#settings label:has(input[value="after-dark"])').click();
   await L.sleep(400);
   const faces = await page.evaluate(() => getComputedStyle(document.querySelector('#stage2d .flat')).getPropertyValue('--faces'));
-  assert(/after-dark/.test(faces), 'Tiles button did not change the art');
-  assert(before === await L.snapshot(page), 'changing the tile set changed the game');
-  await page.locator('#tileset').click();
+  assert(/after-dark/.test(faces), 'Tile set picture did not change the art');
+  await page.locator('#settings label:has(input[value="neon"])').click();
   // Large tiles.
   const width = () => page.evaluate(() => { const g = window.__mj.game; return document.querySelector(`#stage2d .t[data-uid="${g.hands[g.seat][0]}"] i`).getBoundingClientRect().width; });
   const w0 = await width();
   await page.locator('#large').click(); await L.sleep(500);
   const w1 = await width();
-  assert((await page.locator('#large').getAttribute('aria-pressed')) === 'true' && w1 > w0 * 1.1, `Large tiles did not enlarge the hand (${w0.toFixed(1)} to ${w1.toFixed(1)} px)`);
+  assert((await page.locator('#large').getAttribute('aria-checked')) === 'true' && w1 > w0 * 1.1, `Large tiles did not enlarge the hand (${w0.toFixed(1)} to ${w1.toFixed(1)} px)`);
   out.largeTiles = { normalPx: +w0.toFixed(1), largePx: +w1.toFixed(1) };
-  const st = await L.readState(page);
-  for (const uid of st.hand) { const h = await L.hitPoint(page, uid); assert(h.point, `with Large tiles on, tile ${uid} cannot be clicked (${h.why})`); }
-  await page.locator('#large').click();
   // Sound.
-  const s0 = await page.locator('#sound').getAttribute('aria-pressed');
+  const s0 = await page.locator('#sound').getAttribute('aria-checked');
   await page.locator('#sound').click();
-  const s1 = await page.locator('#sound').getAttribute('aria-pressed');
-  assert(s0 !== s1, 'Sound button did not toggle');
-  out.sound = { before: s0, after: s1, label: await page.locator('#sound').textContent() };
+  const s1 = await page.locator('#sound').getAttribute('aria-checked');
+  assert(s0 !== s1, 'Sound switch did not toggle');
+  out.sound = { before: s0, after: s1 };
   await page.locator('#sound').click();
+  await L.sleep(800);
+  assert(q0 === await page.evaluate(() => window.__mj.game.discardCount), 'the bots kept playing while Settings was open');
+  await page.keyboard.press('Escape');
+  assert(!(await sheetOpen(page)), 'Escape did not close Settings');
+  assert(await page.evaluate(() => document.activeElement?.id === 'gear'), 'focus did not return to the gear');
+  assert(before === await L.snapshot(page), 'changing settings changed the game');
+  const st = await L.readState(page);
+  await page.locator('#gear').click(); await page.locator('#large').click(); await page.locator('#settingsDone').click(); await L.sleep(500);
+  for (const uid of st.hand) { const h = await L.hitPoint(page, uid); assert(h.point, `with Large tiles on, tile ${uid} cannot be clicked (${h.why})`); }
+  await page.locator('#gear').click(); await page.locator('#large').click(); await page.locator('#settingsDone').click();
   // Guide.
   await page.locator('#help').click();
   assert(await page.evaluate(() => document.getElementById('guide').open), 'Guide did not open');
-  await page.locator('#guide form button').click();
+  await page.locator('#guide form button').last().click();
   assert(!(await page.evaluate(() => document.getElementById('guide').open)), 'Guide did not close');
   // Tapping a discard shows it large. Play two tiles to have discards on the table.
   await L.playHands(page, { hands: 99, onTurn: async t => (t > 2 ? 'stop' : undefined) });
@@ -260,23 +280,25 @@ def('controls3d', () => withPage({}, async (page, log) => {
   };
   let bad = await allClickable('seatView');
   const before = await L.snapshot(page);
-  await page.locator('#view').click();
-  assert((await page.locator('#view').textContent()) === 'Seat view' && await page.evaluate(() => window.__mj.view.rig.mode === 'top'), 'Top view did not switch the camera');
+  await inSheet(page, () => page.locator('#settings [data-cam="top"]').click());
+  assert(await page.evaluate(() => window.__mj.view.rig.mode === 'top'), 'From above did not switch the camera');
   bad += await allClickable('topView');
   out.topViewShot = await shot(page, 'controls3d-top-view');
-  await page.locator('#view').click();
-  assert((await page.locator('#view').textContent()) === 'Top view', 'Seat view did not switch back');
-  await page.locator('#layout').click();
-  const lay = await page.evaluate(() => ({ label: document.getElementById('layout').textContent, name: window.__mj.view.layoutName }));
-  assert(/Classic/.test(lay.label), `Layout button did not change (${lay.label})`);
+  await inSheet(page, () => page.locator('#settings [data-cam="seat"]').click());
+  assert(await page.evaluate(() => window.__mj.view.rig.mode !== 'top'), 'From your seat did not switch back');
+  await inSheet(page, () => page.locator('#settings [data-layout="classic"]').click());
+  const lay = await page.evaluate(() => ({ label: document.querySelector('#settings [data-layout][aria-pressed=true]').dataset.layout, name: window.__mj.view.layoutName }));
+  assert(lay.label === 'classic', `Layout did not change (${lay.label})`);
   out.layout = lay;
   bad += await allClickable('classicLayout');
   out.classicLayoutShot = await shot(page, 'controls3d-classic-layout');
-  await page.locator('#layout').click();
-  await page.locator('#tileset').click();
-  await page.waitForFunction(() => window.__mj.view.setName === 'after-dark', null, { timeout: 60000 });
-  await page.locator('#tileset').click();
-  await page.waitForFunction(() => window.__mj.view.setName === 'neon', null, { timeout: 60000 });
+  await inSheet(page, async () => {
+    await page.locator('#settings [data-layout="render"]').click();
+    await page.locator('#settings label:has(input[value="after-dark"])').click();
+    await page.waitForFunction(() => window.__mj.view.setName === 'after-dark', null, { timeout: 60000 });
+    await page.locator('#settings label:has(input[value="neon"])').click();
+    await page.waitForFunction(() => window.__mj.view.setName === 'neon', null, { timeout: 60000 });
+  });
   assert(before === await L.snapshot(page), 'camera, layout or tile-set buttons changed the game');
   // Dragging the felt tilts the camera and it springs back.
   await page.mouse.move(720, 330); await page.mouse.down(); await page.mouse.move(820, 300, { steps: 6 });

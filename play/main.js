@@ -201,14 +201,35 @@ function setActions(buttons) {
   }));
 }
 
-function stopTimer() { clearTimeout(timerId); $('timer').style.visibility = 'hidden'; }
+let timerEnd = 0, timerDone = null, timerLeft = 0, timerTotal = 0;
+function stopTimer() { clearTimeout(timerId); timerDone = null; timerLeft = 0; $('timer').style.visibility = 'hidden'; }
 function startTimer(ms, onDone) {
   stopTimer();
   const bar = $('timer').firstElementChild;
   $('timer').style.visibility = 'visible';
   bar.style.transition = 'none'; bar.style.transform = 'scaleX(1)'; void bar.offsetWidth;
-  bar.style.transition = `transform ${ms}ms linear`; bar.style.transform = 'scaleX(0)';
-  timerId = setTimeout(onDone, ms);
+  runTimer(ms, ms, onDone);
+}
+function runTimer(left, total, onDone) {
+  const bar = $('timer').firstElementChild;
+  bar.style.transition = `transform ${left}ms linear`; bar.style.transform = 'scaleX(0)';
+  timerEnd = Date.now() + left; timerDone = onDone; timerTotal = total;
+  timerId = setTimeout(() => { timerDone = null; onDone(); }, left);
+}
+// A paused game against bots also stops the claim countdown, and gives the rest back on resume.
+function holdTimer() {
+  if (!timerDone) return;
+  clearTimeout(timerId);
+  timerLeft = Math.max(0, timerEnd - Date.now());
+  const bar = $('timer').firstElementChild;
+  bar.style.transition = 'none'; bar.style.transform = `scaleX(${timerTotal ? timerLeft / timerTotal : 0})`;
+}
+function resumeTimer() {
+  if (!timerDone || !timerLeft) return;
+  const done = timerDone, left = Math.max(timerLeft, 1500);
+  timerLeft = 0;
+  void $('timer').offsetWidth;
+  runTimer(left, timerTotal, done);
 }
 
 const byKind = (a, b) => game.kindOf(a) - game.kindOf(b) || a - b;
@@ -523,7 +544,10 @@ async function pump() {
   pumping = true;
   const id = run;
   try {
-    while (queue.length && id === run) await handle(queue.shift());
+    while (queue.length && id === run) {
+      if (paused) { await waitWhilePaused(); continue; }
+      await handle(queue.shift());
+    }
   } catch (e) {
     if (!(e instanceof Cancelled)) fail(e);
   } finally {
@@ -870,14 +894,18 @@ function session(resume) {
   driver.start();
 }
 
-// ---- Top bar ----
+// ---- Top bar and the Settings sheet ----
+// The header keeps only: How to play (?), Settings (gear), Play with friends and New game.
+// Everything about how the table looks lives in the Settings sheet. Against bots, opening it pauses
+// the game; with friends the game keeps going (it only changes this screen).
+const sheet = $('settings');
 function tilesLabel() {
-  $('tileset').textContent = `Tiles: ${TILE_SETS[settings.tiles].label}`;
-  $('layout').textContent = `Layout: ${LAYOUTS[settings.layout].label}`;
+  for (const r of sheet.querySelectorAll('input[name="settiles"]')) r.checked = r.value === settings.tiles;
+  for (const b of sheet.querySelectorAll('[data-layout]')) b.setAttribute('aria-pressed', String(b.dataset.layout === settings.layout));
 }
-$('layout').onclick = () => {
-  const names = Object.keys(LAYOUTS);
-  settings.layout = names[(names.indexOf(settings.layout) + 1) % names.length];
+for (const b of sheet.querySelectorAll('[data-layout]')) b.onclick = () => {
+  if (!LAYOUTS[b.dataset.layout] || b.dataset.layout === settings.layout) return;
+  settings.layout = b.dataset.layout;
   save(); tilesLabel();
   view.setLayout(settings.layout);
   flat.setLayout(settings.layout);
@@ -885,46 +913,72 @@ $('layout').onclick = () => {
   if (game && game.dice.length && !dealing && game.phase !== 'deal' && game.phase !== 'idle') view.rollDice(game.dice, game.dealer);
   refresh();
 };
-$('tileset').onclick = async () => {
-  const names = Object.keys(TILE_SETS);
-  settings.tiles = names[(names.indexOf(settings.tiles) + 1) % names.length];
+for (const r of sheet.querySelectorAll('input[name="settiles"]')) r.onchange = async () => {
+  if (!r.checked || !TILE_SETS[r.value]) return;
+  settings.tiles = r.value;
   save(); tilesLabel();
   await view.setTileSet(settings.tiles);      // the other set's art is fetched only now
   hud();
 };
 for (const el of document.querySelectorAll('#start .face')) Object.assign(el.style, faceStyle(el.dataset.set, 31, DENSE));
-$('view').onclick = () => {
-  const top = view.rig.mode !== 'top';
-  view.setCameraMode(top ? 'top' : 'seat');
-  viewButtons();
-};
+for (const b of sheet.querySelectorAll('[data-cam]')) b.onclick = () => { view.setCameraMode(b.dataset.cam); viewButtons(); };
 function viewButtons() {
-  $('view').textContent = view.rig.mode === 'top' ? 'Seat view' : 'Top view';
-  $('enhanced').textContent = is3d ? 'Standard table' : 'Enhanced table';
+  const mode = view.rig?.mode === 'top' ? 'top' : 'seat';
+  for (const b of sheet.querySelectorAll('[data-cam]')) b.setAttribute('aria-pressed', String(b.dataset.cam === mode));
+  $('enhanced').setAttribute('aria-checked', String(is3d));
 }
 $('large').onclick = () => {
   settings.large = !settings.large;
   save();
-  $('large').setAttribute('aria-pressed', String(settings.large));
+  $('large').setAttribute('aria-checked', String(settings.large));
   flat.setLarge(settings.large);
   if (game) refresh();
 };
-$('large').setAttribute('aria-pressed', String(settings.large));
+$('large').setAttribute('aria-checked', String(settings.large));
 if (canEnhance) {
   const btn = $('enhanced');
-  btn.hidden = false;
-  // Start building the 3D table as soon as the pointer heads for the button.
+  $('enhancedRow').hidden = false;
+  // Start building the 3D table as soon as the pointer heads for the switch.
   btn.addEventListener('pointerenter', () => { if (!is3d) load3d().catch(() => {}); }, { once: true });
   btn.onclick = async () => {
-    if (btn.disabled) return;
-    btn.disabled = true;
-    if (!is3d && !table3d) btn.textContent = 'Loading 3D…';
+    if (btn.getAttribute('aria-busy') === 'true') return;
+    btn.setAttribute('aria-busy', 'true');
     settings.view = is3d ? '2d' : '3d';
+    btn.setAttribute('aria-checked', String(settings.view === '3d'));
     save();
-    try { await useView(settings.view); } finally { btn.disabled = false; viewButtons(); }
+    try { await useView(settings.view); } finally { btn.removeAttribute('aria-busy'); viewButtons(); }
   };
 }
-$('help').onclick = () => $('guide').showModal();
+
+// Pausing: only a game against bots stops. The page plays back what the table sends one step at
+// a time (pump); while paused it waits before each step, and a claim's countdown stops and resumes.
+let paused = false;
+let unpause = null;
+const waitWhilePaused = () => paused ? new Promise(r => { unpause = r; }) : null;
+function setPaused(on) {
+  if (ROOM) on = false;
+  if (on === paused) return;
+  paused = on;
+  if (on) holdTimer();
+  else { resumeTimer(); const r = unpause; unpause = null; r?.(); }
+}
+const sheetOpeners = new Set();
+function openSheet(dlg, opener) {
+  if (dlg.open) return;
+  sheetOpeners.add(dlg);
+  dlg.showModal();
+  setPaused(true);
+  dlg.addEventListener('close', () => {
+    sheetOpeners.delete(dlg);
+    if (!sheetOpeners.size) setPaused(false);
+    opener?.focus();
+  }, { once: true });
+}
+$('pauseNote').hidden = !!ROOM;
+$('liveNote').hidden = !ROOM;
+$('setFoot').hidden = !!ROOM;
+$('gear').onclick = () => { tilesLabel(); viewButtons(); openSheet(sheet, $('gear')); };
+$('help').onclick = () => openSheet($('guide'), $('help'));
 $('newgame').onclick = () => openStart();
 if (ROOM) $('newgame').hidden = true;
 // Rooms with friends are offered once the page knows where the game server is.
