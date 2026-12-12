@@ -41,6 +41,7 @@ button:disabled{opacity:.45;cursor:default}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-56%) scale(1)}}
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;gap:14px;padding:10px clamp(10px,2.4vw,28px) 10px;background:linear-gradient(transparent,#0a0705e6 55%);pointer-events:none}
 .dock>*{pointer-events:auto}
+#hint{margin:0;flex:none;background:#2a2412e6;border:1px solid #edbd79;color:#ffe2a6;border-radius:99px;padding:6px 14px;font-size:14px;max-width:40ch}#hint[hidden]{display:none}
 #status{margin:0;margin-right:auto;color:#f0e7d2;text-shadow:0 1px 3px #000;max-width:60ch}
 #actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 #actions button{padding:10px 16px}
@@ -127,6 +128,7 @@ tr.total td{border:0;font-weight:700;color:#ffe2a6;padding-top:8px}
  .seat{font-size:11px;padding:3px 7px;gap:5px}.seat b{font-size:13px}.seat small{display:none}.seat em{font-size:11px}
  .seat[data-seat="3"]{top:36px}
  .dock{padding-top:4px;padding-bottom:4px}#status{font-size:12px}
+ #hint{position:fixed;top:40px;left:50%;transform:translateX(-50%);font-size:12px;padding:4px 10px;max-width:70vw;z-index:4}
 }
 @media(prefers-reduced-motion:reduce){#callout.show{animation-duration:.01s}}
 </style>
@@ -152,7 +154,7 @@ tr.total td{border:0;font-weight:700;color:#ffe2a6;padding-top:8px}
 <div id="callout" aria-live="polite"></div>
 
 <div id="rack" aria-label="Your tiles"></div>
-<footer class="dock"><div class="seat" data-seat="1"></div><p id="status" role="status">Setting the table…</p><div id="actions"></div></footer>
+<footer class="dock"><div class="seat" data-seat="1"></div><p id="hint" hidden></p><p id="status" role="status">Setting the table…</p><div id="actions"></div></footer>
 <div id="timer"><i></i></div>
 <div id="loading" role="status"><img src="/assets/branding/c2/logo-160.d35c7ce938.png" alt="" width="84" height="84"><span>Setting the table…</span><div class="track"><i id="loadbar"></i></div></div>
 <div id="error" role="alert"></div>
@@ -199,6 +201,7 @@ tr.total td{border:0;font-weight:700;color:#ffe2a6;padding-top:8px}
  <div class="switches">
   <div class="sw-row" id="enhancedRow" hidden><span class="sw-text"><b id="enhancedLabel">Enhanced table</b><small>A 3D table with lighting. Uses more battery.</small></span><button id="enhanced" type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="enhancedLabel"><i></i></button></div>
   <div class="sw-row only2d"><span class="sw-text"><b id="largeLabel">Large tiles</b><small>Makes your own hand bigger.</small></span><button id="large" type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="largeLabel"><i></i></button></div>
+  <div class="sw-row" id="hintsRow"><span class="sw-text"><b id="hintsLabel">Hints</b><small>Tips on what to throw and when to take a tile. Games with bots only.</small></span><button id="hints" type="button" class="switch" role="switch" aria-checked="true" aria-labelledby="hintsLabel"><i></i></button></div>
   <div class="sw-row"><span class="sw-text"><b id="soundLabel"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>Sound</b><small>Tile clicks, dice and calls.</small></span><button id="sound" type="button" class="switch" role="switch" aria-checked="true" aria-labelledby="soundLabel"><i></i></button></div>
  </div>
  <div class="only3d">

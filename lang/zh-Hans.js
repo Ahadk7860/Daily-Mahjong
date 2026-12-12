@@ -1161,4 +1161,13 @@ export default {
   "Keyboard:": "键盘：",
   " arrow keys pick a tile, Enter throws it.": "方向键选牌，Enter 打出。",
   "Got it": "明白了",
+  "Hints": "提示",
+  "Tips on what to throw and when to take a tile. Games with bots only.": "提示该打哪张、何时吃碰。仅限与电脑对局。",
+  "Tip: press Win now.": "提示：现在点胡牌！",
+  "Tip: throw {0}. Then you are one tile from winning.": "提示：打 {0}。之后你就听牌，差一张就胡。",
+  "Tip: throw {0}. It helps your hand the least.": "提示：打 {0}，它对你的手牌最没用。",
+  "Show me": "指给我看",
+  "Tip: {0} puts you one tile from winning.": "提示：{0}之后你就听牌。",
+  "Tip: {0} helps your hand.": "提示：{0}对你的手牌有帮助。",
+  "Tip: Pass. Taking it would not help your hand.": "提示：过。拿了也没帮助。",
 };

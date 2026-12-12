@@ -8,6 +8,7 @@
 // Online: ?room=CODE (&server=wss://host/ws), ?new makes a room at once   View: ?view=3d or ?view=2d
 import { ClientTable, LocalDriver, NetDriver, kindName, WINDS, WIND_CHARS, PAY } from '../rules/engine.js';
 import { FlatView, TILE_SETS, faceStyle } from './view2d.js';
+import { adviseDiscard, adviseClaim } from './hints.js';
 import { LAYOUTS } from '../table3d/layout.js';
 
 const $ = id => document.getElementById(id);
@@ -181,6 +182,19 @@ function name(p, possessive) {
   return NAMES[p] + (possessive ? '’s' : '');
 }
 const setStatus = text => { $('status').textContent = text; };
+// Hints: games against bots only, on unless switched off in Settings.
+const hintsOn = () => !ROOM && !AUTO && settings.hints !== false;
+function setHint(text) { const el = $('hint'); el.hidden = !text; el.textContent = text || ''; }
+function tableSeen() {
+  const seen = new Array(34).fill(0);
+  const add = id => { const k = game.kindOf(id); if (k >= 0 && k < 34) seen[k]++; };
+  for (let p = 0; p < 4; p++) {
+    for (const id of game.discards[p]) add(id);
+    for (const m of game.melds[p]) for (const id of m.tiles) add(id);
+  }
+  return seen;
+}
+const myKinds = () => game.hands[HUMAN].map(id => game.kindOf(id));
 
 function callout(text, sub) {
   const el = $('callout');
@@ -285,6 +299,7 @@ function refresh(extra) {
 function clearPrompt() {
   pending = null;
   ui.claim = false;
+  setHint('');
   stopTimer();
   setActions([]);
 }
@@ -342,6 +357,21 @@ function showPrompt(msg) {
     if (o.win !== undefined) setStatus('Your hand is complete. Declare the win, or keep playing.');
     else if (o.complete !== undefined) setStatus(`Your hand is complete but scores ${o.complete} faan; this table needs ${game.minFaan}. Discard to keep building.`);
     else setStatus('Your turn. Pick a tile, then click it again to discard.');
+    if (hintsOn()) {
+      if (o.win !== undefined) setHint('Tip: press Win now.');
+      else {
+        const a = adviseDiscard(myKinds(), game.melds[HUMAN].length, tableSeen());
+        if (a) {
+          setHint(a.away === 0 ? `Tip: throw ${kindName(a.kind)}. Then you are one tile from winning.` : `Tip: throw ${kindName(a.kind)}. It helps your hand the least.`);
+          buttons.splice(buttons.length - 1, 0, { label: 'Show me', onClick: () => {
+            const { hand, drawn } = sortedHand();
+            const pick = [drawn, ...hand].find(u => u !== null && game.kindOf(u) === a.kind);
+            if (pick !== undefined && ui.selected !== pick) tileClicked(pick);
+          } });
+          setActions(buttons);
+        }
+      }
+    }
     // Online the table plays for a player who runs out of time; show how long is left.
     if (msg.ms) startTimer(msg.ms + msg.bank, () => {});
   } else {
@@ -362,6 +392,18 @@ function showPrompt(msg) {
     const rob = !o.pung && !o.kong && !o.chows && game.phase !== 'claim';
     setStatus(rob ? `${name(game.turn)} added a fourth tile to a pung. You can rob it to win.`
       : `${name(claim.from)} discarded ${kindName(kind)}. Claim it?`);
+    if (hintsOn()) {
+      if (o.win !== undefined) setHint('Tip: press Win now.');
+      else {
+        const seen = tableSeen(), m = game.melds[HUMAN].length, hand = myKinds();
+        const tries = [];
+        if (o.pung) tries.push(['Pung', [kind, kind]]);
+        for (const kinds of o.chows || []) tries.push(['Chow', kinds]);
+        const good = tries.map(([label, use]) => ({ label, ...adviseClaim(hand, m, seen, use) })).find(t => t.take);
+        if (good) setHint(good.ready ? `Tip: ${good.label} puts you one tile from winning.` : `Tip: ${good.label} helps your hand.`);
+        else if (tries.length) setHint('Tip: Pass. Taking it would not help your hand.');
+      }
+    }
     startTimer(msg.ms || 10000, () => answer({ type: 'pass' }));
   }
   refresh();
@@ -931,6 +973,14 @@ $('large').onclick = () => {
   settings.large = !settings.large;
   save();
   $('large').setAttribute('aria-checked', String(settings.large));
+$('hints').setAttribute('aria-checked', String(settings.hints !== false));
+$('hintsRow').hidden = !!ROOM;
+$('hints').onclick = () => {
+  settings.hints = settings.hints === false;
+  save();
+  $('hints').setAttribute('aria-checked', String(settings.hints));
+  if (!settings.hints) setHint('');
+};
   flat.setLarge(settings.large);
   if (game) refresh();
 };

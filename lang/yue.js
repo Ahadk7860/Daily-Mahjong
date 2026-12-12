@@ -1161,4 +1161,13 @@ export default {
   "Keyboard:": "鍵盤：",
   " arrow keys pick a tile, Enter throws it.": "方向鍵揀牌，Enter 打出。",
   "Got it": "明白",
+  "Hints": "提示",
+  "Tips on what to throw and when to take a tile. Games with bots only.": "教你打邊隻、幾時食牌。只限同電腦玩。",
+  "Tip: press Win now.": "提示：而家撳食糊！",
+  "Tip: throw {0}. Then you are one tile from winning.": "提示：打 {0}。之後你就叫糊，差一隻就食。",
+  "Tip: throw {0}. It helps your hand the least.": "提示：打 {0}，佢對你副牌最冇用。",
+  "Show me": "指俾我睇",
+  "Tip: {0} puts you one tile from winning.": "提示：{0}之後你就叫糊。",
+  "Tip: {0} helps your hand.": "提示：{0}對你副牌有幫助。",
+  "Tip: Pass. Taking it would not help your hand.": "提示：過。食咗都冇幫助。",
 };
