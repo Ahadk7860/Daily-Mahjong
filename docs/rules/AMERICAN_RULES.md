@@ -1,4 +1,4 @@
-# American mahjong (test build at /test-american/)
+# American mahjong (test build at /american/)
 
 American mahjong runs on the same tables, rooms, bots and arena as the Hong Kong game. Nothing
 in the Hong Kong engine changed: `rules/engine.js` is byte-for-byte the same.
@@ -9,11 +9,11 @@ in the Hong Kong engine changed: `rules/engine.js` is byte-for-byte the same.
 | --- | --- |
 | Engine (tiles, card, game, bot, table, client view) | `packages/engine/src/american/` |
 | Server hook (registers the American table) | `packages/server/src/american.ts`, chosen through `ENGINES` in `room.ts` |
-| Pages | `test-american/` (home, `play/`, `card/`, `rules/`, `tournaments/`) |
-| Tile art and the script that makes it | `test-american/tiles/`, `test-american/tools/make_tiles.py` |
-| Generated bundles (`npm run build`) | `test-american/rules/engine.js`, `test-american/play/host.js` |
+| Pages | `american/` (home, `play/`, `card/`, `rules/`, `tournaments/`) |
+| Tile art and the script that makes it | `american/tiles/`, `american/tools/make_tiles.py` |
+| Generated bundles (`npm run build`) | `american/rules/engine.js`, `american/play/host.js` |
 | Tests | `packages/engine/test/american.test.ts`, `packages/server/test/american.test.ts`, `packages/engine/test/american-simulate.ts` |
-| Nightly events (not applied to any database) | `test-american/tournaments/setup.sql` |
+| Nightly events (not applied to any database) | `american/tournaments/setup.sql` |
 
 A room or a tournament is American when its rules or format carry `variant: "american"`. It is
 fixed when the room is made.

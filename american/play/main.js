@@ -1,4 +1,4 @@
-// Controller for the American table page (/test-american/play/). Like the Hong Kong
+// Controller for the American table page (/american/play/). Like the Hong Kong
 // table page it never touches the rules: a driver (AmLocalDriver for practice
 // against bots, NetDriver for a room on the game server or in a friend's browser)
 // sends it the same messages either way; it keeps an AmClientTable, draws it, and

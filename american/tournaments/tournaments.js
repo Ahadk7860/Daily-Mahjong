@@ -1,4 +1,4 @@
-// The American tournaments list (/test-american/tournaments/). It reads the same tournaments
+// The American tournaments list (/american/tournaments/). It reads the same tournaments
 // table as the main site, keeping only events whose format says variant "american", and seats
 // players at the American table page. Reading needs no sign-in; joining uses lib/account.
 import { resolveConfig } from '/lib/account/config.js';
@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const code = (id) => 'EV' + id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toUpperCase();
 const pad = (n) => String(n).padStart(2, '0');
-const seatLink = (id) => `/test-american/play/?room=${code(id)}`;
+const seatLink = (id) => `/american/play/?room=${code(id)}`;
 
 function laParts(date) {
   const parts = {};

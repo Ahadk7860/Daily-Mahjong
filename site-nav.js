@@ -361,11 +361,16 @@ function buildRail() {
     li.classList.add('rail-has-fly');
     const item = (href, label, art, line) => el('li', {},
       el('a', { href }, artIcon(art, 36), el('span', {}, el('b', {}, label), el('small', {}, line))));
+    // The game last picked on the Play page (Hong Kong unless they chose American there).
+    let am = false;
+    try { am = localStorage.getItem('cm:game') === 'american'; } catch { /* private mode */ }
     const fly = el('div', { class: 'rail-fly', id: 'rail-play-menu' },
       el('ul', {},
-        item('/play/?new', 'Play online', 'online', 'A table with people; bots fill empty seats'),
-        item('/play/', 'Play bots', 'bots', 'Practice any time, easy to master'),
-        item('/tournaments/', 'Tournaments', 'tournaments', 'Nightly 7, free every night')));
+        item(am ? '/american/play/?new' : '/play/?new', 'Play online', 'online', 'A table with people; bots fill empty seats'),
+        item(am ? '/american/play/' : '/play/', 'Play bots', 'bots', 'Practice any time, easy to master'),
+        item(am ? '/american/tournaments/' : '/tournaments/', 'Tournaments', 'tournaments', am ? 'The American arena, free entry' : 'Nightly 7, free every night'),
+        item(am ? '/lobby/?game=hong-kong' : '/lobby/?game=american', am ? 'Hong Kong Mahjong' : 'American Mahjong', 'tiles',
+          am ? 'Switch to the Hong Kong game' : 'Switch to the American game')));
     li.append(fly);
     link.setAttribute('aria-controls', 'rail-play-menu');
     link.setAttribute('aria-haspopup', 'true');

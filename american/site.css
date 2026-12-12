@@ -1,0 +1,57 @@
+/* American Mahjong pages (/american/). They sit inside the normal site header, rail and footer;
+   everything here is scoped to main.am so it cannot touch the shared site styles. The table has its own sheet in play/. */
+main.am a{color:#f1c98b}
+main.am a:focus-visible,main.am button:focus-visible{outline:2px solid #f3be76;outline-offset:3px}
+main.am{max-width:1060px;margin:0 auto;padding:clamp(22px,5vw,56px) clamp(14px,4vw,40px) 70px}
+main.am.narrow{max-width:760px}
+main.am h1{font:700 clamp(40px,7vw,68px)/1.05 system-ui,sans-serif;margin:0 0 14px}
+main.am h2{font:700 32px/1.15 system-ui,sans-serif;margin:44px 0 10px}
+main.am h3{font-size:18px;margin:24px 0 4px;color:#ffe2a6}
+main.am p,main.am li{color:#d3dccf}
+main.am .lead{font-size:20px;max-width:46em}
+main.am .eyebrow{font:600 13px system-ui;letter-spacing:.1em;text-transform:uppercase;color:#c9b48d;margin:0 0 10px}
+main.am .btn{display:inline-block;font:600 17px system-ui;color:#f3ecda;background:#1e2b24;border:1px solid #ffffff40;border-radius:10px;padding:12px 20px;text-decoration:none;cursor:pointer}
+main.am .btn:hover{border-color:#ecd397}
+main.am .btn.primary{background:#edbd79;color:#201a13;border-color:#edbd79}
+main.am .btn:disabled{opacity:.5;cursor:default}
+main.am .row{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}
+main.am .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:18px}
+main.am .cards a{display:block;background:#111c18e0;border:1px solid #ffffff26;border-radius:14px;padding:18px 18px 16px;text-decoration:none;color:inherit}
+main.am .cards a:hover{border-color:#e9b378}
+main.am .cards b{display:block;font:700 25px system-ui,sans-serif;color:#ffe2a6;margin-bottom:4px}
+main.am .cards span{color:#b9c8bd;font-size:15px}
+main.am .tiles{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 6px}
+main.am .tiles img{width:clamp(34px,5.2vw,52px);height:auto;border-radius:14%}
+main.am .tileset h3{font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:#c9b48d;margin:18px 0 2px}
+main.am .note{background:#172a24;border:1px solid #ffffff1f;border-radius:12px;padding:12px 16px;color:#c7d3c8;font-size:15px}
+main.am table{border-collapse:collapse;width:100%;margin:10px 0}
+main.am th,main.am td{text-align:left;padding:9px 10px;border-bottom:1px solid #ffffff17;vertical-align:middle}
+main.am th{font:600 13px system-ui;letter-spacing:.06em;text-transform:uppercase;color:#c9b48d}
+/* The card */
+main.am .cardsec{margin:30px 0 4px;font:600 14px system-ui;letter-spacing:.06em;text-transform:uppercase;color:#c9b48d;border-bottom:1px solid #ffffff1c;padding-bottom:4px}
+main.am .hand{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid #ffffff0f}
+main.am .hand .pat{font:600 clamp(16px,2.6vw,21px) ui-monospace,Menlo,Consolas,monospace;letter-spacing:.03em;display:flex;flex-wrap:wrap;gap:0 11px}
+main.am .hand .val{font-variant-numeric:tabular-nums;color:#ffe2a6;white-space:nowrap}
+main.am .hand .val i{font-style:normal;color:#a9b9af;margin-right:6px}
+main.am .hand .note{grid-column:1/-1;color:#9fb0a5;font-size:14px;background:none;border:0;padding:0}
+main.am .hand .alt{grid-column:1/-1}
+main.am .sa{color:#8fc2ff}.sb{color:#86e0a8}.sc{color:#ff9b93}.sn{color:#f3ecda}
+/* Tournaments */
+main.am .feature{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:#111c18e0;border:1px solid #e9b37866;border-radius:16px;padding:20px 22px;margin:20px 0}
+main.am .feature h2{margin:0}
+main.am .feature .grow{flex:1;min-width:240px}
+main.am .clock{font-variant-numeric:tabular-nums;color:#ffe2a6}
+main.am .badge{font:600 12px system-ui;letter-spacing:.05em;text-transform:uppercase;border-radius:20px;padding:3px 9px;background:#26382f;color:#cfe3d3}
+main.am .badge.live{background:#7a2a22;color:#ffd9d3}
+main.am #notice{margin:12px 0}
+main.am #notice.err{border-color:#ff9b9366;color:#ffc9c3}
+
+/* The American sub-menu under the site header, with the Hong Kong / American switch. */
+.am-sub{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;padding-top:18px;padding-bottom:4px}
+.am-sub>a{color:#c5d1c6;text-decoration:none;font:600 15px/1.2 var(--font-ui,system-ui,sans-serif);padding:10px 2px;border-bottom:2px solid transparent}
+.am-sub>a:hover{color:#f1ebd8}
+.am-sub>a[aria-current=page]{color:#f1ebd8;border-bottom-color:#4BE653}
+.am-switch{display:inline-flex;background:#0e1b15;border:1px solid #cfe8d633;border-radius:999px;padding:3px;margin-right:8px}
+.am-switch a{color:#c5d1c6;text-decoration:none;font:700 14px/1 var(--font-ui,system-ui,sans-serif);padding:9px 16px;border-radius:999px}
+.am-switch a[aria-current]{background:#4BE653;color:#06110e}
+@media print{.site-header,.site-rail,.am-sub,.site-footer,.status-line{display:none}main.am p,main.am li{color:#333}}

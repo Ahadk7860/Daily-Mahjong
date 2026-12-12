@@ -26,3 +26,19 @@
   .lobby-pick{order:2}
 }
 @media(max-width:520px){.lobby-options a{grid-template-columns:52px 1fr auto;min-height:88px;padding:14px 16px;gap:14px}.lobby-options img{width:52px;height:52px}}
+/* Hong Kong / American: two big halves, both always visible, the chosen one filled. */
+.game-switch{border:0;margin:0 0 10px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.game-switch legend{font:700 13px/1 var(--font-ui,system-ui,sans-serif);letter-spacing:.08em;text-transform:uppercase;color:#9fd8ae;margin-bottom:10px;padding:0}
+.game-switch label{position:relative;display:block;cursor:pointer}
+.game-switch input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.game-switch span{display:block;min-height:76px;padding:14px 16px;border-radius:14px;background:#0e1b15;border:2px solid #cfe8d633;transition:background .15s,border-color .15s}
+.game-switch b{display:block;font:700 20px/1.2 var(--font-ui,system-ui,sans-serif);color:#f1ebd8}
+.game-switch small{display:block;font-size:14px;line-height:1.35;color:#b9c7bb;margin-top:4px}
+.game-switch label:hover span{border-color:#cfe8d666}
+.game-switch input:checked+span{background:#1d3a28;border-color:#4BE653;box-shadow:inset 0 0 0 1px #4BE65355}
+.game-switch input:checked+span b:after{content:" ✓";color:#4BE653}
+.game-switch input:focus-visible+span{outline:3px solid #4BE653;outline-offset:2px}
+.game-which{margin:0 0 14px;color:#c5d1c6;font-size:15px}
+.game-which summary{cursor:pointer;color:#9fd8ae;font-weight:600;min-height:32px;display:flex;align-items:center}
+.game-which p{margin:6px 0 0;line-height:1.5}
+@media(max-width:520px){.game-switch b{font-size:18px}.game-switch small{font-size:13px}}
