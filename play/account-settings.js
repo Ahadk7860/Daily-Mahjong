@@ -25,6 +25,16 @@ export function cleanTable(value) {
   if ([0, 1, 2].includes(v.skill)) out.skill = v.skill;
   if (v.view === '2d' || v.view === '3d') out.view = v.view;
   if (typeof v.large === 'boolean') out.large = v.large;
+  if (typeof v.hints === 'boolean') out.hints = v.hints;
+  // Keyboard controls: action -> one key, only known actions and short key names.
+  if (v.keys && typeof v.keys === 'object') {
+    const keys = {};
+    for (const a of ['discard', 'left', 'right', 'tip', 'win', 'pung', 'chow', 'kong', 'pass', 'help', 'settings']) {
+      const k = v.keys[a];
+      if (typeof k === 'string' && k.length >= 1 && k.length <= 12) keys[a] = k;
+    }
+    if (Object.keys(keys).length) out.keys = keys;
+  }
   return out;
 }
 

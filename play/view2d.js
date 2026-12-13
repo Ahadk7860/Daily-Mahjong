@@ -43,6 +43,9 @@ const STYLE = `
 .flat .t.pick{cursor:pointer}
 .flat .t.last b{box-shadow:0 0 0 2px #ffe2a6,0 0 10px 3px #ffc66dcc}
 .flat .t.claim b{animation:flat-claim 1s ease-in-out infinite alternate}
+@keyframes flat-glow{from{box-shadow:0 0 0 3px #ffd27f,0 0 10px 3px #ffc66d99}to{box-shadow:0 0 0 4px #fff3d0,0 0 22px 9px #ffc66d}}
+.flat .t.glow b{animation:flat-glow .8s ease-in-out infinite alternate}
+@media(prefers-reduced-motion:reduce){.flat .t.glow b{animation:none;box-shadow:0 0 0 4px #ffd27f,0 0 16px 6px #ffc66d}}
 @keyframes flat-claim{to{box-shadow:0 0 0 3px #fff3d0,0 0 16px 7px #ffc66d}}
 .flat .die{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px;box-sizing:border-box;padding:4px;border-radius:7px;background:radial-gradient(circle at 30% 25%,#fffef9,#f1e9d6 55%,#d9ccb0);box-shadow:inset 0 1px 0 #fff,inset 0 -2px 3px #8a7a5a55,0 2px 0 #c4b593,0 4px 0 #8f8062,0 7px 9px #000b;transition:transform .9s cubic-bezier(.2,.8,.3,1);display:none}
 .flat .die b{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:100%;height:100%;place-items:center}
@@ -163,6 +166,15 @@ export class FlatView {
       if (this.tiles[uid].el.classList.contains('pick')) { if (ev.pointerType === 'mouse' && uid !== this.hoverUid) { this.hoverUid = uid; this.onHover?.(uid); } }
       else if (ev.pointerType === 'mouse') this._showZoom(uid, ev);
     });
+    // A long press on one of your own tiles (touch) shows its name; the tap that follows does not lift it.
+    this.board.addEventListener('pointerdown', ev => {
+      const uid = uidOf(ev);
+      if (uid === null || ev.pointerType === 'mouse' || !this.tiles[uid].el.classList.contains('pick')) return;
+      clearTimeout(this._press);
+      this._press = setTimeout(() => { this._pressed = true; this.onLongPress?.(uid); }, 450);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) this.board.addEventListener(type, () => clearTimeout(this._press));
+    this.board.addEventListener('click', ev => { if (this._pressed) { this._pressed = false; ev.stopImmediatePropagation(); } }, true);
     this.board.addEventListener('pointerout', ev => {
       const uid = uidOf(ev);
       if (uid === null) return;
@@ -219,6 +231,8 @@ export class FlatView {
     });
     for (const uid of out.pickable) this.tiles[uid].next = 'pick';
     if (out.last !== null) this.tiles[out.last].next += ui.claim ? ' last claim' : ' last';
+    // A tip names tiles in the hand: they glow until the player acts.
+    for (const uid of ui.glow || []) if (seen[uid]) this.tiles[uid].next += ' glow';
     for (const t of this.tiles) {
       const cls = seen[t.uid] ? `t ${t.next}` : '';
       if (cls === t.cls) continue;
