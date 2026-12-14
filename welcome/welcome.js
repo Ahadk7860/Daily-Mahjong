@@ -186,6 +186,7 @@ function renderOffer() {
     screen(el('h1', { class: 'wel-h' }, 'Unlock your potential'),
       el('ul', { class: 'wel-perks' },
         el('li', {}, `AI coach: ${coach.name} reviews your hands`),
+        el('li', {}, 'Learn: every lesson, and practice against bots'),
         el('li', {}, 'Every Cloud Mahjong tournament'),
         el('li', {}, 'Cancel anytime')),
       el('div', { class: 'wel-art', 'aria-hidden': 'true' }, ['winds-east', 'dragons-red', 'dragons-green', 'dragons-white', 'flowers-plum']

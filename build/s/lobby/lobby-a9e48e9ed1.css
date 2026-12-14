@@ -47,8 +47,9 @@
 .lobby-options .is-main small{font-size:18px}
 .lobby-options .is-main .go{font-size:34px;color:#4BE653}
 .lobby-options .is-main .season-hat{width:64px;height:auto;left:26px;top:calc(50% - 92px);transform:rotate(-16deg)}
-/* Tournaments and Learn: two smaller tiles. */
+/* The smaller tiles (one fills the row). */
 .lobby-mini{grid-template-columns:1fr 1fr}
+.lobby-mini:has(> li:only-child){grid-template-columns:1fr}
 .lobby-mini a{grid-template-columns:1fr;justify-items:start;align-content:center;min-height:150px;padding:18px 20px;gap:8px}
 .lobby-mini img{width:56px;height:56px}
 .lobby-mini b{font-size:19px}

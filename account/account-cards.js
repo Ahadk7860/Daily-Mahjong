@@ -228,7 +228,7 @@ export function membershipCard({ account }) {
     if (m.status === 'trialing') lines.push(`Free week${m.plan ? ` (${PLAN[m.plan]} plan)` : ''}. ${m.cancelAtPeriodEnd ? 'Ends' : 'Your first charge is on'} ${day(m.trialEnd ?? m.periodEnd)}.`);
     else if (m.isMember) lines.push(`${PLAN[m.plan] ?? 'Active'} membership. ${m.cancelAtPeriodEnd ? 'Ends' : 'Renews'} on ${day(m.periodEnd)}.`);
     else if (m.status === 'past_due') lines.push('Your last payment did not go through. Update your card to keep your membership.');
-    else lines.push(m.trialAvailable ? 'AI coach and every tournament. Your first week is free.' : 'AI coach and every tournament.');
+    else lines.push(m.trialAvailable ? 'AI coach, Learn and every tournament. Your first week is free.' : 'AI coach, Learn and every tournament.');
     const manage = el('button', { class: 'button button-outline', type: 'button' }, 'Manage billing');
     manage.addEventListener('click', async () => {
       manage.disabled = true; manage.textContent = 'Opening…';

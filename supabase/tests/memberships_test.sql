@@ -73,6 +73,20 @@ set local role authenticated;
 select public.register_for_tournament((select id from public.tournaments where name = 'Members Night'));
 reset role;
 
+-- membership_gate(): the switch and the caller's own standing, also for signed-out visitors.
+select tm.as_user('00000000-0000-0000-0000-0000000000e2');
+set local role authenticated;
+select tm.check((select required and not member from public.membership_gate()), 'gate: on, not a member');
+reset role;
+select tm.as_user('00000000-0000-0000-0000-0000000000e1');
+set local role authenticated;
+select tm.check((select required and member from public.membership_gate()), 'gate: on, member');
+reset role;
+select set_config('request.jwt.claims', '', true);
+set local role anon;
+select tm.check((select required and not member from public.membership_gate()), 'gate: signed out');
+reset role;
+
 -- A cancelled membership loses access; past due keeps it for three days.
 update public.memberships set status = 'past_due', current_period_end = now() - interval '1 day' where user_id = '00000000-0000-0000-0000-0000000000e1';
 select tm.check(app.is_member('00000000-0000-0000-0000-0000000000e1'), 'past due grace');
