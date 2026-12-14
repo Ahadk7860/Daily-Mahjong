@@ -55,10 +55,11 @@ const NOTES = {
 };
 
 /**
- * @param {{ coach: {id: string, name: string, img: string}, me?: object, focus?: () => object|null, ideas?: string[] }} p
+ * @param {{ coach: {id: string, name: string, img: string}, me?: object, focus?: () => object|null, ideas?: string[],
+ *           onMove?: ((n: number) => boolean)|null }} p  onMove takes the board to a move the answer names
  * @returns {{ node: HTMLElement, ask: (question: string) => void }}
  */
-export function createChat({ coach, me = {}, focus = () => null, ideas = [] }) {
+export function createChat({ coach, me = {}, focus = () => null, ideas = [], onMove = null }) {
   const history = [];
   const log = el('div', { class: 'cc-log', role: 'log', 'aria-live': 'polite' });
   const input = el('textarea', { rows: 1, maxlength: 600, placeholder: `Ask ${coach.name} about your game`, 'aria-label': `Ask ${coach.name} a question` });
@@ -81,7 +82,7 @@ export function createChat({ coach, me = {}, focus = () => null, ideas = [] }) {
     } catch (err) { console.error('[coach]', err); out = { error: 'failed' }; }
     wait.remove();
     if (out.error) log.append(el('p', { class: 'cc-note' }, (NOTES[out.error] ?? NOTES.failed)(out.message)));
-    else { history.push({ q: question, a: out.answer }); log.append(el('p', { class: 'cc-msg cc-a' }, out.answer)); }
+    else { history.push({ q: question, a: out.answer }); log.append(el('p', { class: 'cc-msg cc-a' }, onMove ? moveLinks(out.answer, onMove) : out.answer)); }
     log.scrollTop = log.scrollHeight;
     busy = false; send.disabled = false;
   }
@@ -93,6 +94,21 @@ export function createChat({ coach, me = {}, focus = () => null, ideas = [] }) {
       el('div', {}, el('b', {}, `Ask ${coach.name}`), el('small', {}, 'Answers come from your own hands, checked by the game engine.'))),
     log, ideaRow ?? '', form);
   return { node, ask: (q) => { node.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); ask(q); } };
+}
+
+/**
+ * An answer with each "move 9" turned into a button that takes the replay board to that move.
+ * @returns {(string|HTMLElement)[]}
+ */
+export function moveLinks(text, onMove) {
+  const parts = [];
+  let from = 0;
+  for (const m of String(text).matchAll(/\bmoves? (\d{1,2})\b/gi)) {
+    parts.push(text.slice(from, m.index), el('button', { type: 'button', class: 'cc-move', title: 'Show this move on the board', onclick: () => onMove(Number(m[1])) }, m[0]));
+    from = m.index + m[0].length;
+  }
+  parts.push(text.slice(from));
+  return parts.filter((p) => p !== '');
 }
 
 /** The question a "Ask the coach about this move" button sends. */

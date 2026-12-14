@@ -5,7 +5,7 @@
 import { coachById } from '/welcome/welcome-model.js';
 import { saveHand, summarize, hookText, newHandId } from './store.js';
 import { requireCoach, coachMe, cachedMe, uploadHand } from './access.js';
-import { renderReview, el } from './review-view.js';
+import { reviewHead, el } from './review-view.js';
 
 let styled = false;
 function styles() {
@@ -41,7 +41,8 @@ export function coachTeaser({ entry }, onOpen) {
 }
 
 /**
- * Opens the review over the table. Members only once the switch is on: others go to the offer
+ * Opens replay mode over the table: the board at each of the player's mistakes with the coach's
+ * feedback and the chat beside it. Members only once the switch is on: others go to the offer
  * (`beforeLeave` runs first, so the table can save the game).
  */
 export async function openCoach({ entry, review }, { beforeLeave } = {}) {
@@ -50,15 +51,18 @@ export async function openCoach({ entry, review }, { beforeLeave } = {}) {
   if (!await requireCoach('/coach/')) return;
   const me = await coachMe();
   const coach = coachById(me.coach);
-  const dlg = el('dialog', { class: 'cr cr-dialog', 'aria-label': `${coach.name}'s review of your hand` });
-  const body = el('div', {});
-  const { createChat, moveQuestion } = await import('./chat.js');
-  const chat = createChat({ coach, me, focus: () => entry, ideas: ['What was my biggest mistake this hand?', 'What should I practise next?'] });
-  renderReview(body, { entry, review, coach, onAsk: (d) => chat.ask(moveQuestion(d)) });
-  dlg.append(el('button', { class: 'cr-close', type: 'button', 'aria-label': 'Close the review', onclick: () => dlg.close() }, '×'), body, chat.node,
-    el('div', { class: 'cr-foot' }, el('a', { href: '/coach/', target: '_blank', rel: 'noopener' }, 'All my reviewed hands ↗'),
+  const dlg = el('dialog', { class: 'cr cr-dialog rp-dialog', 'aria-label': `${coach.name}'s review of your hand` });
+  const [{ createChat, moveQuestion }, { createReplay }, { saveButton }] = await Promise.all([import('./chat.js'), import('./replay.js'), import('./save.js')]);
+  let replay = null;
+  const chat = createChat({ coach, me, focus: () => entry, onMove: (n) => replay?.goMove(n),
+    ideas: ['What was my biggest mistake this hand?', 'What should I practise next?'] });
+  replay = createReplay({ entry, review, coach, chat, onAsk: (d) => chat.ask(moveQuestion(d)), endActions: () => [saveButton(entry)] });
+  dlg.append(reviewHead({ review, coach }), replay.node,
+    el('div', { class: 'cr-foot' }, saveButton(entry), el('a', { href: `/coach/#hand=${entry.id}`, target: '_blank', rel: 'noopener' }, 'Full move list ↗'),
       el('button', { type: 'button', onclick: () => dlg.close() }, 'Back to the table')));
+  dlg.prepend(el('button', { class: 'cr-close', type: 'button', 'aria-label': 'Close the review', onclick: () => dlg.close() }, '×'));
   dlg.addEventListener('close', () => dlg.remove());
   document.body.append(dlg);
   dlg.showModal();
+  replay.focus();
 }

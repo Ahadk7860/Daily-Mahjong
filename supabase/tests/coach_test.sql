@@ -1,5 +1,5 @@
 -- Cloud Mahjong · coach tests: a player adds, reads and deletes only their own practice hands,
--- oversized hands are refused, only the newest 300 are kept, and nobody but staff reads usage.
+-- oversized hands are refused, only the newest 300 and saved replays are kept, saving needs a membership while the switch is on, and nobody but staff reads usage.
 -- One transaction, rolled back.
 \set ON_ERROR_STOP 1
 \o /dev/null
@@ -52,14 +52,42 @@ delete from public.coach_hands;
 reset role;
 select tc.check((select count(*) from public.coach_hands) = 1, 'another player cannot delete it');
 
--- Only the newest 300 stay.
+-- Only the newest 300 stay, and every saved replay.
 select tc.as_user('00000000-0000-0000-0000-0000000000c1');
 set local role authenticated;
 insert into public.coach_hands (id, user_id, played_at, seat, names, log, summary)
+values ('10000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-0000000000c1', now() - interval '1 hour', 1, '["a","b","c","d"]', '{}', '{}');
+update public.coach_hands set saved = true where id = '10000000-0000-0000-0000-000000000005';
+select tc.check((select saved from public.coach_hands where id = '10000000-0000-0000-0000-000000000005'), 'a player can save a replay');
+insert into public.coach_hands (id, user_id, played_at, seat, names, log, summary)
 select gen_random_uuid(), '00000000-0000-0000-0000-0000000000c1', now() + i * interval '1 second', 1, '["a","b","c","d"]', '{}', '{}'
 from generate_series(1, 305) i;
-select tc.check((select count(*) from public.coach_hands) = 300, 'newest 300 kept');
+select tc.check((select count(*) from public.coach_hands where not saved) = 300, 'newest 300 kept');
 select tc.check(not exists (select 1 from public.coach_hands where id = '10000000-0000-0000-0000-000000000001'), 'oldest dropped');
+select tc.check(exists (select 1 from public.coach_hands where id = '10000000-0000-0000-0000-000000000005'), 'saved replay kept past the 300');
+
+-- While the members-only switch is on, saving a replay needs a membership.
+reset role;
+update app.config set membership_required = true;
+select tc.as_user('00000000-0000-0000-0000-0000000000c1');
+set local role authenticated;
+select tc.throws($$update public.coach_hands set saved = true where id = (select id from public.coach_hands where not saved limit 1)$$, 'membership is needed to save replays');
+update public.coach_hands set saved = false where id = '10000000-0000-0000-0000-000000000005';
+select tc.check(not (select saved from public.coach_hands where id = '10000000-0000-0000-0000-000000000005'), 'anyone can let a saved replay go');
+reset role;
+insert into public.memberships (user_id, status) values ('00000000-0000-0000-0000-0000000000c1', 'active');
+select tc.as_user('00000000-0000-0000-0000-0000000000c1');
+set local role authenticated;
+update public.coach_hands set saved = true where id = '10000000-0000-0000-0000-000000000005';
+select tc.check((select saved from public.coach_hands where id = '10000000-0000-0000-0000-000000000005'), 'a member saves a replay');
+reset role;
+update app.config set membership_required = false;
+
+-- At most 200 saved replays.
+select tc.as_user('00000000-0000-0000-0000-0000000000c1');
+set local role authenticated;
+update public.coach_hands set saved = true where id in (select id from public.coach_hands where not saved order by played_at limit 199);
+select tc.throws($$update public.coach_hands set saved = true where id = (select id from public.coach_hands where not saved limit 1)$$, 'saved replays are full');
 delete from public.coach_hands;
 select tc.check((select count(*) from public.coach_hands) = 0, 'a player can delete their own');
 reset role;

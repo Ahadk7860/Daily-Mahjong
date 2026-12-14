@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hookText, summarize, overview, saveHand, loadHands, mergeHands, resultText, slipCount, MAX_HANDS, HANDS_KEY } from '../../coach/store.js';
+import { hookText, summarize, overview, saveHand, setSaved, loadHands, mergeHands, resultText, slipCount, MAX_HANDS, MAX_SAVED, HANDS_KEY } from '../../coach/store.js';
 import { mustJoin, savedSession, offerUrl } from '../../coach/access.js';
 
 const sum = (over = {}) => ({ accuracy: 80, n: 12, counts: { best: 8, good: 1, inaccuracy: 2, mistake: 1, blunder: 0 },
@@ -74,4 +74,27 @@ test('the coach is open unless the members-only switch is on and the visitor is 
   storage.setItem('sb-x-auth-token', JSON.stringify({ access_token: 't', expires_at: 2000, user: { id: 'u' } }));
   assert.deepEqual(savedSession(storage, 1000_000), { token: 't', userId: 'u', fresh: true });
   assert.equal(savedSession(storage, 1990_000).fresh, false);
+});
+
+test('saved replays outlive newer hands, and there is a limit to how many', () => {
+  const storage = memory();
+  const hand = (i) => ({ id: `h${i}`, at: new Date(Date.UTC(2026, 0, 1, 0, i)).toISOString(), log: {}, sum: sum() });
+  saveHand(hand(0), storage);
+  assert.equal(setSaved(hand(0), true, storage), 'ok');
+  for (let i = 1; i <= MAX_HANDS + 5; i++) saveHand(hand(i), storage);
+  const kept = loadHands(storage);
+  assert.equal(kept.length, MAX_HANDS + 1);
+  assert.equal(kept.find((h) => h.id === 'h0')?.saved, true);
+  assert.equal(kept.some((h) => h.id === 'h1'), false);
+  // Saving the same hand again (a fresh review) keeps the mark.
+  saveHand(hand(0), storage);
+  assert.equal(loadHands(storage).find((h) => h.id === 'h0').saved, true);
+  // A hand this device never held can be saved too, and unsaved.
+  assert.equal(setSaved(hand(500), true, storage), 'ok');
+  assert.equal(setSaved(hand(500), false, storage), 'ok');
+  assert.equal('saved' in loadHands(storage).find((h) => h.id === 'h500'), false);
+  for (let i = 1000; i < 1000 + MAX_SAVED - 1; i++) assert.equal(setSaved(hand(i), true, storage), 'ok');
+  assert.equal(setSaved(hand(3000), true, storage), 'full');
+  // The account's copy says a hand is saved: the mark carries over.
+  assert.equal(mergeHands([hand(7)], [{ ...hand(7), saved: true }])[0].saved, true);
 });

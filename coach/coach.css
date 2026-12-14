@@ -40,3 +40,5 @@
   .co-when{grid-column:1/-1}
 }
 .co-main .cc{margin-top:0}
+.co-review-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.co-moves-title{margin:26px 0 0;font:700 20px/1.3 system-ui,sans-serif}

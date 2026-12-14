@@ -122,22 +122,43 @@ export async function uploadHand(entry, { fetchImpl = (...a) => fetch(...a) } = 
       method: 'POST',
       headers: { apikey: supabaseAnonKey, authorization: `Bearer ${token}`, 'content-type': 'application/json', prefer: 'resolution=ignore-duplicates,return=minimal' },
       body: JSON.stringify({ id: entry.id, user_id: saved.userId, played_at: entry.at, seat: entry.seat, names: entry.names, level: entry.level ?? null,
-        log: entry.log, summary: entry.sum }),
+        log: entry.log, summary: entry.sum, saved: !!entry.saved }),
     });
     return res.ok;
   } catch { return false; }
 }
 
-/** The player's hands from the database (other devices), in the notebook's shape. [] when signed out or unavailable. */
+/**
+ * Keeps a hand as a saved replay on the account (or lets it go). The hand is uploaded first in case
+ * it never reached the database. Resolves 'ok', 'signed_out', 'membership', 'full' or 'failed'.
+ */
+export async function saveReplay(entry, saved, { fetchImpl = (...a) => fetch(...a) } = {}) {
+  const token = await sessionToken();
+  if (!token) return 'signed_out';
+  try {
+    if (saved) await uploadHand({ ...entry, saved: false }, { fetchImpl });
+    const { supabaseUrl, supabaseAnonKey } = resolveConfig();
+    const res = await fetchImpl(`${supabaseUrl}/rest/v1/coach_hands?id=eq.${encodeURIComponent(entry.id)}`, {
+      method: 'PATCH',
+      headers: { apikey: supabaseAnonKey, authorization: `Bearer ${token}`, 'content-type': 'application/json', prefer: 'return=minimal' },
+      body: JSON.stringify({ saved: !!saved }),
+    });
+    if (res.ok) return 'ok';
+    const err = await res.json().catch(() => ({}));
+    return err.hint === 'membership' ? 'membership' : err.hint === 'full' ? 'full' : 'failed';
+  } catch { return 'failed'; }
+}
+
+/** The player's hands from the database (other devices), in the notebook's shape: every saved replay, then the newest others. [] when signed out or unavailable. */
 export async function fetchHands({ fetchImpl = (...a) => fetch(...a), limit = 60 } = {}) {
   const token = await sessionToken();
   if (!token) return [];
   try {
     const { supabaseUrl, supabaseAnonKey } = resolveConfig();
-    const res = await fetchImpl(`${supabaseUrl}/rest/v1/coach_hands?select=id,played_at,seat,names,level,log,summary&order=played_at.desc&limit=${limit}`, {
+    const get = (filter, n) => fetchImpl(`${supabaseUrl}/rest/v1/coach_hands?select=id,played_at,seat,names,level,log,summary,saved&${filter}&order=played_at.desc&limit=${n}`, {
       headers: { apikey: supabaseAnonKey, authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) return [];
-    return (await res.json()).map((r) => ({ id: r.id, at: r.played_at, seat: r.seat, names: r.names, level: r.level, log: r.log, sum: r.summary }));
+    }).then((res) => res.ok ? res.json() : []);
+    const [saved, recent] = await Promise.all([get('saved=is.true', 200), get('saved=is.false', limit)]);
+    return [...saved, ...recent].map((r) => ({ id: r.id, at: r.played_at, seat: r.seat, names: r.names, level: r.level, log: r.log, sum: r.summary, ...(r.saved ? { saved: true } : {}) }));
   } catch { return []; }
 }

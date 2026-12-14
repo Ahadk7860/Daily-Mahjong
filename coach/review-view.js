@@ -21,7 +21,7 @@ export const el = (tag, attrs = {}, ...children) => {
 
 export const tile = (kind, cls = '') => el('img', { class: `cr-tile ${cls}`.trim(), src: `/tiles/${KINDS[kind]}.webp`, alt: kindName(kind), title: kindName(kind), width: 56, height: 70, loading: 'lazy', decoding: 'async' });
 
-const moveWord = (m) => m.type === 'discard' ? null : m.type === 'chow' ? 'Chow' : m.type === 'kong' ? 'Kong' : m.type === 'pung' ? 'Pung' : m.type === 'win' ? 'Win' : 'Pass';
+export const moveWord = (m) => m.type === 'discard' ? null : m.type === 'chow' ? 'Chow' : m.type === 'kong' ? 'Kong' : m.type === 'pung' ? 'Pung' : m.type === 'win' ? 'Win' : 'Pass';
 const awayWord = (n) => n <= 0 ? 'Ready' : `${n} away`;
 
 function handRow(d) {
@@ -53,7 +53,7 @@ function claimRow(d, names) {
       d.grade === 'best' ? null : [' · ', el('b', { class: 'cr-ok' }, `Coach: ${moveWord(d.best)}`)]));
 }
 
-function optionsTable(d) {
+export function optionsTable(d) {
   if (d.options.length < 2 || d.grade === 'best') return null;
   const played = d.played.kind, best = d.best.kind;
   return el('table', { class: 'cr-options' },
@@ -65,7 +65,7 @@ function optionsTable(d) {
       el('td', { class: `cr-danger-${o.danger}` }, o.danger)))));
 }
 
-function decisionCard(d, names, onAsk) {
+function decisionCard(d, names, onAsk, onShow) {
   const slip = d.grade !== 'best' && d.grade !== 'good';
   return el('article', { class: `cr-move cr-${d.grade}`, id: `cr-move-${d.n}` },
     el('header', {},
@@ -77,33 +77,41 @@ function decisionCard(d, names, onAsk) {
     d.offered ? claimRow(d, names) : null,
     el('p', { class: 'cr-text' }, d.text),
     optionsTable(d),
-    slip && onAsk ? el('button', { class: 'cr-ask', type: 'button', onclick: () => onAsk(d) }, 'Ask the coach about this move') : null);
+    el('div', { class: 'cr-acts' },
+      onShow ? el('button', { class: 'cr-ask', type: 'button', onclick: () => onShow(d) }, 'Show on the board') : null,
+      slip && onAsk ? el('button', { class: 'cr-ask', type: 'button', onclick: () => onAsk(d) }, 'Ask the coach about this move') : null));
+}
+
+/** The coach's verdict on the hand: who, the headline, accuracy and how many moves got each grade. */
+export function reviewHead({ review, coach }) {
+  const slips = review.keys.length;
+  return el('header', { class: 'cr-head' },
+    el('img', { class: 'cr-coach', src: coach.img, alt: '', width: 72, height: 72 }),
+    el('div', { class: 'cr-verdict' },
+      el('p', { class: 'cr-eyebrow' }, `${coach.name}'s review`),
+      el('h2', {}, slips ? 'Here is what you could have done better' : 'Nothing to fix in this hand'),
+      el('p', {}, review.summary),
+      el('ul', { class: 'cr-counts' }, GRADE_ORDER.filter((g) => review.counts[g]).map((g) =>
+        el('li', { class: `cr-grade-${g}` }, el('b', {}, String(review.counts[g])), ` ${GRADE_LABEL[g]}`)))),
+    el('div', { class: 'cr-accuracy', title: 'How close your moves were to the coach\'s, across the whole hand' }, el('b', {}, `${review.accuracy}%`), el('span', {}, 'accuracy')));
 }
 
 /**
  * @param {HTMLElement} root
- * @param {{ entry: object, review: object, coach: {name: string, img: string}, onAsk?: (decision: object) => void }} p
+ * @param {{ entry: object, review: object, coach: {name: string, img: string}, onAsk?: (decision: object) => void, onShow?: (decision: object) => void }} p
  */
-export function renderReview(root, { entry, review, coach, onAsk }) {
+export function renderReview(root, { entry, review, coach, onAsk, onShow }) {
   const names = entry.names;
   const keys = review.keys.map((i) => review.decisions[i]);
   const habits = [...new Set(keys.flatMap((d) => d.tags))].filter((t) => TAGS[t]);
-  const head = el('header', { class: 'cr-head' },
-    el('img', { class: 'cr-coach', src: coach.img, alt: '', width: 72, height: 72 }),
-    el('div', { class: 'cr-verdict' },
-      el('p', { class: 'cr-eyebrow' }, `${coach.name}'s review`),
-      el('h2', {}, keys.length ? 'Here is what you could have done better' : 'Nothing to fix in this hand'),
-      el('p', {}, review.summary)),
-    el('div', { class: 'cr-accuracy', title: 'How close your moves were to the coach\'s, across the whole hand' }, el('b', {}, `${review.accuracy}%`), el('span', {}, 'accuracy')));
-  const counts = el('ul', { class: 'cr-counts' }, GRADE_ORDER.filter((g) => review.counts[g]).map((g) =>
-    el('li', { class: `cr-grade-${g}` }, el('b', {}, String(review.counts[g])), ` ${GRADE_LABEL[g]}`)));
+  const head = reviewHead({ review, coach });
 
   const list = el('div', { class: 'cr-list' });
   const tabs = el('div', { class: 'cr-tabs', role: 'tablist' });
   const show = (which) => {
     for (const b of tabs.children) b.setAttribute('aria-selected', String(b.dataset.tab === which));
     const moves = which === 'key' ? keys : review.decisions;
-    list.replaceChildren(...(moves.length ? moves.map((d) => decisionCard(d, names, onAsk))
+    list.replaceChildren(...(moves.length ? moves.map((d) => decisionCard(d, names, onAsk, onShow))
       : [el('p', { class: 'cr-empty' }, 'Every move matched the coach or came close. Open "All moves" to see each one.')]));
   };
   tabs.append(
@@ -111,6 +119,6 @@ export function renderReview(root, { entry, review, coach, onAsk }) {
     el('button', { type: 'button', role: 'tab', 'data-tab': 'all', onclick: () => show('all') }, `All moves (${review.decisions.length})`));
 
   const lesson = habits.length ? el('aside', { class: 'cr-lesson' }, el('b', {}, 'Work on this next'), el('ul', {}, habits.slice(0, 2).map((t) => el('li', {}, el('strong', {}, `${TAGS[t][0]}. `), TAGS[t][1])))) : null;
-  root.replaceChildren(head, counts, lesson ?? '', tabs, list);
+  root.replaceChildren(head, lesson ?? '', tabs, list);
   show(keys.length ? 'key' : 'all');
 }

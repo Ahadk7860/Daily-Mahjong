@@ -50,20 +50,47 @@ export function loadHands(storage = globalThis.localStorage) {
   return read(storage).sort((a, b) => String(b.at).localeCompare(String(a.at)));
 }
 
-/** Adds or replaces one hand and drops the oldest past MAX_HANDS. Returns false when storage refuses. */
-export function saveHand(entry, storage = globalThis.localStorage) {
-  const list = [entry, ...read(storage).filter((h) => h.id !== entry.id)]
-    .sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, MAX_HANDS);
-  for (let keep = list.length; keep > 0; keep = Math.floor(keep / 2)) {
-    try { storage.setItem(HANDS_KEY, JSON.stringify(list.slice(0, keep))); return true; } catch { /* full: keep fewer */ }
+export const MAX_SAVED = 100;
+
+// Saved replays are kept until the player removes them; the rest make room for newer hands.
+function trim(list) {
+  const sorted = list.slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  let room = MAX_HANDS;
+  return sorted.filter((h) => h.saved || room-- > 0);
+}
+
+function write(list, storage) {
+  const kept = trim(list);
+  const saved = kept.filter((h) => h.saved), rest = kept.filter((h) => !h.saved);
+  for (let keep = rest.length; ; keep = Math.floor(keep / 2)) {
+    try { storage.setItem(HANDS_KEY, JSON.stringify([...saved, ...rest.slice(0, keep)])); return true; } catch { /* full: keep fewer */ }
+    if (keep === 0) return false;
   }
-  return false;
+}
+
+/** Adds or replaces one hand and drops the oldest unsaved ones past MAX_HANDS. Returns false when storage refuses. */
+export function saveHand(entry, storage = globalThis.localStorage) {
+  const old = read(storage);
+  const was = old.find((h) => h.id === entry.id);
+  return write([was?.saved && !('saved' in entry) ? { ...entry, saved: true } : entry, ...old.filter((h) => h.id !== entry.id)], storage);
+}
+
+/**
+ * Marks a hand as a saved replay (or takes the mark off). `entry` is added when this device does
+ * not hold it yet. Returns 'ok', 'full' (MAX_SAVED reached) or 'failed'.
+ */
+export function setSaved(entry, saved, storage = globalThis.localStorage) {
+  const old = read(storage);
+  if (saved && !old.find((h) => h.id === entry.id)?.saved && old.filter((h) => h.saved).length >= MAX_SAVED) return 'full';
+  const next = { ...(old.find((h) => h.id === entry.id) ?? entry), saved: !!saved };
+  if (!saved) delete next.saved;
+  return write([next, ...old.filter((h) => h.id !== entry.id)], storage) ? 'ok' : 'failed';
 }
 
 /** Hands from another device (database rows) folded into the local list, newest first. */
 export function mergeHands(local, remote) {
   const byId = new Map(remote.map((h) => [h.id, h]));
-  for (const h of local) byId.set(h.id, h);
+  for (const h of local) byId.set(h.id, byId.get(h.id)?.saved && !h.saved ? { ...h, saved: true } : h);
   return [...byId.values()].sort((a, b) => String(b.at).localeCompare(String(a.at)));
 }
 
