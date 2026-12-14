@@ -13,3 +13,4 @@
 /tools
 /docs
 /.github
+/packages/server/src/house-players.ts

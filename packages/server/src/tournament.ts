@@ -10,7 +10,7 @@ import type { HandSummary, ServerMsg, Standing, TournamentRow, TournamentView } 
 import type { Conn } from './room.ts';
 import type { Store } from './store.ts';
 import type { User } from './backend.ts';
-import { houseCount, houseRoster, playHouseMatch, tableLevel } from './house.ts';
+import { houseCount, houseRating, houseRoster, playHouseMatch, strengthOfRating, tableLevel } from './house.ts';
 import { eventFlags, newWatch, seatingFlags, watchAddress, watchHand, watchResponse } from './integrity.ts';
 import type { EventWatch, Flag, PastSeating } from './integrity.ts';
 
@@ -428,7 +428,7 @@ export class Tournament {
     for (let idle = this.idleHouse(now, busy).slice(Tournament.HOUSE_RESERVE); idle.length >= 4; idle = idle.slice(4)) {
       const four = shuffled(idle.slice(0, 4));
       const seed = randomInt(2 ** 31);
-      const r = playHouseMatch(four.map(p => p.level ?? 1), this.format.matchHands, this.format.minFaan, seed);
+      const r = playHouseMatch(four.map(p => { const rt = houseRating(p.name); return rt === undefined ? p.level ?? 1 : strengthOfRating(rt); }), this.format.matchHands, this.format.minFaan, seed);
       this.houseMatches.push({ players: four.map(p => p.id), ...r, doneAt: now + 6 * 60000 + randomInt(3 * 60000) });
       for (const p of four) busy.add(p.id);
       made++;

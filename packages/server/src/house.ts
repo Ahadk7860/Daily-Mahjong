@@ -8,6 +8,7 @@
 // House players play real games. When no real player is free to sit with them they play each
 // other here, headless, with the same engine; the result is released after a normal match length.
 import { BEGINNER, MASTER, MEDIUM, Game, botAction, mulberry32 } from '@daily-mahjong/engine';
+import { HOUSE_PLAYERS } from './house-players.ts';
 
 const HOUR = 3600e3;
 export const RAMP_HOURS = 72;
@@ -29,18 +30,27 @@ export function houseCount(seed: number, startAt: number, at: number): number {
   return from + Math.floor((final - from) * Math.pow(1 - hours / RAMP_HOURS, 1.5));
 }
 
-// Names for house players. Picked per event from the seed, so the same event always shows the same people.
-// Keep identical to lib/tournaments/house-names.js (the weekly leaderboard); test/house.test.ts checks it.
-export const HOUSE_NAMES = [
-  'jadetiger88', 'meimei_hk', 'kowloonkit', 'luckybamboo', 'dimsumdev', 'ahlam.wins', 'redpeony_rosa', 'tomas_tiles',
-  'priyapung', 'hana.kong', 'felix_east', 'joyofjade', 'marcus8faan', 'sukisuki', 'ines_draws', 'northwindho',
-  'lilypad_lily', 'oscar.ow', 'yanyan_tsui', 'noraplays', 'kitmongkok', 'beabamboo', 'theo_tenpai', 'ming_mingle',
-  'adalovestiles', 'raj_rolls', 'coco_chow', 'leo.lucky', 'faiflowers', 'junebug_mj', 'samiseven', 'iris.wan',
-  'baobun_bao', 'eli_endgame', 'piapung', 'chunwind', 'gus_gotit', 'wren.writes', 'kai_kong', 'vera_v8',
-  'hugohands', 'tali_tsumo', 'jadesleeve', 'otto_ottawa', 'linlin.hk', 'mara_mahj', 'rennoodles', 'solsticesol',
-  'ivy_ivory', 'bo_bobo', 'dani_draws', 'fern.fan', 'yukiyuki', 'cass_cascade', 'ho_harbour', 'noa.noa',
-  'rubyredtile', 'zed_zen', 'laukaming', 'gwen.green',
-];
+// Names for house players, from the roster in house-players.ts. Picked per event from the seed, so the same
+// event always shows the same people. lib/tournaments/house-names.js (the weekly leaderboard) keeps the same
+// names and ratings; test/house.test.ts checks it.
+export const HOUSE_NAMES = HOUSE_PLAYERS.map(p => p.name);
+const RATING = new Map(HOUSE_PLAYERS.map(p => [p.name, p.rating]));
+
+// Level by rating: under 1,050 Beginner, 1,050 to 1,499 Medium, 1,500 and up Master.
+export function levelOfRating(rating: number): number {
+  return rating >= 1500 ? MASTER : rating >= 1050 ? MEDIUM : BEGINNER;
+}
+
+// Engine strength on a finer scale than the three levels: 0 (Beginner) to 2 (Master), straight lines between
+// 600, 1,050 and 1,500. A fractional strength plays each decision at one of the two levels either side,
+// so a 1,300 player plays Master a little over half the time.
+export function strengthOfRating(rating: number): number {
+  if (rating <= 600) return 0;
+  if (rating < 1050) return (rating - 600) / 450;
+  if (rating < 1500) return 1 + (rating - 1050) / 450;
+  return 2;
+}
+export function houseRating(name: string): number | undefined { return RATING.get(name); }
 
 // Fills the empty names at a tournament table with house usernames not already there, fixed per table code.
 export function fillerNames(code: string, names: (string | null)[]): string[] {
@@ -52,16 +62,16 @@ export function fillerNames(code: string, names: (string | null)[]): string[] {
   return names.map(n => n ?? pool.splice(Math.floor(rand() * pool.length), 1)[0] ?? 'player');
 }
 
-export interface HousePlayer { id: string; name: string; level: number }
+export interface HousePlayer { id: string; name: string; level: number; rating: number; strength: number }
 
-// The first `count` house players of an event, in the order they entered. Levels: 30% Beginner, 45% Medium, 25% Master.
+// The first `count` house players of an event, in the order they entered. Each plays at their own fixed rating.
 export function houseRoster(seed: number, count: number): HousePlayer[] {
   const rand = mulberry32((Math.abs(Math.trunc(seed)) ^ 0x5bd1e995) >>> 0);
   const names = HOUSE_NAMES.slice();
   for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
   return names.slice(0, Math.min(count, names.length)).map((name, i) => {
-    const r = rand();
-    return { id: `house:${i + 1}`, name, level: r < 0.3 ? BEGINNER : r < 0.75 ? MEDIUM : MASTER };
+    const rating = RATING.get(name)!;
+    return { id: `house:${i + 1}`, name, level: levelOfRating(rating), rating, strength: strengthOfRating(rating) };
   });
 }
 
@@ -81,7 +91,7 @@ export function tableLevel(levels: (number | undefined)[]): number {
 
 export interface HouseMatch { scores: number[]; lost: number[]; bestFaan: number[] }
 
-// A real match between four bots, played to the end at once.
+// A real match between four bots, played to the end at once. skills may be fractional (see strengthOfRating).
 export function playHouseMatch(skills: number[], hands: number, minFaan: number, seed: number): HouseMatch {
   const g = new Game({ seed, minFaan });
   const rand = mulberry32((seed ^ 0x9e3779b9) >>> 0);
@@ -92,7 +102,7 @@ export function playHouseMatch(skills: number[], hands: number, minFaan: number,
     const before = g.scores.slice();
     g.advance();
     for (let guard = 0; g.phase !== 'over' && guard < 3000; guard++) {
-      for (const p of g.waitingOn()) { const a = botAction(g, p, skills[p], rand); if (a) g.apply(p, a); }
+      for (const p of g.waitingOn()) { const a = botAction(g, p, pickSkill(skills[p], rand), rand); if (a) g.apply(p, a); }
       g.advance();
     }
     const r = g.result;
@@ -100,4 +110,10 @@ export function playHouseMatch(skills: number[], hands: number, minFaan: number,
     if (r?.type === 'win' && r.winner !== undefined) bestFaan[r.winner] = Math.max(bestFaan[r.winner], r.faan ?? 0);
   }
   return { scores: g.scores.slice(), lost, bestFaan };
+}
+
+// A whole engine level for one decision: 1.3 is Master 30% of the time and Medium otherwise.
+export function pickSkill(skill: number, rand: () => number): number {
+  const lo = Math.floor(skill);
+  return skill === lo ? lo : lo + (rand() < skill - lo ? 1 : 0);
 }
