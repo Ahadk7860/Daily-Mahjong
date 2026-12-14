@@ -1,4 +1,5 @@
-// The Settings page: tiles, table view, practice games and sound.
+// The Settings page: tiles, table view, practice games and sound; with an account, also how you sign in,
+// prize details and logging out (the Account group, built by /account/account-cards.js).
 //
 // These are the settings the table reads from this browser (localStorage 'mahjong3d' and
 // 'mahjong-muted'), so the page works with no account. With an account the same settings are
@@ -7,6 +8,7 @@
 
 import { el, setStatus, guardUnsaved, hasSavedSession } from '/account/dom.js';
 import { languageSwitch } from '/i18n.js';
+import { signInCard, prizeCard, sessionCard } from '/account/account-cards.js';
 import { SETTING_DEFAULTS, SETTING_CHOICES, normalizeSettings, changedSettings, toStored,
          toAccountSettings, pickSettings } from '/account/form-model.js';
 
@@ -176,6 +178,41 @@ function offerRetry() {
   status.before(retry);
 }
 
+// ---- Account: sign-in, prize details, log out ----------------------------------------------------
+
+const accountBox = document.querySelector('#account');
+const accountChecks = new Set();      // the account forms' unsaved-change checks
+guardUnsaved(() => [...accountChecks].some((check) => check()));
+let accountShown = null;
+
+async function showAccount(account) {
+  const state = account?.auth.state();
+  if (!state?.signedIn || state.isGuest) { accountShown = null; accountChecks.clear(); accountBox.hidden = true; accountBox.replaceChildren(); return; }
+  if (accountShown === state.user.id) return;
+  accountShown = state.user.id;
+  let profile;
+  try { profile = await account.profiles.getMyProfile(); }
+  catch (error) {
+    console.error('[settings] account', error);
+    accountShown = null;
+    accountBox.hidden = false;
+    accountBox.replaceChildren(el('h2', { class: 'settings-group-title' }, 'Account'),
+      el('section', { class: 'acct-card acct-state' }, el('h2', {}, 'Your account details did not load.'),
+        el('p', {}, 'This is usually a connection problem. Nothing has been changed.'),
+        el('div', { class: 'acct-state-actions' }, el('button', { class: 'button button-jade', type: 'button', onclick: () => showAccount(account) }, 'Try again'))));
+    return;
+  }
+  const draw = () => {
+    accountChecks.clear();
+    const ctx = { account, profile, unsaved: accountChecks, redraw: draw };
+    accountBox.replaceChildren(el('h2', { class: 'settings-group-title' }, 'Account'),
+      signInCard({ ...ctx, user: account.auth.state().user }), prizeCard(ctx), sessionCard(ctx));
+  };
+  draw();
+  accountBox.hidden = false;
+  if (location.hash === '#account') accountBox.scrollIntoView({ block: 'start' });
+}
+
 // ---- The account's copy -------------------------------------------------------------------
 
 async function useAccount(account) {
@@ -206,8 +243,8 @@ async function useAccount(account) {
   }
 }
 
-document.addEventListener('account:change', (event) => { if (event.detail?.account) useAccount(event.detail.account); });
+document.addEventListener('account:change', (event) => { if (event.detail?.account) { useAccount(event.detail.account); showAccount(event.detail.account); } });
 fill(saved);
 sync();
 useAccount(null);
-if (hasSavedSession()) globalThis.dailyMahjongAccount?.ensure().then((account) => { if (account) useAccount(account); });
+if (hasSavedSession()) globalThis.dailyMahjongAccount?.ensure().then((account) => { if (account) { useAccount(account); showAccount(account); } });

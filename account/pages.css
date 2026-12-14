@@ -151,3 +151,25 @@
 .field-row.showcase-slots{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none}
 @media(max-width:600px){.field-row.showcase-slots{grid-template-columns:1fr}}
 .rating-start{margin-top:6px}
+
+/* Edit profile: showcase cards to tap, pill switches for who sees what */
+.showcase-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:10px;max-width:640px}
+.showcase-pick button{position:relative;display:flex;align-items:center;gap:10px;min-height:56px;padding:12px 14px;border:1px solid #cfe8d647;border-radius:12px;background:#06110e;color:#f1ebd8;font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.showcase-pick button:hover:not(:disabled){border-color:#cfe8d680;background:#0e1b15}
+.showcase-pick button.is-on{border-color:var(--brand-accent);background:#253a2f}
+.showcase-pick button:disabled{opacity:.45;cursor:default}
+.showcase-pick button:focus-visible{outline:3px solid var(--brand-accent);outline-offset:3px}
+.showcase-no{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid #7d9a82;font-size:13px;color:var(--brand-ink)}
+.is-on .showcase-no{border-color:var(--brand-accent);background:var(--brand-accent)}
+.pill-row{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;max-width:640px;padding:14px 0;border-top:1px solid #cfe8d62b}
+.pill-row:first-of-type{border-top:0}
+.pill-row b{display:block;font-size:15px;color:#f1ebd8}.pill-row small{display:block;font-size:13px;color:#b9c7bb;line-height:1.5}
+.pill-switch{display:inline-flex;padding:3px;border-radius:99px;background:#06110e;border:1px solid #cfe8d63a}
+.pill-switch button{border:0;border-radius:99px;padding:8px 14px;background:none;color:#c5d1c6;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.pill-switch button:hover:not(.is-on){color:#f1ebd8}
+.pill-switch button.is-on{background:var(--brand-accent);color:var(--brand-ink)}
+.pill-switch button:focus-visible{outline:3px solid var(--brand-accent);outline-offset:2px}
+.acct-moved{margin:8px 0 0;font-size:14px;color:#b9c7bb}
+.settings-account{margin-top:34px}
+.settings-group-title{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#b9c7bb;margin:0 0 14px}
+@media(prefers-reduced-motion:reduce){.showcase-pick button,.pill-switch button{transition:none}}

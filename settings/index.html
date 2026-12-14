@@ -4,9 +4,9 @@
 <meta charset="utf-8"><script src="/build/s/i18n-boot-78940b7aa7.js" data-src="/i18n-boot.js"></script><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/c2/favicon-32.91811890e2.png"><link rel="icon" type="image/png" sizes="16x16" href="/assets/branding/c2/favicon-16.253edf0df9.png"><link rel="apple-touch-icon" sizes="180x180" href="/assets/branding/c2/apple-touch-icon.54ed932ed1.png"><link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#06110e">
 <meta name="robots" content="noindex">
-<meta name="description" content="Cloud Mahjong settings: tiles, table view, practice games and sound.">
+<meta name="description" content="Cloud Mahjong settings: tiles, table view, practice games, sound, sign-in, prize details and logging out.">
 <title>Settings — Cloud Mahjong</title>
-<link rel="stylesheet" href="/build/s/marketing-7091f157be.css" data-src="/marketing.css"><link rel="stylesheet" href="/build/s/storefront-15be2c6281.css" data-src="/storefront.css"><link rel="stylesheet" href="/build/s/ui-1de9c0bb38.css" data-src="/ui.css"><link rel="stylesheet" href="/build/s/account-ui-ee880ca40a.css" data-src="/account-ui.css"><link rel="stylesheet" href="/build/s/account/pages-b84c832b3f.css" data-src="/account/pages.css">
+<link rel="stylesheet" href="/build/s/marketing-7091f157be.css" data-src="/marketing.css"><link rel="stylesheet" href="/build/s/storefront-15be2c6281.css" data-src="/storefront.css"><link rel="stylesheet" href="/build/s/ui-1de9c0bb38.css" data-src="/ui.css"><link rel="stylesheet" href="/build/s/account-ui-ee880ca40a.css" data-src="/account-ui.css"><link rel="stylesheet" href="/build/s/account/pages-84a7cc99a2.css" data-src="/account/pages.css">
 <script src="/build/s/brand.config-d9863a2290.js" data-src="/brand.config.js" defer></script><script src="/build/s/marketing-7e84828d87.js" data-src="/marketing.js" defer></script>
 <link rel="preconnect" href="https://jmrtabokpufywnqryojw.supabase.co" crossorigin>
 <!-- build:modules (written by `npm run build`, do not edit) -->
@@ -14,6 +14,7 @@
 <link rel="modulepreload" href="/build/chunks/chunk-25AAJUKS.js">
 <link rel="modulepreload" href="/build/chunks/chunk-424MHUYU.js">
 <link rel="modulepreload" href="/build/chunks/chunk-4WQUT7YH.js">
+<link rel="modulepreload" href="/build/chunks/chunk-6Q6ZPGKD.js">
 <link rel="modulepreload" href="/build/chunks/chunk-BNKQA23Q.js">
 <link rel="modulepreload" href="/build/chunks/chunk-BNZBBL3Y.js">
 <link rel="modulepreload" href="/build/chunks/chunk-DLJSZ2NS.js">
@@ -22,17 +23,17 @@
 <link rel="modulepreload" href="/build/chunks/chunk-J7GNHM6A.js">
 <link rel="modulepreload" href="/build/chunks/dist-VOPCLKUQ.js">
 <link rel="modulepreload" href="/build/chunks/page-cache-CAACNUW6.js">
-<link rel="prefetch" href="/build/account/account-G5TY7WCV.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/chunks/chunk-LH64MUNS.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/account/account-UYLLEXTG.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/chunks/chunk-FVLLN6I5.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-QDCEJBIU.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-TV3IRZQ7.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/friends/friends-LNUIT7IV.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/inbox/inbox-WUBNHMLC.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/lobby/lobby-WJ72GTUE.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/profile/profile-2BBXP7FJ.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/profile/profile-FNS6YRRP.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/tournaments/tournaments-PQYVN2UY.js" as="script" crossorigin>
-<script type="module" src="/build/account-ui-GHI3D4NK.js"></script>
-<script type="module" src="/build/settings/settings-3MI4R6CP.js"></script>
+<script type="module" src="/build/account-ui-FBWYAZE7.js"></script>
+<script type="module" src="/build/settings/settings-ZBFTIAV2.js"></script>
 <script type="module" src="/build/site-nav-F6JKXKBZ.js" blocking="render"></script>
 <!-- /build:modules -->
 <link rel="stylesheet" href="/build/s/site-nav-cb673ad970.css" data-src="/site-nav.css">
@@ -48,9 +49,10 @@
 <p class="eyebrow">SETTINGS · <span lang="zh-HK">設定</span></p>
 <h1 class="acct-title">Settings</h1>
 <p class="acct-intro" id="settings-where">How your table looks and sounds, and how practice games play.</p>
-<nav class="acct-tabs" aria-label="Account sections"><a href="/account/">Account</a><a href="/settings/" aria-current="page">Settings</a></nav>
+<nav class="acct-tabs" aria-label="Account sections"><a href="/account/">Edit profile</a><a href="/settings/" aria-current="page">Settings</a></nav>
 <form id="settings-form" novalidate></form>
 <div class="settings-foot"><button class="button button-quiet" type="button" id="settings-reset">Reset to defaults</button><p class="acct-status" id="settings-status" role="status"></p></div>
+<div id="account" class="settings-account" hidden></div>
 <noscript><p class="acct-intro">This page needs JavaScript to change settings.</p></noscript>
 </main>
 <div class="save-bar" id="save-bar" hidden><div class="save-bar-inner"><p>You have unsaved changes.</p><div class="acct-actions"><button class="button button-quiet" type="button" id="settings-discard">Discard</button><button class="button button-jade" type="submit" form="settings-form" id="settings-save">Save changes</button></div></div></div>
