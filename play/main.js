@@ -1333,6 +1333,8 @@ function openStart() {
     else if (params.has('new') || params.has('quick')) { openStart(); await openRoom(); }
     else if (loadSolo()) { playChoice('bots', { resumed: true }); session(loadSolo()); }
     else openStart();
+    // /play/?guide (Learn to play): the How to play guide opens over the table, the start sheet waits behind it.
+    if (params.has('guide') && !ROOM && !AUTO) { $('guidePause').hidden = true; openGuide(params.get('guide') || 'basics'); }
   } catch (e) { loaded(); fail(e); }
 })();
 

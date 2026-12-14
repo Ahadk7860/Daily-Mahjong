@@ -21,7 +21,7 @@ test('stats tab: every figure, with sensible empty values', () => {
   const full = Object.fromEntries(statGroups({ hands: 40, wins: 10, winRate: 0.25, dealIns: 4, dealInRate: 0.1, biggestFaan: 9,
     averageFaan: 4.25, selfDraws: 3, selfDrawRate: 0.3, points: 120, currentStreak: 1, bestStreak: 3 })
     .flatMap((g) => g.tiles).map((t) => [t.label, t.value]));
-  assert.equal(full['Win rate'], '25%');
+  assert.equal(full['Win rate'], undefined, 'win rate is not shown');
   assert.equal(full['Average win'], '4.3 faan');
   assert.equal(full['Points'], '+120');
   assert.equal(full['Dealt in'], '10%');
@@ -42,16 +42,15 @@ import { cleanShowcase, showcaseCards, awards, DEFAULT_SHOWCASE } from '../../pr
 
 test('showcase keeps known ids, no repeats, at most three', () => {
   assert.deepEqual(cleanShowcase(undefined), DEFAULT_SHOWCASE);
-  assert.deepEqual(cleanShowcase(['awards', 'bogus', 'awards', 'win_rate', 'best_hand', 'hands_won']), ['awards', 'win_rate', 'best_hand']);
+  assert.deepEqual(cleanShowcase(['awards', 'bogus', 'awards', 'win_rate', 'best_hand', 'hands_won']), ['awards', 'best_hand', 'hands_won'], 'win_rate is dropped');
   assert.deepEqual(cleanShowcase([]), []);
 });
 
 test('showcase cards read the figures', () => {
   const stats = { hands: 40, wins: 11, winRate: 11 / 40, biggestFaan: 8, bestStreak: 3, selfDraws: 2 };
-  const [best, rate, prizes] = showcaseCards(['best_hand', 'win_rate', 'awards'], stats);
+  const [best, won, prizes] = showcaseCards(['best_hand', 'hands_won', 'awards'], stats);
   assert.equal(best.value, '8 faan');
-  assert.equal(rate.value, '28%');
-  assert.equal(rate.note, '11 of 40 hands');
+  assert.equal(won.value, '11');
   assert.equal(prizes.value, '4');
   assert.match(prizes.note, /First win · Ten wins · Hot hand · Big hand/);
 });

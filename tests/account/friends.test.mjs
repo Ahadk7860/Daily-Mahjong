@@ -116,6 +116,6 @@ test('profile: how the viewer stands to the player', () => {
 
 test('profile: own figures', () => {
   const tiles = statTiles({ hands: 40, wins: 10, winRate: 0.25, bestStreak: 3, biggestFaan: 8 });
-  assert.deepEqual(tiles.map((t) => t.value), ['40', '10', '25%', '3', '8 faan']);
-  assert.deepEqual(statTiles(null).map((t) => t.value), ['0', '0', '0%', '0', '0 faan']);
+  assert.deepEqual(tiles.map((t) => t.value), ['40', '10', '3', '8 faan']);
+  assert.deepEqual(statTiles(null).map((t) => t.value), ['0', '0', '0', '0 faan']);
 });

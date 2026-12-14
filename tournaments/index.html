@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#06110e">
 <meta name="description" content="Cloud Mahjong tournaments. The Nightly 7: free Hong Kong Mahjong, every night at 7 PM Pacific, one hour, house prizes.">
 <title>Tournaments — Cloud Mahjong</title>
-<link rel="stylesheet" href="/build/s/marketing-7091f157be.css" data-src="/marketing.css"><link rel="stylesheet" href="/build/s/storefront-15be2c6281.css" data-src="/storefront.css"><link rel="stylesheet" href="/build/s/ui-1de9c0bb38.css" data-src="/ui.css"><link rel="stylesheet" href="/build/s/account-ui-ee880ca40a.css" data-src="/account-ui.css"><link rel="stylesheet" href="/build/s/tournaments/tournaments-cba22ff74e.css" data-src="/tournaments/tournaments.css">
+<link rel="stylesheet" href="/build/s/marketing-7091f157be.css" data-src="/marketing.css"><link rel="stylesheet" href="/build/s/storefront-15be2c6281.css" data-src="/storefront.css"><link rel="stylesheet" href="/build/s/ui-1de9c0bb38.css" data-src="/ui.css"><link rel="stylesheet" href="/build/s/account-ui-ee880ca40a.css" data-src="/account-ui.css"><link rel="stylesheet" href="/build/s/tournaments/tournaments-97e95ea911.css" data-src="/tournaments/tournaments.css">
 <script src="/build/s/brand.config-d9863a2290.js" data-src="/brand.config.js" defer></script><script src="/build/s/marketing-7e84828d87.js" data-src="/marketing.js" defer></script>
 <!-- build:modules (written by `npm run build`, do not edit) -->
 <link rel="modulepreload" href="/build/chunks/chunk-424MHUYU.js">
@@ -16,20 +16,20 @@
 <link rel="modulepreload" href="/build/chunks/chunk-J7GNHM6A.js">
 <link rel="modulepreload" href="/build/chunks/chunk-JIARMQYQ.js">
 <link rel="modulepreload" href="/build/chunks/chunk-MOPK5FDT.js">
-<link rel="prefetch" href="/build/account/account-C3UCZHXY.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/account/account-WYK34NTO.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-45EFTPJD.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-6Q6ZPGKD.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/chunks/chunk-6WAVCXYA.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-BNZBBL3Y.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-QDCEJBIU.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-QTCBJ226.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/chunks/chunk-XZGORVV6.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/friends/friends-JFY5USIM.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/friends/friends-5ZVG3ZMU.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/inbox/inbox-HO27446K.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/lobby/lobby-MOX2QRKZ.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/profile/profile-XB2APOTE.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/profile/profile-6K4W6KPQ.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/settings/settings-ZBFTIAV2.js" as="script" crossorigin>
-<script type="module" src="/build/account-ui-SMS4A2K3.js"></script>
-<script type="module" src="/build/tournaments/tournaments-BNVOAYCY.js"></script>
+<script type="module" src="/build/account-ui-PLVRKOPR.js"></script>
+<script type="module" src="/build/tournaments/tournaments-EXIUR5EB.js"></script>
 <script type="module" src="/build/site-nav-KUZMJCDE.js" blocking="render"></script>
 <!-- /build:modules -->
 <link rel="stylesheet" href="/build/s/site-nav-cb673ad970.css" data-src="/site-nav.css">
@@ -61,10 +61,13 @@
 <section aria-label="Tournament list">
 <div class="tour-filters">
 <input type="search" id="search" class="tour-search" placeholder="Search tournaments" aria-label="Search tournaments">
-<div class="tour-tabs" role="tablist" aria-label="Show">
-<button type="button" role="tab" data-tab="upcoming" aria-selected="true">Upcoming</button>
-<button type="button" role="tab" data-tab="live" aria-selected="false">Live</button>
-<button type="button" role="tab" data-tab="finished" aria-selected="false">Finished</button>
+<div class="tour-filter">
+<button type="button" class="tour-filter-btn" id="filter-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="filter-menu"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="visually-hidden">Show: </span><span id="filter-label">Upcoming</span></button>
+<div class="tour-filter-menu" id="filter-menu" role="listbox" aria-label="Show" hidden>
+<button type="button" role="option" data-tab="upcoming" aria-selected="true"><i aria-hidden="true"></i>Upcoming</button>
+<button type="button" role="option" data-tab="live" aria-selected="false"><i aria-hidden="true"></i>Live</button>
+<button type="button" role="option" data-tab="finished" aria-selected="false"><i aria-hidden="true"></i>Finished</button>
+</div>
 </div>
 </div>
 <table class="tour-table">
@@ -83,6 +86,11 @@
 <h3 id="board-title">Weekly leaderboard</h3>
 <p class="tour-card-note" id="board-note">Points from this week’s Nightly 7s. Resets every Monday.</p>
 <ol class="tour-list" id="board"></ol>
+</section>
+<section class="tour-card tour-chat" aria-labelledby="tchat-title">
+<h3 id="tchat-title">Tonight’s tournament chat</h3>
+<p class="tour-card-note">Resets at midnight Pacific.</p>
+<div id="tchat"></div>
 </section>
 <section class="tour-card tour-links" aria-label="More">
 <a class="text-link" href="/tournaments/rules/">Nightly 7 rules <span aria-hidden="true">↗</span></a>

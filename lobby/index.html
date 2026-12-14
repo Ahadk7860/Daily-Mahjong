@@ -6,7 +6,7 @@
 <meta name="description" content="Play Hong Kong or American Mahjong online at Cloud Mahjong: a table with people, practice against bots, or a free tournament.">
 <title>Play — Cloud Mahjong</title>
 <link rel="preload" as="image" type="image/avif" imagesrcset="/assets/lobby/table-3d-720.441053bf.avif 720w, /assets/lobby/table-3d-1280.76ff7376.avif 1280w, /assets/lobby/table-3d-1920.f80f38f4.avif 1920w" imagesizes="(min-width: 900px) 56vw, 100vw" fetchpriority="high">
-<link rel="stylesheet" href="/build/s/marketing-7091f157be.css" data-src="/marketing.css"><link rel="stylesheet" href="/build/s/storefront-15be2c6281.css" data-src="/storefront.css"><link rel="stylesheet" href="/build/s/ui-1de9c0bb38.css" data-src="/ui.css"><link rel="stylesheet" href="/build/s/account-ui-ee880ca40a.css" data-src="/account-ui.css"><link rel="stylesheet" href="/build/s/lobby/lobby-69c0d6d33d.css" data-src="/lobby/lobby.css">
+<link rel="stylesheet" href="/build/s/marketing-7091f157be.css" data-src="/marketing.css"><link rel="stylesheet" href="/build/s/storefront-15be2c6281.css" data-src="/storefront.css"><link rel="stylesheet" href="/build/s/ui-1de9c0bb38.css" data-src="/ui.css"><link rel="stylesheet" href="/build/s/account-ui-ee880ca40a.css" data-src="/account-ui.css"><link rel="stylesheet" href="/build/s/lobby/lobby-5035970214.css" data-src="/lobby/lobby.css">
 <script src="/build/s/brand.config-d9863a2290.js" data-src="/brand.config.js" defer></script><script src="/build/s/marketing-7e84828d87.js" data-src="/marketing.js" defer></script>
 <!-- build:modules (written by `npm run build`, do not edit) -->
 <link rel="modulepreload" href="/build/chunks/chunk-424MHUYU.js">
@@ -16,20 +16,20 @@
 <link rel="modulepreload" href="/build/chunks/chunk-J7GNHM6A.js">
 <link rel="modulepreload" href="/build/chunks/chunk-JIARMQYQ.js">
 <link rel="modulepreload" href="/build/chunks/chunk-QTCBJ226.js">
-<link rel="prefetch" href="/build/account/account-C3UCZHXY.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/account/account-WYK34NTO.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-45EFTPJD.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-6Q6ZPGKD.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/chunks/chunk-6WAVCXYA.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-BNZBBL3Y.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-DLJSZ2NS.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-MOPK5FDT.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-QDCEJBIU.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/chunks/chunk-XZGORVV6.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/friends/friends-JFY5USIM.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/friends/friends-5ZVG3ZMU.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/inbox/inbox-HO27446K.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/profile/profile-XB2APOTE.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/profile/profile-6K4W6KPQ.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/settings/settings-ZBFTIAV2.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/tournaments/tournaments-BNVOAYCY.js" as="script" crossorigin>
-<script type="module" src="/build/account-ui-SMS4A2K3.js"></script>
+<link rel="prefetch" href="/build/tournaments/tournaments-EXIUR5EB.js" as="script" crossorigin>
+<script type="module" src="/build/account-ui-PLVRKOPR.js"></script>
 <script type="module" src="/build/lobby/lobby-MOX2QRKZ.js"></script>
 <script type="module" src="/build/site-nav-KUZMJCDE.js" blocking="render"></script>
 <!-- /build:modules -->
@@ -43,10 +43,12 @@
 </header>
 <aside class="status-line" aria-label="Tonight’s tournament"><p><a href="/tournaments/"><i aria-hidden="true"></i><span data-status-text>Nightly 7 tonight at 7 PM Pacific</span> <u>See tournaments</u></a></p></aside>
 <main class="lobby-main section-shell">
+<div class="lobby-show">
+<div class="lobby-tonight-card" data-tonight-card hidden></div>
 <figure class="lobby-stage"><picture><source type="image/avif" srcset="/assets/lobby/table-3d-720.441053bf.avif 720w, /assets/lobby/table-3d-1280.76ff7376.avif 1280w, /assets/lobby/table-3d-1920.f80f38f4.avif 1920w" sizes="(min-width: 900px) 56vw, 100vw"><img src="/assets/lobby/table-3d-1280.1faf08d6.webp" srcset="/assets/lobby/table-3d-720.50cb6402.webp 720w, /assets/lobby/table-3d-1280.1faf08d6.webp 1280w, /assets/lobby/table-3d-1920.3e5ef174.webp 1920w" sizes="(min-width: 900px) 56vw, 100vw" width="1280" height="800" alt="Our 3D table mid-game: the four walls, discards in the middle and your hand of tiles at the front" fetchpriority="high" decoding="async"></picture></figure>
+</div>
 <section class="lobby-pick" aria-labelledby="lobby-title">
 <h1 id="lobby-title">Play</h1>
-<div class="lobby-tonight-card" data-tonight-card hidden></div>
 <fieldset class="game-switch">
 <legend>Which game?</legend>
 <label title="Hong Kong Mahjong"><input type="radio" name="game" value="hong-kong" checked><span class="game-tile" aria-hidden="true" lang="zh-HK">東</span><b>Hong Kong</b></label>
@@ -56,7 +58,7 @@
 <li class="is-main"><a href="/play/?quick" data-hk="/play/?quick" data-am="/american/play/?new"><img src="/assets/icons/online.796fc809.webp" alt="" width="64" height="64"><span><b>Play online</b><small>Real players, live tables.</small></span><span class="go" aria-hidden="true">›</span></a></li>
 <li><a href="/play/" data-hk="/play/" data-am="/american/play/"><img src="/assets/icons/bots.69814603.webp" alt="" width="64" height="64"><span><b>Play bots</b><small>Practice, easy to master.</small></span><span class="go" aria-hidden="true">›</span></a></li>
 <li><a href="/tournaments/" data-hk="/tournaments/" data-am="/american/tournaments/"><img src="/assets/icons/tournaments.9997f67e.webp" alt="" width="64" height="64"><span><b>Tournaments</b><small data-hk="Nightly Prize Tournament at 7PM PT" data-am="One-hour American arena, free.">Nightly Prize Tournament at 7PM PT</small></span><span class="go" aria-hidden="true">›</span></a></li>
-<li><a href="/learn/hong-kong/" data-hk="/learn/hong-kong/" data-am="/american/card/"><img src="/assets/icons/learn.30a31808.webp" alt="" width="64" height="64"><span><b data-hk="Learn to play" data-am="The card">Learn to play</b><small data-hk="The basics in ten minutes." data-am="All 43 winning hands.">The basics in ten minutes.</small></span><span class="go" aria-hidden="true">›</span></a></li>
+<li><a href="/play/?guide" data-hk="/play/?guide" data-am="/american/card/"><img src="/assets/icons/learn.30a31808.webp" alt="" width="64" height="64"><span><b data-hk="Learn to play" data-am="The card">Learn to play</b><small data-hk="The basics in ten minutes." data-am="All 43 winning hands.">The basics in ten minutes.</small></span><span class="go" aria-hidden="true">›</span></a></li>
 </ul>
 </section>
 </main>

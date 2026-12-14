@@ -1,5 +1,5 @@
 /* The Play page (/lobby/): three ways to play beside a picture of our real 3D table. */
-.lobby-main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:48px;align-items:center;padding-top:56px;padding-bottom:80px}
+.lobby-main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:48px;align-items:start;padding-top:56px;padding-bottom:80px}
 .lobby-pick h1{font-size:var(--fs-40,40px);line-height:1.1;margin:0 0 8px}
 .lobby-pick>p{color:#c5d1c6;margin:0 0 24px}
 .lobby-options{list-style:none;margin:0;padding:0;display:grid;gap:14px}
@@ -53,3 +53,20 @@
 .lobby-tonight-actions .text-link{font-size:14px;padding:6px 0}
 .lobby-tonight-card[hidden],.lobby-tonight-card [hidden]{display:none}
 @media(max-width:520px){.lobby-tonight-card img{width:100%;opacity:.4}.lobby-tonight-card:after{background:linear-gradient(90deg,#172a21 10%,#172a21aa)}.lobby-tonight-actions .button{flex:1 1 100%}}
+
+/* 14 Dec: the Nightly 7 sits as a long banner across the top of the table picture (left column). */
+.lobby-show{display:grid;gap:16px;min-width:0}
+.lobby-show .lobby-tonight-card{margin:0;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 28px;padding:20px 26px}
+.lobby-show .lobby-tonight-card>div:nth-of-type(1){min-width:0}
+.lobby-show .lobby-tonight-card p{max-width:none}
+.lobby-show .lobby-tonight-card img{width:46%}
+.lobby-show .lobby-tonight-actions{flex-direction:column;align-items:stretch;gap:8px;text-align:center}
+.lobby-pick{padding-top:4px}
+@media(max-width:1180px){
+  .lobby-show .lobby-tonight-card{grid-template-columns:1fr}
+  .lobby-show .lobby-tonight-actions{flex-direction:row;align-items:center;text-align:left}
+}
+@media(max-width:899px){.lobby-show{order:1}}
+.lobby-show .lobby-tonight-card:after{background:linear-gradient(90deg,#172a21 38%,#172a21d9 62%,#172a21b8)}
+.lobby-show .lobby-tonight-actions .text-link{text-shadow:0 1px 3px #000}
+.lobby-pick h1{margin-bottom:18px}
