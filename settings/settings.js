@@ -8,7 +8,7 @@
 
 import { el, setStatus, guardUnsaved, hasSavedSession } from '/account/dom.js';
 import { languageSwitch } from '/i18n.js';
-import { signInCard, prizeCard, sessionCard } from '/account/account-cards.js';
+import { signInCard, prizeCard, sessionCard, membershipCard } from '/account/account-cards.js';
 import { SETTING_DEFAULTS, SETTING_CHOICES, normalizeSettings, changedSettings, toStored,
          toAccountSettings, pickSettings } from '/account/form-model.js';
 
@@ -206,7 +206,7 @@ async function showAccount(account) {
     accountChecks.clear();
     const ctx = { account, profile, unsaved: accountChecks, redraw: draw };
     accountBox.replaceChildren(el('h2', { class: 'settings-group-title' }, 'Account'),
-      signInCard({ ...ctx, user: account.auth.state().user }), prizeCard(ctx), sessionCard(ctx));
+      membershipCard(ctx), signInCard({ ...ctx, user: account.auth.state().user }), prizeCard(ctx), sessionCard(ctx));
   };
   draw();
   accountBox.hidden = false;

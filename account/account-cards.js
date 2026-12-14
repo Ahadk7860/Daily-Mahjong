@@ -215,3 +215,29 @@ export function sessionCard({ account, unsaved }) {
     el('p', { class: 'field-hint' }, 'To close your account and delete your data, email ',
       el('a', { class: 'text-link', href: `mailto:${CONTACT}?subject=Close%20my%20account` }, CONTACT), '.'));
 }
+
+// Membership (AI coach + tournaments): status, and Stripe's own page to change card, switch plan or
+// cancel. Players without one are offered the free week.
+export function membershipCard({ account }) {
+  const status = statusLine();
+  const body = el('div', {}, el('p', { class: 'acct-card-note' }, 'Loading…'));
+  const day = (iso) => (iso ? new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(iso)) : '');
+  const PLAN = { monthly: 'Monthly', yearly: 'Yearly' };
+  account.membership.get().then((m) => {
+    const lines = [];
+    if (m.status === 'trialing') lines.push(`Free week${m.plan ? ` (${PLAN[m.plan]} plan)` : ''}. ${m.cancelAtPeriodEnd ? 'Ends' : 'Your first charge is on'} ${day(m.trialEnd ?? m.periodEnd)}.`);
+    else if (m.isMember) lines.push(`${PLAN[m.plan] ?? 'Active'} membership. ${m.cancelAtPeriodEnd ? 'Ends' : 'Renews'} on ${day(m.periodEnd)}.`);
+    else if (m.status === 'past_due') lines.push('Your last payment did not go through. Update your card to keep your membership.');
+    else lines.push(m.trialAvailable ? 'AI coach and every tournament. Your first week is free.' : 'AI coach and every tournament.');
+    const manage = el('button', { class: 'button button-outline', type: 'button' }, 'Manage billing');
+    manage.addEventListener('click', async () => {
+      manage.disabled = true; manage.textContent = 'Opening…';
+      try { location.assign((await account.membership.portal({ returnTo: '/settings/#account' })).url); }
+      catch (error) { setStatus(status, 'error', error?.message ?? 'Billing did not open. Try again.'); manage.disabled = false; manage.textContent = 'Manage billing'; }
+    });
+    const join = el('a', { class: 'button button-jade', href: '/welcome/?offer&next=%2Fsettings%2F' }, m.trialAvailable ? 'Start your free week' : 'Become a member');
+    body.replaceChildren(el('p', { class: 'acct-card-note' }, ...lines),
+      el('div', { class: 'acct-actions' }, m.isMember || m.status === 'past_due' ? null : join, m.hasBilling ? manage : null, status));
+  }).catch(() => body.replaceChildren(el('p', { class: 'acct-card-note' }, 'Membership details did not load. Refresh to try again.')));
+  return el('section', { class: 'acct-card', 'aria-labelledby': 'card-membership' }, el('h2', { id: 'card-membership' }, 'Membership'), body);
+}

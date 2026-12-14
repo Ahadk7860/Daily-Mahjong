@@ -46,3 +46,37 @@ One-time setup:
 
 Limits: 30 questions an hour per login, 6 query rounds per question, 500 rows and 5 seconds per
 query, and the monthly cap above. Each question and its cost is logged in `app.dashboard_ask_log`.
+
+## billing
+
+The Cloud Mahjong membership (AI coach + tournaments, first week free, then monthly or yearly) on
+Stripe. The welcome page (`/welcome/`) and Settings > Account call it; Stripe's webhook calls
+`/functions/v1/billing/webhook`. Players' status lives in `public.memberships`
+(migration `20261215000000_memberships.sql`). Stripe is used for this subscription only, never for
+paid entry with cash prizes.
+
+One-time setup (per Stripe mode; the sandbox first, then live):
+
+1. In Stripe, the product "Cloud Mahjong Membership" has two prices with the lookup keys
+   `cm_member_monthly` and `cm_member_yearly`. The function finds prices by these keys, so a price
+   change is: add a new price in Stripe, move the lookup key to it (and update `PLANS` in
+   `lib/account/membership.js`, which is only what the page shows).
+2. Save the Stripe secret key and deploy (or paste `billing/index.ts` into the dashboard editor as a
+   function named `billing`, with "Verify JWT" off):
+   ```sh
+   supabase secrets set STRIPE_SECRET_KEY=sk_test_...
+   supabase functions deploy billing --no-verify-jwt
+   ```
+   (The player's own token is checked inside the function; Stripe's webhook calls carry none.)
+3. In Stripe > Developers > Webhooks, add the endpoint
+   `https://jmrtabokpufywnqryojw.supabase.co/functions/v1/billing/webhook` with the events
+   `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`,
+   `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`. No signing secret is
+   needed: the function reads every event back from Stripe with the secret key.
+4. In Stripe > Settings > Billing > Customer portal, turn the portal on (cancel, switch plan,
+   update card) so "Manage billing" works.
+5. When checkout works end to end, require membership for tournament entry:
+   `update app.config set membership_required = true;` (set it back to `false` to open entry to all).
+
+Going live: repeat 2 to 4 with the live secret key in Stripe's live mode (copy the product and
+prices to live and give them the same lookup keys).
