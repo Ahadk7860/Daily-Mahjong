@@ -99,5 +99,5 @@ export interface AmView {
   seed?: number | string;
 }
 
-export interface AmHandSetup { dealer: number; scores: number[]; handCount: number }
+export interface AmHandSetup { dealer: number; scores: number[]; handCount: number; charleston?: false }   // charleston: false when the hand was played without one
 export interface AmHandLog { v: string; variant: 'american'; seed: number | string; setup: AmHandSetup; actions: [p: number, action: AmAction][] }

@@ -22,6 +22,20 @@ export const TAGS = Object.freeze({
   'empty-claim': ['Claims that did not help', 'Only claim when it brings you closer to winning. Otherwise you show your hand for nothing.'],
   'opened-hand': ['Opened the hand early', 'A concealed hand is worth an extra faan, which doubles the payout. Stay closed unless a claim brings you close to ready.'],
   kong: ['Costly kongs', 'A kong takes four tiles out of your hand. Check they are not needed for a run first.'],
+  // American hands (packages/engine/src/american/review.ts)
+  'am-slower': ['Slow discards', 'Before you throw, pick the one or two card hands you are nearest to. Throw a tile neither of them uses.'],
+  'am-fewer-hands': ['Closed off other hands', 'Early on, keep tiles that two or three nearby hands share. Throw the tile only one hand wants.'],
+  'am-threw-joker': ['Threw a joker', 'A joker stands in for any tile in a pung, kong or quint. Keep it unless your hand is all pairs and singles.'],
+  'am-danger': ['Dangerous discards', 'When a player shows two or more exposures and you are far from Mahjong, throw tiles their exposures do not point to.'],
+  'am-missed-call': ['Missed calls', 'A call that brings an exposed hand closer is usually right once you have chosen your hand.'],
+  'am-empty-call': ['Calls that did not help', 'A call locks you into hands with that exposure. Only call when it brings you closer to Mahjong.'],
+  'am-joker-waste': ['Spent jokers early', 'Call with your natural tiles first. Each joker you hold back can finish another group later.'],
+  'am-missed-joker': ['Missed joker trades', 'On your turn, check every exposure for a joker you can trade a matching tile for. It is a free joker.'],
+  'am-bad-trade': ['Costly joker trades', 'Do not trade away a tile your hand needs as a pair or single. Jokers cannot stand in for those.'],
+  'am-passed-needed': ['Passed tiles you needed', 'In the Charleston, find your nearest hands first, then pass tiles none of them use.'],
+  'am-passed-useful': ['Passed the wrong tiles', 'Pass the tiles the fewest nearby hands want. Keep pairs and tiles that fit two or more hands.'],
+  'am-broke-pair': ['Broke a pair', 'Jokers cannot make a pair. In the Charleston, keep pairs your nearest hands need.'],
+  'am-second': ['The second Charleston', 'Vote for more passing when you are five or more tiles from any hand. Stop when your hand is already taking shape.'],
 });
 
 const SLIPS = ['inaccuracy', 'mistake', 'blunder'];
@@ -33,8 +47,13 @@ export function summarize(review) {
     if (!SLIPS.includes(d.grade)) continue;
     for (const t of d.tags) if (TAGS[t]) tags[t] = (tags[t] ?? 0) + 1;
   }
-  return { accuracy: review.accuracy, n: review.decisions.length, counts: review.counts, result: review.result, away: review.tilesFromWin, summary: review.summary, tags };
+  const sum = { accuracy: review.accuracy, n: review.decisions.length, counts: review.counts, result: review.result, away: review.tilesFromWin, summary: review.summary, tags };
+  if (review.variant === 'american') sum.variant = 'american';
+  return sum;
 }
+
+/** Whether a kept hand was an American game (its log says so). */
+export const isAmerican = (entry) => entry?.log?.variant === 'american' || entry?.sum?.variant === 'american';
 
 export const slipCount = (sum) => SLIPS.reduce((n, g) => n + (sum.counts?.[g] ?? 0), 0);
 
@@ -148,7 +167,7 @@ export function hookText(sum) {
   const slips = slipCount(sum), r = sum.result ?? {}, n = sum.away;
   const moves = `${slips} move${slips === 1 ? '' : 's'}`;
   if (r.won) {
-    return { title: `You won with ${r.faan} faan. Could it have been bigger?`,
+    return { title: sum.variant === 'american' ? 'You made Mahjong. Could it have come sooner?' : `You won with ${r.faan} faan. Could it have been bigger?`,
       line: slips ? `Would you like to learn more? Your coach found ${moves} you could have played better.` : 'Would you like to learn more? See why each of your moves was right.' };
   }
   // "Only X tiles from winning" is a hook when X is small. Further away, lead with what the coach found.
@@ -164,6 +183,12 @@ export function hookText(sum) {
 export function resultText(entry) {
   const r = entry.sum.result ?? {};
   const name = (p) => entry.names?.[p] ?? 'An opponent';
+  if (isAmerican(entry)) {
+    if (r.won) return `Mahjong, ${r.hand ?? 'card hand'}${r.jokerless ? ', no jokers' : ''}`;
+    if (r.type === 'draw') return 'Wall game';
+    if (r.dealtIn) return `Threw ${name(r.winner)}'s Mahjong tile`;
+    return `${name(r.winner)} made Mahjong`;
+  }
   if (r.won) return `Won, ${r.faan} faan`;
   if (r.type === 'draw') return 'Drawn hand';
   if (r.dealtIn) return `Dealt in to ${name(r.winner)}`;

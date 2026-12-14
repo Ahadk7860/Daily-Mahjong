@@ -118,7 +118,7 @@ export class AmericanGame {
       this.commit = null;
       rand = () => this.rand();
     }
-    this.setup = { dealer: this.dealer, scores: this.scores.slice(), handCount: this.handCount };
+    this.setup = { dealer: this.dealer, scores: this.scores.slice(), handCount: this.handCount, ...(this.charlestonOn ? {} : { charleston: false }) };
     this.log = [];
     const shuffled = (): number[] => {
       const a = Array.from({ length: AM_TILES }, (_, i) => i);
@@ -552,7 +552,7 @@ export class AmericanGame {
   }
 
   static fromLog(log: AmHandLog): AmericanGame {
-    const g = new AmericanGame({ seed: log.seed, dealer: log.setup.dealer });
+    const g = new AmericanGame({ seed: log.seed, dealer: log.setup.dealer, charleston: log.setup.charleston !== false });
     g.scores = log.setup.scores.slice();
     g.handCount = log.setup.handCount;
     g.startHand(log.seed);

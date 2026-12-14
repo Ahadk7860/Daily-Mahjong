@@ -558,6 +558,7 @@ async function play(ev) {
       audit.results.push({ type: r.type, winner: r.winner ?? null, hand: r.hand ?? null, deltas: r.deltas });
       if (r.type === 'win') { callout('Mahjong!', `${name(r.winner)} ${r.winner === HUMAN ? 'win' : 'wins'}`); sound.play('win', { seat: rel(r.winner) }); }
       else { callout('Wall game', 'Nobody wins this hand'); sound.play('reveal'); }
+      coachHand = driver instanceof AmLocalDriver && !AUTO ? coachAfter(driver.table.game.handLog()) : null;
       await pause(1100);
       showResult();
       if (MAX_HANDS && audit.hands >= MAX_HANDS && !ROOM) audit.done = true;
@@ -617,6 +618,16 @@ async function pump() {
   }
 }
 
+// The coach grades each hand played against the house and offers its review in the result dialog.
+// Its code (coach/after-hand.js, american/rules/review.js) is fetched when the first hand ends, not before.
+let coachHand = null;
+function coachAfter(log) {
+  const hand = { log, seat: HUMAN, names: [0, 1, 2, 3].map(p => (p === HUMAN ? 'You' : name(p))), level: settings.skill };
+  return import('/coach/after-hand.js')
+    .then(async m => ({ m, hand: await m.reviewFinishedHand(hand) }))
+    .catch(e => { console.warn('[coach]', e); return null; });
+}
+
 // ---- The result of a hand ----
 function showResult() {
   const r = game.result;
@@ -648,6 +659,11 @@ function showResult() {
     const d = r.deltas[p];
     const td = add('td', `${d > 0 ? '+' : ''}${d}  (${game.scores[p]})`, tr);
     td.className = d > 0 ? 'plus' : d < 0 ? 'minus' : '';
+  }
+  if (coachHand) {
+    // "Would you like to learn more?": the coach's strip arrives once the hand is graded.
+    const slot = add('div'), mine = coachHand;
+    mine.then(c => { if (c?.hand && mine === coachHand) slot.replaceWith(c.m.coachTeaser(c.hand, () => c.m.openCoach(c.hand, { beforeLeave: saveSolo }))); });
   }
   if (game.seed != null) {
     const fair = add('details');

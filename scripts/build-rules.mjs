@@ -22,6 +22,9 @@ const bundles = [
     alias: { '@daily-mahjong/engine': './engine.js' }, external: ['./engine.js'] },
   // The American test site (/american/): its own engine file, so the Hong Kong pages carry none of it.
   { out: 'american/rules/engine.js', entry: 'packages/engine/src/american/bundle.ts', from: 'packages/engine/src and packages/engine/src/american', target: 'es2020' },
+  // The coach's review of American hands, on top of the American engine file.
+  { out: 'american/rules/review.js', entry: 'packages/engine/src/american/review.ts', from: 'packages/engine/src/american/review.ts', target: 'es2020',
+    alias: { '@daily-mahjong/engine/american': './engine.js' }, external: ['./engine.js'] },
   { out: 'american/play/host.js', entry: 'packages/server/src/american-host-bundle.ts', from: 'packages/server/src (american.ts, peer.ts, lobby.ts, room.ts)', target: 'es2020',
     alias: { '@daily-mahjong/engine': '../rules/engine.js', '@daily-mahjong/engine/american': '../rules/engine.js' }, external: ['../rules/engine.js'] },
   { out: 'admin/money.js', entry: 'packages/server/src/admin-bundle.ts', from: 'packages/payouts/src and packages/server/src/settle.ts', target: 'es2022' },

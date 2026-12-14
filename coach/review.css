@@ -179,3 +179,16 @@ dialog.cr-dialog.rp-dialog{width:min(1280px,98vw);max-width:98vw;max-height:96vh
   .rp-controls .rp-reveal{margin-left:0}.rp-count{min-width:96px}
   .rp-me .rp-melds .rp-tile{width:26px}
 }
+
+/* American hands (coach/am-view.js): lines from the card, and what the reading cannot see. */
+.am-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
+.am-pat{font:600 15px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.03em;display:inline-flex;flex-wrap:wrap;gap:0 8px}
+.am-line small{color:var(--cr-soft);font-size:12.5px}
+.am-sa{color:#8fc2ff}.am-sb{color:#86e0a8}.am-sc{color:#ff9b93}.am-sn{color:var(--cr-ink)}
+.am-near{display:grid;gap:4px;margin:10px 0 2px;padding:8px 10px;border-radius:10px;background:#0f1c16;border:1px solid var(--cr-line)}
+.am-near>b{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--cr-soft)}
+.am-plan p{margin:6px 0 2px}
+.am-limits{margin-top:8px!important;font-size:13px!important;color:var(--cr-soft)!important;max-width:78ch}
+.am-board .rp-tile{aspect-ratio:206/268;background:none}
+.cr-tile[src*="/american/"]{aspect-ratio:206/268;background:none}
+.cr-move .cr-offer{flex-wrap:wrap}

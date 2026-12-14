@@ -8,14 +8,18 @@ import { resolveConfig } from '../lib/account/config.js';
 import { sessionToken, offerUrl } from './access.js';
 import { loadHands, overview } from './store.js';
 import { el } from './review-view.js';
+import { coachGame } from './games.js';
 
 const MAX_HANDS = 8;
 
 /** Fact sheets for the newest hands, plus the picture across all of them. `focus` is the hand being looked at. */
 export async function coachContext({ focus = null, hands = loadHands() } = {}) {
-  const { reviewHand, reviewFacts } = await import('/rules/review.js');
+  const shown = [focus, ...hands.filter((h) => h.id !== focus?.id).slice(0, MAX_HANDS)].filter(Boolean);
+  const games = new Map();
+  for (const h of shown) { const key = h.log?.variant === 'american'; if (!games.has(key)) games.set(key, await coachGame(h.log)); }
   const sheet = (h) => {
-    try { return { played: h.at, ...reviewFacts(reviewHand(h.log, h.seat, h.names), h.names) }; } catch { return null; }
+    const g = games.get(h.log?.variant === 'american');
+    try { return { played: h.at, ...(g.american ? {} : { game: 'Hong Kong mahjong' }), ...g.facts(g.review(h.log, h.seat, h.names), h.names) }; } catch { return null; }
   };
   const o = overview(hands);
   return {
