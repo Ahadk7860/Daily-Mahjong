@@ -90,7 +90,7 @@ function shell({ eyebrow, title, lead, step = null, wide = false }, ...body) {
   card.classList.toggle('join-card-wide', wide);
   const inner = el('div', { class: 'join-step' },
     step == null ? el('img', { class: 'join-logo', src: '/assets/branding/c2/logo-160.d35c7ce938.png', alt: '', width: 56, height: 56 }) : progress(step),
-    el('p', { class: 'eyebrow' }, eyebrow),
+    eyebrow ? el('p', { class: 'eyebrow' }, eyebrow) : null,
     el('h1', { class: 'join-title' }, title),
     lead ? el('p', { class: 'join-lead' }, lead) : null,
     ...body,
@@ -137,7 +137,6 @@ function appleMark() {
 
 function renderStart() {
   const signup = mode === 'signup';
-  const where = destination(next);
 
   const google = el('button', { class: 'button account-wide join-provider', type: 'button' }, googleMark(), 'Continue with Google');
   google.addEventListener('click', busy(google, 'Opening Google…', async () => {
@@ -169,13 +168,9 @@ function renderStart() {
     onclick: () => { emailOpen = true; notice = null; renderStart(); } }, 'Continue with Email');
 
   shell({
-    eyebrow: signup ? 'WELCOME TO THE HOUSE' : 'WELCOME BACK',
     title: signup ? 'Create your Cloud Mahjong account' : 'Log in to Cloud Mahjong',
-    lead: signup
-      ? 'Free, and no password, ever. Play, open rooms with friends and enter the Nightly 7.'
-      : 'Pick how you signed up. By email, we send you a 6-digit code.',
+    lead: signup ? null : 'Pick how you signed up. By email, we send you a 6-digit code.',
   },
-  where ? el('p', { class: 'join-back' }, `You will go straight back to ${where} once you are in.`) : null,
   el('div', { class: emailOpen ? 'join-email-open' : null }, emailOpen ? form : openEmail),
   el('p', { class: 'account-or' }, 'OR'),
   google, apple,
@@ -425,7 +420,7 @@ function renderDone() {
   const name = profile?.displayName;
   const go = el('a', { class: 'button button-jade account-wide', href: where ? next : '/tournaments/' },
     where ? `Continue to ${where}` : 'Join your first tournament for free');
-  shell({ eyebrow: 'WELCOME TO THE HOUSE', title: name ? `Welcome, ${name}.` : 'Welcome to the house.' },
+  shell({ title: name ? `You're in, ${name}.` : "You're in." },
     el('div', { class: 'join-celebrate', 'aria-hidden': 'true' },
       ['winds-east', 'dragons-red', 'dots-5', 'bamboo-1', 'characters-8'].map((t, i) =>
         el('img', { src: `/tiles/${t}.webp`, alt: '', width: 48, height: 64, style: `--i:${i}` }))),

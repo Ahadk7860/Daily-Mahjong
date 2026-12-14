@@ -219,7 +219,7 @@ function shell(eyebrow, title, ...body) {
   return [
     el('button', { class: 'dialog-close', 'aria-label': 'Close', onclick: () => dialog.close() }, '×'),
     el('span', { class: 'brand-seal', lang: 'zh-HK' }, '東'),
-    el('p', { class: 'eyebrow' }, eyebrow),
+    eyebrow ? el('p', { class: 'eyebrow' }, eyebrow) : null,
     el('h2', { id: 'account-title' }, title),
     ...body,
     notice ? el('p', { class: `account-notice account-notice-${notice.kind}`, role: 'status' }, notice.text) : null,
@@ -285,7 +285,7 @@ function renderSignIn() {
 
   // Same order as the sign-up page: email first, then Google and Apple.
   dialog.replaceChildren(...shell(
-    signup ? 'WELCOME TO THE HOUSE' : 'WELCOME BACK',
+    signup ? null : 'WELCOME BACK',
     signup ? 'Create your account' : 'Log in to Cloud Mahjong',
     el('p', {}, signup
       ? 'You need a free account to play. It takes a minute, and there is no password.'

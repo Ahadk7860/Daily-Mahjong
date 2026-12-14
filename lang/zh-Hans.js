@@ -1290,6 +1290,7 @@ export default {
   "Play the Nightly 7 tonight to keep it going.": "今晚打 Nightly 7，保持连续纪录。",
   "Play the Nightly 7 to light the first box.": "打一场 Nightly 7，点亮第一格。",
   // Sign-up v2 (6-digit email code)
+  "You're in.": "你已加入。",
   "Email me a code": "把验证码发到我的邮箱",
   "Log in with Google, or we will email you a 6-digit code.": "用 Google 登录，或者我们把 6 位验证码发到你的邮箱。",
   "You need a free account to play. It takes a minute, and there is no password.": "需要免费账户才能玩。一分钟完成，无需密码。",
