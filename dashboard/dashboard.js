@@ -390,7 +390,18 @@ const ICONS = {
   ask: '<path d="M4 5.5A2 2 0 0 1 6 3.5h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-4.5 4v-4H6a2 2 0 0 1-2-2z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
   logout: '<path d="M14 4.5h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/>',
+  collapse: '<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M9 4v16M15.5 9.5 13 12l2.5 2.5"/>',
+  expand: '<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M9 4v16M13 9.5l2.5 2.5-2.5 2.5"/>',
 };
+// The side bar shows labels unless the person collapsed it (remembered on this device).
+const NAV_KEY = 'cm:dash:nav';
+const navOpen = () => { try { return localStorage.getItem(NAV_KEY) !== 'closed'; } catch { return true; } };
+function toggleNav() {
+  const open = !navOpen();
+  try { localStorage.setItem(NAV_KEY, open ? 'open' : 'closed'); } catch { /* private mode: this page only */ }
+  document.querySelector('.layout')?.classList.toggle('nav-open', open);
+  document.querySelector('.rail')?.replaceWith(rail());
+}
 const SECTIONS = [
   ['overview', 'Overview'], ['players', 'Players'], ['sessions', 'Sessions'], ['clicks', 'Clicks'],
   ['funnel', 'Funnel and channels'], ['play', 'Play'], ['ads', 'Ads'], ['ask', 'Ask'],
@@ -473,11 +484,15 @@ function rail() {
   const top = el('div', { class: 'rail-top' }, el('a', { class: 'rail-logo', href: '#overview', 'aria-label': 'Cloud Mahjong dashboard' }, 'CM'));
   for (const [key, label] of SECTIONS) {
     const current = state.section === key || (key === 'players' && state.section === 'player') || (key === 'sessions' && state.section === 'session');
-    top.append(el('a', { href: `#${key}`, class: `rail-item${PHONE_BAR.includes(key) ? ' phone' : ''}`, 'aria-current': current ? 'page' : null, 'aria-label': label, 'data-label': label }, icon(key)));
+    top.append(el('a', { href: `#${key}`, class: `rail-item${PHONE_BAR.includes(key) ? ' phone' : ''}`, 'aria-current': current ? 'page' : null, 'aria-label': label, 'data-label': label }, icon(key), el('span', { class: 'rail-label' }, label)));
   }
+  const open = navOpen();
   const bottom = el('div', { class: 'rail-bottom' },
-    el('a', { href: '#settings', class: 'rail-item', 'aria-current': state.section === 'settings' ? 'page' : null, 'aria-label': 'Security and data health', 'data-label': 'Security and data health' }, icon('settings')),
-    el('button', { type: 'button', class: 'rail-item', onclick: logout, 'aria-label': 'Log out', 'data-label': 'Log out' }, icon('logout')));
+    el('a', { href: '#settings', class: 'rail-item', 'aria-current': state.section === 'settings' ? 'page' : null, 'aria-label': 'Security and data health', 'data-label': 'Security and data health' }, icon('settings'), el('span', { class: 'rail-label' }, 'Security and health')),
+    el('button', { type: 'button', class: 'rail-item', onclick: logout, 'aria-label': 'Log out', 'data-label': 'Log out' }, icon('logout'), el('span', { class: 'rail-label' }, 'Log out')),
+    el('button', { type: 'button', class: 'rail-item rail-toggle', onclick: toggleNav, 'aria-expanded': String(open),
+      'aria-label': open ? 'Collapse side bar' : 'Expand side bar', 'data-label': open ? 'Collapse' : 'Expand', 'data-track': 'Side bar toggle' },
+      icon(open ? 'collapse' : 'expand'), el('span', { class: 'rail-label' }, 'Collapse')));
   const more = el('details', { class: 'rail-more' }, el('summary', { 'aria-label': 'More sections' }, el('span', { class: 'ico' }, '•••')),
     el('div', { class: 'more-menu' }, SECTIONS.filter(([k]) => !PHONE_BAR.includes(k)).concat([['settings', 'Security and data health']])
       .map(([k, label]) => el('a', { href: `#${k}` }, icon(k), label))));
@@ -510,7 +525,7 @@ function page(title, sub, filters, ...body) {
 }
 
 function shell(content) {
-  app.replaceChildren(el('div', { class: 'layout' }, rail(), el('div', { class: 'content', id: 'content' }, content)));
+  app.replaceChildren(el('div', { class: `layout${navOpen() ? ' nav-open' : ''}` }, rail(), el('div', { class: 'content', id: 'content' }, content)));
 }
 
 // ---------- routing ----------
