@@ -4,7 +4,7 @@
 import { el } from '/account/dom.js';
 import { avatarImg } from '/account/avatar.js';
 import { artIcon } from '/lib/icons.js';
-import { ordinal } from '/home/home-model.js';
+import { ordinal } from '/lib/tonight-model.js';
 
 const KIND_ICON = { solo: 'bots', room: 'online', tournament: 'tournaments' };
 const BOT_ART = '/assets/icons/bots.69814603.webp';

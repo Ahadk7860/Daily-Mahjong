@@ -101,7 +101,7 @@ test('speculation rules: served from every page, never the table or links with s
 });
 
 test('built pages: the rail script blocks the first paint; other tabs\' scripts are prefetched', () => {
-  for (const page of ['home', 'inbox', 'friends', 'settings', 'learn', 'tournaments/rules']) {
+  for (const page of ['lobby', 'inbox', 'friends', 'settings', 'learn', 'tournaments/rules']) {
     const html = readFileSync(new URL(`../../${page}/index.html`, import.meta.url), 'utf8');
     assert.match(html, /<script type="module" src="\/build\/site-nav-[A-Z0-9]{8}\.js" blocking="render"><\/script>/, page);
     if (page !== 'learn' && page !== 'tournaments/rules') assert.match(html, /<link rel="prefetch" href="\/build\/[^"]+" as="script" crossorigin>/, page);

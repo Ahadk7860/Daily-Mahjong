@@ -9,6 +9,10 @@
 /archive/*  /play/  302
 # A player's friend link.
 /u/:name  /profile/?u=:name  302
+# Home was folded into the Play page (14 Dec 2026).
+/home  /lobby/  301
+/home/  /lobby/  301
+/home/*  /lobby/  301
 /test-american  /american/  301
 /test-american/*  /american/:splat  301
 # Tracked marketing links: each platform gets its own short link, so the team dashboard can tell

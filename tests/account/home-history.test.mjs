@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gameHistory, weekOfNights } from '../../home/home-model.js';
+import { gameHistory, weekOfNights } from '../../lib/tonight-model.js';
 
 const seats = (points, mine = 0) => points.map((p, seat) => ({ seat, userId: seat === mine ? 'me' : seat === 1 ? null : `u${seat}`,
   botLevel: seat === 1 && seat !== mine ? 2 : null, points: p, name: seat === mine ? 'Mei-Wong' : `P${seat}`, avatar: 'east' }));

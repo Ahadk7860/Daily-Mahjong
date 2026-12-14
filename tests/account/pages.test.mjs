@@ -139,7 +139,7 @@ test('tonight: the words for the status line', () => {
 });
 
 // ---- Signed-in Home ----
-import { tonight, nightsInARow, recentResults, calendarFile, ordinal, eventCode } from '../../home/home-model.js';
+import { tonight, nightsInARow, recentResults, calendarFile, ordinal, eventCode } from '../../lib/tonight-model.js';
 
 const entry = (startIso, extra = {}) => ({ tournament_id: 'abcd1234-0000-0000-0000-000000000000', status: 'registered',
   tournaments: { name: 'Nightly 7', start_at: startIso }, ...extra });
