@@ -13,6 +13,7 @@ import { Lobby, cleanName, cleanRules, newRoomCode } from './lobby.ts';
 import type { LobbyHost } from './lobby.ts';
 import { TableRoom } from './room.ts';
 import { Tournament, tournamentCode } from './tournament.ts';
+import { fillerNames } from './house.ts';
 import { planSettlement } from './settle.ts';
 import { addressFingerprint } from './integrity.ts';
 import type { Entrant, TournamentHost, TournamentSpec } from './tournament.ts';
@@ -382,9 +383,11 @@ export class GameServer {
       now: Date.now,
       log: (level, msg, data) => this.log(level, msg, data),
       openTable: async (t, slot, seats, hands, bots) => {
+        // Every bot seat in a tournament gets a player username, never "East Bot".
+        const names = fillerNames(slot.code, seats.map((u, i) => u ? u.name : bots?.names[i] ?? null));
         const room = await this.createRoom({
           id: slot.code, kind: 'tournament', startAfterMs: this.opts.tournamentStartMs, botSkill: bots?.skill ?? MASTER,
-          seats: seats.map((user, i) => user ? { user } : { user: null, skill: bots?.skill ?? MASTER, ...(bots?.names[i] ? { name: bots.names[i]! } : {}) }),
+          seats: seats.map((user, i) => user ? { user } : { user: null, skill: bots?.skill ?? MASTER, name: names[i] }),
           config: { maxHands: hands, minFaan: t.format.minFaan, ...(t.format.variant ? { variant: t.format.variant } : {}) },
           tournament: { id: t.spec.id, round: t.round, tableNo: slot.no },
         });

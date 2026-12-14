@@ -139,8 +139,7 @@ function plate(el, p) {
   add('span', p === HUMAN ? 'You' : s.name || WIND_NAME[wind], 'name');
   add('span', String(game.scores[p]), 'score');
   if (wind === 0) add('em', 'East');
-  if (s.kind === 'bot' && p !== HUMAN) add('span', 'bot', 'tag');
-  else if (s.away) add('span', 'away', 'tag');
+  if (s.away) add('span', 'away', 'tag');
   else if (s.connected === false && p !== HUMAN) add('span', 'offline', 'tag');
   if (game.charleston && game.charleston.waiting.includes(p) && p !== HUMAN) add('small', 'choosing…');
 }

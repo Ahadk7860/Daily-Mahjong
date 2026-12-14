@@ -226,7 +226,7 @@ function renderBoard() {
   $('#board-note').textContent = last
     ? `Final standings, week of ${week}. This week\u2019s starts after Monday\u2019s Nightly 7.`
     : `Points from this week\u2019s Nightly 7s (week of ${week}). Resets every Monday.`;
-  $('#board').innerHTML = top.map((t, i) => `<li><span>${i + 1}. ${esc(t.name)}${t.house ? ' <span class="tour-bot">bot</span>' : ''}${t.wins ? ` <span class="tour-dim">· ${t.wins} win${t.wins > 1 ? 's' : ''}</span>` : ''}</span><span>${t.points} pts</span></li>`).join('');
+  $('#board').innerHTML = top.map((t, i) => `<li><span>${i + 1}. ${esc(t.name)}${t.wins ? ` <span class="tour-dim">· ${t.wins} win${t.wins > 1 ? 's' : ''}</span>` : ''}</span><span>${t.points} pts</span></li>`).join('');
 }
 
 async function loadBoard() {
@@ -372,7 +372,7 @@ function rulesHtml(ev) {
     ? [`Entry $${(ev.entryCents / 100).toFixed(0)}. Prizes by place are shown on the event before it starts.`]
     : ['Free to enter. Final places go on your profile and the leaderboard.'];
   const who = [
-    'Other players, and Cloud Mahjong bots marked "bot".',
+    'Other players and Cloud Mahjong bots.',
     'Bots play at a level that suits your experience. They never take a place or a prize.',
   ];
   return `<h3>How it works</h3>${li(how)}<h3>How points work</h3>${li(points)}<h3>Prizes</h3>${li(prizes)}<h3>Who you'll play</h3>${li(who)}`;
