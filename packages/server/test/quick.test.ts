@@ -1,7 +1,7 @@
 // Quick match: who is seated with whom, house players filling a table, and the result being rated.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FILL_MS, HOUSE_PLAYERS, houseFor, houseRating, planTables, windowAfter } from '../src/index.ts';
+import { FILL_MS, HOUSE_PLAYERS, fillPlan, houseFor, houseRating, planTables, seatsShown, windowAfter } from '../src/index.ts';
 import type { User } from '../src/index.ts';
 import { Player, boot, until, users } from './helpers.ts';
 
@@ -17,7 +17,25 @@ test('four players close in rating are seated together at once', () => {
   assert.deepEqual(tables.map(t => t.map(p => p.id).sort()), [['a', 'b', 'c', 'd']]);
 });
 
-test('players far apart wait for someone nearer, then get house players after 20 seconds', () => {
+test('a lone player sees seats fill one at a time: 2/4 by 20 s, 3/4 a few seconds later, seated by 26 s', () => {
+  for (let k = 0; k < 200; k++) {
+    let x = k / 200;
+    const rand = () => (x = (x * 7.31 + 0.137) % 1);
+    const [second, third, full] = fillPlan(rand);
+    assert.ok(second >= 17000 && second <= 20000, `second ${second}`);
+    assert.ok(third >= second + 2000 && third <= 24500, `third ${third}`);
+    assert.ok(full > third && full <= FILL_MS && FILL_MS === 26000, `full ${full}`);
+    const me = { id: 'me', rating: 1000, since: 0, ref: 'me', fill: [second, third, full] };
+    assert.equal(seatsShown(me, [me], 1000), 1, 'alone at first');
+    assert.equal(seatsShown(me, [me], second), 2);
+    assert.equal(seatsShown(me, [me], third), 3);
+    assert.equal(seatsShown(me, [me], full), 3, 'never 4 until the table is made');
+    assert.deepEqual(planTables([me], full - 1), [], 'not seated early');
+    assert.equal(planTables([me], full).length, 1, 'seated on time');
+  }
+});
+
+test('players far apart wait for someone nearer, then get house players by 26 seconds', () => {
   const q = [w('low', 600), w('mid', 1200), w('high', 1900), w('mid2', 1250)];
   assert.deepEqual(planTables(q, 5000), [], 'nobody has three near enough yet');
   const later = planTables(q, FILL_MS);
@@ -51,8 +69,9 @@ test('four players in the queue get one rated table and play it out', async () =
   assert.ok(players.every(p => p.quick!.room === code), 'one table');
   await until('the match to finish', () => players.every(p => p.over), 60000);
   await server.flushOutbox();
-  const game = [...backend.games.values()].find(g => g.roomCode === code)!;
-  assert.equal(game.kind, 'quick');
+  const game = [...backend.games.values()].find(g => g.kind === 'quick')!;
+  assert.ok(game, 'the game is recorded');
+  assert.equal(game.roomCode, null, 'quick match codes are seven characters: the game keeps none (the database allows six)');
   await until('ratings saved', () => backend.ratings.size === 4);
   const after = await backend.ratingsFor(users.map(u => u.id), 'hk');
   assert.ok(after.every(r => r.rd < 350), 'each player is less unsure after a match');
