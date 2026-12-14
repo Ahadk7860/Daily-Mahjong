@@ -23,6 +23,7 @@
     { "source": "/new", "destination": "/play/?new", "permanent": false },
     { "source": "/u/:name", "destination": "/profile/?u=:name", "permanent": false },
     { "source": "/test-american", "destination": "/american/", "permanent": true },
+    { "source": "/test-american/", "destination": "/american/", "permanent": true },
     { "source": "/test-american/:path*", "destination": "/american/:path*", "permanent": true },
     {
       "source": "/table",
