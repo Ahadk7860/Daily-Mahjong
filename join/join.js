@@ -21,7 +21,7 @@ const params = new URLSearchParams(location.search);
 const lang = document.documentElement.dataset.lang || 'en';
 const track = (name, props) => globalThis.cmTrack?.(name, props);
 const cfg = globalThis.MAHJONG8_CONFIG || {};
-const APPLE_READY = false;
+const APPLE_READY = true;
 const reduceMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 let mode = params.get('mode') === 'login' ? 'login' : 'signup';

@@ -29,7 +29,7 @@ const el = (tag, attrs = {}, ...children) => {
 };
 
 // Sign in with Apple: switched on once the Apple provider is set up in Supabase (same switch as join/join.js).
-const APPLE_READY = false;
+const APPLE_READY = true;
 
 const MESSAGES = {
   captcha_failed: 'We could not check that you are human. Refresh the page and try again.',
