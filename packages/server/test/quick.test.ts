@@ -1,7 +1,7 @@
 // Quick match: who is seated with whom, house players filling a table, and the result being rated.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FILL_MS, HOUSE_PLAYERS, fillPlan, houseFor, houseRating, planTables, seatsShown, windowAfter } from '../src/index.ts';
+import { FILL_MS, HOUSE_PLAYERS, fillPlan, houseFor, houseRating, planTables, seatsShown, shownPlayers, windowAfter } from '../src/index.ts';
 import type { User } from '../src/index.ts';
 import { Player, boot, until, users } from './helpers.ts';
 
@@ -17,14 +17,14 @@ test('four players close in rating are seated together at once', () => {
   assert.deepEqual(tables.map(t => t.map(p => p.id).sort()), [['a', 'b', 'c', 'd']]);
 });
 
-test('a lone player sees seats fill one at a time: 2/4 by 20 s, 3/4 a few seconds later, seated by 26 s', () => {
+test('a lone player sees seats fill one at a time: 2/4 at 5-10 s, 3/4 4-7 s later, seated by 26 s', () => {
   for (let k = 0; k < 200; k++) {
     let x = k / 200;
     const rand = () => (x = (x * 7.31 + 0.137) % 1);
     const [second, third, full] = fillPlan(rand);
-    assert.ok(second >= 17000 && second <= 20000, `second ${second}`);
-    assert.ok(third >= second + 2000 && third <= 24500, `third ${third}`);
-    assert.ok(full > third && full <= FILL_MS && FILL_MS === 26000, `full ${full}`);
+    assert.ok(second >= 5000 && second <= 10000, `second ${second}`);
+    assert.ok(third >= second + 4000 && third <= second + 7000, `third ${third}`);
+    assert.ok(full >= third + 4000 && full <= FILL_MS && FILL_MS === 26000, `full ${full}`);
     const me = { id: 'me', rating: 1000, since: 0, ref: 'me', fill: [second, third, full] };
     assert.equal(seatsShown(me, [me], 1000), 1, 'alone at first');
     assert.equal(seatsShown(me, [me], second), 2);
@@ -33,6 +33,18 @@ test('a lone player sees seats fill one at a time: 2/4 by 20 s, 3/4 a few second
     assert.deepEqual(planTables([me], full - 1), [], 'not seated early');
     assert.equal(planTables([me], full).length, 1, 'seated on time');
   }
+});
+
+test('the players a waiting player sees are real ones near them first, then their house players in order', () => {
+  const house = houseFor(1000, 3, () => 0.5);
+  const me = { id: 'me', rating: 1000, since: 0, ref: 'me', fill: [6000, 11000, 16000], house };
+  assert.deepEqual(shownPlayers(me, [me], 1000), { real: [], house: [] });
+  assert.deepEqual(shownPlayers(me, [me], 6000).house.map(h => h.name), [house[0].name]);
+  assert.deepEqual(shownPlayers(me, [me], 12000).house.map(h => h.name), [house[0].name, house[1].name]);
+  const ben = { id: 'ben', rating: 1050, since: 3000, ref: 'ben' };
+  const both = shownPlayers(me, [me, ben], 12000);
+  assert.deepEqual(both.real.map(w => w.id), ['ben'], 'a real player takes the first place');
+  assert.deepEqual(both.house.map(h => h.name), [house[0].name]);
 });
 
 test('players far apart wait for someone nearer, then get house players by 26 seconds', () => {
@@ -130,5 +142,34 @@ test('house players at a quick match table get the match on their profile, and t
   const house = (game.rules as { house?: (string | null)[] }).house!;
   assert.equal(house.filter(Boolean).length, 3);
   assert.equal(house.filter(n => n === null).length, 1, "ann's seat has no house name");
+  await server.drain();
+});
+
+test('the search shows house players joining by name, and those are the players at the table', async () => {
+  const { server, url } = await boot({ quickTickMs: 20, quickFillMs: 600, talkRandom: () => 0 });
+  const ann = new Player(url, 'QUICK', users[0]).connect();
+  await until('ann is seated', () => ann.quick?.room);
+  const seen = ann.msgs.filter((m): m is Extract<typeof m, { t: 'quick' }> => m.t === 'quick' && !m.room);
+  const counts = seen.map(m => m.count);
+  assert.deepEqual([...new Set(counts)], [1, 2, 3], 'one, two, then three of four');
+  const last = seen[seen.length - 1].players!;
+  assert.equal(last.length, 2);
+  assert.ok(last.every(p => HOUSE_PLAYERS.some(h => h.name === p.name) && /^[\d,]+$/.test(p.rating ?? '')), 'usernames and ratings, nothing else');
+  await until('the table is shown', () => ann.msgs.some(m => m.t === 'snapshot'));
+  const table = ann.msgs.find(m => m.t === 'snapshot') as { seats: { name: string }[] } | undefined;
+  for (const p of last) assert.ok(table!.seats.some(s => s.name === p.name), `${p.name} is at the table`);
+  await server.drain();
+});
+
+test('house players at the table say hello back', async () => {
+  const { server, url } = await boot({ quickTickMs: 20, quickFillMs: 50, talkRandom: () => 0 });
+  const ann = new Player(url, 'QUICK', users[0], false).connect();     // ann sits and thinks: the match stays on while she chats
+  await until('ann is seated', () => ann.quick?.room);
+  await until('the table is shown', () => ann.msgs.some(m => m.t === 'snapshot'));
+  ann.send({ t: 'chat', q: 'hello' });
+  await until('someone answers', () => ann.msgs.some(m => m.t === 'chat' && !m.you && m.q), 15000);
+  const lines = ann.msgs.filter(m => m.t === 'chat' && !m.you) as { name: string; q?: string; text?: string }[];
+  assert.ok(lines.every(l => l.q && !l.text && HOUSE_PLAYERS.some(h => h.name === l.name)), 'quick phrases only, from house players');
+  assert.deepEqual(ann.errors, []);
   await server.drain();
 });

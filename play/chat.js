@@ -124,7 +124,7 @@ export function createChat({ send }) {
     form.hidden = !free || !on;
     quick.hidden = !on;
     if (!on) note('The host has turned chat off.');
-    else if (!free) note('Tournament tables use quick phrases only.');
+    else if (!free) note('This table uses quick phrases only.');
     else if (status.dataset.kind !== 'error') note('');
   }
   function open(yes) {

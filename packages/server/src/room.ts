@@ -8,9 +8,10 @@
 import { randomHex } from './random.ts';
 import { Game, Table } from '@daily-mahjong/engine';
 import type { TableIO } from '@daily-mahjong/engine';
-import type { Action, HandSummary, SeatSetup, ServerMsg, Standing, TableConfig, TableState } from '@daily-mahjong/engine';
+import type { Action, ChatPhrase, HandSummary, SeatSetup, ServerMsg, Standing, TableConfig, TableState } from '@daily-mahjong/engine';
 import type { Store } from './store.ts';
 import type { User } from './backend.ts';
+import type { TableTalk } from './table-talk.ts';
 
 // The games a room can run. Hong Kong is always here; another game is added by whoever starts the
 // process or builds the page (see american.ts), so a page that only plays Hong Kong carries only that.
@@ -80,6 +81,7 @@ export class TableRoom {
   leaveMs = 0;
   botSkill = 1;
   subs: (string | null)[] = [null, null, null, null];
+  talk: TableTalk | null = null;           // house players' chat at quick match and tournament tables (table-talk.ts)
   private leaveTimers: (ReturnType<typeof setTimeout> | null)[] = [null, null, null, null];
   private hooks: RoomHooks;
   private game0: Record<string, unknown> = {};
@@ -162,8 +164,10 @@ export class TableRoom {
         this.game0 = this.table.game.snapshot();
         this.save();
         if (previous !== null && previous !== handNo) this.queue(() => hooks.store.del(logKey(this.id, previous)));
+        this.talk?.handStart();
       },
       onAction: (handNo: number, _index: number, p: number, action: Action) => {
+        this.talk?.action(p, action);
         this.queue(() => hooks.store.rpush(logKey(this.id, handNo), JSON.stringify([p, action])));
       },
       onResponse: (p: number, ms: number) => hooks.onResponse?.(this, p, ms),
@@ -174,11 +178,13 @@ export class TableRoom {
         this.save();
         if (hand !== null) this.queue(() => hooks.store.del(logKey(this.id, hand)));
         hooks.onHandEnd(this, summary);
+        this.talk?.handEnd(summary);
       },
       onOver: (standings: Standing[]) => {
         this.overAt = hooks.now();
         this.save();
         hooks.onOver(this, standings);
+        this.talk?.over(standings);
       },
     };
   }
@@ -311,10 +317,12 @@ export class TableRoom {
 
   next(seat: number): void { this.lastActive = this.hooks.now(); this.table.next(seat); }
 
-  // A quick phrase from one seat to the whole table. Nothing is kept.
-  say(seat: number, q: string, at: number): void {
+  // A quick phrase from one seat to the whole table. Nothing is kept. House players at the table may answer.
+  say(seat: number, q: ChatPhrase, at: number): void {
+    if (this.closed) return;
     const name = this.table.seats[seat]?.name ?? '';
     for (let p = 0; p < 4; p++) this.conns[p]?.send({ t: 'chat', name, seat, you: p === seat, at, q });
+    this.talk?.heard(seat, q);
   }
 
   resync(seat: number): void { this.conns[seat]?.send(this.table.snapshot(seat)); }
@@ -329,6 +337,7 @@ export class TableRoom {
   setHold(hold: boolean): void { this.table.setHold(hold); this.save(); }
 
   private stopTimers(): void {
+    this.talk?.stop();
     if (this.startTimer) clearTimeout(this.startTimer);
     this.startTimer = null;
     for (let p = 0; p < 4; p++) this.clearLeave(p);
