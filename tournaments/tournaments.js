@@ -1,5 +1,5 @@
 // The tournaments list (/tournaments/): tonight's Nightly 7 pinned on top, then every event in a
-// Chess.com-style table with Upcoming / Live / Finished tabs, a leaderboard and your own results.
+// date-first list with Upcoming / Live / Finished, chat and the leaderboard in a tabbed panel, a leaderboard and your own results.
 //
 // Reading needs no sign-in: the schedule and player counts come straight from Supabase's REST API
 // with the public key (row-level security lets anyone read published events). Joining goes through
@@ -11,6 +11,9 @@ import { readCache, writeCache } from '/account/page-cache.js';
 import { houseWeek } from '/lib/tournaments/weekly-board.js';
 import { mountTournamentChat } from './chat.js';
 import { showInvite, dayWord } from './invite.js';
+import { markSeason } from '/lib/holiday.js';
+
+markSeason();
 
 const ZONE = 'America/Los_Angeles';
 const HOUR = 3600e3;
@@ -279,7 +282,32 @@ document.addEventListener('account:change', (e) => {
   chat?.refresh();
 });
 
-// Tonight's tournament chat: a section in the side column.
+// Chat and the leaderboard share one panel with two tabs.
+const paneTabs = [...document.querySelectorAll('.tour-tabs [role=tab]')];
+function showPane(tabEl) {
+  for (const t of paneTabs) {
+    const on = t === tabEl;
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+    document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+  }
+}
+for (const t of paneTabs) {
+  t.addEventListener('click', () => showPane(t));
+  t.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const next = paneTabs[(paneTabs.indexOf(t) + (e.key === 'ArrowRight' ? 1 : -1) + paneTabs.length) % paneTabs.length];
+    showPane(next); next.focus();
+  });
+}
+showPane(paneTabs[0]);
+
+// Hong Kong / American: the American tournaments have their own page.
+for (const r of document.querySelectorAll('[data-game-links] input[data-href]')) {
+  r.addEventListener('change', () => { if (r.checked) location.href = r.dataset.href; });
+}
+
+// Tonight's tournament chat: the first tab of the side panel.
 const chat = mountTournamentChat({ getAccount: () => account, mount: document.querySelector('#tchat') });
 
 // ---- Joining ----
@@ -461,20 +489,29 @@ function featured(now = Date.now()) {
   return events.find((e) => /nightly/i.test(e.name) && phase(e, now) === 'live') ?? events.find((e) => /nightly/i.test(e.name) && phase(e, now) === 'upcoming');
 }
 
+const fmtMonthDay = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+const fmtWeekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+const SHOW_FIRST = 4;             // rows shown before "Show more"
+let showAll = false;
+
 function rowHtml(ev, now) {
   const ph = phase(ev, now);
   const a = action(ev, now);
-  const players = ev.players === null ? '–' : String(ev.players);
-  const format = ev.arena ? 'Arena · 1 hr' : 'Rounds';
-  const sub = `Hong Kong · ${ev.minFaan} faan min · ${ev.entryCents ? `$${(ev.entryCents / 100).toFixed(0)}` : 'Free'}`;
-  const starts = ph === 'live' ? `<span class="tour-live-dot" aria-hidden="true"></span>Live · ${Math.max(0, Math.ceil((ev.endAt - now) / 60e3))} min left`
-    : `${esc(dayLabel(ev.startAt))}<span class="tour-sub">${esc(fmtTime.format(ev.startAt))}</span>`;
-  const btn = a.kind === 'link' ? `<a class="tour-act" href="${esc(a.href)}">${esc(a.label)}</a>`
-    : `<button type="button" class="tour-act${a.joined ? ' is-in' : ''}" data-id="${esc(ev.id ?? '')}" data-start="${ev.startAt.getTime()}" data-kind="${a.kind}"${a.kind === 'none' ? ' disabled' : ''}${a.why ? ` title="${esc(a.why)}"` : ''}${a.joined ? ' aria-label="You are in. Leave this event"' : ''}>${esc(a.label)}</button>`;
-  let html = `<tr><td><span class="tour-name">${esc(ev.name)}</span><span class="tour-sub">${esc(sub)}</span></td><td class="tour-hide-s tour-dim">${format}</td><td>${starts}</td><td class="num">${players}</td><td>${btn}</td></tr>`;
+  const players = ev.players === null ? '–' : `${ev.players} player${ev.players === 1 ? '' : 's'}`;
+  const sub = `Hong Kong · ${ev.arena ? 'Arena · 1 hr' : 'Rounds'} · ${ev.minFaan} faan min · ${ev.entryCents ? `$${(ev.entryCents / 100).toFixed(0)}` : 'Free'}`;
+  const day = dayLabel(ev.startAt, new Date(now));
+  const date = ph === 'live'
+    ? `<b><span class="tour-live-dot" aria-hidden="true"></span>Live</b><small>${Math.max(0, Math.ceil((ev.endAt - now) / 60e3))} min left</small>`
+    : /^(Today|Tonight|Tomorrow)$/.test(day)
+      ? `<b>${esc(day)}</b><small>${esc(`${fmtDay.format(ev.startAt)} · ${fmtTime.format(ev.startAt)}`)}</small>`
+      : `<b>${esc(fmtWeekday.format(ev.startAt))}</b><small>${esc(`${fmtMonthDay.format(ev.startAt)} · ${fmtTime.format(ev.startAt)}`)}</small>`;
+  const btn = a.kind === 'link' ? `<a class="tour-act is-primary" href="${esc(a.href)}">${esc(a.label)}</a>`
+    : a.kind === 'none' ? `<span class="tour-act is-quiet"${a.why ? ` title="${esc(a.why)}"` : ''}>${esc(a.label)}</span>`
+    : `<button type="button" class="tour-act${a.joined ? ' is-in' : a.primary ? ' is-primary' : ''}" data-id="${esc(ev.id ?? '')}" data-start="${ev.startAt.getTime()}" data-kind="${a.kind}"${a.joined ? ' aria-label="You are in. Leave this event"' : ''}>${esc(a.label)}</button>`;
+  let html = `<li class="tour-row${ph === 'live' ? ' is-live' : ''}"><div class="tour-d">${date}</div><div class="tour-n"><b class="tour-name">${esc(ev.name)}</b><small>${esc(sub)}</small></div><div class="tour-p">${players}</div><div class="tour-a">${btn}</div></li>`;
   if (ev.id && openResults.has(ev.id)) {
     const rows = results.get(ev.id);
-    html += `<tr><td colspan="5"><ol class="tour-list">${rows ? rows.slice(0, 10).map((r) => `<li><span>${r.place}. ${esc(r.display_name)}</span><span>${r.points ?? 0} pts${r.prize_cents ? ` · $${(r.prize_cents / 100).toFixed(2)}` : ''}</span></li>`).join('') || '<li class="tour-empty-line">No results recorded.</li>' : '<li class="tour-empty-line">Loading…</li>'}</ol></td></tr>`;
+    html += `<li class="tour-results"><ol class="tour-list">${rows ? rows.slice(0, 10).map((r) => `<li><span>${r.place}. ${esc(r.display_name)}</span><span>${r.points ?? 0} pts${r.prize_cents ? ` · $${(r.prize_cents / 100).toFixed(2)}` : ''}</span></li>`).join('') || '<li class="tour-empty-line">No results recorded.</li>' : '<li class="tour-empty-line">Loading…</li>'}</ol></li>`;
   }
   return html;
 }
@@ -485,9 +522,15 @@ function render() {
   let shown = events.filter((e) => phase(e, now) === tab && (!q || e.name.toLowerCase().includes(q)));
   if (tab === 'finished') shown = shown.reverse();
   const empty = { upcoming: 'Nothing coming up. Check back soon.', live: 'Nothing is on right now. The next Nightly 7 starts at 7 PM Pacific.', finished: 'No finished tournaments yet.' }[tab];
-  $('#rows').innerHTML = events.length ? (shown.map((e) => rowHtml(e, now)).join('') || `<tr><td colspan="5" class="tour-empty">${q ? 'No tournaments match that search.' : empty}</td></tr>`) : $('#rows').innerHTML;
+  const cut = showAll || q ? shown : shown.slice(0, SHOW_FIRST);
+  if (events.length) $('#rows').innerHTML = cut.map((e) => rowHtml(e, now)).join('') || `<li class="tour-empty">${q ? 'No tournaments match that search.' : empty}</li>`;
+  const hidden = shown.length - cut.length;
+  const more = $('#more');
+  more.hidden = !hidden && !(showAll && shown.length > SHOW_FIRST);
+  more.textContent = hidden ? `Show ${hidden} more ⌄` : 'Show fewer ⌃';
   renderFeatured(now);
 }
+$('#more').addEventListener('click', () => { showAll = !showAll; render(); });
 
 function renderFeatured(now) {
   const ev = featured(now);
@@ -512,7 +555,8 @@ function renderFeatured(now) {
   btn.dataset.href = a.href ?? '';
   btn.dataset.id = ev.id ?? '';
   btn.title = a.why ?? '';
-  $('#featured-leave').hidden = !a.joined;
+  $('#you-in').hidden = !a.joined;
+  if (a.joined) $('#you-in-what').textContent = `${ev.name} · ${fmtDay.format(ev.startAt)}`;
   $('#featured-invite').hidden = !(a.joined || (a.kind === 'link' && entries.get(ev.id)));
 }
 
@@ -536,6 +580,7 @@ async function onAction(btn) {
   }
 }
 $('#rows').addEventListener('click', (e) => { const b = e.target.closest('button.tour-act'); if (b) onAction(b); });
+$('#search').addEventListener('input', () => { showAll = false; });
 $('#featured-join').addEventListener('click', (e) => onAction(e.currentTarget));
 $('#featured-leave').addEventListener('click', () => { const ev = featured(); if (ev) leave(ev); });
 $('#search').addEventListener('input', (e) => { search = e.target.value; render(); });
@@ -545,6 +590,7 @@ function setTab(next, push = true) {
   for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
   $('#filter-label').textContent = { upcoming: 'Upcoming', live: 'Live', finished: 'Finished' }[tab];
   $('#filter-btn').classList.toggle('is-filtered', tab !== 'upcoming');
+  showAll = false;
   showFilter(false);
   if (push) history.replaceState(null, '', tab === 'upcoming' ? location.pathname : `#${tab}`);
   render();
@@ -564,7 +610,7 @@ $('#filter-menu').addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { showFilter(false); $('#filter-btn').focus(); }
   else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus(); }
 });
-for (const b of document.querySelectorAll('[data-tab-link]')) b.addEventListener('click', () => { setTab(b.dataset.tabLink); $('.tour-table').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+for (const b of document.querySelectorAll('[data-tab-link]')) b.addEventListener('click', () => { setTab(b.dataset.tabLink); $('.tour-rows').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 addEventListener('hashchange', () => setTab(location.hash.slice(1), false));
 
 $('#tz').textContent = `Times are in your time zone (${Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' ')}). The Nightly 7 starts at 7:00 PM Pacific.`;

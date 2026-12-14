@@ -202,10 +202,44 @@ export async function setLanguage(code, { remember = true } = {}) {
 // ---- The switch -------------------------------------------------------------------------------
 function paintSwitch(box) {
   for (const b of box.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.lang === current));
+  const now = box.querySelector('summary .lang-now');
+  if (now) now.textContent = (LANGS.find((l) => l.code === current) ?? LANGS[0]).name;
 }
 
-/** Three small buttons: EN, 简体, 廣東話. `full` shows the languages' whole names. */
-export function languageSwitch({ full = false } = {}) {
+const GLOBE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg>';
+
+/** One small globe button that opens a list of the three languages (visitors' rail and header). */
+function languageMenu() {
+  const box = document.createElement('details');
+  box.className = 'lang-switch lang-menu';
+  box.dataset.noI18n = '';
+  const summary = document.createElement('summary');
+  summary.setAttribute('aria-label', 'Language');
+  summary.innerHTML = `${GLOBE}<span class="lang-now"></span><i aria-hidden="true"></i>`;
+  const list = document.createElement('div');
+  list.className = 'lang-menu-list';
+  list.setAttribute('role', 'group');
+  list.setAttribute('aria-label', 'Language');
+  for (const l of LANGS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.lang = l.code; b.lang = l.tag; b.textContent = l.name;
+    b.addEventListener('click', () => { box.open = false; setLanguage(l.code); });
+    list.append(b);
+  }
+  box.append(summary, list);
+  if (inBrowser) {
+    document.addEventListener('pointerdown', (e) => { if (box.open && !box.contains(e.target)) box.open = false; });
+    box.addEventListener('keydown', (e) => { if (e.key === 'Escape' && box.open) { box.open = false; summary.focus(); } });
+  }
+  paintSwitch(box);
+  return box;
+}
+
+/** Three small buttons: EN, 简体, 廣東話. `full` shows the languages' whole names; `menu` is one
+ *  globe button with a drop-down list instead. Signed-in players find the switch in Settings only
+ *  (`keep`): every other switch hides once someone is signed in. */
+export function languageSwitch({ full = false, menu = false, keep = false } = {}) {
+  if (menu) return languageMenu();
   const box = document.createElement('div');
   box.className = full ? 'lang-switch lang-switch-full' : 'lang-switch';
   box.setAttribute('role', 'group');
@@ -219,6 +253,7 @@ export function languageSwitch({ full = false } = {}) {
     b.addEventListener('click', () => setLanguage(l.code));
     box.append(b);
   }
+  if (keep) box.classList.add('lang-keep');
   paintSwitch(box);
   return box;
 }
@@ -231,6 +266,18 @@ const CSS = `
 .lang-switch button:focus-visible{outline:3px solid #4BE653;outline-offset:2px}
 .lang-switch-full{flex-wrap:wrap;border-radius:14px}
 .lang-switch-full button{min-height:44px;padding:0 16px;font-size:15px}
+html.signed-in .lang-switch:not(.lang-keep){display:none!important}
+.lang-menu{position:relative;display:inline-block;padding:0;border:0;background:none}
+.lang-menu summary{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid #9fd5af45;border-radius:12px;background:#0b1c13cc;color:#f1ebd8;font:600 14px/1 var(--font-ui,Arial,sans-serif);cursor:pointer;list-style:none;white-space:nowrap}
+.lang-menu summary::-webkit-details-marker{display:none}
+.lang-menu summary svg{color:#83e4aa;flex:none}
+.lang-menu summary i{width:7px;height:7px;margin-left:auto;border:solid #b9c7bb;border-width:0 1.8px 1.8px 0;transform:translateY(-2px) rotate(45deg)}
+.lang-menu summary:focus-visible{outline:3px solid #4BE653;outline-offset:2px}
+.lang-menu-list{position:absolute;z-index:40;right:0;top:calc(100% + 6px);min-width:180px;display:grid;gap:2px;padding:6px;border-radius:12px;background:#132219;border:1px solid #cfe8d640;box-shadow:0 18px 50px #000b}
+.lang-menu-list button{display:flex;align-items:center;justify-content:space-between;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#dfe6d6;font:500 15px var(--font-ui,Arial,sans-serif);cursor:pointer;text-align:left}
+.lang-menu-list button:hover{background:#1f3d2c88}
+.lang-menu-list button[aria-pressed=true]{background:#1f3d2c;color:#f1ebd8;font-weight:700}
+.lang-menu-list button[aria-pressed=true]:after{content:'✓';color:#4BE653}
 :root:not([data-lang=en]) body{font-family:var(--font-ui,Arial,Helvetica,"PingFang SC","PingFang HK","Microsoft YaHei","Microsoft JhengHei","Noto Sans CJK SC","Noto Sans CJK TC",sans-serif)}
 `;
 
