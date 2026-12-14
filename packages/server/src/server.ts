@@ -5,7 +5,7 @@ import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
-import { ChatLimiter, MASTER, MEDIUM, PROTOCOL_VERSION, TURN_MS, botLevelForDb, readChat } from '@daily-mahjong/engine';
+import { ChatLimiter, MASTER, MEDIUM, PROTOCOL_VERSION, RATED_TABLE_CONFIG, TURN_MS, botLevelForDb, ratingFromLabel, readChat, turnMsForRating } from '@daily-mahjong/engine';
 import type { ClientMsg, HandSummary, LobbyOp, ServerMsg, Standing, TableConfig } from '@daily-mahjong/engine';
 import { handRecord } from './backend.ts';
 import type { Backend, GameSpec, HandRecord, RatingChange, User } from './backend.ts';
@@ -412,7 +412,8 @@ export class GameServer {
         const rating = (i: number) => bots?.ratings ? bots.ratings[i] ?? (seats[i] ? null : houseRatingLabel(names[i])) : null;
         const room = await this.createRoom({
           id: slot.code, kind: 'tournament', startAfterMs: this.opts.tournamentStartMs, botSkill: bots?.skill ?? MASTER,
-          seats: seats.map((user, i) => ({ ...(user ? { user } : { user: null, skill: bots?.skill ?? MASTER, name: names[i] }), ...(rating(i) ? { rating: rating(i)! } : {}) })),
+          // Each player's time to discard follows their rating (see turnMsForRating).
+          seats: seats.map((user, i) => ({ ...(user ? { user, turnMs: bots?.turnMs?.[i] ?? turnMsForRating(ratingFromLabel(bots?.ratings?.[i])) } : { user: null, skill: bots?.skill ?? MASTER, name: names[i] }), ...(rating(i) ? { rating: rating(i)! } : {}) })),
           config: { maxHands: hands, minFaan: t.format.minFaan, ...(t.format.variant ? { variant: t.format.variant } : {}) },
           tournament: { id: t.spec.id, round: t.round, tableNo: slot.no },
         });
@@ -566,7 +567,7 @@ export class GameServer {
     const room = await this.createRoom({
       id: code, kind: 'quick', startAfterMs: 0, botSkill: 1,
       seats: seats.map(x => 'w' in x
-        ? { user: x.w.ref.user!, ...(x.w.rated && x.w.show ? { rating: ratingLabel({ rating: x.w.rating, rd: x.w.rd }) } : {}) }
+        ? { user: x.w.ref.user!, turnMs: turnMsForRating(x.w.rating), ...(x.w.rated && x.w.show ? { rating: ratingLabel({ rating: x.w.rating, rd: x.w.rd }) } : {}) }
         : { user: null, skill: x.h.skill, name: x.h.name, rating: houseRatingLabel(x.h.name) ?? undefined }),
       config: { maxHands: QUICK_HANDS },
     });
@@ -662,7 +663,7 @@ export class GameServer {
     };
     const gameId = await this.opts.backend.createGame(game);
     await this.opts.store.acquire(`owner:${spec.id}`, this.instance, this.opts.leaseMs);
-    const room = TableRoom.create({ id: spec.id, gameId, kind: spec.kind, seats: spec.seats, config: { ...this.opts.tableConfig, ...spec.config }, startAfterMs: spec.startAfterMs,
+    const room = TableRoom.create({ id: spec.id, gameId, kind: spec.kind, seats: spec.seats, config: { ...(spec.kind === 'quick' || spec.kind === 'tournament' ? RATED_TABLE_CONFIG : {}), ...this.opts.tableConfig, ...spec.config }, startAfterMs: spec.startAfterMs,
       leaveMs: spec.leaveMs, botSkill: spec.botSkill }, this.hooks());
     this.rooms.set(room.id, room);
     this.log('info', 'room created', { room: room.id, game: gameId, kind: spec.kind });
