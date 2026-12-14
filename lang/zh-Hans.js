@@ -1279,4 +1279,5 @@ export default {
   "arrow keys pick a tile, Enter throws it.": "方向键选牌，Enter 打出。",
   "drag the felt to look around; it settles back to your seat.": "拖动桌布可以四处看，松手会回到你的座位。",
   "point at (or tap) any face-up tile to see it large. The newest discard is outlined in gold.": "指向（或点）任何明牌就会放大。最新打出的牌有金边。",
+  "or share your link": "或分享你的链接",
 };

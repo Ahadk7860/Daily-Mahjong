@@ -59,11 +59,16 @@ const button = (text, cls, work, done) => {
   return b;
 };
 
+const svg = (d) => { const n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); n.setAttribute('viewBox', '0 0 24 24'); n.setAttribute('aria-hidden', 'true'); n.innerHTML = d; return n; };
+const searchIcon = () => svg('<circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>');
+const copyIcon = () => svg('<rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 5.5V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>');
+
 function addCard() {
   const input = el('input', { type: 'text', name: 'username', value: wanted, maxlength: '80', autocomplete: 'off',
     autocapitalize: 'off', spellcheck: 'false', placeholder: 'Their username', 'aria-label': 'Username to add', enterkeyhint: 'send' });
   const send = el('button', { class: 'button button-jade', type: 'submit' }, 'Send request');
-  const form = el('form', { class: 'add-friend', novalidate: true }, input, send);
+  const form = el('form', { class: 'add-friend', novalidate: true },
+    el('span', { class: 'add-friend-field' }, searchIcon(), input), send);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const name = usernameFrom(input.value);
@@ -84,18 +89,27 @@ function addCard() {
 
   const named = !isGuestName(profile.displayName);
   const link = friendLink(profile.displayName, location.origin);
-  const copy = el('button', { class: 'button button-quiet', type: 'button' }, 'Copy link');
+  const copyLabel = el('span', {}, 'Copy link');
+  const copy = el('button', { class: 'friend-link-copy', type: 'button' }, copyIcon(), copyLabel);
   copy.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(link); setStatus(status, 'ok', 'Your friend link is copied.'); }
-    catch { setStatus(status, 'info', `Copy this link by hand: ${link}`); }
+    try {
+      await navigator.clipboard.writeText(link);
+      copy.classList.add('is-done'); copyLabel.textContent = 'Copied';
+      setTimeout(() => { copy.classList.remove('is-done'); copyLabel.textContent = 'Copy link'; }, 2000);
+    } catch { setStatus(status, 'info', `Copy this link by hand: ${link}`); }
   });
-  return el('section', { class: 'acct-card', 'aria-labelledby': 'card-add' },
+  const shown = link.replace(/^https?:\/\//, '');
+  return el('section', { class: 'acct-card add-friend-card', 'aria-labelledby': 'card-add' },
     el('h2', { id: 'card-add' }, 'Add a friend'),
     el('p', { class: 'acct-card-note' }, 'Type their exact username, or paste their friend link.'),
     form,
+    el('div', { class: 'friend-link-or', role: 'presentation' }, el('span', {}, 'or share your link')),
     named
-      ? el('p', { class: 'friend-link' }, 'Your username is ', el('code', {}, profile.displayName), copy)
-      : el('p', { class: 'friend-link' }, 'Pick a username so friends can find you. ', el('a', { class: 'text-link', href: '/account/' }, 'Set it now')));
+      ? el('div', { class: 'friend-link' },
+          el('span', { class: 'friend-link-who' }, avatarImg(profile.avatar, { size: 40, user: profile.id }),
+            el('span', {}, el('b', {}, profile.displayName), el('small', {}, shown))),
+          copy)
+      : el('p', { class: 'friend-link friend-link-unnamed' }, 'Pick a username so friends can find you. ', el('a', { class: 'text-link', href: '/account/' }, 'Set it now')));
 }
 
 function requestsCard() {
