@@ -428,7 +428,8 @@ export class GameServer {
           id: slot.code, kind: 'tournament', startAfterMs: this.opts.tournamentStartMs, botSkill: bots?.skill ?? MASTER,
           // Each player's time to discard follows their rating (see turnMsForRating).
           seats: seats.map((user, i) => ({ ...(user ? { user, turnMs: bots?.turnMs?.[i] ?? turnMsForRating(ratingFromLabel(bots?.ratings?.[i])) } : { user: null, skill: bots?.skill ?? MASTER, name: names[i] }), ...(rating(i) ? { rating: rating(i)! } : {}) })),
-          config: { maxHands: hands, minFaan: t.format.minFaan, ...(t.format.variant ? { variant: t.format.variant } : {}) },
+          // American events are scored in tournament points (value, +10 self-picked, +20 no jokers, the thrower loses 10/20/25).
+          config: { maxHands: hands, minFaan: t.format.minFaan, ...(t.format.variant ? { variant: t.format.variant, scoring: 'tournament' } : {}) },
           tournament: { id: t.spec.id, round: t.round, tableNo: slot.no },
         });
         for (const s of this.sockets) {

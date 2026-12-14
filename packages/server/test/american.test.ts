@@ -130,6 +130,7 @@ test('an American arena event seats players match after match, fills with bots a
   await until('matches to start', () => tour.matchNo >= 2, 10000);
   const table = [...server.rooms.values()][0];
   assert.equal((table.table.game as unknown as AmericanGame).variant, 'american', 'tournament tables play the American game');
+  assert.equal((table.table.game as unknown as AmericanGame).scoring, 'tournament', 'and score in tournament points');
   await until('the arena to finish', () => tour.state === 'done', 90000);
   stop();
   await server.flushOutbox();

@@ -28,14 +28,15 @@ export function dayWord(start, now = new Date()) {
   return laWeekday(start);
 }
 
-export function inviteLink(username) {
-  return USERNAME_RE.test(username ?? '') ? `${SITE}/tournaments/?ref=${encodeURIComponent(username)}` : `${SITE}/tournaments/`;
+export function inviteLink(username, game = 'hong-kong') {
+  const q = [USERNAME_RE.test(username ?? '') ? `ref=${encodeURIComponent(username)}` : '', game === 'american' ? 'game=american' : ''].filter(Boolean).join('&');
+  return `${SITE}/tournaments/${q ? `?${q}` : ''}`;
 }
 
 /** The message friends get, e.g. "I'm playing in a free online mahjong tournament Monday at 7 PM Pacific. ..." */
-export function inviteMessage(start, username, now = new Date()) {
+export function inviteMessage(start, username, now = new Date(), game = 'hong-kong') {
   const when = `${dayWord(start, now)} at ${laTime(start)} Pacific`;
-  return `I'm playing in a free online mahjong tournament ${when}. Need 3 more for our table, you in? ${inviteLink(username)}`;
+  return `I'm playing in a free online ${game === 'american' ? 'American Mahjong' : 'mahjong'} tournament ${when}. Need 3 more for our table, you in? ${inviteLink(username, game)}`;
 }
 
 /** The panel's heading: "You're in for Monday 7 PM PT." */
@@ -113,10 +114,10 @@ async function copy(text) {
  * Opens the panel for an event the player has just joined.
  * @param {{ start: Date, username: string|null, name?: string, eventKind?: string, from?: string }} opts
  */
-export function showInvite({ start, username, name = 'Nightly 7', eventKind = 'nightly', from = 'join' }) {
+export function showInvite({ start, username, name = 'Nightly 7', eventKind = 'nightly', from = 'join', game = 'hong-kong' }) {
   if (!dialog) build();
-  const message = inviteMessage(start, username);
-  const link = inviteLink(username);
+  const message = inviteMessage(start, username, new Date(), game);
+  const link = inviteLink(username, game);
   const track = (name, props = {}) => globalThis.cmTrack?.(name, { event_kind: eventKind, from, has_ref: !!username, ...props });
   dialog.querySelector('#invite-eyebrow').textContent = name.toUpperCase();
   dialog.querySelector('#invite-when').textContent = inviteHeading(start);

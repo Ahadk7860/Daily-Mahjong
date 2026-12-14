@@ -638,11 +638,17 @@ function showResult() {
   if (r.type === 'win') {
     const h = CARD.find(x => x.id === r.hand);
     add('h2', `${name(r.winner)} ${r.winner === HUMAN ? 'win' : 'wins'} with Mahjong`);
-    add('p', r.selfDraw ? 'Self-picked: everyone pays double.' : `On ${name(r.from, true).toLowerCase()} tile: ${name(r.from) === 'You' ? 'you pay' : name(r.from) + ' pays'} double, the others single.`);
-    if (h) body.append(handEl(h, `${h.section}${r.jokerless ? ' · no jokers: doubled' : ''}`));
+    if (r.scoring === 'tournament') {
+      const lost = -r.deltas[r.from ?? 0];
+      add('p', r.selfDraw ? 'Self-picked: 10 extra points.' : `On ${name(r.from, true).toLowerCase()} tile: ${name(r.from) === 'You' ? 'you lose' : name(r.from) + ' loses'} ${lost} points.`);
+      if (h) body.append(handEl(h, `${h.section}${r.jokerless ? ' · no jokers: 20 extra points' : ''}`));
+    } else {
+      add('p', r.selfDraw ? 'Self-picked: everyone pays double.' : `On ${name(r.from, true).toLowerCase()} tile: ${name(r.from) === 'You' ? 'you pay' : name(r.from) + ' pays'} double, the others single.`);
+      if (h) body.append(handEl(h, `${h.section}${r.jokerless ? ' · no jokers: doubled' : ''}`));
+    }
   } else {
     add('h2', 'Wall game');
-    add('p', 'The wall ran out with no Mahjong. Nobody pays.');
+    add('p', r.scoring === 'tournament' ? 'The wall ran out with no Mahjong. Everyone scores 10 points.' : 'The wall ran out with no Mahjong. Nobody pays.');
   }
   for (let p = 0; p < 4; p++) {
     const s = game.seats[p];
@@ -676,7 +682,7 @@ function showResult() {
   $('again').textContent = ROOM ? 'Ready for the next hand' : 'Next hand';
   $('again').disabled = false;
   if (!$('result').open && !AUTO) $('result').showModal();
-  setStatus(r.type === 'win' ? `${name(r.winner)} ${r.winner === HUMAN ? 'win' : 'wins'} ${r.value}${r.jokerless ? ' x2' : ''}.` : 'Wall game.');
+  setStatus(r.type === 'win' ? `${name(r.winner)} ${r.winner === HUMAN ? 'win' : 'wins'} ${r.scoring === 'tournament' ? r.deltas[r.winner] : `${r.value}${r.jokerless ? ' x2' : ''}`}.` : 'Wall game.');
 }
 $('again').onclick = () => {
   if ($('result').open) $('result').close();

@@ -13,7 +13,7 @@ in the Hong Kong engine changed: `rules/engine.js` is byte-for-byte the same.
 | Tile art and the script that makes it | `american/tiles/`, `american/tools/make_tiles.py` |
 | Generated bundles (`npm run build`) | `american/rules/engine.js`, `american/play/host.js` |
 | Tests | `packages/engine/test/american.test.ts`, `packages/server/test/american.test.ts`, `packages/engine/test/american-simulate.ts` |
-| Nightly events (not applied to any database) | `american/tournaments/setup.sql` |
+| Nightly events (American Arena, 6 PM Pacific) | `supabase/migrations/20261215100000_american_arena.sql` |
 
 A room or a tournament is American when its rules or format carry `variant: "american"`. It is
 fixed when the room is made.

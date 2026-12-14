@@ -15,6 +15,7 @@ export interface AmTableConfig {
   minFaan: number;             // unused: the card decides what wins
   charleston: boolean;         // false skips the passing (quick practice hands)
   charlestonMs: number;        // time for each pass or vote; 0 = no limit
+  scoring?: 'table' | 'tournament';   // 'tournament': event points (see AmericanGame.finishWin); absent = payments between players
   maxHands: number;            // 0 = play until stopped
   turnMs: number;              // time to discard; 0 = no limit
   claimMs: number;             // time to answer a claim; 0 = no limit
@@ -88,7 +89,7 @@ export class AmericanTable {
     this.io = io;
     this.seats = seats.map(s => ({ name: s.name, kind: s.kind, skill: s.skill ?? 1, connected: s.kind === 'human', away: false, ready: false, ...(s.turnMs ? { turnMs: s.turnMs } : {}) }));
     const seed = io.seed();
-    this.game = new AmericanGame({ ...(typeof seed === 'number' ? { seed } : {}), charleston: this.config.charleston });
+    this.game = new AmericanGame({ ...(typeof seed === 'number' ? { seed } : {}), charleston: this.config.charleston, ...(this.config.scoring === 'tournament' ? { scoring: 'tournament' as const } : {}) });
   }
 
   // ---- Timers ----

@@ -12,6 +12,7 @@ import { houseWeek } from '/lib/tournaments/weekly-board.js';
 import { mountTournamentChat } from './chat.js';
 import { showInvite, dayWord } from './invite.js';
 import { markSeason } from '/lib/holiday.js';
+import { GAME_KEY, pickGame } from '/lobby/game-model.js';
 
 markSeason();
 
@@ -19,6 +20,22 @@ const ZONE = 'America/Los_Angeles';
 const HOUR = 3600e3;
 const NIGHTS = 7;                 // how many nights ahead the list shows
 const DEFAULT_ARENA = { minutes: 60, join_minutes: 40 };
+
+// ---- Which game: Hong Kong (the Nightly 7) or American (the American Arena) ----
+//
+// One page for both. Each game has its own nightly event, its own rows in the database (American
+// rows carry format.variant = 'american'), its own table page, rules sheet and weekly leaderboard.
+const GAMES = {
+  'hong-kong': { id: 'hong-kong', label: 'Hong Kong', event: 'Nightly 7', hour: 19, clock: '7 PM', salt: 'nightly7', play: '/play/', rules: '/tournaments/rules/',
+    own: (row) => !row?.format?.variant, nightly: (name) => /nightly/i.test(name), art: ['/tiles/dragons-red.webp', '/tiles/winds-east.webp'] },
+  american: { id: 'american', label: 'American', event: 'American Arena', hour: 18, clock: '6 PM', salt: 'american-arena', play: '/american/play/', rules: '/american/rules/#tournaments',
+    own: (row) => row?.format?.variant === 'american', nightly: (name) => /american arena/i.test(name), art: ['/american/tiles/joker.webp', '/american/tiles/flower-1.webp'] },
+};
+const storedGame = () => { try { return localStorage.getItem(GAME_KEY); } catch { return null; } };
+let game = GAMES[pickGame(location.search, storedGame())];
+const isAm = () => game.id === 'american';
+// Links back to this page keep the game.
+const here = (query = '') => `/tournaments/${isAm() ? `?game=american${query ? `&${query}` : ''}` : query ? `?${query}` : ''}`;
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -33,19 +50,19 @@ function laParts(date) {
     hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(date)) parts[p.type] = Number(p.value);
   return parts;
 }
-// 19:00 Los Angeles time on the given Los Angeles calendar day (day may overflow; Date.UTC normalises it).
-export function laSeven(y, m, d) {
-  const guess = Date.UTC(y, m - 1, d, 19 + 8);        // PST guess
+// The nightly hour (19:00 for the Nightly 7) in Los Angeles on the given Los Angeles calendar day (day may overflow; Date.UTC normalises it).
+export function laSeven(y, m, d, hour = 19) {
+  const guess = Date.UTC(y, m - 1, d, hour + 8);        // PST guess
   const got = laParts(new Date(guess));
-  const off = Date.UTC(got.year, got.month - 1, got.day, got.hour, got.minute) - Date.UTC(y, m - 1, d, 19);
+  const off = Date.UTC(got.year, got.month - 1, got.day, got.hour, got.minute) - Date.UTC(y, m - 1, d, hour);
   return new Date(guess - off);
 }
 // The next `count` nightly starts whose hour has not finished yet.
-export function nightlyStarts(now = Date.now(), count = NIGHTS) {
+export function nightlyStarts(now = Date.now(), count = NIGHTS, hour = game.hour) {
   const p = laParts(new Date(now));
   const out = [];
   for (let i = -1; out.length < count && i < count + 2; i++) {
-    const s = laSeven(p.year, p.month, p.day + i);
+    const s = laSeven(p.year, p.month, p.day + i, hour);
     if (s.getTime() + HOUR > now) out.push(s);
   }
   return out;
@@ -80,6 +97,8 @@ async function rest(path, body) {
 }
 
 let events = [];          // every row the page shows, see toEvent()
+let allRows = [];         // the database rows for both games, as last loaded
+let allCounts = {};       // player counts by event id, as last loaded
 let entries = new Map();  // tournament id -> my entry, once signed in
 let account = null;       // lib/account, once signed in with a full account
 let tab = 'upcoming';
@@ -98,7 +117,8 @@ function toEvent(row, start) {
   const minutes = arena?.minutes ?? 60;
   return {
     id: row?.id ?? null,
-    name: row?.name ?? 'Nightly 7',
+    name: row?.name ?? game.event,
+    american: isAm(),
     status: row?.status ?? 'scheduled',
     startAt,
     endAt: new Date(startAt.getTime() + minutes * 60e3),
@@ -109,7 +129,7 @@ function toEvent(row, start) {
     minFaan: row?.format?.min_faan ?? 3,
     minMatches: row?.format?.min_matches ?? 3,
     minutes,
-    kind: row?.kind ?? 'nightly',
+    kind: row?.kind ?? (isAm() ? 'american' : 'nightly'),
     house: 0,
     entryCents: row?.entry_cents ?? 0,
     players: null,
@@ -128,11 +148,12 @@ function phase(ev, now = Date.now()) {
 
 // Builds the list from the database rows (fixed nightly starts, matched to their rows where
 // there are any), with player counts from `counts` (id -> number) where known.
-function buildEvents(rows, counts = {}) {
+function buildEvents(all, counts = {}) {
+  const rows = all.filter(game.own);
   const used = new Set();
   const list = [];
   for (const start of nightlyStarts()) {
-    const row = rows.find((r) => !used.has(r.id) && /nightly/i.test(r.name) && Math.abs(new Date(r.start_at) - start) < 2 * HOUR);
+    const row = rows.find((r) => !used.has(r.id) && game.nightly(r.name) && Math.abs(new Date(r.start_at) - start) < 2 * HOUR);
     if (row) used.add(row.id);
     list.push(toEvent(row, start));
   }
@@ -145,7 +166,7 @@ function buildEvents(rows, counts = {}) {
 async function load() {
   // The last visit's schedule and counts draw at once (public data); the live ones follow.
   const saved = readCache('tournaments', { shared: true, maxAge: 2 * 24 * HOUR });
-  if (saved?.rows && !events.length) { events = buildEvents(saved.rows, saved.counts); render(); }
+  if (saved?.rows && !events.length) { allRows = saved.rows; allCounts = saved.counts ?? {}; events = buildEvents(saved.rows, saved.counts); render(); }
   const since = new Date(Date.now() - 10 * 24 * HOUR).toISOString();
   let rows = saved?.rows ?? [];
   let fresh = false;
@@ -156,6 +177,8 @@ async function load() {
     console.warn('[tournaments] schedule unavailable', err);
     note('Live player counts are unavailable right now. The schedule below is still right.', true);
   }
+  allRows = rows; allCounts = saved?.counts ?? {};
+  const playing = game;
   events = buildEvents(rows, saved?.counts);
   render();
   // Player counts for what is coming up or on now; results for the last few that finished.
@@ -183,7 +206,9 @@ async function load() {
       try { take(e, (await rest('rpc/tournament_field', { p_tournament_id: e.id }))[0]); } catch { /* stays as it was */ }
     }));
   }
-  if (fresh) writeCache('tournaments', { rows, counts }, { shared: true });
+  if (playing !== game) return;                      // the game was switched while this loaded; that switch loads again
+  allCounts = { ...allCounts, ...counts };
+  if (fresh) writeCache('tournaments', { rows, counts: allCounts }, { shared: true });
   render();
   loadBoard();
   autoJoin();
@@ -194,7 +219,7 @@ let wantJoin = new URLSearchParams(location.search).has('join');
 async function autoJoin() {
   if (!wantJoin) return;
   wantJoin = false;
-  history.replaceState(null, '', location.pathname + location.hash);
+  history.replaceState(null, '', here() + location.hash);
   const api = globalThis.dailyMahjongAccount;
   if (!account && api) { try { await api.ensure(); } catch { /* the sheet reports it */ } }
   if (account) await loadMine();
@@ -235,10 +260,10 @@ function boardWeek(now = Date.now()) {
   const back = (new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay() + 6) % 7;   // days since Monday
   const nights = [];
   for (let i = back; i >= 0; i--) {
-    const s = laSeven(p.year, p.month, p.day - i);
+    const s = laSeven(p.year, p.month, p.day - i, game.hour);
     if (s.getTime() + HOUR <= now) nights.push(s);
   }
-  return { monday: laSeven(p.year, p.month, p.day - back), nights };
+  return { monday: laSeven(p.year, p.month, p.day - back, game.hour), nights };
 }
 
 const fmtWeek = new Intl.DateTimeFormat(undefined, { timeZone: ZONE, month: 'short', day: 'numeric' });
@@ -252,19 +277,19 @@ function shownWeek() {
 
 function renderBoard() {
   const { monday, nights, last } = shownWeek();
-  const top = [...houseWeek(nights.map(laKey)), ...boardReal]
+  const top = [...houseWeek(nights.map(laKey), game.salt), ...boardReal]
     .sort((a, b) => b.points - a.points || b.wins - a.wins || a.name.localeCompare(b.name)).slice(0, 10);
   const week = fmtWeek.format(monday);
   $('#board-title').textContent = last ? 'Last week\u2019s leaderboard' : 'Weekly leaderboard';
   $('#board-note').textContent = last
-    ? `Final standings, week of ${week}. This week\u2019s starts after Monday\u2019s Nightly 7.`
-    : `Points from this week\u2019s Nightly 7s (week of ${week}). Resets every Monday.`;
+    ? `Final standings, week of ${week}. This week\u2019s starts after Monday\u2019s ${game.event}.`
+    : `Points from this week\u2019s ${game.event}s (week of ${week}). Resets every Monday.`;
   $('#board').innerHTML = top.map((t, i) => `<li><span>${i + 1}. ${esc(t.name)}${t.wins ? ` <span class="tour-dim">· ${t.wins} win${t.wins > 1 ? 's' : ''}</span>` : ''}</span><span>${t.points} pts</span></li>`).join('');
 }
 
 async function loadBoard() {
   const { nights } = shownWeek();
-  const done = events.filter((e) => e.id && /nightly/i.test(e.name) && nights.some((n) => Math.abs(e.startAt - n) < 2 * HOUR));
+  const done = events.filter((e) => e.id && game.nightly(e.name) && nights.some((n) => Math.abs(e.startAt - n) < 2 * HOUR));
   if (!done.length) { boardReal = []; renderBoard(); return; }
   const all = await getResultsFor(done.map((e) => e.id));
   const totals = new Map();
@@ -330,10 +355,27 @@ for (const t of paneTabs) {
 }
 showPane(paneTabs[0]);
 
-// Hong Kong / American: the American tournaments have their own page.
-for (const r of document.querySelectorAll('[data-game-links] input[data-href]')) {
-  r.addEventListener('change', () => { if (r.checked) location.href = r.dataset.href; });
+// Hong Kong / American: the switch changes the whole page in place and is remembered on this device.
+function paintGame() {
+  document.documentElement.dataset.game = game.id;
+  for (const r of document.querySelectorAll('[data-game-links] input')) r.checked = r.value === game.id;
+  document.querySelectorAll('.tour-featured-art img:not(.season-hat)').forEach((img, i) => { if (game.art[i]) img.src = game.art[i]; });
+  for (const a of document.querySelectorAll('[data-rules-link]')) a.href = game.rules;
+  $('#tz').textContent = `Times are in your time zone (${Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' ')}). The ${game.event} starts at ${game.clock.replace(' PM', ':00 PM')} Pacific.`;
 }
+function setGame(id) {
+  if (!GAMES[id] || id === game.id) return;
+  game = GAMES[id];
+  try { localStorage.setItem(GAME_KEY, id); } catch { /* private mode */ }
+  history.replaceState(null, '', here() + location.hash);
+  openResults.clear(); boardReal = []; showAll = false; note('');
+  paintGame();
+  events = buildEvents(allRows, allCounts);
+  render(); renderBoard();
+  globalThis.cmTrack?.('tournaments_game_switched', { game: id });
+  load();
+}
+for (const r of document.querySelectorAll('[data-game-links] input')) r.addEventListener('change', () => { if (r.checked) setGame(r.value); });
 
 // Tonight's tournament chat: the first tab of the side panel.
 const chat = mountTournamentChat({ getAccount: () => account, mount: document.querySelector('#tchat') });
@@ -375,7 +417,7 @@ async function join(ev) {
   } catch (err) {
     if (err?.code === 'membership_required') {
       // Tournaments come with the membership: to the offer (first week free), then back here to join.
-      location.assign(`/welcome/?offer&next=${encodeURIComponent('/tournaments/?join')}`);
+      location.assign(`/welcome/?offer&next=${encodeURIComponent(here('join'))}`);
       return;
     }
     if (err?.code === 'missing_details' && /birth/i.test(err.message)) askBirthDate(ev);
@@ -388,7 +430,7 @@ async function join(ev) {
 async function invite(ev, from) {
   let username = null;
   try { username = (await account?.profiles.getMyProfile())?.displayName ?? null; } catch { /* link without a name still works */ }
-  showInvite({ start: ev.startAt, username, name: ev.name, eventKind: ev.kind, from });
+  showInvite({ start: ev.startAt, username, name: ev.name, eventKind: ev.kind, from, game: game.id });
 }
 $('#featured-invite').addEventListener('click', () => { const ev = featured(); if (ev) invite(ev, 'featured'); });
 
@@ -401,10 +443,10 @@ function invitedBy() {
   const ref = new URLSearchParams(location.search).get('ref');
   if (ref && /^[A-Za-z0-9-]{1,16}$/.test(ref)) {
     const next = nightlyStarts(Date.now(), 1)[0];
-    const when = next ? `${dayWord(next)} at 7 PM Pacific` : 'at 7 PM Pacific';
+    const when = next ? `${dayWord(next)} at ${game.clock} Pacific` : `at ${game.clock} Pacific`;
     const n = $('#invited');
     n.querySelector('b').textContent = ref;
-    n.querySelector('span').textContent = `The Nightly 7 is a free online mahjong tournament, ${when}. Join below and play together.`;
+    n.querySelector('span').textContent = `The ${game.event} is a free online ${isAm() ? 'American Mahjong' : 'mahjong'} tournament, ${when}. Join below and play together.`;
     n.hidden = false;
   }
 }
@@ -452,12 +494,14 @@ const markJoin = () => { try { localStorage.setItem(SEEN_KEY, String(joinsSeen()
 function rulesHtml(ev) {
   const li = (items) => `<ul>${items.map((t) => `<li>${t}</li>`).join('')}</ul>`;
   const joinFor = Math.round((ev.joinUntil - ev.startAt) / 60e3);
+  const rulesLine = ev.american ? 'American Mahjong with the Charleston, played from the <a href="/american/card/">Cloud Mahjong Card</a> (our own card).' : `Hong Kong rules, ${ev.minFaan} faan to win.`;
   const how = ev.arena ? [
     `${ev.minutes} minutes. Join any time until ${esc(fmtTime.format(ev.joinUntil))} (${joinFor} minutes in).`,
     `Matches are ${ev.hands} hands. When yours ends, you're seated at a new table.`,
-    `Hong Kong rules, ${ev.minFaan} faan to win.`,
-  ] : [`Rounds at fixed tables, then a final table.`, `Hong Kong rules, ${ev.minFaan} faan to win.`];
+    rulesLine,
+  ] : [`Rounds at fixed tables, then a final table.`, rulesLine];
   const points = [
+    ...(ev.american ? ['Inside a match, a Mahjong scores the value printed on the card, plus 10 if self-picked and 20 with no jokers. Throwing the winning tile costs 10 to 25 points. A wall game gives everyone 10.'] : []),
     'Each match: 1st = 4 points, 2nd = 2, 3rd = 1, 4th = 0.',
     'Win two matches in a row and every further 1st is worth 8.',
     `Play at least ${ev.minMatches} matches to rank above players with fewer.`,
@@ -467,8 +511,8 @@ function rulesHtml(ev) {
     ? [`Entry $${(ev.entryCents / 100).toFixed(0)}. Prizes by place are shown on the event before it starts.`]
     : ['Free to enter. Final places go on your profile and the leaderboard.'];
   const who = [
-    'Other players and Cloud Mahjong bots.',
-    'Bots play at a level that suits your experience. They never take a place or a prize.',
+    'Other players. House players fill empty seats, so you never wait long for a table.',
+    'House players play at a level that suits your experience. They never take a prize.',
   ];
   return `<h3>How it works</h3>${li(how)}<h3>How points work</h3>${li(points)}<h3>Prizes</h3>${li(prizes)}<h3>Who you'll play</h3>${li(who)}`;
 }
@@ -502,7 +546,7 @@ function action(ev, now = Date.now()) {
   const ph = phase(ev, now);
   const mine = ev.id && entries.get(ev.id);
   const joined = mine && ['registered', 'paid', 'checked_in'].includes(mine.status);
-  const seat = ev.id ? `/play/?room=${code(ev.id)}` : null;
+  const seat = ev.id ? `${ev.american ? GAMES.american.play : GAMES['hong-kong'].play}?room=${code(ev.id)}` : null;
   if (ph === 'finished') return ev.id && ev.status === 'completed' ? { label: openResults.has(ev.id) ? 'Hide results' : 'Results', kind: 'results' } : { label: ev.status === 'cancelled' ? 'Cancelled' : 'Finished', kind: 'none' };
   if (ph === 'live') {
     if (joined) return { label: 'Take your seat', kind: 'link', href: seat, primary: true };
@@ -519,7 +563,7 @@ function action(ev, now = Date.now()) {
 // ---- Rendering ----
 
 function featured(now = Date.now()) {
-  return events.find((e) => /nightly/i.test(e.name) && phase(e, now) === 'live') ?? events.find((e) => /nightly/i.test(e.name) && phase(e, now) === 'upcoming');
+  return events.find((e) => game.nightly(e.name) && phase(e, now) === 'live') ?? events.find((e) => game.nightly(e.name) && phase(e, now) === 'upcoming');
 }
 
 const fmtMonthDay = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
@@ -531,7 +575,7 @@ function rowHtml(ev, now) {
   const ph = phase(ev, now);
   const a = action(ev, now);
   const players = ev.players === null ? '–' : `${ev.players} player${ev.players === 1 ? '' : 's'}`;
-  const sub = `Hong Kong · ${ev.arena ? 'Arena · 1 hr' : 'Rounds'} · ${ev.minFaan} faan min · ${ev.entryCents ? `$${(ev.entryCents / 100).toFixed(0)}` : 'Free'}`;
+  const sub = `${ev.american ? 'American' : 'Hong Kong'} · ${ev.arena ? 'Arena · 1 hr' : 'Rounds'} · ${ev.american ? 'Our own card' : `${ev.minFaan} faan min`} · ${ev.entryCents ? `$${(ev.entryCents / 100).toFixed(0)}` : 'Free'}`;
   const day = dayLabel(ev.startAt, new Date(now));
   const date = ph === 'live'
     ? `<b><span class="tour-live-dot" aria-hidden="true"></span>Live</b><small>${Math.max(0, Math.ceil((ev.endAt - now) / 60e3))} min left</small>`
@@ -554,7 +598,7 @@ function render() {
   const q = search.trim().toLowerCase();
   let shown = events.filter((e) => phase(e, now) === tab && (!q || e.name.toLowerCase().includes(q)));
   if (tab === 'finished') shown = shown.reverse();
-  const empty = { upcoming: 'Nothing coming up. Check back soon.', live: 'Nothing is on right now. The next Nightly 7 starts at 7 PM Pacific.', finished: 'No finished tournaments yet.' }[tab];
+  const empty = { upcoming: 'Nothing coming up. Check back soon.', live: `Nothing is on right now. The next ${game.event} starts at ${game.clock} Pacific.`, finished: 'No finished tournaments yet.' }[tab];
   const cut = showAll || q ? shown : shown.slice(0, SHOW_FIRST);
   if (events.length) $('#rows').innerHTML = cut.map((e) => rowHtml(e, now)).join('') || `<li class="tour-empty">${q ? 'No tournaments match that search.' : empty}</li>`;
   const hidden = shown.length - cut.length;
@@ -646,9 +690,9 @@ $('#filter-menu').addEventListener('keydown', (e) => {
 for (const b of document.querySelectorAll('[data-tab-link]')) b.addEventListener('click', () => { setTab(b.dataset.tabLink); $('.tour-rows').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 addEventListener('hashchange', () => setTab(location.hash.slice(1), false));
 
-$('#tz').textContent = `Times are in your time zone (${Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' ')}). The Nightly 7 starts at 7:00 PM Pacific.`;
+paintGame();
 setTab(location.hash.slice(1), false);
-globalThis.cmTrack?.('tournaments_viewed', { tab, signed_in: !!globalThis.dailyMahjongAccount?.last?.() });
+globalThis.cmTrack?.('tournaments_viewed', { tab, game: game.id, signed_in: !!globalThis.dailyMahjongAccount?.last?.() });
 renderBoard();
 load();
 // The clock ticks every second; the schedule refreshes every minute so counts and states stay current.
