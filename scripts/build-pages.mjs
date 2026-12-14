@@ -31,6 +31,8 @@ export const PAGES = [
   { page: 'profile', script: 'profile/profile.js', account: true },
   { page: 'tournaments', script: 'tournaments/tournaments.js', account: false },
   { page: 'lobby', script: 'lobby/lobby.js', account: false },
+  // Your coach: reviewed hands and the chat. Sign-in's code is fetched only for a player who is signed in.
+  { page: 'coach', script: 'coach/coach.js', account: false },
   // The new-player welcome: its own script only (no header button, no menu or rail).
   { page: 'welcome', script: 'welcome/welcome.js', account: true, alone: true },
   // The guides: only the menu and rail, no sign-in button (`script: null`, `menuOnly`).

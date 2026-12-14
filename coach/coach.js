@@ -1,0 +1,108 @@
+// Your coach (/coach/): the hands the coach has reviewed, the habits it sees across them, each
+// hand's full review, and a chat to ask about your game. Members only once the switch is on.
+
+import { coachById } from '/welcome/welcome-model.js';
+import { loadHands, mergeHands, overview, whenText, resultText, slipCount } from './store.js';
+import { requireCoach, coachMe, cachedMe, fetchHands } from './access.js';
+import { renderReview, el } from './review-view.js';
+import { createChat, moveQuestion } from './chat.js';
+
+const root = document.querySelector('#coach-root');
+let hands = [];
+let me = cachedMe();
+let signedIn = false;
+let open = null;            // the hand whose review is showing
+let chat = null;
+
+const openId = () => new URLSearchParams(location.hash.slice(1)).get('hand');
+
+function stat(value, label) {
+  return el('div', { class: 'co-stat' }, el('b', {}, value), el('span', {}, label));
+}
+
+function hero(coach, o) {
+  const trend = o.trend === null ? null : o.trend > 0 ? `Up ${o.trend} points over your last five hands` : o.trend < 0 ? `Down ${-o.trend} points over your last five hands` : 'Steady over your last five hands';
+  return el('section', { class: 'co-hero kit-card' },
+    el('img', { class: 'co-portrait', src: coach.img, alt: '', width: 120, height: 120 }),
+    el('div', { class: 'co-hello' },
+      el('p', { class: 'eyebrow' }, 'YOUR COACH'),
+      el('h2', {}, coach.name),
+      el('p', {}, o.hands ? coach.line : `${coach.line} Play a hand and I will go through it with you, move by move.`)),
+    o.hands ? el('div', { class: 'co-stats' },
+      stat(`${o.accuracy}%`, 'accuracy'), stat(String(o.hands), o.hands === 1 ? 'hand reviewed' : 'hands reviewed'), stat(String(o.wins), o.wins === 1 ? 'win' : 'wins'),
+      trend ? el('p', { class: 'co-trend' }, trend) : null) : null);
+}
+
+function habits(o) {
+  if (!o.hands) return null;
+  if (!o.habits.length) return el('section', { class: 'co-card kit-card' }, el('h2', {}, 'What to work on'), el('p', { class: 'co-soft' }, 'Nothing stands out yet. Keep playing and I will tell you what I see.'));
+  return el('section', { class: 'co-card kit-card' }, el('h2', {}, 'What to work on'),
+    el('ol', { class: 'co-habits' }, o.habits.slice(0, 3).map((h) => el('li', {},
+      el('b', {}, h.label), el('span', { class: 'co-times' }, `${h.count} time${h.count === 1 ? '' : 's'} in ${o.hands} hand${o.hands === 1 ? '' : 's'}`),
+      el('p', {}, h.advice)))));
+}
+
+function handList() {
+  if (!hands.length) {
+    return el('section', { class: 'co-card kit-card co-empty' }, el('h2', {}, 'No hands reviewed yet'),
+      el('p', { class: 'co-soft' }, 'Play a practice game. When each hand ends, choose "Review" and it will be kept here.'),
+      el('a', { class: 'button button-jade', href: '/play/' }, 'Play a practice game'));
+  }
+  return el('section', { class: 'co-card kit-card' }, el('h2', {}, 'Your hands'),
+    el('ul', { class: 'co-hands' }, hands.map((h) => {
+      const slips = slipCount(h.sum);
+      return el('li', {}, el('a', { href: `#hand=${h.id}` },
+        el('span', { class: 'co-when' }, whenText(h.at)),
+        el('b', {}, resultText(h)),
+        el('span', { class: `co-slips ${slips ? 'has' : ''}` }, slips ? `${slips} to review` : 'Clean'),
+        el('span', { class: 'co-acc' }, `${h.sum.accuracy}%`),
+        el('span', { class: 'go', 'aria-hidden': 'true' }, '›')));
+    })),
+    signedIn ? null : el('p', { class: 'co-soft co-note' }, 'These hands are kept on this device. Log in to keep them on your account and to talk with your coach.'));
+}
+
+async function reviewSection(entry, coach) {
+  const box = el('section', { class: 'co-card kit-card cr', id: 'coach-review' });
+  const back = el('a', { class: 'co-back', href: '#' }, '‹ All hands');
+  try {
+    const { reviewHand } = await import('/rules/review.js');
+    const review = reviewHand(entry.log, entry.seat, entry.names);
+    const body = el('div', {});
+    renderReview(body, { entry, review, coach, onAsk: (d) => chat?.ask(moveQuestion(d)) });
+    box.append(back, el('p', { class: 'co-soft co-when-line' }, `${whenText(entry.at)} · ${resultText(entry)}`), body);
+  } catch (err) {
+    console.warn('[coach]', err);
+    box.append(back, el('p', { class: 'co-soft' }, 'This hand was played on an older version of the table and can no longer be replayed.'));
+  }
+  return box;
+}
+
+async function render() {
+  const coach = coachById(me.coach);
+  const o = overview(hands);
+  open = hands.find((h) => h.id === openId()) ?? null;
+  chat = createChat({ coach, me, focus: () => open,
+    ideas: open ? ['What was my biggest mistake this hand?', 'What should I have been playing for?']
+      : o.hands ? ['What is my biggest weakness?', 'Why do I keep dealing in?', 'What should I practise next?'] : [] });
+  const parts = open ? [await reviewSection(open, coach), el('div', { class: 'cr' }, chat.node)]
+    : [hero(coach, o), habits(o), o.hands ? el('div', { class: 'cr' }, chat.node) : null, handList()];
+  root.replaceChildren(...parts.filter(Boolean));
+  if (open) window.scrollTo({ top: 0 });
+}
+
+(async function boot() {
+  const access = await requireCoach();
+  if (!access) return;
+  signedIn = access.signedIn;
+  hands = loadHands();
+  await render();
+  addEventListener('hashchange', render);
+  // Then what the account knows: the coach this player chose, and hands from other devices.
+  const [mine, remote] = await Promise.all([coachMe(), fetchHands()]);
+  const merged = mergeHands(hands, remote);
+  if (mine.coach !== me.coach || merged.length !== hands.length) { me = mine; hands = merged; await render(); }
+  else me = mine;
+})().catch((err) => {
+  console.error('[coach]', err);
+  root.replaceChildren(el('section', { class: 'co-card kit-card' }, el('h2', {}, 'Your coach could not open.'), el('p', { class: 'co-soft' }, 'Reload the page to try again.')));
+});

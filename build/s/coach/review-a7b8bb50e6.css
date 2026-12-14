@@ -1,0 +1,99 @@
+/* The coach's hand review (coach/review-view.js) and chat (coach/chat.js). Used on the table and on /coach/. */
+.cr{--cr-ink:#f2ebd8;--cr-soft:#b9c7bb;--cr-line:#cfe8d633;--cr-card:#1b2b23;--cr-gold:#e9b378;--cr-best:#57c785;--cr-good:#9bd3a8;--cr-inacc:#f2c94c;--cr-mist:#f2994a;--cr-blun:#eb5757;color:var(--cr-ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left}
+.cr *{box-sizing:border-box}
+.cr-head{display:flex;align-items:center;gap:16px}
+.cr-coach{width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid var(--cr-gold);flex:none;background:#0d1a14}
+.cr-verdict{flex:1;min-width:0}
+.cr-verdict h2{font:700 22px/1.25 system-ui,sans-serif;margin:2px 0 4px;letter-spacing:-.2px;color:var(--cr-ink)}
+.cr-verdict p{margin:0;color:var(--cr-soft);font-size:15px}
+.cr-eyebrow{font-size:12px!important;letter-spacing:.08em;text-transform:uppercase;color:var(--cr-gold)!important}
+.cr-accuracy{flex:none;text-align:center;min-width:84px;padding:8px 10px;border:1px solid var(--cr-line);border-radius:12px;background:#0f1c16}
+.cr-accuracy b{display:block;font-size:26px;line-height:1.1}
+.cr-accuracy span{font-size:12px;color:var(--cr-soft)}
+.cr-counts{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:14px 0 0;padding:0}
+.cr-counts li{font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid currentColor;background:#0f1c16}
+.cr-grade-best{color:var(--cr-best)}.cr-grade-good{color:var(--cr-good)}.cr-grade-inaccuracy{color:var(--cr-inacc)}.cr-grade-mistake{color:var(--cr-mist)}.cr-grade-blunder{color:var(--cr-blun)}
+.cr-lesson{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:#22301f;border:1px solid #e9b37855;font-size:15px}
+.cr-lesson b{color:var(--cr-gold)}
+.cr-lesson ul{margin:6px 0 0;padding-left:18px}
+.cr-lesson strong{color:var(--cr-ink)}
+.cr-tabs{display:flex;gap:6px;margin:18px 0 10px;border-bottom:1px solid var(--cr-line)}
+.cr-tabs button{appearance:none;background:none;border:0;border-bottom:2px solid transparent;color:var(--cr-soft);font:600 15px system-ui,sans-serif;padding:10px 12px;min-height:44px;cursor:pointer}
+.cr-tabs button[aria-selected=true]{color:var(--cr-ink);border-bottom-color:var(--cr-gold)}
+.cr-list{display:grid;gap:12px}
+.cr-empty{color:var(--cr-soft);margin:6px 0}
+.cr-move{background:var(--cr-card);border:1px solid var(--cr-line);border-left:4px solid var(--cr-best);border-radius:12px;padding:12px 14px}
+.cr-move.cr-good{border-left-color:var(--cr-good)}.cr-move.cr-inaccuracy{border-left-color:var(--cr-inacc)}.cr-move.cr-mistake{border-left-color:var(--cr-mist)}.cr-move.cr-blunder{border-left-color:var(--cr-blun)}
+.cr-move header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
+.cr-n{font-weight:700;font-size:15px}
+.cr-grade{font-weight:700;padding:1px 9px;border-radius:999px;border:1px solid currentColor}
+.cr-chip{padding:1px 9px;border-radius:999px;background:#eb575733;color:#ffb3b3}
+.cr-wall{margin-left:auto;color:var(--cr-soft)}
+.cr-hand{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px;margin:12px 0 8px;padding-top:24px}
+.cr-slot{position:relative;display:inline-flex;flex-direction:column;align-items:center}
+.cr-slot b{position:absolute;top:-26px;font-size:11px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.cr-tile{width:34px;height:auto;aspect-ratio:4/5;border-radius:4px;background:#f6f1e3;display:block}
+.cr-slot.is-played .cr-tile{outline:2px solid var(--cr-blun);outline-offset:1px;transform:translateY(-6px)}
+.cr-slot.is-played b{color:#ff9d9d}
+.cr-slot.is-best .cr-tile{outline:2px solid var(--cr-best);outline-offset:1px;transform:translateY(-6px)}
+.cr-slot.is-best b{color:var(--cr-best)}
+.cr-gap{width:12px}
+.cr-meld{display:inline-flex;gap:1px;margin-right:6px;opacity:.85}
+.cr-tile.is-small{width:24px;display:inline-block;vertical-align:middle;margin-right:8px}
+.cr-tile.is-offer{width:34px;display:inline-block;vertical-align:middle;margin-right:10px}
+.cr-offer{display:flex;align-items:center;margin:4px 0 8px;font-size:15px;color:var(--cr-soft)}
+.cr-ok{color:var(--cr-best)}.cr-no{color:#ff9d9d}
+.cr-text{margin:6px 0;color:var(--cr-ink);font-size:15.5px}
+.cr-options{width:100%;border-collapse:collapse;margin:10px 0 4px;font-size:14px}
+.cr-options th{text-align:left;font-weight:600;color:var(--cr-soft);font-size:12px;letter-spacing:.03em;padding:4px 6px;border-bottom:1px solid var(--cr-line)}
+.cr-options td{padding:6px;border-bottom:1px solid #cfe8d61a;vertical-align:middle}
+.cr-options td i{font-style:normal;font-size:11px;font-weight:700;margin-left:6px;padding:0 6px;border-radius:999px;border:1px solid currentColor}
+.cr-options tr.is-best td i{color:var(--cr-best)}.cr-options tr.is-played td i{color:#ff9d9d}
+.cr-danger-low{color:var(--cr-good)}.cr-danger-medium{color:var(--cr-inacc)}.cr-danger-high{color:var(--cr-blun)}
+.cr-ask{appearance:none;margin-top:8px;background:none;border:1px solid var(--cr-line);color:var(--cr-gold);border-radius:999px;font:600 14px system-ui,sans-serif;padding:8px 14px;min-height:40px;cursor:pointer}
+.cr-ask:hover{border-color:var(--cr-gold)}
+
+/* Chat */
+.cc{margin-top:18px;border:1px solid var(--cr-line);border-radius:14px;background:#13211a;overflow:hidden}
+.cc-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--cr-line)}
+.cc-head img{width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--cr-gold)}
+.cc-head b{font-size:15px}
+.cc-head small{display:block;color:var(--cr-soft);font-size:12.5px}
+.cc-log{display:grid;gap:10px;padding:12px 14px;max-height:340px;overflow:auto}
+.cc-log:empty{display:none}
+.cc-msg{max-width:88%;padding:9px 12px;border-radius:12px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cc-q{justify-self:end;background:#2c4a3a}
+.cc-a{justify-self:start;background:#1f2f27;border:1px solid var(--cr-line)}
+.cc-note{justify-self:start;color:var(--cr-soft);font-size:14px}
+.cc-note a{color:var(--cr-gold)}
+.cc-ideas{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px 0}
+.cc-ideas button{appearance:none;background:#0f1c16;border:1px solid var(--cr-line);color:var(--cr-ink);border-radius:999px;font:14px system-ui,sans-serif;padding:7px 12px;min-height:36px;cursor:pointer}
+.cc-form{display:flex;gap:8px;padding:12px 14px}
+.cc-form textarea{flex:1;min-height:44px;max-height:120px;resize:vertical;border-radius:10px;border:1px solid var(--cr-line);background:#0c1712;color:var(--cr-ink);font:16px/1.4 system-ui,sans-serif;padding:10px 12px}
+.cc-form button{appearance:none;border:0;border-radius:10px;background:#2f9e6b;color:#06110e;font:700 15px system-ui,sans-serif;padding:0 18px;min-height:44px;cursor:pointer}
+.cc-form button:disabled{opacity:.5;cursor:default}
+
+/* On the table: the strip in the result dialog, and the review dialog */
+.cr-teaser{display:flex;align-items:center;gap:12px;margin:16px 0 4px;padding:12px 14px;border-radius:12px;background:#22301f;border:1px solid #e9b37866}
+.cr-teaser img{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--cr-gold);flex:none}
+.cr-teaser div{flex:1;min-width:0}
+.cr-teaser b{display:block;font-size:19px;line-height:1.25;color:var(--cr-ink)}
+.cr-teaser small{color:var(--cr-soft);font-size:14px}
+.cr-teaser button{appearance:none;flex:none;border:0;border-radius:10px;background:var(--cr-gold);color:#1a1206;font:700 15px system-ui,sans-serif;padding:0 16px;min-height:44px;cursor:pointer}
+dialog.cr-dialog{width:min(780px,96vw);max-width:96vw;max-height:94vh;overflow:auto;background:#15221cfa;color:#f2ebd8;border:1px solid #e9b378;border-radius:14px;padding:20px 22px;box-shadow:0 30px 80px #000c}
+dialog.cr-dialog::backdrop{background:#050806cc}
+.cr-close{position:sticky;top:0;float:right;z-index:2;appearance:none;background:#0f1c16;border:1px solid var(--cr-line);color:var(--cr-ink);border-radius:50%;width:40px;height:40px;font-size:22px;line-height:1;cursor:pointer}
+.cr-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+.cr-foot a{color:var(--cr-gold);font-size:15px}
+.cr-foot button{appearance:none;border:0;border-radius:10px;background:#2f9e6b;color:#06110e;font:700 15px system-ui,sans-serif;padding:0 18px;min-height:44px;cursor:pointer}
+@media (max-width:560px){
+  .cr-head{flex-wrap:wrap}
+  .cr-coach{width:56px;height:56px}
+  .cr-accuracy{order:3;display:flex;align-items:baseline;gap:8px;min-width:0;width:100%;justify-content:center}
+  .cr-tile{width:26px}
+  .cr-wall{margin-left:0;width:100%}
+  .cr-teaser{flex-wrap:wrap}
+  .cr-teaser button{width:100%}
+  dialog.cr-dialog{padding:14px}
+  .cr-options th:nth-child(4),.cr-options td:nth-child(4){display:none}
+}
