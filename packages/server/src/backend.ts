@@ -66,6 +66,11 @@ export interface Backend {
   ratingsFor(userIds: string[], variant: RatingVariant): Promise<PlayerRating[]>;
   // One rated match's new ratings. Safe to repeat with the same key.
   saveRatings(matchKey: string, variant: RatingVariant, rows: RatingChange[]): Promise<void>;
+  // Tonight's tournament chat (house-chat.ts).
+  tonightNightly(): Promise<{ seed: number; startAt: number } | null>;
+  postHouseChat(name: string, body: string): Promise<void>;
+  chatFromPlayers(afterId: number): Promise<{ id: number; name: string; body: string }[]>;
+  purgeChat(): Promise<number>;
 }
 
 export type RatingVariant = 'hk' | 'american';
@@ -188,6 +193,13 @@ export class MemoryBackend implements Backend {
     if (this.failWrites) throw new Error('database unavailable');
     for (const f of flags) if (!this.flags.some(x => x.key === f.key)) this.flags.push(f);
   }
+
+  chat: { id: number; name: string; body: string; player: boolean }[] = [];
+  nightly: { seed: number; startAt: number } | null = null;
+  async tonightNightly() { return this.nightly; }
+  async postHouseChat(name: string, body: string): Promise<void> { this.chat.push({ id: this.chat.length + 1, name, body, player: false }); }
+  async chatFromPlayers(afterId: number) { return this.chat.filter(m => m.player && m.id > afterId).map(({ id, name, body }) => ({ id, name, body })); }
+  async purgeChat(): Promise<number> { return 0; }
 
   ratings = new Map<string, PlayerRating>();                   // `${variant}:${userId}`
   ratingKeys = new Set<string>();
@@ -409,5 +421,24 @@ export class SupabaseBackend implements Backend {
     await this.rest('POST', 'rpc/save_ratings', { p_match_key: matchKey, p_variant: variant,
       p_rows: rows.map(r => ({ user_id: r.userId, before: r.before, rating: r.rating, rd: r.rd })) });
   }
+  async tonightNightly(): Promise<{ seed: number; startAt: number } | null> {
+    const from = new Date(Date.now() - 5 * 3600e3).toISOString(), to = new Date(Date.now() + 24 * 3600e3).toISOString();
+    const rows = await this.rest('GET', `tournaments?kind=eq.nightly&start_at=gte.${encodeURIComponent(from)}&start_at=lte.${encodeURIComponent(to)}&status=neq.cancelled&select=house_seed,start_at&order=start_at&limit=1`) as
+      { house_seed: number; start_at: string }[];
+    return rows[0] ? { seed: rows[0].house_seed, startAt: Date.parse(rows[0].start_at) } : null;
+  }
+
+  async postHouseChat(name: string, body: string): Promise<void> {
+    await this.rest('POST', 'rpc/post_house_chat', { p_name: name, p_body: body });
+  }
+
+  async chatFromPlayers(afterId: number): Promise<{ id: number; name: string; body: string }[]> {
+    return await this.rest('POST', 'rpc/chat_from_players', { p_after: afterId }) as { id: number; name: string; body: string }[];
+  }
+
+  async purgeChat(): Promise<number> {
+    return Number(await this.rest('POST', 'rpc/purge_tournament_chat', {})) || 0;
+  }
+
 
 }
