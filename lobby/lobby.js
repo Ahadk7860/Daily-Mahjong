@@ -1,13 +1,16 @@
 // The Play page: tonight's Nightly 7 card and the Hong Kong / American switch.
 import { pickGame, GAME_KEY, GAMES } from '/lobby/game-model.js';
 import { mountTonightCard } from '/lobby/tonight-card.js';
+import { markSeason } from '/lib/holiday.js';
+
+markSeason();
 
 const card = mountTonightCard(document.querySelector('[data-tonight-card]'));
 
 // Which game the page shows: the link's ?game= first, then the last choice on this device.
 // Every link and line that differs carries both versions (data-hk / data-am), so a switch is
 // instant and works the same with or without the page's translations.
-const radios = [...document.querySelectorAll('.game-switch input[name=game]')];
+const radios = [...document.querySelectorAll('.game-seg input[name=game]')];
 let stored = null;
 try { stored = localStorage.getItem(GAME_KEY); } catch { /* private mode */ }
 
@@ -19,7 +22,8 @@ function show(game, { save = true } = {}) {
   for (const a of document.querySelectorAll('a[data-hk][data-am]')) a.href = am ? a.dataset.am : a.dataset.hk;
   for (const n of document.querySelectorAll(':not(a)[data-hk][data-am]')) n.textContent = am ? n.dataset.am : n.dataset.hk;
   for (const n of document.querySelectorAll('[data-hk-only]')) n.hidden = am;
-  const img = document.querySelector('.lobby-stage img');
+  for (const n of document.querySelectorAll('[data-am-only]')) n.hidden = !am;
+  const img = document.querySelector('.lobby-stage picture img');
   const sources = document.querySelectorAll('.lobby-stage source');
   if (img) {
     if (!img.dataset.hkSrc) { img.dataset.hkSrc = img.getAttribute('src'); img.dataset.hkSrcset = img.getAttribute('srcset') ?? ''; img.dataset.hkAlt = img.alt; }

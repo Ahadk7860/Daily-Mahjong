@@ -110,12 +110,12 @@ if (header) {
   mailLink.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg>');
   // The language switch. On phones it shows for visitors only; signed-in players get the envelope
   // there and find the switch in the menu and the footer.
-  const headerLang = languageSwitch();
+  const headerLang = languageSwitch({ menu: true });
   headerLang.classList.add('lang-header');
   header.append(headerLang, mailLink, toggle);
   // On wide screens the switch sits with Log in / Sign up, where the header has them.
   const accountNav = header.querySelector('.account-nav');
-  if (accountNav) { const wide = languageSwitch(); wide.classList.add('lang-wide'); accountNav.prepend(wide); }
+  if (accountNav) { const wide = languageSwitch({ menu: true }); wide.classList.add('lang-wide'); accountNav.prepend(wide); }
   // The envelope joins the account button there too, so the header stays one row. Left loose in
   // a three-column header grid, it wrapped onto a second row under the logo. account-ui.js
   // redraws that group on every sign-in change, so the envelope is put back after each redraw.
@@ -343,7 +343,7 @@ function buildRail() {
     } else {
       const go = (kind) => (event) => { if (account) { event.preventDefault(); account.open(kind); } };
       foot.replaceChildren(
-        el('div', { class: 'rail-lang' }, languageSwitch()),
+        el('div', { class: 'rail-lang' }, languageSwitch({ menu: true })),
         el('a', { class: 'button button-jade rail-signup', href: '/account/', onclick: go('signup') }, 'Sign up'),
         el('a', { class: 'button button-outline rail-login', href: '/account/', onclick: go('login') }, 'Log in'),
         // Middle widths have no room for two buttons: one icon that opens the same sheet.

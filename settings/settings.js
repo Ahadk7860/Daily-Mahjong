@@ -84,7 +84,7 @@ form.replaceChildren(
   card('set-sound', 'Sound', 'Tile clicks, calls and the win chime.',
     toggle('sound', 'Table sounds', 'Turn off to play silently.')),
   // Not part of the form: the language changes the moment it is picked and is kept on this device.
-  card('set-language', 'Language', 'Changes at once, on every page. Kept on this device.', languageSwitch({ full: true })));
+  card('set-language', 'Language', 'Changes at once, on every page. Kept on this device.', languageSwitch({ full: true, keep: true })));
 
 const NUMERIC = new Set(['faan', 'skill']);
 function fill(settings) {
