@@ -48,18 +48,3 @@
 .showcase-awards{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;font-size:13px;color:#b9c7bb}
 .award-chip{background:#4be6531f;border:1px solid #4be65366;color:#d7f7dc;border-radius:999px;padding:3px 10px;font:600 12px/1.4 var(--font-ui,Arial,Helvetica,sans-serif)}
 @media(max-width:760px){.showcase-cards{grid-template-columns:1fr}.showcase-card{min-height:0;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 12px}.showcase-label{flex-basis:100%}.showcase-card b{font-size:28px}}
-
-/* Nightly 7 streak and results (moved here from Home). */
-.profile-nightly h3{margin:18px 0 4px;font-size:17px}
-.profile-week{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;max-width:420px}
-.profile-week li{display:grid;justify-items:center;gap:6px;font-size:13px;color:#b9c7bb}
-.profile-week i{display:block;width:100%;max-width:40px;aspect-ratio:1;border-radius:8px;border:2px solid #cfe8d63d;background:#0e1b15}
-.profile-week .is-today i{border-color:#4BE653aa}
-.profile-week .is-played i{background:linear-gradient(135deg,#ff9a3c,#4BE653);border-color:transparent;box-shadow:0 0 14px #4be65355}
-.profile-week .is-today span{color:#4BE653;font-weight:700}
-.profile-results{list-style:none;margin:4px 0 0;padding:0}
-.profile-results li{display:grid;grid-template-columns:1fr auto auto;gap:16px;align-items:baseline;padding:12px 0;border-top:1px solid #cfe8d62b;font-size:15px}
-.profile-results li:first-child{border-top:0}
-.profile-results small{display:block;color:#b9c7bb;font-size:13px}
-.profile-results b{font:700 22px/1.1 var(--font-ui,Arial,Helvetica,sans-serif)}
-.profile-points{color:#c5d1c6;font-variant-numeric:tabular-nums;min-width:64px;text-align:right}

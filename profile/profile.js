@@ -11,7 +11,7 @@ import { wantedName, profileLink, sinceText, relation, statTiles, TABS, wantedTa
   showcaseCards, cleanShowcase, VISIBILITY } from '/profile/model.js';
 import { deriveStats, fromProfileGames } from '/lib/account/stats.js';
 import { readCache, writeCache, savedUserId } from '/account/page-cache.js';
-import { gameHistory, nightsInARow, recentResults, weekOfNights, ordinal } from '/lib/tonight-model.js';
+import { gameHistory } from '/home/home-model.js';
 import { historyTable, historyRow, historyEmpty } from '/account/game-history.js';
 import { artIcon } from '/lib/icons.js';
 
@@ -31,7 +31,6 @@ let gamesDone = false;    // true once a page came back short: there are no more
 let gamesLoading = false;
 let theirStats;           // another player's figures: undefined while loading, null when hidden
 let theirGames;           // another player's last games: undefined while loading, null when hidden
-let entries = null;       // your own tournament entries (streak and results moved here from Home)
 
 const state = (title, text, ...actions) => root.replaceChildren(el('section', { class: 'acct-card acct-state' },
   el('h2', {}, title), el('p', {}, text), actions.length ? el('div', { class: 'acct-state-actions' }, actions) : null));
@@ -227,33 +226,9 @@ function theirSections() {
   return out;
 }
 
-// The Nightly 7 streak and your last results (these used to be on Home).
-function nightlySection() {
-  if (!entries) return null;
-  const streak = nightsInARow(entries);
-  const week = weekOfNights(entries);
-  const results = recentResults(entries);
-  const day = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-  return el('section', { class: 'acct-card profile-nightly', 'aria-labelledby': 'card-nightly' },
-    el('div', { class: 'history-head' }, artIcon('streak', 44, 'history-head-icon'),
-      el('h2', { id: 'card-nightly' }, streak > 0 ? `${streak}-night streak` : 'Start your streak')),
-    el('p', { class: 'acct-card-note' }, streak > 0 ? 'Play the Nightly 7 tonight to keep it going.' : 'Play the Nightly 7 to light the first box.'),
-    el('ol', { class: 'profile-week', 'aria-label': 'The last seven nights' }, week.map((d) => el('li', {
-      class: [d.played ? 'is-played' : '', d.today ? 'is-today' : ''].join(' ').trim() || null,
-      'aria-label': `${d.today ? 'Tonight' : d.letter}: ${d.played ? 'played' : 'not played'}` },
-      el('span', { 'aria-hidden': 'true' }, d.letter), el('i', { 'aria-hidden': 'true' })))),
-    el('h3', {}, 'Your results'),
-    results.length
-      ? el('ol', { class: 'profile-results' }, results.map((r) => el('li', {},
-          el('span', {}, r.name, el('small', {}, day.format(r.start))),
-          el('b', {}, ordinal(r.place)), el('span', { class: 'profile-points' }, `${r.points} pts`))))
-      : el('p', { class: 'acct-card-note' }, 'No finished tournaments yet. Your places and points will show here after your first Nightly 7.'));
-}
-
 function overviewPanel() {
   return [
     showcaseSection(player.showcase ?? cleanShowcase(), stats, { own: true }),
-    nightlySection(),
     el('section', { class: 'acct-card', 'aria-labelledby': 'card-stats' },
       el('div', { class: 'history-head' }, artIcon('results', 44, 'history-head-icon'), el('h2', { id: 'card-stats' }, 'Your figures'),
         el('button', { class: 'text-link', type: 'button', onclick: () => pick('stats') }, 'All stats')),
@@ -338,7 +313,7 @@ async function loadGames(more = false) {
 }
 
 let drawn = null;         // what is on screen, so the same data is not drawn twice
-const drawnKey = () => JSON.stringify([player, viewer, social, stats, tab, theirStats, theirGames, entries]);
+const drawnKey = () => JSON.stringify([player, viewer, social, stats, tab, theirStats, theirGames]);
 function renderIfChanged() {
   if (drawnKey() !== drawn) render();
 }
@@ -360,7 +335,6 @@ async function showViewer(next) {
     await loadSocial();
     stats = viewer === player.id ? await account.stats.getMyStats().catch(() => readCache('stats')) : null;
     if (stats && viewer === player.id) writeCache('stats', stats, { user: viewer });
-    entries = viewer === player.id && account.tournaments?.myEntries ? await account.tournaments.myEntries().catch(() => null) : null;
   } catch (error) {
     console.error('[profile]', error);       // the public card still shows; actions fall back to Add friend
   }
