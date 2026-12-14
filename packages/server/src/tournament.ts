@@ -9,8 +9,9 @@ import { randomInt } from 'node:crypto';
 import type { HandSummary, ServerMsg, Standing, TournamentRow, TournamentView } from '@daily-mahjong/engine';
 import type { Conn } from './room.ts';
 import type { Store } from './store.ts';
-import type { User } from './backend.ts';
-import { houseCount, houseRating, houseRoster, playHouseMatch, strengthOfRating, tableLevel } from './house.ts';
+import type { PlayerRating, RatingChange, RatingVariant, User } from './backend.ts';
+import { rateMatch, ratingLabel } from './rating.ts';
+import { houseCount, houseRating, houseRatingLabel, houseRoster, playHouseMatch, strengthOfRating, tableLevel } from './house.ts';
 import { eventFlags, newWatch, seatingFlags, watchAddress, watchHand, watchResponse } from './integrity.ts';
 import type { EventWatch, Flag, PastSeating } from './integrity.ts';
 
@@ -78,6 +79,11 @@ export interface PlayerRow {
   last?: string[];             // arena: who they played last
   house?: boolean;             // a house player: a named bot that is part of the field (never places, never paid)
   level?: number;              // bot strength: a house player's own, or the one that suits a real player
+  rating?: number;             // real players: rating and rd for this game type, read when they join the arena
+  rd?: number;
+  ratedAt?: number | null;
+  showRating?: boolean;        // false: the player hides their rating from others
+  ratingChange?: number;       // the change from their last rated match here
 }
 
 // A match between house players only, already played; its result is released at `doneAt`.
@@ -117,7 +123,8 @@ export interface TournamentHost {
   now(): number;
   log(level: 'info' | 'warn' | 'error', msg: string, data?: Record<string, unknown>): void;
   // Start a table for these seats (null = bot) and attach whoever is connected. bots: the bots' strength, and a name per seat for named house players.
-  openTable(t: Tournament, slot: TableSlot, seats: (User | null)[], hands: number, bots?: { skill: number; names: (string | null)[] }): Promise<void>;
+  // ratings: the label to show beside each seat's name (null = none; a filler bot gets its house name's).
+  openTable(t: Tournament, slot: TableSlot, seats: (User | null)[], hands: number, bots?: { skill: number; names: (string | null)[]; ratings?: (string | null)[] }): Promise<void>;
   // Put a finished table away, keeping its players connected.
   closeTable(code: string): Promise<void>;
   // Round cap reached: the hand in play at this table is its last.
@@ -133,6 +140,9 @@ export interface TournamentHost {
   // Earlier first rounds, for the seating check, and where review flags are kept.
   seatingHistory(): Promise<PastSeating[]>;
   saveFlags(flags: Flag[]): Promise<void>;
+  // Ratings (arena matches are rated). Absent: nothing is rated.
+  ratings?(userIds: string[], variant: RatingVariant): Promise<PlayerRating[]>;
+  saveRatings?(matchKey: string, variant: RatingVariant, rows: RatingChange[]): Promise<void>;
 }
 
 // ---- The arithmetic, kept apart so it can be tested on its own ----
@@ -365,6 +375,7 @@ export class Tournament {
     this.players = entrants.slice().sort((a, b) => a.registeredAt - b.registeredAt).slice(0, spec.maxPlayers).map(e => this.newRow(e));
     this.index();
     this.addHouse();
+    await this.loadRatings(this.players.filter(p => !p.bot));
     this.save();
     this.queue(() => host.store.sadd('tours', this.code));
     await host.setStatus(spec.id, 'running').catch(err => host.log('error', 'tournament status not saved', { tournament: spec.id, error: String(err) }));
@@ -389,15 +400,15 @@ export class Tournament {
     if (now - this.lastEntrantPoll < (force ? Math.min(3000, this.format.entrantPollMs) : this.format.entrantPollMs)) return;
     this.lastEntrantPoll = now;
     try {
-      let added = 0;
+      const added: PlayerRow[] = [];
       for (const e of await this.host.entrants(this.spec.id)) {
         if (this.byId.has(e.userId) || this.players.filter(p => !p.bot).length >= this.spec.maxPlayers) continue;
         const row = this.newRow(e);
         this.players.push(row);
         this.byId.set(row.id, row);
-        added++;
+        added.push(row);
       }
-      if (added) { this.save(); this.broadcast(true); }
+      if (added.length) { await this.loadRatings(added); this.save(); this.broadcast(true); }
     } catch (err) { this.host.log('error', 'arena entrants not read', { tournament: this.spec.id, error: String(err) }); }
   }
 
@@ -495,7 +506,8 @@ export class Tournament {
     const skill = tableLevel(ids.map(id => this.byId.get(id)?.level));
     const seats = players.map(id => { const p = this.byId.get(id); return p && !p.bot ? { id: p.id, name: p.name, guest: false } : null; });
     const names = players.map(id => { const p = this.byId.get(id); return p?.house ? p.name : null; });
-    await this.host.openTable(this, slot, seats, this.format.matchHands, { skill, names });
+    const ratings = this.host.saveRatings ? players.map(id => { const p = this.byId.get(id); return p ? this.ratingLabelOf(p) : null; }) : undefined;
+    await this.host.openTable(this, slot, seats, this.format.matchHands, { skill, names, ...(ratings ? { ratings } : {}) });
     this.host.log('info', 'arena match started', { tournament: this.spec.id, table: slot.code, humans: ids.length, house: house.length, skill });
   }
 
@@ -516,11 +528,63 @@ export class Tournament {
 
   private async matchOver(slot: TableSlot, scores: number[]): Promise<void> {
     this.score(slot.players, scores, this.host.now());
+    this.rate(slot, scores);
     this.tables = this.tables.filter(s => s !== slot);
     this.save();
     this.broadcast(true);
     // The players keep the result on screen; the table itself is put away at once so a restart leaves nothing behind.
     await this.host.closeTable(slot.code);
+  }
+
+  // ---- Ratings ----
+
+  private get ratingVariant(): RatingVariant { return this.format.variant === 'american' ? 'american' : 'hk'; }
+
+  // Reads the ratings of real players who just joined. Without them a player is simply not rated yet.
+  private async loadRatings(rows: PlayerRow[]): Promise<void> {
+    if (!this.host.ratings || !rows.length) return;
+    try {
+      const by = new Map((await this.host.ratings(rows.map(r => r.id), this.ratingVariant)).map(r => [r.userId, r]));
+      for (const row of rows) {
+        const r = by.get(row.id);
+        if (r) Object.assign(row, { rating: r.rating, rd: r.rd, ratedAt: r.lastAt, showRating: r.show });
+      }
+    } catch (err) { this.host.log('error', 'ratings not read', { tournament: this.spec.id, error: String(err) }); }
+  }
+
+  // The label shown for a player: house players their fixed rating, real players theirs unless they hide it.
+  ratingLabelOf(p: PlayerRow): string | null {
+    if (p.house) return houseRatingLabel(p.name);
+    if (p.bot || p.rating === undefined || p.showRating === false) return null;
+    return ratingLabel({ rating: p.rating, rd: p.rd ?? 350 });
+  }
+
+  // Each real player at the table is rated against the other three. House players count at their own rating,
+  // unnamed bots at their level's; neither changes. The save is keyed by table, so a retry does nothing twice.
+  private rate(slot: TableSlot, scores: number[]): void {
+    if (!this.host.saveRatings) return;
+    const now = this.host.now();
+    const BOT_RATING = [800, 1250, 1650, 1900];
+    const humans = slot.players.filter(id => { const p = this.byId.get(id); return p && !p.bot && p.rating !== undefined; });
+    if (!humans.length) return;
+    const skill = tableLevel(slot.players.map(id => this.byId.get(id)).filter(p => p && !p.bot).map(p => p!.level));
+    const field = slot.players.map(id => {
+      const p = this.byId.get(id);
+      if (p && !p.bot && p.rating !== undefined) return { rating: p.rating, rd: p.rd ?? 350, lastAt: p.ratedAt ?? null };
+      const house = p?.house ? houseRating(p.name) : undefined;
+      return { rating: house ?? BOT_RATING[skill] ?? 1250, rd: 60 };
+    });
+    const next = rateMatch(field, scores, now);
+    const rows: RatingChange[] = [];
+    slot.players.forEach((id, seat) => {
+      const p = this.byId.get(id);
+      if (!p || !humans.includes(id)) return;
+      rows.push({ userId: id, before: p.rating!, rating: next[seat].rating, rd: next[seat].rd });
+      p.ratingChange = next[seat].rating - p.rating!;
+      Object.assign(p, { rating: next[seat].rating, rd: next[seat].rd, ratedAt: now });
+    });
+    const key = `${this.spec.id}:${slot.code}`;
+    void this.host.saveRatings(key, this.ratingVariant, rows).catch(err => this.host.log('error', 'ratings not saved', { tournament: this.spec.id, key, error: String(err) }));
   }
 
   // ---- Rounds ----
@@ -706,6 +770,7 @@ export class Tournament {
     let place = 0;
     return order.map(p => ({ id: p.id, bot: p.bot, place: p.house ? 0 : ++place, name: p.name, points: done ? this.pointsOf(p) : p.points, raw: p.raw, you: false, ...(p.prize ? { prize: p.prize } : {}),
       ...(p.house ? { house: true } : {}),
+      ...(this.format.kind === 'arena' && this.ratingLabelOf(p) ? { rating: this.ratingLabelOf(p)! } : {}),
       ...(this.format.kind === 'arena' ? { matches: p.matches ?? 0, fire: (p.streak ?? 0) >= 2 } : {}) }));
   }
 
@@ -714,6 +779,7 @@ export class Tournament {
     const mine = rows.find(r => r.id === user.id);
     const strip = (r: TournamentRow & { id: string; bot: boolean }): TournamentRow => ({ place: r.place, name: r.name, points: r.points, raw: r.raw, you: r.id === user.id, ...(r.prize ? { prize: r.prize } : {}),
       ...(r.house ? { house: true } : {}),
+      ...(r.rating ? { rating: r.rating } : {}),
       ...(r.matches !== undefined ? { matches: r.matches, fire: r.fire } : {}) });
     const now = this.host.now();
     const me = this.byId.get(user.id);
@@ -727,6 +793,8 @@ export class Tournament {
         entered: !!me, minMatches: this.format.minMatches, matchHands: this.format.matchHands,
         nextInMs: me && !at && now < this.joinClosesAt ? Math.max(0, (me.freeAt ?? 0) - now) : null,
       } } : {}),
+      ...(me && !me.bot && me.rating !== undefined && this.host.saveRatings
+        ? { myRating: { label: ratingLabel({ rating: me.rating, rd: me.rd ?? 350 }), change: me.ratingChange ?? null } } : {}),
     };
   }
 

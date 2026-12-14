@@ -32,6 +32,7 @@ let gamesLoading = false;
 let theirStats;           // another player's figures: undefined while loading, null when hidden
 let theirGames;           // another player's last games: undefined while loading, null when hidden
 let entries = null;       // your own tournament entries (streak and results moved here from Home)
+let ratings;              // the player's ratings: undefined while loading, null if unavailable, [] if none shown
 
 const state = (title, text, ...actions) => root.replaceChildren(el('section', { class: 'acct-card acct-state' },
   el('h2', {}, title), el('p', {}, text), actions.length ? el('div', { class: 'acct-state-actions' }, actions) : null));
@@ -45,7 +46,7 @@ async function findPlayer(name) {
   if (!res.ok) throw new Error(`profiles ${res.status}`);
   const row = (await res.json())[0];
   return row && !row.is_guest ? { id: row.id, displayName: row.display_name, avatar: row.avatar, createdAt: row.created_at,
-    showcase: cleanShowcase(row.showcase), statsVisibility: row.stats_visibility ?? 'everyone',
+    showcase: cleanShowcase(row.showcase), statsVisibility: row.stats_visibility ?? 'everyone', showRating: row.show_rating ?? true,
     gamesVisibility: row.games_visibility ?? 'friends' } : null;
 }
 
@@ -67,9 +68,11 @@ async function loadTheirs() {
   const id = player.id;
   try {
     if (account?.stats?.getProfileStats && viewer) {
-      [theirStats, theirGames] = await Promise.all([account.stats.getProfileStats(id), account.stats.getProfileGames(id, { limit: 5 })]);
+      [theirStats, theirGames, ratings] = await Promise.all([account.stats.getProfileStats(id), account.stats.getProfileGames(id, { limit: 5 }),
+        account.stats.getProfileRating ? account.stats.getProfileRating(id) : null]);
     } else {
-      const [st, gm] = await Promise.all([publicRpc('profile_stats', { p_user: id }), publicRpc('profile_games', { p_user: id, p_limit: 5 })]);
+      const [st, gm, rt] = await Promise.all([publicRpc('profile_stats', { p_user: id }), publicRpc('profile_games', { p_user: id, p_limit: 5 }), publicRpc('profile_rating', { p_user: id })]);
+      ratings = Array.isArray(rt) ? rt : null;
       theirStats = Array.isArray(st) && st[0] ? deriveStats(st[0]) : null;
       theirGames = Array.isArray(gm) ? fromProfileGames(gm) : null;
     }
@@ -215,6 +218,8 @@ function theirSections() {
   if (theirStats === undefined) out.push(el('section', { class: 'acct-card' }, el('p', { class: 'acct-card-note' }, 'Loading…')));
   else if (theirStats) { const sc = showcaseSection(player.showcase, theirStats); if (sc) out.push(sc); }
   else out.push(el('section', { class: 'acct-card' }, el('p', { class: 'acct-card-note' }, `${name} keeps their figures private.`)));
+  const rs = ratingSection({ own: false });
+  if (rs) out.splice(0, 0, rs);
   if (theirGames === undefined) return out;
   if (theirGames && theirGames.length) {
     const body = el('div', { class: 'history-body' }, historyTable(gameHistory(theirGames)));
@@ -225,6 +230,28 @@ function theirSections() {
     out.push(el('section', { class: 'acct-card' }, el('p', { class: 'acct-card-note' }, who)));
   }
   return out;
+}
+
+// Rating, one line per game type: the number (with "?" while provisional), rated matches, and the change
+// over the last ten. Hidden when the player hides it; you always see your own, with who can see it.
+const VARIANT_NAME = { hk: 'Hong Kong', american: 'American' };
+function ratingSection({ own }) {
+  if (!Array.isArray(ratings)) return null;
+  if (!ratings.length && !own) return null;
+  const shown = ratings[0]?.shown ?? player.showRating ?? true;
+  return el('section', { class: 'acct-card profile-rating', 'aria-labelledby': 'card-rating' },
+    el('div', { class: 'history-head' }, artIcon('results', 44, 'history-head-icon'), el('h2', { id: 'card-rating' }, 'Rating'),
+      own ? el('a', { class: 'text-link', href: '/account/#rating' }, shown ? 'Shown to others' : 'Hidden from others') : null),
+    ratings.length
+      ? el('ul', { class: 'rating-list' }, ratings.map((r) => {
+          const recent = Array.isArray(r.recent) ? r.recent : [];
+          const change = recent.length > 1 ? recent[recent.length - 1].after - recent[0].after : 0;
+          return el('li', {},
+            el('span', { class: 'rating-variant' }, VARIANT_NAME[r.variant] ?? r.variant),
+            el('b', { title: r.provisional ? 'Provisional: settles after a few more rated matches' : null }, `${Number(r.rating).toLocaleString('en-US')}${r.provisional ? '?' : ''}`),
+            el('small', {}, `${r.matches} rated ${r.matches === 1 ? 'match' : 'matches'}${change ? ` · ${change > 0 ? '+' : ''}${change} lately` : ''}`));
+        }))
+      : el('p', { class: 'acct-card-note' }, 'Play a Nightly 7 match to get your rating. It settles after about five matches.'));
 }
 
 // The Nightly 7 streak and your last results (these used to be on Home).
@@ -252,6 +279,7 @@ function nightlySection() {
 
 function overviewPanel() {
   return [
+    ratingSection({ own: true }),
     showcaseSection(player.showcase ?? cleanShowcase(), stats, { own: true }),
     nightlySection(),
     el('section', { class: 'acct-card', 'aria-labelledby': 'card-stats' },
@@ -338,7 +366,7 @@ async function loadGames(more = false) {
 }
 
 let drawn = null;         // what is on screen, so the same data is not drawn twice
-const drawnKey = () => JSON.stringify([player, viewer, social, stats, tab, theirStats, theirGames, entries]);
+const drawnKey = () => JSON.stringify([player, viewer, social, stats, tab, theirStats, theirGames, entries, ratings]);
 function renderIfChanged() {
   if (drawnKey() !== drawn) render();
 }
@@ -361,6 +389,7 @@ async function showViewer(next) {
     stats = viewer === player.id ? await account.stats.getMyStats().catch(() => readCache('stats')) : null;
     if (stats && viewer === player.id) writeCache('stats', stats, { user: viewer });
     entries = viewer === player.id && account.tournaments?.myEntries ? await account.tournaments.myEntries().catch(() => null) : null;
+    if (viewer === player.id) ratings = account.stats.getProfileRating ? await account.stats.getProfileRating(viewer).catch(() => null) : null;
   } catch (error) {
     console.error('[profile]', error);       // the public card still shows; actions fall back to Add friend
   }

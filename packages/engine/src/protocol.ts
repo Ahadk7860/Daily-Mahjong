@@ -112,7 +112,7 @@ export interface HandLog {
 
 // ---- Messages between a table and one seat ----
 
-export interface SeatInfo { name: string; kind: 'human' | 'bot'; connected: boolean; away: boolean; ready?: boolean }
+export interface SeatInfo { name: string; kind: 'human' | 'bot'; connected: boolean; away: boolean; ready?: boolean; rating?: string }
 
 export interface PromptInfo {
   options: Options;
@@ -177,7 +177,8 @@ export type LobbyOp =
 // ---- Tournaments ----
 
 // prize: cents owed, once the event is settled. house: a Cloud Mahjong bot that is part of the field (place 0: bots never place).
-export interface TournamentRow { place: number; name: string; points: number; raw: number; you: boolean; prize?: number; matches?: number; fire?: boolean; house?: boolean }
+// rating: the player's rating as shown, e.g. "1,234" or "1,234?" while provisional; absent when hidden.
+export interface TournamentRow { place: number; name: string; points: number; raw: number; you: boolean; prize?: number; matches?: number; fire?: boolean; house?: boolean; rating?: string }
 
 export interface TournamentView {
   code: string;
@@ -193,6 +194,8 @@ export interface TournamentView {
   you: TournamentRow | null;                     // your own line, wherever you stand
   // Arena events only. joinInMs: time left to join and to start new matches. nextInMs: your pause before the next match (null while playing or once joining has closed).
   arena?: { joinInMs: number; endsInMs: number; entered: boolean; minMatches: number; matchHands: number; nextInMs: number | null };
+  // Your own rating (always shown to you) and how much your last match here moved it.
+  myRating?: { label: string; change: number | null };
 }
 
 export type ServerMsg =

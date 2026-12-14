@@ -117,3 +117,9 @@ export function pickSkill(skill: number, rand: () => number): number {
   const lo = Math.floor(skill);
   return skill === lo ? lo : lo + (rand() < skill - lo ? 1 : 0);
 }
+
+// The rating a house player shows ("1,795"); null for a name that is not a house player.
+export function houseRatingLabel(name: string): string | null {
+  const r = RATING.get(name);
+  return r === undefined ? null : r.toLocaleString('en-US');
+}
