@@ -28,6 +28,8 @@ const countryName = (code) => { try { return regionNames?.of(code) ?? code; } ca
 
 let account = null;
 let profile = null;
+let ratingsReady = false;   // false until the ratings database change is live: the Rating card stays hidden
+let ratingStarted = false;  // true once the player has a rated match: the start level can no longer change
 let shown = null;                 // which view is on the page: 'in:<user id>' | 'out' | 'error'
 const unsaved = new Set();        // one check per form
 guardUnsaved(() => [...unsaved].some((check) => check()));
@@ -262,6 +264,48 @@ function showcaseCard() {
     form);
 }
 
+// Rating: whether other players see it (saved at once), and, before the first rated match, how much
+// mahjong you have played, which sets where it starts. Matches in the Nightly 7 are rated.
+const EXPERIENCE = [
+  { id: 'new', label: 'New to mahjong', note: 'Starts at 800' },
+  { id: 'casual', label: 'I play now and then', note: 'Starts at 1,000' },
+  { id: 'experienced', label: 'I play often', note: 'Starts at 1,200' },
+  { id: 'expert', label: 'I play seriously', note: 'Starts at 1,500' },
+];
+function ratingCard(started) {
+  const status = statusLine();
+  const show = el('input', { type: 'checkbox', name: 'showRating', role: 'switch', checked: profile.showRating !== false });
+  const save = async (prefs, done) => {
+    try {
+      await account.profiles.setRatingPrefs(prefs);
+      profile = { ...profile, ...(prefs.show !== undefined ? { showRating: prefs.show } : {}), ...(prefs.experience ? { experience: prefs.experience } : {}) };
+      setStatus(status, 'ok', done);
+    } catch (error) {
+      console.error('[account]', error);
+      setStatus(status, 'error', 'That did not save. Try again in a moment.');
+      return false;
+    }
+    return true;
+  };
+  show.addEventListener('change', async () => {
+    show.disabled = true;
+    if (!await save({ show: show.checked }, show.checked ? 'Your rating shows on your profile and at tables.' : 'Your rating is hidden from other players.')) show.checked = !show.checked;
+    show.disabled = false;
+  });
+  const level = started ? null : el('fieldset', { class: 'field rating-start' },
+    el('legend', {}, 'How much mahjong have you played?'),
+    el('div', { class: 'pick choice-pick' }, EXPERIENCE.map((x) => el('label', {},
+      el('input', { type: 'radio', name: 'experience', value: x.id, checked: (profile.experience ?? 'casual') === x.id,
+        onchange: (e) => save({ experience: e.target.value }, 'Saved. Your first rated match starts from there.') }),
+      el('span', {}, x.label, el('small', {}, x.note))))),
+    el('span', { class: 'field-hint' }, 'Only until your first rated match. After that your results decide.'));
+  return el('section', { class: 'acct-card', id: 'rating', 'aria-labelledby': 'card-rating' },
+    el('h2', { id: 'card-rating' }, 'Rating'),
+    el('p', { class: 'acct-card-note' }, 'Your rating moves with every Nightly 7 match. It settles after about five matches.'),
+    el('label', { class: 'switch' }, el('span', {}, el('b', {}, 'Show my rating'), el('small', {}, 'On your profile, at tables and in tournament standings. You always see your own.')), show),
+    level, status);
+}
+
 function signInCard(user) {
   const identities = user.identities?.length ? user.identities
     : (user.app_metadata?.providers ?? []).map((provider) => ({ provider }));
@@ -419,9 +463,9 @@ function render() {
   root.replaceChildren(
     el('div', { class: 'acct-identity' }, picture,
       el('div', {}, nameNode, el('small', {}, [user.email, joined].filter(Boolean).join(' · ')), publicLink)),
-    profileCard(identity), showcaseCard(), signInCard(user), prizeCard(), sessionCard());
-  if (location.hash === '#card-showcase' || location.hash === '#showcase') {
-    document.getElementById('showcase')?.scrollIntoView({ block: 'start' });
+    profileCard(identity), showcaseCard(), ratingsReady ? ratingCard(ratingStarted) : null, signInCard(user), prizeCard(), sessionCard());
+  if (location.hash === '#card-showcase' || location.hash === '#showcase' || location.hash === '#rating') {
+    document.getElementById(location.hash === '#rating' ? 'rating' : 'showcase')?.scrollIntoView({ block: 'start' });
   }
 }
 
@@ -434,7 +478,13 @@ async function show(next) {
   if (shown === key) return;         // the same player: keep what they are typing
   account = next;
   shown = key;
-  try { profile = await account.profiles.getMyProfile(); }
+  try {
+    const [p, rated] = await Promise.all([account.profiles.getMyProfile(),
+      account.stats.getProfileRating ? account.stats.getProfileRating(state.user.id).catch(() => null) : null]);
+    profile = p;
+    ratingsReady = Array.isArray(rated);
+    ratingStarted = ratingsReady && rated.some((r) => r.matches > 0);
+  }
   catch (error) { console.error('[account]', error); if (shown === key) showError(); return; }
   if (shown === key) render();
 }

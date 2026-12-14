@@ -339,7 +339,9 @@ function hud() {
     el.replaceChildren();
     const b = document.createElement('b'); b.textContent = WIND_CHARS[w];
     const small = document.createElement('small'); small.textContent = WINDS[w];
-    el.append(b, ` ${NAMES[p]} `, small);
+    el.append(b, ` ${NAMES[p]} `);
+    if (seatRating[p]) { const r = document.createElement('span'); r.className = 'rating'; r.textContent = `(${seatRating[p]})`; r.title = 'Rating'; el.append(r, ' '); }
+    el.append(small);
     if (p === game.dealer) { const em = document.createElement('em'); em.textContent = 'Dealer'; el.append(' ', em); }
     if (seatNote[p]) { const em = document.createElement('em'); em.textContent = seatNote[p]; el.append(' ', em); }
     const s = document.createElement('span'); s.className = 'score'; s.textContent = `${score > 0 ? '+' : ''}${score}`;
@@ -504,11 +506,13 @@ function showPrompt(msg) {
 // ---- Playing back what the table sends ----
 const CLAIM_WORDS = { pung: ['碰', 'Pung'], kong: ['槓', 'Kong'], chow: ['上', 'Chow'] };
 let seatNote = ['', '', '', ''];
+let seatRating = ['', '', '', ''];   // rated tables: each player's rating beside their name
 let dealing = false;
 
 function setSeats(seats) {
   NAMES = seats.map((s, p) => (p === HUMAN && !ROOM ? 'You' : s.name));
   seatNote = seats.map(s => (s.kind === 'human' && !s.connected ? 'Reconnecting' : ''));
+  seatRating = seats.map(s => s.rating || '');
   hud();
 }
 

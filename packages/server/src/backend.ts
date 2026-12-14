@@ -62,7 +62,15 @@ export interface Backend {
   seatingHistory(since: number): Promise<PastSeating[]>;
   // Adds to the organizer's review queue. A finding already stored (same key) is not stored again.
   saveFlags(flags: Flag[]): Promise<void>;
+  // Ratings for one game type ('hk' or 'american'). Players with no rated match get their start rating, rd 350.
+  ratingsFor(userIds: string[], variant: RatingVariant): Promise<PlayerRating[]>;
+  // One rated match's new ratings. Safe to repeat with the same key.
+  saveRatings(matchKey: string, variant: RatingVariant, rows: RatingChange[]): Promise<void>;
 }
+
+export type RatingVariant = 'hk' | 'american';
+export interface PlayerRating { userId: string; rating: number; rd: number; lastAt: number | null; show: boolean }
+export interface RatingChange { userId: string; before: number; rating: number; rd: number }
 
 function groupSeating(tables: { tournamentId: string; table: string[] }[]): PastSeating[] {
   const by = new Map<string, string[][]>();
@@ -179,6 +187,24 @@ export class MemoryBackend implements Backend {
   async saveFlags(flags: Flag[]): Promise<void> {
     if (this.failWrites) throw new Error('database unavailable');
     for (const f of flags) if (!this.flags.some(x => x.key === f.key)) this.flags.push(f);
+  }
+
+  ratings = new Map<string, PlayerRating>();                   // `${variant}:${userId}`
+  ratingKeys = new Set<string>();
+  hiddenRatings = new Set<string>();                           // user ids that turned "Show my rating" off
+
+  async ratingsFor(userIds: string[], variant: RatingVariant): Promise<PlayerRating[]> {
+    return userIds.map(userId => this.ratings.get(`${variant}:${userId}`) ?? { userId, rating: 1000, rd: 350, lastAt: null, show: !this.hiddenRatings.has(userId) });
+  }
+
+  async saveRatings(matchKey: string, variant: RatingVariant, rows: RatingChange[]): Promise<void> {
+    if (this.failWrites) throw new Error('database unavailable');
+    for (const r of rows) {
+      const key = `${matchKey}:${r.userId}`;
+      if (this.ratingKeys.has(key)) continue;
+      this.ratingKeys.add(key);
+      this.ratings.set(`${variant}:${r.userId}`, { userId: r.userId, rating: r.rating, rd: r.rd, lastAt: Date.now(), show: !this.hiddenRatings.has(r.userId) });
+    }
   }
 }
 
@@ -371,4 +397,17 @@ export class SupabaseBackend implements Backend {
     if (!flags.length) return;
     await this.rest('POST', 'flags?on_conflict=dedupe_key', flags.map(f => ({ kind: f.kind, user_ids: f.userIds, tournament_id: f.tournamentId, evidence: f.evidence, dedupe_key: f.key })), 'resolution=ignore-duplicates');
   }
+  async ratingsFor(userIds: string[], variant: RatingVariant): Promise<PlayerRating[]> {
+    if (!userIds.length) return [];
+    const rows = await this.rest('POST', 'rpc/ratings_for', { p_user_ids: userIds, p_variant: variant }) as
+      { user_id: string; rating: number; rd: number | string; last_at: string | null; show: boolean }[];
+    return rows.map(r => ({ userId: r.user_id, rating: r.rating, rd: Number(r.rd), lastAt: r.last_at ? Date.parse(r.last_at) : null, show: r.show }));
+  }
+
+  async saveRatings(matchKey: string, variant: RatingVariant, rows: RatingChange[]): Promise<void> {
+    if (!rows.length) return;
+    await this.rest('POST', 'rpc/save_ratings', { p_match_key: matchKey, p_variant: variant,
+      p_rows: rows.map(r => ({ user_id: r.userId, before: r.before, rating: r.rating, rd: r.rd })) });
+  }
+
 }

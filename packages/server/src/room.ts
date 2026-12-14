@@ -34,7 +34,7 @@ export interface Conn {
   close(code: number, reason: string): void;
 }
 
-export interface SeatSpec { user: User | null; skill?: number; name?: string }   // no user = a bot; name: a named house player
+export interface SeatSpec { user: User | null; skill?: number; name?: string; rating?: string }   // no user = a bot; name: a named house player; rating: label shown at rated tables
 
 export type RoomKind = 'room' | 'tournament';
 
@@ -101,7 +101,8 @@ export class TableRoom {
 
   static create(opts: { id: string; gameId: string; kind: RoomKind; seats: SeatSpec[]; config?: Partial<TableConfig>; startAfterMs?: number; leaveMs?: number; botSkill?: number }, hooks: RoomHooks): TableRoom {
     const room = new TableRoom({ id: opts.id, gameId: opts.gameId, kind: opts.kind, users: opts.seats.map(s => s.user?.id ?? null), createdAt: hooks.now() }, hooks);
-    const seats: SeatSetup[] = opts.seats.map((s, i) => s.user ? { name: s.user.name, kind: 'human' } : { name: s.name ? s.name : BOT_NAMES[i], kind: 'bot', skill: s.skill ?? 1 });
+    const seats: SeatSetup[] = opts.seats.map((s, i) => ({ ...(s.user ? { name: s.user.name, kind: 'human' as const } : { name: s.name ? s.name : BOT_NAMES[i], kind: 'bot' as const, skill: s.skill ?? 1 }),
+      ...(s.rating ? { rating: s.rating } : {}) }));
     // Tournament seats that lose their player never decide a hand; in a friendly room a gentle bot keeps the game moving.
     room.table = engineFor(opts.config?.variant).create(seats, { awayPolicy: opts.kind === 'tournament' ? 'default' : 'bot', ...opts.config }, room.io());
     room.leaveMs = opts.leaveMs ?? 0;

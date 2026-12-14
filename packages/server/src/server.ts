@@ -13,7 +13,7 @@ import { Lobby, cleanName, cleanRules, newRoomCode } from './lobby.ts';
 import type { LobbyHost } from './lobby.ts';
 import { TableRoom } from './room.ts';
 import { Tournament, tournamentCode } from './tournament.ts';
-import { fillerNames } from './house.ts';
+import { fillerNames, houseRatingLabel } from './house.ts';
 import { planSettlement } from './settle.ts';
 import { addressFingerprint } from './integrity.ts';
 import type { Entrant, TournamentHost, TournamentSpec } from './tournament.ts';
@@ -385,9 +385,11 @@ export class GameServer {
       openTable: async (t, slot, seats, hands, bots) => {
         // Every bot seat in a tournament gets a player username, never "East Bot".
         const names = fillerNames(slot.code, seats.map((u, i) => u ? u.name : bots?.names[i] ?? null));
+        // Rated tables show each player's rating; a filler bot shows the rating of the house name it was given.
+        const rating = (i: number) => bots?.ratings ? bots.ratings[i] ?? (seats[i] ? null : houseRatingLabel(names[i])) : null;
         const room = await this.createRoom({
           id: slot.code, kind: 'tournament', startAfterMs: this.opts.tournamentStartMs, botSkill: bots?.skill ?? MASTER,
-          seats: seats.map((user, i) => user ? { user } : { user: null, skill: bots?.skill ?? MASTER, name: names[i] }),
+          seats: seats.map((user, i) => ({ ...(user ? { user } : { user: null, skill: bots?.skill ?? MASTER, name: names[i] }), ...(rating(i) ? { rating: rating(i)! } : {}) })),
           config: { maxHands: hands, minFaan: t.format.minFaan, ...(t.format.variant ? { variant: t.format.variant } : {}) },
           tournament: { id: t.spec.id, round: t.round, tableNo: slot.no },
         });
@@ -413,6 +415,8 @@ export class GameServer {
       entrants: id => backend.arenaEntrants(id),
       seatingHistory: () => backend.seatingHistory(Date.now() - 90 * 86400000),
       saveFlags: flags => backend.saveFlags(flags),
+      ratings: (ids, variant) => backend.ratingsFor(ids, variant),
+      saveRatings: (key, variant, rows) => backend.saveRatings(key, variant, rows),
       settle: async (id, finishers) => {
         const money = await backend.tournamentMoney(id);
         const plan = money && planSettlement(id, money, finishers, new Date().toISOString());
@@ -437,7 +441,7 @@ export class GameServer {
     const pending = Tournament.start(spec, entrants, {
       ...this.tournamentHost(),
       // Tables open while start() is still running: make the tournament findable from its first table on.
-      openTable: async (t, slot, seats, hands) => { this.tournaments.set(code, t); await this.tournamentHost().openTable(t, slot, seats, hands); },
+      openTable: async (t, slot, seats, hands, bots) => { this.tournaments.set(code, t); await this.tournamentHost().openTable(t, slot, seats, hands, bots); },
     });
     const t = await pending;
     this.tournaments.set(code, t);
