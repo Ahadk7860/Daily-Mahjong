@@ -1277,7 +1277,12 @@ function showTab(name, focus) {
   }
   if (focus) $(`tab-${name}`).focus();
   $('guide').scrollTop = 0;
-  try { localStorage.setItem('cm:help-tab', name); } catch { /* storage blocked */ }
+  try {
+    localStorage.setItem('cm:help-tab', name);
+    // Which parts of the guide this device has read: the Learn page shows them ticked.
+    const done = new Set(JSON.parse(localStorage.getItem('cm:guide-done') ?? '[]'));
+    if (!done.has(name)) { done.add(name); localStorage.setItem('cm:guide-done', JSON.stringify([...done])); }
+  } catch { /* storage blocked */ }
 }
 for (const t of $('guide').querySelectorAll('[role=tab]')) {
   t.onclick = () => showTab(t.dataset.tab);
