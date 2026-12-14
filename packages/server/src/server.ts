@@ -13,7 +13,8 @@ import { Lobby, cleanName, cleanRules, newRoomCode } from './lobby.ts';
 import type { LobbyHost } from './lobby.ts';
 import { TableRoom } from './room.ts';
 import { Tournament, tournamentCode } from './tournament.ts';
-import { fillerNames, houseCount, houseRatingLabel, houseRoster } from './house.ts';
+import { backHistory, fillerNames, houseCount, houseRating, houseRatingLabel, houseResults, houseRoster, newTally, tallyHand } from './house.ts';
+import type { SeatTally } from './house.ts';
 import { QUICK_HANDS, QUICK_ROOM, FILL_MS, houseFor, planTables } from './quick.ts';
 import type { Waiting } from './quick.ts';
 import { rateMatch, ratingLabel } from './rating.ts';
@@ -48,6 +49,7 @@ export interface ServerOptions {
   tournamentPollMs?: number;               // how often to look for tournaments due to start; 0 = never
   houseChatMs?: number;                    // how often house players may speak in tonight's tournament chat; 0 = never (default 30 s with tournaments on)
   tournamentStartMs?: number;              // a tournament table starts once everyone is seated, or after this long
+  houseHistoryNights?: number;             // first start with house profiles: this many nights of back history (0 = none)
   quickTickMs?: number;                    // quick match: how often the queue is matched; 0 = never
   quickFillMs?: number;                    // quick match: after this long waiting, house players fill the empty seats
   pingMs?: number;                         // how often each connection is checked for life; one that misses a check is dropped. 0 = never
@@ -105,7 +107,7 @@ export class GameServer {
   private sockets = new Set<Socket>();
   private loading = new Map<string, Promise<'ok' | 'busy' | 'none'>>();
   private created = new Map<string, number[]>();     // user id -> when they made rooms, for the per-account limit
-  private timers: ReturnType<typeof setInterval>[] = [];
+  private timers: (ReturnType<typeof setInterval> | ReturnType<typeof setTimeout>)[] = [];
   private flushing: Promise<void> = Promise.resolve();
   private saving = new Set<Promise<void>>();
   private stats = { handsRecorded: 0, writeFailures: 0, rejected: 0 };
@@ -113,7 +115,7 @@ export class GameServer {
 
   constructor(opts: ServerOptions) {
     this.opts = { helloMs: 5000, maxMessagesPerSecond: 20, maxMessageBytes: 2048, outboxRetryMs: 30000, idleCloseMs: 30 * 60000,
-      finishedKeepMs: 10 * 60000, leaseMs: 30000, resumeDelayMs: 5000, roomLeaveMs: 60000, maxLobbies: 500, guests: true, unusedRoomMs: 2 * 60000, tournamentPollMs: 30000, houseChatMs: 30000, tournamentStartMs: 15000, quickTickMs: 1000, quickFillMs: FILL_MS, settleRetryMs: 2000, pingMs: 25000, ...opts };
+      finishedKeepMs: 10 * 60000, leaseMs: 30000, resumeDelayMs: 5000, roomLeaveMs: 60000, maxLobbies: 500, guests: true, unusedRoomMs: 2 * 60000, tournamentPollMs: 30000, houseChatMs: 30000, tournamentStartMs: 15000, quickTickMs: 1000, quickFillMs: FILL_MS, houseHistoryNights: 56, settleRetryMs: 2000, pingMs: 25000, ...opts };
     this.http = createServer((req, res) => this.handleHttp(req, res));
     this.wss = new WebSocketServer({ noServer: true, maxPayload: this.opts.maxMessageBytes });
     this.http.on('upgrade', (req, socket, head) => {
@@ -211,6 +213,7 @@ export class GameServer {
         this.timers.push(setInterval(() => { if (!this.draining) void chatter.tick(); }, chatMs));
       }
       void this.checkTournaments();
+      if (this.opts.houseHistoryNights > 0) this.timers.push(setTimeout(() => { if (!this.draining) void this.ensureHouseHistory(); }, 5000));
     }
     void this.flushOutbox();
     void this.sweep();
@@ -437,6 +440,7 @@ export class GameServer {
       saveFlags: flags => backend.saveFlags(flags),
       ratings: (ids, variant) => backend.ratingsFor(ids, variant),
       saveRatings: (key, variant, rows) => backend.saveRatings(key, variant, rows),
+      saveHouseResults: rows => backend.saveHouseResults(rows),
       settle: async (id, finishers) => {
         const money = await backend.tournamentMoney(id);
         const plan = money && planSettlement(id, money, finishers, new Date().toISOString());
@@ -602,6 +606,7 @@ export class GameServer {
       log: (level, msg, data) => this.log(level, msg, data),
       onHandEnd: (room, summary) => {
         void this.enqueueHand(handRecord(room.gameId, summary));
+        if (room.kind !== 'room') { const t = this.tallies.get(room.id) ?? newTally(); tallyHand(t, summary.result); this.tallies.set(room.id, t); }
         this.tourOf(room.id)?.handEnded(room.id, summary);
         this.onHandEnd?.(room, summary);
       },
@@ -611,17 +616,42 @@ export class GameServer {
         this.lobbies.get(room.id)?.finished(standings);
         this.tourOf(room.id)?.tableOver(room.id, standings).catch(err => this.log('error', 'tournament table result failed', { room: room.id, error: String(err) }));
         if (room.kind === 'quick') void this.rateQuick(room, standings);
+        if (room.kind !== 'room') this.recordHouse(room, standings);
         this.onRoomOver?.(room, standings);
       },
     };
+  }
+
+  // House players' figures: each table's hands are counted as they end, and a house player's match is
+  // saved when the table is over. A table rebuilt after a restart counts only the hands since.
+  private tallies = new Map<string, SeatTally>();
+  private recordHouse(room: TableRoom, standings: Standing[]): void {
+    const tally = this.tallies.get(room.id) ?? newTally();
+    this.tallies.delete(room.id);
+    const names = room.table.seats.map(s => s.name);
+    const points = [0, 1, 2, 3].map(seat => standings.find(r => r.seat === seat)?.points ?? 0);
+    const rows = houseResults(names, points, tally, room.kind === 'quick' ? 'quick' : 'tournament', `${room.kind}:${room.id}:${room.gameId}`);
+    if (rows.length) this.opts.backend.saveHouseResults(rows).catch(err => this.log('warn', 'house results not saved', { room: room.id, error: String(err) }));
+  }
+
+  // The first time house players have profiles, give them the weeks before as real headless matches.
+  private async ensureHouseHistory(): Promise<void> {
+    try {
+      if (await this.opts.backend.houseResultsCount() > 0 || !await this.opts.store.acquire('house:history', this.instance, 10 * 60000)) return;
+      const rows = await backHistory(this.opts.houseHistoryNights, Date.now(), undefined, () => new Promise(r => setImmediate(r)));
+      for (let i = 0; i < rows.length; i += 400) await this.opts.backend.saveHouseResults(rows.slice(i, i + 400));
+      this.log('info', 'house history written', { rows: rows.length });
+    } catch (err) { this.log('warn', 'house history not written', { error: String(err) }); }
   }
 
   async createRoom(spec: NewRoom): Promise<TableRoom> {
     if (this.draining) throw new Error('The server is restarting');
     if (spec.seats.length !== 4) throw new Error('A table has four seats');
     if (this.rooms.has(spec.id) || await this.opts.store.get(`room:${spec.id}`)) throw new Error('That room code is taken');
+    // House players have no account: the game keeps the names they played under, for everyone's game history.
+    const house = spec.seats.map(s => !s.user && s.name && houseRating(s.name) !== undefined ? s.name : null);
     const game: GameSpec = {
-      kind: spec.kind, roomCode: spec.kind === 'tournament' ? null : spec.id, rules: spec.rules ?? {}, hostId: accountId(spec.host),
+      kind: spec.kind, roomCode: spec.kind === 'tournament' ? null : spec.id, rules: { ...spec.rules, ...(house.some(Boolean) ? { house } : {}) }, hostId: accountId(spec.host),
       // A guest on a pass has no account to record the game against: the seat is stored as a person with no profile.
       seats: spec.seats.map(s => ({ userId: accountId(s.user), botLevel: s.user ? null : botLevelForDb(s.skill ?? MEDIUM) })),
       tournamentId: spec.tournament?.id ?? null, round: spec.tournament?.round ?? null, tableNo: spec.tournament?.tableNo ?? null,

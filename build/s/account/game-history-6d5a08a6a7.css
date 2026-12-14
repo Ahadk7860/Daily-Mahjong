@@ -16,7 +16,8 @@
 .history-players{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}
 .history-players li{display:flex;align-items:center;gap:8px;min-width:0}
 .history-players img{width:20px;height:auto;flex:none}
-.history-players span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.history-players span,.history-players a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.history-players a{color:inherit;text-decoration:none}.history-players a:hover{color:#f1ebd8;text-decoration:underline}
 .history-players small{margin-left:auto;color:#b9c7bb;font-variant-numeric:tabular-nums}
 .history-players .is-me span{font-weight:700;color:#f1ebd8}
 .history-place{font-weight:700;font-size:17px}

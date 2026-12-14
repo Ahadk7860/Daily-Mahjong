@@ -8,6 +8,7 @@ export const PHOTO_RE = /^photo-[0-9a-f]{8}$/;
 
 /** { src, tile } for a picture id; a photo needs its owner's id to find the file. */
 export function pictureOf(id, user) {
+  if (/^\/assets\/house\/[a-z0-9.-]+\.webp$/.test(id ?? '')) return { src: id, tile: false };
   if (PHOTO_RE.test(id ?? '') && user) {
     return { src: `${resolveConfig().supabaseUrl}/storage/v1/object/public/avatars/${user}/${id}.webp`, tile: false };
   }

@@ -23,7 +23,7 @@ export async function until(what: string, fn: () => unknown, ms = 20000): Promis
 export async function boot(opts: Partial<ServerOptions> = {}) {
   const backend = (opts.backend as MemoryBackend) ?? new MemoryBackend();
   const store = opts.store ?? new MemoryStore();
-  const server = new GameServer({ backend, store, origins: [ORIGIN], tableConfig: FAST, quiet: true, resumeDelayMs: 20, maxMessagesPerSecond: 5000, ...opts });
+  const server = new GameServer({ backend, store, origins: [ORIGIN], tableConfig: FAST, quiet: true, resumeDelayMs: 20, maxMessagesPerSecond: 5000, houseHistoryNights: 0, ...opts });
   const port = await server.listen(0, '127.0.0.1');
   return { server, backend, store, url: `ws://127.0.0.1:${port}/ws`, port };
 }

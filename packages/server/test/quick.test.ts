@@ -90,3 +90,18 @@ test('waiting players hear the queue size, and leaving the queue frees the place
   assert.equal(ann.closed, null);
   await server.drain();
 });
+
+test('house players at a quick match table get the match on their profile, and the game keeps their names', async () => {
+  const { server, backend, url } = await boot({ quickTickMs: 20, quickFillMs: 50 });
+  const ann = new Player(url, 'QUICK', users[0]).connect();
+  await until('the match to finish', () => ann.over, 60000);
+  await until('house results saved', () => backend.houseResults.size === 3);
+  const rows = [...backend.houseResults.values()];
+  assert.ok(rows.every(r => r.kind === 'quick' && r.hands === 4 && r.opponents.includes('Ann')));
+  assert.ok(rows.every(r => r.place >= 1 && r.place <= 4), 'places are real');
+  const game = [...backend.games.values()].find(g => g.kind === 'quick')!;
+  const house = (game.rules as { house?: (string | null)[] }).house!;
+  assert.equal(house.filter(Boolean).length, 3);
+  assert.equal(house.filter(n => n === null).length, 1, "ann's seat has no house name");
+  await server.drain();
+});

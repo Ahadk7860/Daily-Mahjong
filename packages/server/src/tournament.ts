@@ -11,7 +11,8 @@ import type { Conn } from './room.ts';
 import type { Store } from './store.ts';
 import type { PlayerRating, RatingChange, RatingVariant, User } from './backend.ts';
 import { rateMatch, ratingLabel } from './rating.ts';
-import { houseCount, houseRating, houseRatingLabel, houseRoster, playHouseMatch, strengthOfRating, tableLevel } from './house.ts';
+import { houseCount, houseMatchResults, houseRating, houseRatingLabel, houseRoster, playHouseMatch, strengthOfRating, tableLevel } from './house.ts';
+import type { HouseMatch, HouseResult } from './house.ts';
 import { eventFlags, newWatch, seatingFlags, watchAddress, watchHand, watchResponse } from './integrity.ts';
 import type { EventWatch, Flag, PastSeating } from './integrity.ts';
 
@@ -87,7 +88,8 @@ export interface PlayerRow {
 }
 
 // A match between house players only, already played; its result is released at `doneAt`.
-export interface HouseMatchRecord { players: string[]; scores: number[]; lost: number[]; bestFaan: number[]; doneAt: number }
+// wins and the rest are missing on records saved before house profiles (their matches are then not recorded).
+export interface HouseMatchRecord extends Partial<Omit<HouseMatch, 'scores' | 'lost' | 'bestFaan'>> { players: string[]; scores: number[]; lost: number[]; bestFaan: number[]; doneAt: number; key?: string }
 
 export interface TableSlot {
   code: string;                // the room id
@@ -143,6 +145,7 @@ export interface TournamentHost {
   // Ratings (arena matches are rated). Absent: nothing is rated.
   ratings?(userIds: string[], variant: RatingVariant): Promise<PlayerRating[]>;
   saveRatings?(matchKey: string, variant: RatingVariant, rows: RatingChange[]): Promise<void>;
+  saveHouseResults?(rows: HouseResult[]): Promise<void>;   // house players' matches, for their profiles
 }
 
 // ---- The arithmetic, kept apart so it can be tested on its own ----
@@ -428,6 +431,12 @@ export class Tournament {
     if (!due.length) return false;
     this.houseMatches = this.houseMatches.filter(m => !due.includes(m));
     for (const m of due) this.score(m.players, m.scores, now, m.lost, m.bestFaan);
+    // Each house player's match goes on their profile, dated when its result is released.
+    if (this.host.saveHouseResults) {
+      const rows = due.flatMap(m => m.wins ? houseMatchResults(m.players.map(id => this.byId.get(id)?.name ?? ''), m as HouseMatch, this.format.matchHands, 'tournament',
+        `${this.spec.id}:house:${m.key ?? m.players.join(',')}`, Math.min(now, m.doneAt)) : []);
+      if (rows.length) void this.host.saveHouseResults(rows).catch(err => this.host.log('warn', 'house results not saved', { tournament: this.spec.id, error: String(err) }));
+    }
     return true;
   }
 
@@ -440,7 +449,7 @@ export class Tournament {
       const four = shuffled(idle.slice(0, 4));
       const seed = randomInt(2 ** 31);
       const r = playHouseMatch(four.map(p => { const rt = houseRating(p.name); return rt === undefined ? p.level ?? 1 : strengthOfRating(rt); }), this.format.matchHands, this.format.minFaan, seed);
-      this.houseMatches.push({ players: four.map(p => p.id), ...r, doneAt: now + 6 * 60000 + randomInt(3 * 60000) });
+      this.houseMatches.push({ players: four.map(p => p.id), ...r, key: `${seed}`, doneAt: now + 6 * 60000 + randomInt(3 * 60000) });
       for (const p of four) busy.add(p.id);
       made++;
     }
