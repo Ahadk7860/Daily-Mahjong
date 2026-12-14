@@ -67,7 +67,7 @@ export function readState(page) {
   return page.evaluate(() => {
     const mj = window.__mj, g = mj?.game, a = window.__audit || {};
     const open = id => !!document.getElementById(id)?.open;
-    const actions = [...document.querySelectorAll('#actions button')].map(b => ({ label: b.textContent, id: b.id, disabled: b.disabled }));
+    const actions = [...document.querySelectorAll('#actions button')].map(b => ({ label: b.dataset.act || b.textContent, id: b.id, disabled: b.disabled }));
     return {
       view: document.documentElement.dataset.view,
       loading: !!document.getElementById('loading') && !document.getElementById('loading').classList.contains('done'),
@@ -195,7 +195,7 @@ export async function playHands(page, { hands = 3, touch = false, stallMs = 3000
       const win = s.actions.find(a => a.label.startsWith('Win'));
       const takes = s.actions.filter(a => a.label !== 'Pass' && !a.label.startsWith('Win'));
       const choice = win || (takes.length && rand() < 0.6 ? takes[Math.floor(rand() * takes.length)] : s.actions.find(a => a.label === 'Pass'));
-      try { await press(`#actions button:text-is("${choice.label}")`); } catch { /* the prompt may have timed out */ }
+      try { await press(`#actions button[data-act="${choice.label}"]`); } catch { /* the prompt may have timed out */ }
       if (win) out.wins++; else if (choice.label === 'Pass') out.claimsPassed++; else out.claimsTaken++;
       await sleep(120);
       continue;
@@ -205,9 +205,9 @@ export async function playHands(page, { hands = 3, touch = false, stallMs = 3000
       turnNo++;
       if (onTurn) { const stop = await onTurn(turnNo, s); if (stop === 'stop') return out; }
       const win = s.actions.find(a => a.label.startsWith('Win'));
-      if (win) { await press(`#actions button:text-is("${win.label}")`); out.wins++; await sleep(150); continue; }
+      if (win) { await press(`#actions button[data-act="${win.label}"]`); out.wins++; await sleep(150); continue; }
       const kong = s.actions.find(a => a.label.startsWith('Kong'));
-      if (kong && rand() < 0.7) { await press(`#actions button:text-is("${kong.label}")`); out.kongs++; await sleep(150); continue; }
+      if (kong && rand() < 0.7) { await press(`#actions button[data-act="${kong.label}"]`); out.kongs++; await sleep(150); continue; }
       const cur = await readState(page);
       if (!cur.turnPrompt || !cur.hand.length) continue;
       const uid = cur.hand[Math.floor(rand() * cur.hand.length)];
@@ -348,7 +348,7 @@ export async function toMyTurn(page, timeout = 120000) {
     if (s.errorBox) throw new Error('error box shown: ' + s.errorBox);
     if (s.turnPrompt) return s;
     if (s.start) await page.locator('#start button.primary').click().catch(() => {});
-    else if (s.claimPrompt) await page.locator('#actions button:text-is("Pass")').click({ timeout: 2000 }).catch(() => {});
+    else if (s.claimPrompt) await page.locator('#actions button[data-act="Pass"]').click({ timeout: 2000 }).catch(() => {});
     await sleep(80);
   }
   throw new Error(`never reached the player's turn within ${timeout / 1000} s`);

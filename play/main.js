@@ -142,6 +142,7 @@ async function useView(name) {
   next.setSeat(HUMAN);
   next.onTileClick = tileClicked;
   next.onHover = hovered;
+  next.onLongPress = uid => showTag(uid, null, true);
   const prev = view;
   view = next;
   is3d = next !== flat;
@@ -184,7 +185,61 @@ function name(p, possessive) {
 const setStatus = text => { $('status').textContent = text; };
 // Hints: games against bots only, on unless switched off in Settings.
 const hintsOn = () => !ROOM && !AUTO && settings.hints !== false;
-function setHint(text) { const el = $('hint'); el.hidden = !text; el.textContent = text || ''; }
+// The tip is a button: tapping it makes the tiles it names glow in the hand (and lifts a tile to throw;
+// a second tap throws it). It shows a small picture of the tile it is about.
+let tip = null;   // { kinds, discard, button } for the tip on show
+function setHint(text, about = {}) {
+  const el = $('hint');
+  el.hidden = !text;
+  el.replaceChildren();
+  tip = text ? { kinds: about.kinds || [], discard: about.discard ?? null, button: about.button || null } : null;
+  if (!text) return;
+  if (tip.kinds.length) el.append(faceEl(tip.kinds[0], 'mini'));
+  el.append(document.createTextNode(text));
+  el.classList.toggle('can', tip.kinds.length > 0 || !!tip.button);
+}
+function handUidsOf(kinds) {
+  const { hand, drawn } = sortedHand();
+  const pool = [drawn, ...hand].filter(u => u !== null), out = [];
+  for (const k of kinds) { const i = pool.findIndex(u => game.kindOf(u) === k && !out.includes(u)); if (i >= 0) out.push(pool[i]); }
+  return out;
+}
+function useTip() {
+  if (!tip || !pending) return;
+  if (tip.discard !== null && pending.kind === 'turn') {
+    const [uid] = handUidsOf([tip.discard]);
+    if (uid === undefined) return;
+    ui.glow = [uid];
+    if (ui.selected === uid) { answer({ type: 'discard', tile: game.pidOf(uid) }); return; }
+    tileClicked(uid);
+    return;
+  }
+  ui.glow = handUidsOf(tip.kinds);
+  for (const b of $('actions').children) b.classList.toggle('pulse', !!tip.button && (b.dataset.act || '').startsWith(tip.button));
+  refresh();
+}
+$('hint').onclick = useTip;
+
+// Your own hand: pointing at a tile (or a long press, or moving with the keys) shows a small name tag
+// over it. The big preview stays for tiles on the table.
+const tag = Object.assign(document.createElement('div'), { id: 'handTag' });
+tag.setAttribute('aria-hidden', 'true');
+document.body.append(tag);
+let tagTimer = 0;
+function showTag(uid, at, linger) {
+  clearTimeout(tagTimer);
+  if (uid === null || uid === undefined || !game || game.kindOf(uid) < 0) { tag.classList.remove('on'); return; }
+  tag.textContent = kindName(game.kindOf(uid));
+  let x = at?.x, y = at?.y;
+  const el = document.querySelector(`#stage2d .t[data-uid="${uid}"] b`);
+  if (el) { const r = el.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top; }
+  tag.style.left = `${Math.round(x ?? innerWidth / 2)}px`;
+  tag.style.top = `${Math.round((y ?? innerHeight * 0.7) - 8)}px`;
+  tag.classList.add('on');
+  if (linger) tagTimer = setTimeout(() => tag.classList.remove('on'), 1600);
+}
+let pointerAt = null;
+addEventListener('pointermove', e => { pointerAt = { x: e.clientX, y: e.clientY - 40 }; }, { passive: true });
 function tableSeen() {
   const seen = new Array(34).fill(0);
   const add = id => { const k = game.kindOf(id); if (k >= 0 && k < 34) seen[k]++; };
@@ -204,10 +259,29 @@ function callout(text, sub) {
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
 }
 
+// ---- Keyboard controls (changeable in Settings > Controls) ----
+const KEY_ACTIONS = [
+  ['discard', 'Discard the lifted tile', 'j'], ['left', 'Move left along your hand', 'a'], ['right', 'Move right along your hand', 'd'],
+  ['tip', 'Use the tip', 'h'], ['win', 'Win', 'w'], ['pung', 'Pung', 'p'], ['chow', 'Chow', 'c'], ['kong', 'Kong', 'k'],
+  ['pass', 'Pass', ' '], ['help', 'How to play', '?'], ['settings', 'Settings', 's'],
+];
+const DEFAULT_KEYS = Object.fromEntries(KEY_ACTIONS.map(([a, , k]) => [a, k]));
+const keyMap = () => ({ ...DEFAULT_KEYS, ...(settings.keys || {}) });
+const keyName = k => k === ' ' ? 'Space' : k.length === 1 ? k.toUpperCase() : k.replace(/^Arrow/, '');
+const hasKeyboard = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
+// Which key belongs to a table button, by its English label ("Discard 9 of dots", "Win · 4 faan", "Chow 3-4-5").
+function keyFor(label) {
+  const act = { Discard: 'discard', Win: 'win', Pung: 'pung', Chow: 'chow', Kong: 'kong', Pass: 'pass' }[String(label).split(/[ ·]/)[0]];
+  return act ? keyMap()[act] : null;
+}
+
 function setActions(buttons) {
   $('actions').replaceChildren(...buttons.map(b => {
     const el = document.createElement('button');
-    el.type = 'button'; el.textContent = b.label; el.disabled = !!b.disabled;
+    el.type = 'button'; el.dataset.act = b.label; el.disabled = !!b.disabled;
+    el.append(Object.assign(document.createElement('span'), { textContent: b.label }));
+    const key = keyFor(b.label);
+    if (key && hasKeyboard()) el.append(Object.assign(document.createElement('kbd'), { textContent: keyName(key) }));
     if (b.primary) el.className = 'primary';
     if (b.id) el.id = b.id;
     el.onclick = b.onClick;
@@ -299,6 +373,7 @@ function refresh(extra) {
 function clearPrompt() {
   pending = null;
   ui.claim = false;
+  ui.glow = null;
   setHint('');
   stopTimer();
   setActions([]);
@@ -321,14 +396,38 @@ function answer(action) {
 function tileClicked(uid) {
   if (!pending || pending.kind !== 'turn' || !game.hands[HUMAN].includes(uid)) return;
   if (ui.selected === uid) { answer({ type: 'discard', tile: game.pidOf(uid) }); return; }
+  if (ui.glow && !ui.glow.includes(uid)) ui.glow = null;
   ui.selected = uid;
   sound.play('select');
   refresh();
   const btn = $('discard');
-  if (btn) { btn.disabled = false; btn.textContent = `Discard ${kindName(game.kindOf(uid))}`; }
+  if (btn) { btn.disabled = false; btn.firstChild.textContent = `Discard ${kindName(game.kindOf(uid))}`; }
 }
-function hovered(uid) { ui.hover = pending && pending.kind === 'turn' ? uid : null; if (game && game.wall) view.sync(game, ui); }
+function hovered(uid) { ui.hover = pending && pending.kind === 'turn' ? uid : null; showTag(uid, pointerAt); if (game && game.wall) view.sync(game, ui); }
 
+window.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (document.querySelector('dialog[open]') || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  const act = Object.entries(keyMap()).find(([, k]) => k === key)?.[0];
+  if (!act) return;
+  const press = label => { const b = [...$('actions').children].find(x => (x.dataset.act || '').split(/[ ·]/)[0] === label && !x.disabled); if (b) { b.click(); return true; } return false; };
+  let done = false;
+  if (act === 'help') { openGuide(); done = true; }
+  else if (act === 'settings') { $('gear').click(); done = true; }
+  else if (act === 'tip') { useTip(); done = true; }
+  else if (act === 'discard') done = pending?.kind === 'turn' && ui.selected !== null && press('Discard');
+  else if (act === 'left' || act === 'right') {
+    if (pending?.kind === 'turn') {
+      const { hand, drawn } = sortedHand();
+      const order = drawn !== null ? [...hand, drawn] : hand;
+      const i = order.indexOf(ui.selected);
+      const next = i < 0 ? (act === 'left' ? order.length - 1 : 0) : (i + (act === 'left' ? -1 : 1) + order.length) % order.length;
+      tileClicked(order[next]); showTag(order[next], null, true); done = true;
+    }
+  } else done = press({ win: 'Win', pung: 'Pung', chow: 'Chow', kong: 'Kong', pass: 'Pass' }[act]);
+  if (done) { e.preventDefault(); e.stopImmediatePropagation(); }
+});
 window.addEventListener('keydown', e => {
   if (!pending || document.querySelector('dialog[open]')) return;
   if (pending.kind === 'turn') {
@@ -337,7 +436,7 @@ window.addEventListener('keydown', e => {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       const i = order.indexOf(ui.selected);
       const next = i < 0 ? (e.key === 'ArrowLeft' ? order.length - 1 : 0) : (i + (e.key === 'ArrowLeft' ? -1 : 1) + order.length) % order.length;
-      tileClicked(order[next]); e.preventDefault();
+      tileClicked(order[next]); showTag(order[next], null, true); e.preventDefault();
     } else if ((e.key === 'Enter' || e.key === ' ') && ui.selected !== null && document.activeElement.tagName !== 'BUTTON') {
       answer({ type: 'discard', tile: game.pidOf(ui.selected) }); e.preventDefault();
     }
@@ -358,18 +457,10 @@ function showPrompt(msg) {
     else if (o.complete !== undefined) setStatus(`Your hand is complete but scores ${o.complete} faan; this table needs ${game.minFaan}. Discard to keep building.`);
     else setStatus('Your turn. Pick a tile, then click it again to discard.');
     if (hintsOn()) {
-      if (o.win !== undefined) setHint('Tip: press Win now.');
+      if (o.win !== undefined) setHint('Tip: press Win now.', { button: 'Win' });
       else {
         const a = adviseDiscard(myKinds(), game.melds[HUMAN].length, tableSeen());
-        if (a) {
-          setHint(a.away === 0 ? `Tip: throw ${kindName(a.kind)}. Then you are one tile from winning.` : `Tip: throw ${kindName(a.kind)}. It helps your hand the least.`);
-          buttons.splice(buttons.length - 1, 0, { label: 'Show me', onClick: () => {
-            const { hand, drawn } = sortedHand();
-            const pick = [drawn, ...hand].find(u => u !== null && game.kindOf(u) === a.kind);
-            if (pick !== undefined && ui.selected !== pick) tileClicked(pick);
-          } });
-          setActions(buttons);
-        }
+        if (a) setHint(a.away === 0 ? `Tip: throw ${kindName(a.kind)}. Then you are one tile from winning.` : `Tip: throw ${kindName(a.kind)}. It helps your hand the least.`, { kinds: [a.kind], discard: a.kind });
       }
     }
     // Online the table plays for a player who runs out of time; show how long is left.
@@ -393,15 +484,16 @@ function showPrompt(msg) {
     setStatus(rob ? `${name(game.turn)} added a fourth tile to a pung. You can rob it to win.`
       : `${name(claim.from)} discarded ${kindName(kind)}. Claim it?`);
     if (hintsOn()) {
-      if (o.win !== undefined) setHint('Tip: press Win now.');
+      if (o.win !== undefined) setHint('Tip: press Win now.', { button: 'Win' });
       else {
         const seen = tableSeen(), m = game.melds[HUMAN].length, hand = myKinds();
         const tries = [];
         if (o.pung) tries.push(['Pung', [kind, kind]]);
         for (const kinds of o.chows || []) tries.push(['Chow', kinds]);
-        const good = tries.map(([label, use]) => ({ label, ...adviseClaim(hand, m, seen, use) })).find(t => t.take);
-        if (good) setHint(good.ready ? `Tip: ${good.label} puts you one tile from winning.` : `Tip: ${good.label} helps your hand.`);
-        else if (tries.length) setHint('Tip: Pass. Taking it would not help your hand.');
+        const good = tries.map(([label, use]) => ({ label, use, ...adviseClaim(hand, m, seen, use) })).find(t => t.take);
+        const about = good && { kinds: [kind, ...good.use], button: good.label };
+        if (good) setHint(good.ready ? `Tip: ${good.label} puts you one tile from winning.` : `Tip: ${good.label} helps your hand.`, about);
+        else if (tries.length) setHint('Tip: Pass. Taking it would not help your hand.', { button: 'Pass' });
       }
     }
     startTimer(msg.ms || 10000, () => answer({ type: 'pass' }));
@@ -620,10 +712,20 @@ function showResult() {
     for (const m of game.melds[w]) { row.append(Object.assign(document.createElement('span'), { className: 'gap' })); for (const u of m.tiles) row.append(tileImg(u)); }
     if (game.flowers[w].length) { row.append(Object.assign(document.createElement('span'), { className: 'gap' })); for (const u of game.flowers[w]) row.append(tileImg(u)); }
     body.append(row);
+    // Each part of the hand as a badge, then the total; the link opens help on scoring.
+    const parts = document.createElement('p'); parts.className = 'parts';
+    for (const [label, faan] of r.parts) {
+      const b = document.createElement('span'); b.className = 'badge';
+      b.append(document.createTextNode(label), ' ', Object.assign(document.createElement('b'), { textContent: String(faan) }));
+      parts.append(b, ' ');
+    }
+    body.append(parts);
     const t = document.createElement('table');
-    for (const [label, faan] of r.parts) t.insertAdjacentHTML('beforeend', `<tr><td>${label}</td><td>${faan} faan</td></tr>`);
     t.insertAdjacentHTML('beforeend', `<tr class="total"><td>Total${r.parts.reduce((n, p) => n + p[1], 0) > r.faan ? ' (limit)' : ''}</td><td>${r.faan} faan · ${PAY[r.faan]} points</td></tr>`);
     body.append(t);
+    const what = Object.assign(document.createElement('button'), { type: 'button', className: 'linkish', textContent: 'What is faan?' });
+    what.onclick = () => openGuide('scoring');
+    body.append(what);
   }
   const h3 = document.createElement('h3'); h3.textContent = 'Scores';
   const s = document.createElement('table');
@@ -973,18 +1075,58 @@ $('large').onclick = () => {
   settings.large = !settings.large;
   save();
   $('large').setAttribute('aria-checked', String(settings.large));
+  flat.setLarge(settings.large);
+  if (game) refresh();
+};
+$('large').setAttribute('aria-checked', String(settings.large));
 $('hints').setAttribute('aria-checked', String(settings.hints !== false));
 $('hintsRow').hidden = !!ROOM;
+// Settings > Controls: click a key, press a new one. A key already in use swaps with it.
+function paintControls(note) {
+  const box = $('controls');
+  const map = keyMap();
+  box.replaceChildren(...KEY_ACTIONS.map(([act, label]) => {
+    const row = document.createElement('div'); row.className = 'key-row';
+    const name = Object.assign(document.createElement('span'), { textContent: label });
+    const cap = Object.assign(document.createElement('button'), { type: 'button', className: 'keycap', textContent: keyName(map[act]) });
+    cap.setAttribute('aria-label', `${label}: ${keyName(map[act])}. Change key`);
+    cap.onclick = () => {
+      cap.textContent = 'Press a key…'; cap.classList.add('wait');
+      const take = ev => {
+        ev.preventDefault(); ev.stopImmediatePropagation();
+        removeEventListener('keydown', take, true);
+        if (ev.key === 'Escape' || ev.key === 'Tab') { paintControls(); return; }
+        const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
+        const keys = keyMap();
+        const other = Object.keys(keys).find(a => a !== act && keys[a] === k);
+        if (other) keys[other] = keys[act];
+        keys[act] = k;
+        settings.keys = keys; save();
+        const otherLabel = other && KEY_ACTIONS.find(([a]) => a === other)[1];
+        paintControls(other ? `Swapped: ${otherLabel} is now ${keyName(keys[other])}.` : '');
+        $('controls').querySelectorAll('.keycap')[KEY_ACTIONS.findIndex(([a]) => a === act)]?.focus();
+      };
+      addEventListener('keydown', take, true);
+    };
+    row.append(name, cap);
+    return row;
+  }));
+  $('controlsNote').textContent = note || '';
+  // Buttons already on the table show the new keys at once.
+  for (const b of $('actions').children) {
+    const k = keyFor(b.dataset.act || ''), cap = b.querySelector('kbd');
+    if (cap && k) cap.textContent = keyName(k);
+  }
+}
+$('controlsReset').onclick = () => { delete settings.keys; save(); paintControls('Keys are back to the defaults.'); };
+$('controlsBox').hidden = !hasKeyboard();
+paintControls();
 $('hints').onclick = () => {
   settings.hints = settings.hints === false;
   save();
   $('hints').setAttribute('aria-checked', String(settings.hints));
   if (!settings.hints) setHint('');
 };
-  flat.setLarge(settings.large);
-  if (game) refresh();
-};
-$('large').setAttribute('aria-checked', String(settings.large));
 if (canEnhance) {
   const btn = $('enhanced');
   $('enhancedRow').hidden = false;
@@ -1031,6 +1173,7 @@ $('gear').onclick = () => { tilesLabel(); viewButtons(); openSheet(sheet, $('gea
 // How to play: real tile pictures in the current set, drawn when the sheet opens.
 function paintGuide() {
   for (const box of $('guide').querySelectorAll('[data-tiles]')) {
+    if (!box.dataset.tiles) { box.replaceChildren(); continue; }
     const lift = box.dataset.lift === undefined ? -1 : Number(box.dataset.lift);
     let i = 0;
     box.replaceChildren(...box.dataset.tiles.split('|').map(g => {
@@ -1040,14 +1183,57 @@ function paintGuide() {
       return grp;
     }));
   }
+  // The points ladder and the table's minimum come from the rules themselves.
+  const need = game?.minFaan ?? settings.faan ?? 3;
+  for (const el of $('guide').querySelectorAll('.minf')) el.textContent = String(need);
+  const ladder = $('guide').querySelector('.ladder');
+  const top = PAY[13];
+  ladder.replaceChildren(...PAY.map((pts, f) => [pts, f]).filter(([, f]) => f >= Math.max(1, need)).map(([pts, f]) => {
+    const bar = document.createElement('div');
+    bar.className = f === need ? 'lb need' : 'lb';
+    const fill = document.createElement('i');
+    fill.style.height = `${Math.max(4, Math.round(pts / top * 100))}px`;
+    const label = document.createElement('b'); label.textContent = String(pts);
+    const fa = document.createElement('span'); fa.textContent = String(f);
+    bar.append(label, fill, fa);
+    bar.title = `${f} faan = ${pts} points`;
+    return bar;
+  }));
 }
+const TABS = ['basics', 'scoring', 'tiles', 'buttons', 'words'];
+function showTab(name, focus) {
+  if (!TABS.includes(name)) name = 'basics';
+  for (const k of TABS) {
+    const on = k === name;
+    const t = $(`tab-${k}`);
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+    $(`panel-${k}`).hidden = !on;
+  }
+  if (focus) $(`tab-${name}`).focus();
+  $('guide').scrollTop = 0;
+  try { localStorage.setItem('cm:help-tab', name); } catch { /* storage blocked */ }
+}
+for (const t of $('guide').querySelectorAll('[role=tab]')) {
+  t.onclick = () => showTab(t.dataset.tab);
+  t.onkeydown = e => {
+    const i = TABS.indexOf(t.dataset.tab);
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (step) { showTab(TABS[(i + step + TABS.length) % TABS.length], true); e.preventDefault(); }
+  };
+}
+for (const b of $('guide').querySelectorAll('[data-goto]')) b.onclick = () => showTab(b.dataset.goto, true);
 $('guidePause').hidden = !!ROOM;
-function openGuide() {
+function openGuide(tab) {
   paintGuide();
+  let last = null;
+  try { last = localStorage.getItem('cm:help-tab'); } catch { /* storage blocked */ }
+  showTab(typeof tab === 'string' ? tab : last || 'basics');
   openSheet($('guide'), $('help'));
   try { localStorage.setItem('cm:guide-seen', '1'); } catch { /* storage blocked */ }
 }
-$('help').onclick = openGuide;
+$('help').onclick = () => openGuide();
+$('faanHelp').onclick = () => openGuide('scoring');
 // The first game against bots opens How to play by itself (the game waits behind it).
 const firstGame = () => { try { return !localStorage.getItem('cm:guide-seen'); } catch { return false; } };
 $('newgame').onclick = () => openStart();
@@ -1075,7 +1261,7 @@ function openStart() {
     playChoice('bots');
     await view.setTileSet(settings.tiles);
     session();
-    if (firstGame() && !AUTO) openGuide();
+    if (firstGame() && !AUTO) openGuide('basics');
   };
   if (!dlg.open) dlg.showModal();
 }
