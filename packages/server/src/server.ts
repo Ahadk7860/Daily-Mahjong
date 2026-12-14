@@ -13,7 +13,8 @@ import { Lobby, cleanName, cleanRules, newRoomCode } from './lobby.ts';
 import type { LobbyHost } from './lobby.ts';
 import { TableRoom } from './room.ts';
 import { Tournament, tournamentCode } from './tournament.ts';
-import { fillerNames, houseRatingLabel } from './house.ts';
+import { fillerNames, houseCount, houseRatingLabel, houseRoster } from './house.ts';
+import { HouseChatter } from './house-chat.ts';
 import { planSettlement } from './settle.ts';
 import { addressFingerprint } from './integrity.ts';
 import type { Entrant, TournamentHost, TournamentSpec } from './tournament.ts';
@@ -42,6 +43,7 @@ export interface ServerOptions {
   guestSecret?: string;                    // signs guest passes; without it one is made and kept in the store
   unusedRoomMs?: number;                   // a room nobody ever opened is closed after this long
   tournamentPollMs?: number;               // how often to look for tournaments due to start; 0 = never
+  houseChatMs?: number;                    // how often house players may speak in tonight's tournament chat; 0 = never (default 30 s with tournaments on)
   tournamentStartMs?: number;              // a tournament table starts once everyone is seated, or after this long
   pingMs?: number;                         // how often each connection is checked for life; one that misses a check is dropped. 0 = never
   quiet?: boolean;
@@ -103,7 +105,7 @@ export class GameServer {
 
   constructor(opts: ServerOptions) {
     this.opts = { helloMs: 5000, maxMessagesPerSecond: 20, maxMessageBytes: 2048, outboxRetryMs: 30000, idleCloseMs: 30 * 60000,
-      finishedKeepMs: 10 * 60000, leaseMs: 30000, resumeDelayMs: 5000, roomLeaveMs: 60000, maxLobbies: 500, guests: true, unusedRoomMs: 2 * 60000, tournamentPollMs: 30000, tournamentStartMs: 15000, settleRetryMs: 2000, pingMs: 25000, ...opts };
+      finishedKeepMs: 10 * 60000, leaseMs: 30000, resumeDelayMs: 5000, roomLeaveMs: 60000, maxLobbies: 500, guests: true, unusedRoomMs: 2 * 60000, tournamentPollMs: 30000, houseChatMs: 30000, tournamentStartMs: 15000, settleRetryMs: 2000, pingMs: 25000, ...opts };
     this.http = createServer((req, res) => this.handleHttp(req, res));
     this.wss = new WebSocketServer({ noServer: true, maxPayload: this.opts.maxMessageBytes });
     this.http.on('upgrade', (req, socket, head) => {
@@ -190,6 +192,15 @@ export class GameServer {
       const nightly = () => { if (!this.draining) this.opts.backend.ensureNightly(7).then(n => { if (n) this.log('info', 'nightly events created', { created: n }); }, err => this.log('error', 'nightly events not created', { error: String(err) })); };
       nightly();
       this.timers.push(setInterval(nightly, 3600000));
+      const chatMs = this.opts.houseChatMs;
+      if (chatMs > 0) {
+        const chatter = new HouseChatter(this.opts.backend, {
+          now: Date.now, rand: Math.random, log: (level, msg, data) => this.log(level, msg, data),
+          later: (ms, fn) => { const t = setTimeout(() => { if (!this.draining) fn(); }, ms); t.unref?.(); },
+          field: (seed, startAt, now) => houseRoster(seed, houseCount(seed, startAt, now)).map(p => p.name),
+        }, chatMs);
+        this.timers.push(setInterval(() => { if (!this.draining) void chatter.tick(); }, chatMs));
+      }
       void this.checkTournaments();
     }
     void this.flushOutbox();
