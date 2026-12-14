@@ -52,4 +52,23 @@ async function loadEntries(account) {
   entriesFor = state.user.id;
   try { card?.setEntries(await account.tournaments.myEntries()); } catch { entriesFor = null; }
 }
-document.addEventListener('account:change', (event) => { if (event.detail?.account) loadEntries(event.detail.account); });
+// Play online needs an account. A visitor who taps it gets the Sign up sheet instead of a table
+// (the game server turns guests away from Play online too, and sends them back here with ?signup).
+// No sign-in news at all means a visitor: this page loads sign-in's code only for returning players.
+let signIn = null;
+const signedOut = () => !signIn?.signedIn || !!signIn.isGuest;
+const askToSignUp = () => { globalThis.dailyMahjongAccount?.open?.('signup'); };
+const online = document.querySelector('.lobby-options .is-main a');
+online?.addEventListener('click', (event) => {
+  if (!signedOut()) return;
+  event.preventDefault();
+  askToSignUp();
+});
+document.addEventListener('account:change', (event) => {
+  signIn = event.detail?.state ?? null;
+  if (event.detail?.account) loadEntries(event.detail.account);
+});
+if (new URLSearchParams(location.search).has('signup')) {
+  // Give a returning player's session a moment to arrive before asking.
+  setTimeout(() => { if (signedOut()) askToSignUp(); }, 1200);
+}

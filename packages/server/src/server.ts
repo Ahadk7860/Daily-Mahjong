@@ -936,7 +936,13 @@ export class GameServer {
       if (s.ws.readyState !== 1) return;
       if (!user) { this.reject(s, 4401, 'bad_token', 'Please sign in again'); return; }
       s.user = user;
-      if (code === QUICK_ROOM) { await this.joinQuick(s, user); return; }
+      if (code === QUICK_ROOM) {
+        // Play online is rated and needs an account: a visitor on a guest pass (or an anonymous
+        // session) is asked to sign up first. Rooms with friends still take guest passes.
+        if (user.guest) { this.reject(s, 4403, 'account_needed', 'Sign up or log in to play online'); return; }
+        await this.joinQuick(s, user);
+        return;
+      }
       const tour = /^EV[A-Z0-9]{1,12}$/.test(code) ? await this.findTournament(code) : null;
       if (s.ws.readyState !== 1) return;
       if (tour === 'busy') { this.reject(s, 1013, 'moving', 'The tournament is moving. Reconnecting…'); return; }

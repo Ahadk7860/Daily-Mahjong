@@ -1064,6 +1064,12 @@ function session(resume) {
       if (msg.t === 'error' && msg.code === 'bad_token' && guest.token && guestMode()) { guest.token = ''; saveGuest(); return; }
       if (msg.t === 'tournament') { chatMode({ free: false, on: true }); (tournament ??= lobbyModule.createTournamentUI()).update(msg.tour); return; }
       if (msg.t === 'error' && msg.code === 'lobby') { lobby?.error(msg.message); return; }
+      // Play online needs an account: back to the Play page, which opens Sign up.
+      if (msg.t === 'error' && msg.code === 'account_needed') {
+        setStatus(msg.message);
+        location.replace(QUICK ? '/lobby/?signup=play' : '/lobby/');
+        return;
+      }
       queue.push(msg); pump();
     };
       lobbyModule = m;
