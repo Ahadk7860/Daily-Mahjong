@@ -136,6 +136,23 @@ export interface RoomRules {
 export const DEFAULT_RULES: RoomRules = { minFaan: 3, hands: 8, speed: 'normal', botLevel: 1, tiles: 'neon' };
 export const TURN_MS: Record<RoomRules['speed'], number> = { fast: 10000, normal: 20000, slow: 40000 };
 
+// Rated live play (Play online, tournaments): stronger players get less time to discard.
+// [rating at or above, seconds], highest first. No rating known: RATED_TURN_DEFAULT_MS.
+export const RATED_TURN_TIERS: readonly (readonly [number, number])[] = [[1500, 8], [1000, 10], [700, 14], [0, 18]];
+export const RATED_TURN_DEFAULT_MS = 12000;
+export function turnMsForRating(rating: number | null | undefined): number {
+  if (rating == null || !Number.isFinite(rating)) return RATED_TURN_DEFAULT_MS;
+  for (const [min, s] of RATED_TURN_TIERS) if (rating >= min) return s * 1000;
+  return RATED_TURN_TIERS[RATED_TURN_TIERS.length - 1][1] * 1000;
+}
+/** The rating inside a seat label such as "1,234" or "992?"; null when there is none. */
+export function ratingFromLabel(label: string | null | undefined): number | null {
+  const digits = label?.replace(/[^0-9]/g, '');
+  return digits ? Number(digits) : null;
+}
+// Rated live tables: a short time bank, and house players who now and then take a few seconds like a person.
+export const RATED_TABLE_CONFIG = { timeBankMs: 15000, botMs: [900, 2600] as [number, number], botSlowX: [1.35, 2.7] as [number, number], botSlowChance: 0.18 };   // slow turns: about 3.5 to 7 s
+
 export interface LobbySeat { kind: 'empty' | 'human' | 'bot'; name: string; ready: boolean; connected: boolean; host: boolean }
 
 export interface LobbyView {

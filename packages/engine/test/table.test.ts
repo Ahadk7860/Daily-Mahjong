@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import nodeAssert from 'node:assert/strict';
-import { ClientTable, Game, Table, botAction, mulberry32 } from '../src/index.ts';
+import { ClientTable, Game, RATED_TURN_DEFAULT_MS, Table, botAction, mulberry32, ratingFromLabel, turnMsForRating } from '../src/index.ts';
 import type { HandSummary, ServerMsg, SeatSetup, TableConfig, TableIO } from '../src/index.ts';
 
 // A clock the test drives by hand, so 20-second turns take no real time.
@@ -151,4 +151,38 @@ test('a table restored from its saved state carries on from the same position', 
   while (!restored.over && b.clock.step());
   nodeAssert.equal(restored.over, true);
   nodeAssert.equal(restored.handsPlayed, 3);
+});
+
+test('rated tables: time to discard follows the rating, and a seat can have its own clock', () => {
+  nodeAssert.equal(turnMsForRating(1720), 8000);
+  nodeAssert.equal(turnMsForRating(1000), 10000);
+  nodeAssert.equal(turnMsForRating(992), 14000);
+  nodeAssert.equal(turnMsForRating(450), 18000);
+  nodeAssert.equal(turnMsForRating(null), RATED_TURN_DEFAULT_MS);
+  nodeAssert.equal(ratingFromLabel('1,234'), 1234);
+  nodeAssert.equal(ratingFromLabel('992?'), 992);
+  nodeAssert.equal(ratingFromLabel(null), null);
+  // A seat with its own 10-second clock: the prompt says 10 s, not the table's 20 s.
+  const seats: SeatSetup[] = [{ ...human('Ada'), turnMs: 10000 }, ...BOTS.slice(1)];
+  const { table, inbox, clock } = setup(seats, { maxHands: 1, turnMs: 20000, timeBankMs: 0, firstTurnGraceMs: 0 }, 3);
+  table.start();
+  let prompt = inbox[0].find(m => m.t === 'prompt' && !!m.options.discard);
+  for (let i = 0; !prompt && i < 500 && clock.step(); i++) prompt = inbox[0].find(m => m.t === 'prompt' && !!m.options.discard);
+  nodeAssert.ok(prompt && prompt.t === 'prompt');
+  nodeAssert.ok(prompt.ms <= 10000 && prompt.ms > 9000, `prompt ms ${prompt.ms}`);
+});
+
+test('house players now and then take longer to move, only when the table asks for it', () => {
+  const delays = (cfg: Partial<TableConfig>) => {
+    const { table, clock, stamps } = setup([...BOTS], { maxHands: 1, firstTurnGraceMs: 0, minClaimMs: 0, ...cfg }, 5);
+    table.start();
+    while (!table.over && clock.step());
+    const ts = stamps.filter(s => s.msg.t === 'event' && s.msg.ev.e === 'discard').map(s => s.t);
+    return ts.slice(1).map((t, i) => t - ts[i]);
+  };
+  const plain = delays({ botMs: [800, 2500] });
+  nodeAssert.ok(plain.every(d => d <= 2500 + 50), 'without slow turns no move waits past botMs');
+  const human = delays({ botMs: [800, 2500], botSlowX: [1.4, 2.8], botSlowChance: 0.3 });
+  nodeAssert.ok(human.some(d => d >= 3500), 'some moves take a few seconds');
+  nodeAssert.ok(human.every(d => d <= 7000 + 2600), 'never longer than the slow range');
 });

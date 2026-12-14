@@ -16,6 +16,8 @@ export interface TableConfig {
   timeBankMs: number;          // extra time per player per hand
   firstTurnGraceMs: number;    // added to the dealer's first turn while the deal animates
   botMs: [number, number];     // bot thinking time, picked at random in this range
+  botSlowX?: [number, number];  // now and then a bot takes longer, like a person thinking it over: this many times botMs's top
+  botSlowChance?: number;      // how often (0-1); 0 or absent = never
   nextMs: number;              // wait for players to click Next after a hand; 0 = wait for everyone
   awayMs: number;              // how quickly an away seat acts
   awayPolicy: 'default' | 'bot';   // away seats: discard the drawn tile and pass (tournaments), or a casual bot (rooms)
@@ -27,7 +29,8 @@ export const DEFAULT_CONFIG: TableConfig = {
 };
 
 // rating: the label shown beside the name at rated tables ("1,234", "1,234?"); absent elsewhere.
-export interface SeatSetup { name: string; kind: 'human' | 'bot'; skill?: number; rating?: string }
+// turnMs: this seat's own time to discard (rated tables give it by rating); absent = the table's turnMs.
+export interface SeatSetup { name: string; kind: 'human' | 'bot'; skill?: number; rating?: string; turnMs?: number }
 
 export interface HandSummary {
   handNo: number;
@@ -55,7 +58,7 @@ export interface TableIO {
   onOver?(standings: Standing[]): void;
 }
 
-interface Seat { name: string; kind: 'human' | 'bot'; skill: number; connected: boolean; away: boolean; ready: boolean; rating?: string }
+interface Seat { name: string; kind: 'human' | 'bot'; skill: number; connected: boolean; away: boolean; ready: boolean; rating?: string; turnMs?: number }
 
 export interface TableState {
   config: TableConfig;
@@ -90,7 +93,7 @@ export class Table {
   constructor(seats: SeatSetup[], config: Partial<TableConfig>, io: TableIO) {
     this.config = { ...DEFAULT_CONFIG, ...config };
     this.io = io;
-    this.seats = seats.map(s => ({ name: s.name, kind: s.kind, skill: s.skill ?? 1, connected: s.kind === 'human', away: false, ready: false, ...(s.rating ? { rating: s.rating } : {}) }));
+    this.seats = seats.map(s => ({ name: s.name, kind: s.kind, skill: s.skill ?? 1, connected: s.kind === 'human', away: false, ready: false, ...(s.rating ? { rating: s.rating } : {}), ...(s.turnMs ? { turnMs: s.turnMs } : {}) }));
     this.game = new Game({ seed: io.seed(), minFaan: this.config.minFaan });
   }
 
@@ -107,7 +110,8 @@ export class Table {
   }
 
   private botDelay(): number {
-    const [lo, hi] = this.config.botMs;
+    const { botSlowChance: slow = 0, botSlowX, botMs } = this.config;
+    const [lo, hi] = slow > 0 && botSlowX && this.io.random() < slow ? [botMs[1] * botSlowX[0], botMs[1] * botSlowX[1]] : botMs;
     return lo + this.io.random() * (hi - lo);
   }
 
@@ -187,11 +191,13 @@ export class Table {
     if (g.phase === 'discard') {
       const p = g.turn, seat = this.seats[p];
       const grace = g.discardCount === 0 && g.melds.every(m => !m.length) ? cfg.firstTurnGraceMs : 0;
-      this.allowed = cfg.turnMs ? cfg.turnMs + grace : 0;
+      // A seat's own clock (rated tables) never runs longer than the table's.
+      const turnMs = cfg.turnMs && seat.turnMs ? Math.min(seat.turnMs, cfg.turnMs) : cfg.turnMs;
+      this.allowed = turnMs ? turnMs + grace : 0;
       if (seat.kind === 'bot') { this.after(this.botDelay() + grace, () => this.auto(p, botAction(g, p, seat.skill, this.io.random))); return; }
       this.prompt(p);
       if (seat.away) this.after(cfg.awayMs + grace, () => this.auto(p, this.awayAction(p)));
-      else if (cfg.turnMs) this.after(this.allowed + this.bank[p], () => this.timeout(p));
+      else if (turnMs) this.after(this.allowed + this.bank[p], () => this.timeout(p));
     } else if (g.phase === 'claim') {
       this.minPassed = cfg.minClaimMs <= 0;
       for (const p of g.waitingOn()) {
