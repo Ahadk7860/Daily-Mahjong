@@ -9,7 +9,7 @@ import { levelOfRating } from './house.ts';
 
 export const QUICK_ROOM = 'QUICK';                 // the "room" a client says hello to, to join the queue
 export const QUICK_HANDS = 4;                      // one round: about 10 minutes
-export const FILL_MS = 20000;                      // after this long, house players fill the empty seats
+export const FILL_MS = 26000;                      // the longest anyone waits: by now house players have filled the table
 // How far apart two ratings may be: 150 at first, widening by 15 for every second waited.
 export const windowAfter = (waitedMs: number) => 150 + 15 * Math.max(0, waitedMs) / 1000;
 
@@ -17,6 +17,7 @@ export interface Waiting<T = unknown> {
   id: string;                                      // user id
   rating: number;
   since: number;
+  fill?: number[];                                 // fillPlan(): when house players join this player's table
   ref: T;                                          // the caller's handle on the player (their socket)
 }
 
@@ -29,13 +30,31 @@ export function planTables<T, W extends Waiting<T> = Waiting<T>>(queue: W[], now
     const a = left[i];
     const fits = left.filter(b => b !== a && Math.abs(a.rating - b.rating) <= Math.min(windowAfter(now - a.since), windowAfter(now - b.since)))
       .sort((x, y) => Math.abs(x.rating - a.rating) - Math.abs(y.rating - a.rating) || x.since - y.since);
-    if (fits.length < 3 && now - a.since < fillMs) continue;
+    if (fits.length < 3 && now - a.since < (a.fill?.[2] ?? fillMs)) continue;
     const table = [a, ...fits.slice(0, 3)];
     tables.push(table);
     for (const p of table) left.splice(left.indexOf(p), 1);
     i = -1;                                        // the list changed: start again from the oldest still waiting
   }
   return tables;
+}
+
+// A lone player sees the table fill a seat at a time: the second player at 17-20 s, the third 3-5 s later,
+// and the table is full (and dealt) by 26 s at most. Each player gets their own timing, so it never looks scripted.
+// With a fixed fillMs (tests), the same steps at a half, three quarters and all of it.
+export function fillPlan(rand: () => number, fillMs = FILL_MS): number[] {
+  if (fillMs !== FILL_MS) return [fillMs / 2, fillMs * 3 / 4, fillMs];
+  const second = 17000 + rand() * 3000;
+  const third = Math.min(second + 3000 + rand() * 2000, 24500);
+  return [second, third, Math.min(FILL_MS, Math.max(third + 1500, 24000) + rand() * 1500)];
+}
+
+// The "X/4" a waiting player sees: themselves, plus real players who could sit with them, plus house players
+// who have "joined" by now. Never 4 until the table is really made.
+export function seatsShown<W extends Waiting>(w: W, queue: W[], now: number): number {
+  const near = queue.filter(b => b !== w && Math.abs(w.rating - b.rating) <= Math.min(windowAfter(now - w.since), windowAfter(now - b.since))).length;
+  const joined = (w.fill ?? []).slice(0, 2).filter(t => now - w.since >= t).length;
+  return Math.min(3, 1 + Math.max(near, joined));
 }
 
 // House players for the empty seats: each picked at random from the eight whose ratings are closest to the

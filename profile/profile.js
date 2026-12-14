@@ -67,7 +67,7 @@ async function publicRpc(name, args) {
 // matches the game server records for them (house_profile).
 const houseName = (name) => [...HOUSE_RATINGS.keys()].find((n) => n.toLowerCase() === String(name).toLowerCase()) ?? null;
 const houseCard = (name) => ({ id: `house:${name}`, displayName: name, avatar: HOUSE_PICTURES.get(name) ?? null, createdAt: null, house: true,
-  showcase: cleanShowcase(['best_hand', 'win_rate', 'average_faan']), statsVisibility: 'everyone', gamesVisibility: 'everyone', showRating: true });
+  showcase: cleanShowcase(['best_hand', 'average_faan', 'hands_won']), statsVisibility: 'everyone', gamesVisibility: 'everyone', showRating: true });
 async function loadHouse() {
   const name = player.displayName;
   const rating = HOUSE_RATINGS.get(name);
@@ -133,9 +133,12 @@ function button(text, cls, work, done) {
 }
 
 function actions() {
-  if (player.house) return [];
   const name = player.displayName;
   const how = relation({ viewerId: viewer, target: player, ...social });
+  // House players: Add friend like anyone, but they never answer (the request just waits).
+  if (player.house && how.kind === 'none') {
+    return [button('Add friend', 'button-jade', () => account.friends.requestHouse(name), (result) => requestOutcome(result, name))];
+  }
   const open = (kind) => () => globalThis.dailyMahjongAccount?.open(kind);
   switch (how.kind) {
     case 'visitor':

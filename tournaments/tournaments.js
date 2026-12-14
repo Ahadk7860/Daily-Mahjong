@@ -278,8 +278,8 @@ document.addEventListener('account:change', (e) => {
   chat?.refresh();
 });
 
-// Tonight's tournament chat, bottom right.
-const chat = mountTournamentChat({ getAccount: () => account });
+// Tonight's tournament chat: a section in the side column.
+const chat = mountTournamentChat({ getAccount: () => account, mount: document.querySelector('#tchat') });
 
 // ---- Joining ----
 
@@ -513,10 +513,27 @@ $('#search').addEventListener('input', (e) => { search = e.target.value; render(
 function setTab(next, push = true) {
   tab = ['upcoming', 'live', 'finished'].includes(next) ? next : 'upcoming';
   for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
+  $('#filter-label').textContent = { upcoming: 'Upcoming', live: 'Live', finished: 'Finished' }[tab];
+  $('#filter-btn').classList.toggle('is-filtered', tab !== 'upcoming');
+  showFilter(false);
   if (push) history.replaceState(null, '', tab === 'upcoming' ? location.pathname : `#${tab}`);
   render();
 }
-for (const b of document.querySelectorAll('[data-tab]')) b.addEventListener('click', () => setTab(b.dataset.tab));
+for (const b of document.querySelectorAll('[data-tab]')) b.addEventListener('click', () => { setTab(b.dataset.tab); $('#filter-btn').focus(); });
+// The filter: a funnel button that opens Upcoming / Live / Finished.
+function showFilter(open) {
+  $('#filter-menu').hidden = !open;
+  $('#filter-btn').setAttribute('aria-expanded', String(open));
+  if (open) $('#filter-menu [aria-selected=true]')?.focus();
+}
+$('#filter-btn').addEventListener('click', () => showFilter($('#filter-menu').hidden));
+document.addEventListener('click', (e) => { if (!e.target.closest('.tour-filter')) showFilter(false); });
+$('#filter-menu').addEventListener('keydown', (e) => {
+  const items = [...$('#filter-menu').querySelectorAll('[data-tab]')];
+  const at = items.indexOf(document.activeElement);
+  if (e.key === 'Escape') { showFilter(false); $('#filter-btn').focus(); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus(); }
+});
 for (const b of document.querySelectorAll('[data-tab-link]')) b.addEventListener('click', () => { setTab(b.dataset.tabLink); $('.tour-table').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 addEventListener('hashchange', () => setTab(location.hash.slice(1), false));
 

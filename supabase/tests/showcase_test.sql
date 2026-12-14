@@ -41,7 +41,7 @@ insert into public.hands (game_id, hand_no, seed, seed_hash, engine_version, dea
 -- Defaults: stats for everyone, games for friends.
 do $$ begin
   assert (select showcase from public.profiles where id = '00000000-0000-0000-0000-0000000000a1')
-    = array['best_hand','win_rate','best_streak'], 'default showcase';
+    = array['best_hand','hands_won','best_streak'], 'default showcase';
 end $$;
 
 set local role anon;

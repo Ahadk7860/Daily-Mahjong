@@ -130,6 +130,8 @@ export class MemoryBackend implements Backend {
   }
 
   async createGame(spec: GameSpec): Promise<string> {
+    // The same rule as the database (games_room_code_format), so a code it would refuse fails here too.
+    if (spec.roomCode !== null && !/^[A-Z0-9]{6}$/.test(spec.roomCode)) throw new Error('games_room_code_format');
     const id = randomUUID();
     this.games.set(id, { ...spec, status: 'open' });
     return id;

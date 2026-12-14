@@ -39,13 +39,13 @@ const el = (tag, props = {}, ...kids) => {
   return n;
 };
 
-export function mountTournamentChat({ getAccount }) {
+export function mountTournamentChat({ getAccount, mount }) {
   const cfg = resolveConfig();
-  if (!cfg?.supabaseUrl) return null;
+  if (!cfg?.supabaseUrl || !mount) return null;
   const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
   let room = laDate();
   let lastId = 0;
-  let open = matchMedia('(min-width: 900px)').matches && localStorage.getItem('cm:tour-chat') !== 'closed';
+  const open = true;   // a section of the page now, always shown (14 Dec: no more popup)
   let unread = 0;
   let timer = null;
   let channel = null;
@@ -59,26 +59,10 @@ export function mountTournamentChat({ getAccount }) {
   const status = el('p', { class: 'tchat-status', role: 'status' });
   const form = el('form', { class: 'tchat-form' }, input, send);
   const signIn = el('button', { class: 'tchat-signin text-link', type: 'button', onclick: () => { const api = globalThis.dailyMahjongAccount; api?.open('signup'); api?.ensure(); } }, 'Sign in to chat');
-  const badge = el('span', { class: 'tchat-badge', hidden: true });
-  const toggle = el('button', { class: 'tchat-toggle', type: 'button', 'aria-expanded': String(open), 'aria-controls': 'tchat-panel', onclick: () => setOpen(!open) },
-    el('span', {}, 'Tonight’s tournament chat'), badge);
-  const close = el('button', { class: 'tchat-close', type: 'button', 'aria-label': 'Close chat', onclick: () => setOpen(false) }, '×');
-  const panel = el('section', { class: 'tchat-panel', id: 'tchat-panel', 'aria-label': 'Tonight’s tournament chat', hidden: !open },
-    el('header', { class: 'tchat-head' }, el('h2', {}, 'Tonight’s tournament chat'), close),
+  const panel = el('div', { class: 'tchat-panel', id: 'tchat-panel' },
     el('div', { class: 'tchat-scroll' }, empty, list),
     status, form, signIn);
-  const root = el('div', { class: 'tchat' }, panel, toggle);
-  document.body.append(root);
-
-  function setOpen(next) {
-    open = next;
-    panel.hidden = !open;
-    toggle.setAttribute('aria-expanded', String(open));
-    localStorage.setItem('cm:tour-chat', open ? 'open' : 'closed');
-    if (open) { unread = 0; badge.hidden = true; scrollDown(); load(); }
-    schedule();
-    globalThis.cmTrack?.('tournament_chat_toggled', { open });
-  }
+  mount.append(panel);
 
   function scrollDown() { const s = panel.querySelector('.tchat-scroll'); s.scrollTop = s.scrollHeight; }
 
@@ -98,7 +82,6 @@ export function mountTournamentChat({ getAccount }) {
     while (list.children.length > 150) list.firstElementChild.remove();
     empty.hidden = list.children.length > 0;
     if (open && atBottom) scrollDown();
-    if (!open) { unread += fresh.length; badge.textContent = unread > 9 ? '9+' : String(unread); badge.hidden = false; }
   }
 
   async function fetchRows() {

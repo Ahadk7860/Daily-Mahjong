@@ -30,10 +30,14 @@ button:disabled{opacity:.45;cursor:default}
 .tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .seat{position:fixed;z-index:2;background:#111c18e8;border:1px solid #ffffff30;border-radius:10px;padding:6px 12px;display:flex;gap:9px;align-items:center;white-space:nowrap;transition:border-color .2s,box-shadow .2s}
 .quick-wait{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(6,17,14,.82);backdrop-filter:blur(4px);color:#eef3ec;text-align:center;padding:24px}
-.quick-wait h2{margin:6px 0 0;font-size:24px;font-weight:650}.quick-wait b{font-size:34px;font-variant-numeric:tabular-nums;color:#e9b378;font-weight:600}.quick-wait p{margin:0;color:#b9c7bb;font-size:15px}
-.quick-wait i{width:42px;height:42px;border-radius:50%;border:3px solid rgba(233,179,120,.25);border-top-color:#e9b378;animation:qspin 1s linear infinite}@keyframes qspin{to{transform:rotate(360deg)}}
+.quick-wait h2{margin:18px 0 0;font-size:24px;font-weight:650}.quick-wait p{margin:0;color:#b9c7bb;font-size:15px}
+.quick-wait .quick-count{font-size:40px;line-height:1.1;font-variant-numeric:tabular-nums;color:#e9b378;font-weight:700}
+.quick-stacks{display:flex;gap:14px;align-items:flex-end;height:142px}
+.quick-pile{display:flex;flex-direction:column-reverse;width:60px;height:142px}
+.quick-pile i{display:block;width:60px;height:20px;margin-top:-2px;border-radius:5px;background:linear-gradient(#fbf5e6 0 58%,#e3d6b8 58% 66%,#1f7a5a 66%);box-shadow:0 2px 3px #0006,inset 0 1px 0 #fff;animation:qdrop .26s cubic-bezier(.3,1.4,.5,1) var(--d,0ms) both}
+@keyframes qdrop{from{transform:translateY(-46px);opacity:0}to{transform:none;opacity:1}}
 .quick-wait .quick-cancel{margin-top:14px;color:#eef3ec;border:1px solid rgba(238,243,236,.35);border-radius:10px;padding:10px 22px;text-decoration:none;font-weight:600}.quick-wait .quick-cancel:hover{background:rgba(238,243,236,.08)}
-@media (prefers-reduced-motion:reduce){.quick-wait i{animation:none}}
+@media (prefers-reduced-motion:reduce){.quick-pile i{animation:none}}
 .seat b{color:#e9b378;font-size:18px;font-weight:600}.seat small{color:#a9b9af}.seat .rating{color:#a9b9af;font-size:.85em;font-variant-numeric:tabular-nums}.seat .score{color:#d8e3d6;font-variant-numeric:tabular-nums}
 .seat em{font-style:normal;background:#e9b378;color:#201a13;border-radius:5px;padding:1px 6px;font-size:16px;font-weight:700}
 .seat.active{border-color:#efbe76;box-shadow:0 0 18px #ecb87066}
@@ -109,6 +113,11 @@ dialog p{margin:6px 0;color:#d5dfd3;line-height:1.5}
 .tiles .face{width:31px;height:42px;box-shadow:0 2px 0 #8a6a3c,0 3px 6px #0007}
 .tiles .face.lift{transform:translateY(-10px);outline:2px solid #ffd27f;box-shadow:0 0 12px #ffc66d}
 .step .big,.panel>.big{font:700 20px/1.25 system-ui,sans-serif;color:#ffe2a6;margin:4px 0}.step .cap{font-size:13px;color:#a9b9af}
+.video-card{display:grid;grid-template-columns:160px 1fr;gap:14px;align-items:center;margin:12px 0 0;padding:10px;border:1px solid #ffffff2e;border-radius:12px;background:#0f1a15;color:#f3ecda;text-decoration:none}.video-card:hover{background:#15241d;border-color:#edbd7966}
+.video-thumb{position:relative;display:block;border-radius:8px;overflow:hidden;aspect-ratio:16/9;background:#06110e}.video-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.video-thumb i{position:absolute;left:50%;top:50%;width:40px;height:28px;margin:-14px 0 0 -20px;border-radius:8px;background:#e33}.video-thumb i:after{content:"";position:absolute;left:16px;top:8px;border:6px solid transparent;border-left:10px solid #fff;border-right:0}
+.video-card small{display:block;font-size:12px;color:#a9b9af;letter-spacing:.02em}.video-card b{display:block;font-size:16px;margin:2px 0 4px}.video-card em{font-style:normal;font-size:13px;color:#edbd79}
+@media(max-width:480px){.video-card{grid-template-columns:120px 1fr;gap:10px}}
 .sets{margin:4px 0 0;display:grid;gap:8px}.sets>div{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center}
 .sets dt{font-weight:700;color:#ffe2a6}.sets dd{margin:0;color:#d5dfd3;font-size:14px}.sets .tiles{margin:0 0 4px}
 .sets .tiles .face{width:28px;height:38px}
@@ -305,6 +314,7 @@ tr.total td{border:0;font-weight:700;color:#ffe2a6;padding-top:8px}
    <p class="cap">Flowers and seasons are set aside for you and replaced. Each one can add points.</p>
   </li>
  </ol>
+  <a class="video-card" href="https://www.youtube.com/watch?v=_JGsb87PEIo" target="_blank" rel="noopener"><span class="video-thumb"><img src="https://i.ytimg.com/vi/_JGsb87PEIo/mqdefault.jpg" alt="" width="320" height="180" loading="lazy" decoding="async"><i aria-hidden="true"></i></span><span><small>For those that prefer videos</small><b>Hong Kong Mahjong, start to finish</b><em>Watch on YouTube ↗</em></span></a>
  </section>
  <section class="panel" role="tabpanel" id="panel-scoring" aria-labelledby="tab-scoring" tabindex="0" hidden>
   <p class="big">Faan are stars for how special your winning hand is.</p>

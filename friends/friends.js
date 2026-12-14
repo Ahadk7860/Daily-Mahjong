@@ -5,6 +5,7 @@ import { isGuestName, nameProblem } from '/account/form-model.js';
 import { avatarImg } from '/account/avatar.js';
 import { friendMessage, requestOutcome, usernameFrom, friendLink } from '/friends/model.js';
 import { readCache, writeCache, friendsProfile } from '/account/page-cache.js';
+import { HOUSE_NAMES } from '/lib/tournaments/house-names.js';
 
 const root = document.querySelector('#friends-root');
 const wanted = usernameFrom(new URLSearchParams(location.search).get('add') ?? '');   // from a /u/name link
@@ -72,7 +73,7 @@ function addCard() {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const name = usernameFrom(input.value);
-    const problem = nameProblem(name);
+    const problem = HOUSE_NAMES.some((n) => n.toLowerCase() === name.toLowerCase()) ? null : nameProblem(name);
     if (problem) { setStatus(status, 'error', name ? `That is not a username. ${problem}` : 'Type a username first.'); input.focus(); return; }
     send.disabled = true; send.textContent = 'Sending…';
     try {
