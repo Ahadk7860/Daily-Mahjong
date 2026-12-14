@@ -2,12 +2,10 @@
 // front page; without it the page is unchanged.
 //   ?hero=empty   the storefront with nobody inside (computer sizes; phones show the jade wall)
 //   ?hero=club    the sign reads "Mahjong Club"
-//   ?hero=money   the sign reads "Mahjong Money"
 (() => {
   const pick = new URLSearchParams(location.search).get('hero');
   const signs = {
-    club: ['Mahjong Club', '/assets/hero/options/wordmark-mahjong-club'],
-    money: ['Mahjong Money', '/assets/hero/options/wordmark-mahjong-money']
+    club: ['Mahjong Club', '/assets/hero/options/wordmark-mahjong-club']
   };
   const root = document.documentElement;
   if (pick === 'empty') {
