@@ -86,6 +86,7 @@ export interface HandReview {
   accuracy: number;              // 0-100
   keys: number[];                // indexes into decisions: the moves that cost most, worst first (at most 3)
   result: { type: 'win' | 'draw'; won: boolean; dealtIn: boolean; winner: number | null; selfDraw: boolean; faan: number; delta: number };
+  tilesFromWin: number;          // how many tiles the player still needed when the hand ended (0 = they won, 1 = ready)
   summary: string;
 }
 
@@ -327,13 +328,14 @@ export function reviewHand(log: HandLog, seat: number, names: string[] = ['East'
   const result = { type: (r?.type ?? 'draw') as 'win' | 'draw', won, dealtIn, winner: r?.type === 'win' ? r.winner! : null, selfDraw: !!r?.selfDraw,
     faan: r?.faan ?? 0, delta: r?.deltas[seat] ?? 0 };
 
+  const tilesFromWin = won ? 0 : shanten(countKinds(g.hands[seat]), g.melds[seat].length) + 1;
   const slips = counts.inaccuracy + counts.mistake + counts.blunder;
   const outcome = won ? `You won with ${result.faan} faan.` : result.type === 'draw' ? 'The hand was drawn.'
     : dealtIn ? `${names[result.winner!]} won on your discard.` : `${names[result.winner!]} won${result.selfDraw ? ' by self-draw' : ''}.`;
   const verdict = !decisions.length ? 'You had no decisions to make.'
     : !slips ? `All ${decisions.length} of your decisions were sound.`
     : `${decisions.length - slips} of your ${decisions.length} decisions were sound; ${slips} could have been better.`;
-  return { v: REVIEW_VERSION, seat, minFaan: log.setup.minFaan, decisions, counts, accuracy, keys, result, summary: `${outcome} ${verdict}` };
+  return { v: REVIEW_VERSION, seat, minFaan: log.setup.minFaan, decisions, counts, accuracy, keys, result, tilesFromWin, summary: `${outcome} ${verdict}` };
 }
 
 const moveText = (m: Move): string => m.type === 'discard' ? `throw ${kindName(m.kind)}` : m.type === 'chow' ? 'take the chow' : m.type === 'kong' ? 'declare the kong' : m.type;
@@ -347,6 +349,7 @@ export function reviewFacts(review: HandReview, names: string[] = ['East', 'Sout
   return {
     result: review.summary,
     points: review.result.delta,
+    tilesFromWinningAtTheEnd: review.tilesFromWin,
     accuracy: review.accuracy,
     decisions: review.decisions.length,
     grades: review.counts,

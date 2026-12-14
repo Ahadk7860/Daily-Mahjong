@@ -35,6 +35,8 @@ test('a Master player reviewed by the coach has nothing to improve', () => {
     for (const d of r.decisions) assert.equal(d.grade, 'best', `${d.text} (step ${d.step})`);
     assert.equal(r.accuracy, 100);
     assert.deepEqual(r.keys, []);
+    assert.equal(r.tilesFromWin === 0, r.result.won);
+    assert.ok(r.tilesFromWin >= 0 && r.tilesFromWin <= 9);
     decisions += r.decisions.length;
   }
   assert.ok(decisions > 200);
