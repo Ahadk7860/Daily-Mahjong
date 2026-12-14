@@ -365,7 +365,7 @@ function buildRail() {
     const fly = el('div', { class: 'rail-fly', id: 'rail-play-menu' },
       el('ul', {},
         item(am ? '/american/play/?new' : '/play/?quick', 'Play online', 'online', am ? 'A table with people, ready in seconds' : 'Matched by rating, ready in seconds'),
-        item(am ? '/american/play/' : '/play/', 'Play bots', 'bots', 'Practice any time, easy to master'),
+        item(am ? '/learn/american/' : '/learn/', 'Learn', 'learn', 'Lessons, and practice against bots'),
         item(am ? '/american/tournaments/' : '/tournaments/', 'Tournaments', 'tournaments', am ? 'The American arena, free entry' : 'Nightly 7, free every night'),
         item(am ? '/lobby/?game=hong-kong' : '/lobby/?game=american', am ? 'Hong Kong Mahjong' : 'American Mahjong', 'tiles',
           am ? 'Switch to the Hong Kong game' : 'Switch to the American game')));

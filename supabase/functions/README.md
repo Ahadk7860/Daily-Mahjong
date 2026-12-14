@@ -89,7 +89,8 @@ One-time setup (per Stripe mode; the sandbox first, then live):
 2. Save the Stripe secret key and deploy (or paste `billing/index.ts` into the dashboard editor as a
    function named `billing`, with "Verify JWT" off):
    ```sh
-   supabase secrets set STRIPE_SECRET_KEY=sk_test_...
+   supabase secrets set STRIPE_SECRET_KEY_Sandbox=sk_test_...   # the sandbox
+   supabase secrets set STRIPE_SECRET_KEY=sk_live_...           # live (wins when both are set)
    supabase functions deploy billing --no-verify-jwt
    ```
    (The player's own token is checked inside the function; Stripe's webhook calls carry none.)

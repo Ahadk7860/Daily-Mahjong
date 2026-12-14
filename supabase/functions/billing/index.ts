@@ -10,7 +10,8 @@
 // with `supabase functions deploy billing --no-verify-jwt` (the player's token is checked here,
 // because Stripe's webhook calls carry none).
 //
-// Secrets: STRIPE_SECRET_KEY (sk_test_... in the sandbox, sk_live_... once live). SUPABASE_URL and
+// Secrets: STRIPE_SECRET_KEY (sk_live_... once live), or STRIPE_SECRET_KEY_Sandbox (sk_test_...) when
+// only the sandbox key is set; the live name wins when both are. SUPABASE_URL and
 // SUPABASE_SERVICE_ROLE_KEY are provided by Supabase. No webhook signing secret is needed: a
 // webhook call only names an event, and the event and the subscription are read back from Stripe
 // with the secret key, so a forged call can change nothing.
@@ -81,7 +82,7 @@ export function pickSubscription(subs: Json[]): Json | null {
 }
 
 export function createBilling(env: Env, fetchImpl: Fetch = fetch) {
-  const secret = env('STRIPE_SECRET_KEY') ?? '';
+  const secret = env('STRIPE_SECRET_KEY') || env('STRIPE_SECRET_KEY_Sandbox') || '';
   const dbUrl = (env('SUPABASE_URL') ?? '').replace(/\/$/, '');
   const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 

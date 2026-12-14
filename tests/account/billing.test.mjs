@@ -133,3 +133,12 @@ test('rowFromSubscription and pickSubscription', () => {
   assert.equal(pickSubscription([{ id: 'a', status: 'canceled', created: 5 }, { id: 'b', status: 'past_due', created: 1 }]).id, 'b');
   assert.equal(pickSubscription([]), null);
 });
+
+test('reads the sandbox key name when the live one is not set', async () => {
+  const seen = [];
+  const handle = createBilling((n) => ({ STRIPE_SECRET_KEY_Sandbox: 'sk_test_sb', SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'service' })[n],
+    async (url, init) => { seen.push(init?.headers?.authorization); return new Response(JSON.stringify({ id: 'evt_1', type: 'ping', data: { object: {} } }), { status: 200 }); });
+  const res = await handle(new Request('https://f.test/billing/webhook', { method: 'POST', body: JSON.stringify({ id: 'evt_1' }) }));
+  assert.equal(res.status, 200);
+  assert.equal(seen[0], 'Bearer sk_test_sb');
+});
