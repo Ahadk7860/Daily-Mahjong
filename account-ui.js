@@ -150,6 +150,15 @@ function ensureAccount() {
       // (one request, shared with the page's own getMyProfile). Waiting for it first put a whole
       // round trip to the database in front of every page's data.
       refresh().then(() => {
+        // A brand-new account that signed in from this sheet (Google) still needs a name: the
+        // sign-up page asks for it, then comes back here.
+        const now = account.auth.state();
+        if (returning && now.signedIn && !now.isGuest && !location.pathname.startsWith('/join/')
+            && (!profile?.displayName || /^Guest[a-z0-9]{6}$/i.test(profile.displayName))
+            && Date.now() - Date.parse(now.user?.created_at ?? 0) < 864e5) {
+          location.replace(joinHref('signup'));
+          return;
+        }
         if (returning || state.error) open('login');
         else if (dialog.open && state.signedIn && !state.isGuest) open('account');
         warmSoon();
@@ -158,7 +167,7 @@ function ensureAccount() {
     } catch (error) {
       console.error('[account]', error);
       accountPromise = null;
-      notice = { kind: 'error', text: 'Sign-in is unavailable right now. You can still play as a guest.' };
+      notice = { kind: 'error', text: 'Sign-in is unavailable right now. Try again in a minute.' };
       if (dialog.open) render();
       return null;
     }
@@ -247,30 +256,37 @@ function renderSignIn() {
   const typing = dialog.querySelector('input[name="email"]') === document.activeElement;
   email.value = emailDraft;
   email.addEventListener('input', () => { emailDraft = email.value; });
-  const send = el('button', { class: 'button button-outline account-wide', type: 'submit' }, 'Email me a link');
+  const send = el('button', { class: 'button button-outline account-wide', type: 'submit' }, 'Email me a code');
   const form = el('form', { class: 'account-form' }, email, send);
-  form.addEventListener('submit', busy(send, 'Sending…', async () => {
-    await ensureAccount();
-    if (!account) throw new Error('Sign-in is unavailable right now.');
-    await account.auth.sendEmailLink(email.value);
-    notice = { kind: 'ok', text: `Check ${email.value.trim()} for a sign-in link. It works once, on any device, and expires in an hour.` };
-  }));
+  // The code is typed on the sign-up page, which also asks a new player for their name: hand the
+  // address over and go there; it sends the code at once and comes back here after.
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
+      notice = { kind: 'error', text: MESSAGES.invalid_email };
+      render();
+      return;
+    }
+    try { sessionStorage.setItem('cm:join-email', email.value.trim()); } catch { /* storage blocked */ }
+    location.assign(joinHref(mode, { send: true }));
+  });
 
   dialog.replaceChildren(...shell(
     signup ? 'WELCOME TO THE HOUSE' : 'WELCOME BACK',
     signup ? 'Take a seat.' : 'Welcome back.',
     el('p', {}, signup
-      ? 'Make an account to enter the 7PM tournament and keep your stats. No password needed.'
-      : 'Log in with Google, or we will email you a link.'),
+      ? 'You need a free account to play. It takes a minute, and there is no password.'
+      : 'Log in with Google, or we will email you a 6-digit code.'),
     google,
     el('p', { class: 'account-or' }, 'or'),
     form,
     el('div', { id: 'account-turnstile', class: 'account-turnstile' }),
     el('p', { class: 'account-switch' },
       signup ? 'Already have an account? ' : 'New here? ',
-      el('button', { class: 'text-link', type: 'button', onclick: () => { notice = null; open(signup ? 'login' : 'signup'); } },
-        signup ? 'Log in' : 'Sign up')),
-    el('a', { class: 'text-link dialog-dismiss', href: '/play/' }, 'Or play a practice game as a guest ↗'),
+      el('button', { class: 'text-link', type: 'button', onclick: () => {
+        notice = null;
+        if (signup) open('login'); else location.assign(joinHref('signup'));
+      } }, signup ? 'Log in' : 'Sign up')),
   ));
   if (typing) email.focus();
 }
@@ -317,9 +333,25 @@ function renderAccount() {
 const warm = () => { ensureAccount(); };
 function openFrom(kind) {
   notice = null;
-  ensureAccount();
   const state = account?.auth.state();
-  open(state?.signedIn && !state.isGuest ? 'account' : kind);
+  if (state?.signedIn && !state.isGuest) { open('account'); return; }
+  // Signing up happens on its own page (code, name, level), then comes back here.
+  if (kind === 'signup' && !location.pathname.startsWith('/join/')) {
+    globalThis.cmTrack?.('signup_started', { from: 'header' });
+    location.assign(joinHref('signup'));
+    return;
+  }
+  ensureAccount();
+  open(kind);
+}
+// The sign-up page, set to come back to this page.
+function joinHref(kind, { send = false } = {}) {
+  const here = location.pathname + location.search + location.hash;
+  const q = new URLSearchParams();
+  if (kind === 'login') q.set('mode', 'login');
+  if (send) q.set('send', '1');
+  if (!here.startsWith('/join/')) q.set('next', here);
+  return `/join/?${q}`;
 }
 for (const button of triggers) {
   button.addEventListener('click', (event) => { event.preventDefault(); openFrom(button.dataset.account); });

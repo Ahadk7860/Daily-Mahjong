@@ -11,7 +11,7 @@ const TZ = 'Asia/Hong_Kong';
 
 const STAGES = [
   'Landing page visit', 'Clicks Play or Sign up', 'Starts sign-up', 'Account created',
-  'Username made', 'Reminders set', 'Joins a room or tournament', 'First game started',
+  'Username made', 'Finished sign-up', 'Joins a room or tournament', 'First game started',
   'First game or tournament played',
 ];
 // Channels, as the database names them (app.channel_keys in the analytics migrations).
@@ -715,7 +715,8 @@ VIEWS.sessions = async () => {
 const EVENT_NAMES = {
   page_view: 'Opened', click: 'Clicked', page_time: 'Page on screen', play_choice: 'Sat down to play',
   game_started: 'Game started', game_finished: 'Game finished', game_left: 'Left a game', signup_started: 'Started sign-up',
-  reminders_set: 'Set a reminder', room_joined: 'Joined a room', tournament_joined: 'Joined a tournament',
+  reminders_set: 'Set a reminder', signup_method: 'Picked a sign-in', code_sent: 'Code emailed', code_resent: 'Asked for a new code',
+  code_failed: 'Typed a wrong or old code', signup_step: 'Sign-up step', signup_completed: 'Finished sign-up', room_joined: 'Joined a room', tournament_joined: 'Joined a tournament',
   perf: 'Page loaded', js_error: 'Error on the page', nav_click: null, cta_click: null, heartbeat: null, hand_finished: 'Hand finished',
 };
 function eventText(e) {
@@ -781,10 +782,34 @@ VIEWS.clicks = async () => {
 };
 
 // ---------- Funnel and channels, Play, Ads ----------
+const HEARD_NAMES = { friend: 'A friend', club: 'A club or group', instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok',
+  youtube: 'YouTube', search: 'Search', reddit: 'Reddit', ad: 'An ad', other: 'Somewhere else', skipped: 'Skipped' };
+const LEVEL_PICKS = { new: 'New to mahjong', casual: 'Plays sometimes', experienced: 'Plays often', expert: 'Expert', skipped: 'Not picked' };
+function signupSteps(s) {
+  if (!s) return panel('Sign-up steps', el('p', { class: 'quiet small' }, 'Sign-up steps show here once the sign-up update is live.'));
+  const steps = s.steps || [];
+  const top = steps[0]?.people || 0;
+  const answers = (rows, names) => rows.length
+    ? el('table', {}, el('tbody', {}, rows.map((r) => el('tr', {}, el('td', {}, names[r.answer] || r.answer),
+      el('td', { class: 'n' }, fmt(r.people)), el('td', { class: 'n' }, pct(r.people, s.finished))))))
+    : el('p', { class: 'quiet small' }, 'Nobody finished sign-up in this period yet.');
+  return el('section', { class: 'panel' },
+    el('h2', {}, 'Sign-up steps'),
+    el('p', { class: 'quiet small' }, 'People who reached each step of sign-up in this period, and what new players told us.'),
+    el('div', { class: 'funnel' }, steps.map((r) => el('div', { class: 'stage' },
+      el('span', { class: 'name' }, r.label),
+      el('span', { class: 'track' }, el('span', { class: 'bar', style: `display:block;width:${top ? Math.max((r.people / top) * 100, 0.5) : 0.5}%` })),
+      el('span', { class: 'num' }, `${fmt(r.people)} · ${pct(r.people, top)}`)))),
+    el('div', { class: 'grid two' },
+      el('div', {}, el('h3', {}, 'How they heard about us'), answers(s.heard_from || [], HEARD_NAMES)),
+      el('div', {}, el('h3', {}, 'How much they play'), answers(s.experience || [], LEVEL_PICKS))));
+}
 VIEWS.funnel = async () => {
-  const d = await call('dashboard_data', { ...rangeArgs(), p_source: state.source });
+  const args = { ...rangeArgs(), p_source: state.source };
+  const [d, s] = await Promise.all([call('dashboard_data', args),
+    call('dashboard_signup_steps', args).catch((e) => { if (e.expired) throw e; return null; })]);
   return page('Funnel and channels', 'Visitors first seen in this period, how far they got, and where they came from.', filterBar(),
-    funnel(d), channels(d), landing(d));
+    funnel(d), signupSteps(s), channels(d), landing(d));
 };
 VIEWS.play = async () => {
   const args = { ...rangeArgs(), p_source: state.source };

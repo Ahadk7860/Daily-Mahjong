@@ -1,0 +1,34 @@
+<!-- GENERATED from lib/notify/emails.js (codeTemplate) by scripts/build-notify.mjs. Subject: Your Cloud Mahjong code: {{ .Token }} -->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light"><meta name="supported-color-schemes" content="dark light">
+<title>Your Cloud Mahjong code</title>
+<style>@font-face{font-family:Instrument;src:url('https://cloudmahjong.com/instrument-serif.ttf') format('truetype')}
+@media (max-width:620px){.wrap{width:100%!important}.pad{padding-left:22px!important;padding-right:22px!important}.h1{font-size:34px!important}.code{font-size:34px!important;letter-spacing:8px!important}}</style>
+</head>
+<body style="margin:0;padding:0;background:#06110e" bgcolor="#06110e">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#06110e">Your 6-digit code to sign in to Cloud Mahjong.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#06110e" style="background:#06110e"><tr><td align="center" style="padding:28px 12px 40px">
+<table role="presentation" class="wrap" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px">
+<tr><td align="center" style="padding:6px 0 22px"><a href="https://cloudmahjong.com/" style="text-decoration:none;color:#f1ebd8;font:600 18px/1 Arial,Helvetica,sans-serif"><img src="https://cloudmahjong.com/assets/branding/cloud-mahjong/icon-128.png" width="37" height="48" alt="" style="display:inline-block;vertical-align:middle;border:0;margin-right:10px">Cloud Mahjong</a></td></tr>
+<tr><td bgcolor="#0b1c13" style="background:#0b1c13;border:1px solid #1f3a2a;border-radius:14px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr><td style="height:6px;line-height:6px;font-size:0;background:#4BE653;border-radius:14px 14px 0 0">&nbsp;</td></tr>
+<tr><td class="pad" style="padding:38px 36px 8px">
+<p style="margin:0 0 16px;font:bold 11px/1.8 Arial,Helvetica,sans-serif;letter-spacing:2.3px;color:#87dca8">SIGN IN · <span lang="zh-HK" style="color:#e5c48c">東</span></p>
+<h1 class="h1" style="margin:0 0 18px;font:400 42px/1.08 Instrument,'Instrument Serif',Georgia,'Times New Roman',serif;letter-spacing:-.5px;color:#f1ebd8">Here is your code.</h1>
+<p style="margin:0 0 16px;font:16px/1.6 Arial,Helvetica,sans-serif;color:#b5c1b5;">Type this code on the Cloud Mahjong page you just came from. It works once, for an hour.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 24px"><tr><td bgcolor="#f3eedf" style="background:#f3eedf;border-radius:12px;padding:16px 26px;border-bottom:4px solid #c9c1a8">
+<span class="code" style="font:bold 40px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:12px;color:#14291E">{{ .Token }}</span></td></tr></table>
+<p style="margin:0 0 16px;font:16px/1.6 Arial,Helvetica,sans-serif;color:#b5c1b5;font-size:14px">你的驗證碼 · 你的验证码：<b style="color:#f1ebd8">{{ .Token }}</b></p>
+<p style="margin:0 0 16px;font:16px/1.6 Arial,Helvetica,sans-serif;color:#b5c1b5;font-size:14px;margin-bottom:12px">Or tap this button to sign in on this device:</p>
+<div style="padding:0 0 30px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#4BE653" style="border-radius:999px;background:#4BE653"><a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:15px 34px;font:bold 16px/1.2 Arial,Helvetica,sans-serif;color:#14291E;text-decoration:none;border-radius:999px">Sign in to Cloud Mahjong</a></td></tr></table></div>
+</td></tr>
+</table></td></tr>
+<tr><td class="pad" style="padding:24px 36px 0;font:12px/1.6 Arial,Helvetica,sans-serif;color:#8fa593" align="center">
+<p style="margin:0 0 6px">If you did not ask for this, you can ignore this email. Nobody can sign in without the code.</p><p style="margin:0 0 6px">Sent to {{ .Email }}.</p>
+<p style="margin:12px 0 0;color:#e5c48c;font:15px/1.4 Instrument,'Instrument Serif',Georgia,'Times New Roman',serif">Cloud Mahjong · A little Hong Kong. Every day.</p>
+<p style="margin:4px 0 0"><a href="https://cloudmahjong.com/" style="color:#8fa593">cloudmahjong.com</a></p>
+</td></tr>
+</table></td></tr></table>
+</body></html>

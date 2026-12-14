@@ -8,6 +8,8 @@
 //
 // Sign-in belongs to account-ui.js; this file only follows its `account:change` event.
 
+// Every way to play needs an account: play links go through sign-up first (lib/require-account.js).
+import '/lib/require-account.js';
 import { eventLine } from '/site-nav-model.js';
 import { isGuestName } from '/account/form-model.js';
 import { avatarImg } from '/account/avatar.js';
