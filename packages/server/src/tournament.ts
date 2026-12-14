@@ -7,6 +7,7 @@
 // largest single hand in faan, then the earliest registration.
 import { randomInt } from 'node:crypto';
 import type { HandSummary, ServerMsg, Standing, TournamentRow, TournamentView } from '@daily-mahjong/engine';
+import { turnMsForRating } from '@daily-mahjong/engine';
 import type { Conn } from './room.ts';
 import type { Store } from './store.ts';
 import type { PlayerRating, RatingChange, RatingVariant, User } from './backend.ts';
@@ -126,7 +127,7 @@ export interface TournamentHost {
   log(level: 'info' | 'warn' | 'error', msg: string, data?: Record<string, unknown>): void;
   // Start a table for these seats (null = bot) and attach whoever is connected. bots: the bots' strength, and a name per seat for named house players.
   // ratings: the label to show beside each seat's name (null = none; a filler bot gets its house name's).
-  openTable(t: Tournament, slot: TableSlot, seats: (User | null)[], hands: number, bots?: { skill: number; names: (string | null)[]; ratings?: (string | null)[] }): Promise<void>;
+  openTable(t: Tournament, slot: TableSlot, seats: (User | null)[], hands: number, bots?: { skill: number; names: (string | null)[]; ratings?: (string | null)[]; turnMs?: (number | null)[] }): Promise<void>;
   // Put a finished table away, keeping its players connected.
   closeTable(code: string): Promise<void>;
   // Round cap reached: the hand in play at this table is its last.
@@ -516,7 +517,9 @@ export class Tournament {
     const seats = players.map(id => { const p = this.byId.get(id); return p && !p.bot ? { id: p.id, name: p.name, guest: false } : null; });
     const names = players.map(id => { const p = this.byId.get(id); return p?.house ? p.name : null; });
     const ratings = this.host.saveRatings ? players.map(id => { const p = this.byId.get(id); return p ? this.ratingLabelOf(p) : null; }) : undefined;
-    await this.host.openTable(this, slot, seats, this.format.matchHands, { skill, names, ...(ratings ? { ratings } : {}) });
+    // Each player's time to discard follows their rating, shown or not (rated tables only).
+    const turnMs = ratings ? players.map(id => { const p = this.byId.get(id); return p && !p.house && !p.bot && p.rating !== undefined ? turnMsForRating(p.rating) : null; }) : undefined;
+    await this.host.openTable(this, slot, seats, this.format.matchHands, { skill, names, ...(ratings ? { ratings, turnMs } : {}) });
     this.host.log('info', 'arena match started', { tournament: this.spec.id, table: slot.code, humans: ids.length, house: house.length, skill });
   }
 

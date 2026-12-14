@@ -22,6 +22,8 @@ export interface AmTableConfig {
   timeBankMs: number;          // extra time per player per hand
   firstTurnGraceMs: number;    // added to the dealer's first turn while the deal animates
   botMs: [number, number];     // bot thinking time, picked at random in this range
+  botSlowX?: [number, number];  // now and then a bot takes longer, like a person thinking it over: this many times botMs's top
+  botSlowChance?: number;      // how often (0-1); 0 or absent = never
   nextMs: number;              // wait for players to click Next after a hand; 0 = wait for everyone
   awayMs: number;              // how quickly an away seat acts
   awayPolicy: 'default' | 'bot';   // away seats: discard the drawn tile and pass (tournaments), or a casual bot (rooms)
@@ -49,7 +51,7 @@ export interface AmHandSummary {
 const out = (msg: unknown): ServerMsg => msg as ServerMsg;
 type Io = TableIO;
 
-interface Seat { name: string; kind: 'human' | 'bot'; skill: number; connected: boolean; away: boolean; ready: boolean }
+interface Seat { name: string; kind: 'human' | 'bot'; skill: number; connected: boolean; away: boolean; ready: boolean; turnMs?: number }
 
 export interface AmTableState {
   config: AmTableConfig;
@@ -84,7 +86,7 @@ export class AmericanTable {
   constructor(seats: SeatSetup[], config: Partial<AmTableConfig>, io: TableIO) {
     this.config = { ...AM_DEFAULT_CONFIG, ...config, variant: 'american' };
     this.io = io;
-    this.seats = seats.map(s => ({ name: s.name, kind: s.kind, skill: s.skill ?? 1, connected: s.kind === 'human', away: false, ready: false }));
+    this.seats = seats.map(s => ({ name: s.name, kind: s.kind, skill: s.skill ?? 1, connected: s.kind === 'human', away: false, ready: false, ...(s.turnMs ? { turnMs: s.turnMs } : {}) }));
     const seed = io.seed();
     this.game = new AmericanGame({ ...(typeof seed === 'number' ? { seed } : {}), charleston: this.config.charleston });
   }
@@ -102,7 +104,8 @@ export class AmericanTable {
   }
 
   private botDelay(): number {
-    const [lo, hi] = this.config.botMs;
+    const { botSlowChance: slow = 0, botSlowX, botMs } = this.config;
+    const [lo, hi] = slow > 0 && botSlowX && this.io.random() < slow ? [botMs[1] * botSlowX[0], botMs[1] * botSlowX[1]] : botMs;
     return lo + this.io.random() * (hi - lo);
   }
 
@@ -190,11 +193,13 @@ export class AmericanTable {
     if (g.phase === 'discard') {
       const p = g.turn, seat = this.seats[p];
       const grace = g.discardCount === 0 && g.melds.every(m => !m.length) && !cfg.charleston ? cfg.firstTurnGraceMs : 0;
-      this.allowed = cfg.turnMs ? cfg.turnMs + grace : 0;
+      // A seat's own clock (rated tables) never runs longer than the table's.
+      const turnMs = cfg.turnMs && seat.turnMs ? Math.min(seat.turnMs, cfg.turnMs) : cfg.turnMs;
+      this.allowed = turnMs ? turnMs + grace : 0;
       if (seat.kind === 'bot') { this.after(this.botDelay() + grace, () => this.auto(p, amBotAction(g, p, seat.skill, this.io.random))); return; }
       this.prompt(p);
       if (seat.away) this.after(cfg.awayMs + grace, () => this.auto(p, this.awayAction(p)));
-      else if (cfg.turnMs) this.after(this.allowed + this.bank[p], () => this.timeout(p));
+      else if (turnMs) this.after(this.allowed + this.bank[p], () => this.timeout(p));
     } else if (g.phase === 'claim') {
       this.minPassed = cfg.minClaimMs <= 0;
       for (const p of g.waitingOn()) {

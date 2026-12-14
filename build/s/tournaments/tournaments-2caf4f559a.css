@@ -176,4 +176,5 @@ html[data-season=christmas] .tour-featured-art img.season-hat{left:52px;top:-34p
 @media(max-width:600px){.tour-row{grid-template-columns:minmax(0,1fr) auto}.tour-search{min-width:0}}
 .tour-filters .tour-filter-btn{border:1px solid #cfe8d633;background:#1b2b23;color:#f1ebd8}
 .tour-panel .tchat-signin{padding:14px 12px 16px;display:block;width:100%}
+.tour-panel .tchat-signin[hidden]{display:none}
 .tour-filters .tour-filter-btn{padding:7px 14px;min-height:40px;border-radius:10px;font-size:14px}

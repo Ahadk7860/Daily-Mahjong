@@ -978,16 +978,24 @@ function loadSolo() {
 addEventListener('pagehide', saveSolo);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveSolo(); });
 
-// Quick match: "Finding players" over the table while the queue looks for a seat. Two stacks of seven tiles
-// keep building into the fourteen of a hand, with how full the table is (X/4) and a way out. No clock.
+// Quick match: "Finding players" over the table while the queue looks for a seat. A Cloud Mahjong tile
+// keeps turning over (face, back, face: one full turn, so the loop has no seam), with how full the table
+// is (X/4) and a way out. No clock.
 const quickWait = {
-  box: null, since: Date.now(), timer: 0, count: 1,
+  box: null, since: Date.now(), count: 1,
   show(msg) {
     if (msg.since) this.since = Math.min(this.since, msg.since);
     if (!this.box) {
-      const stacks = document.createElement('div');
-      stacks.className = 'quick-stacks'; stacks.setAttribute('aria-hidden', 'true');
-      const piles = [0, 1].map(() => { const p = document.createElement('div'); p.className = 'quick-pile'; stacks.append(p); return p; });
+      const flip = document.createElement('div');
+      flip.className = 'quick-flip'; flip.setAttribute('aria-hidden', 'true');
+      const tile = document.createElement('div'); tile.className = 'quick-tile';
+      const [face, back] = ['quick-face', 'quick-back'].map((cls) => {
+        const img = document.createElement('img');
+        img.className = cls; img.alt = ''; img.width = 160; img.height = 160;
+        img.src = '/assets/branding/c2/logo-160.d35c7ce938.png';
+        return img;
+      });
+      tile.append(face, back); flip.append(tile);
       const title = document.createElement('h2'); title.textContent = 'Finding players';
       const seats = document.createElement('b'); seats.className = 'quick-count';
       const note = document.createElement('p');
@@ -995,26 +1003,16 @@ const quickWait = {
       cancel.href = '/lobby/'; cancel.className = 'quick-cancel'; cancel.textContent = 'Cancel';
       this.box = document.createElement('div');
       this.box.className = 'quick-wait'; this.box.setAttribute('role', 'status');
-      this.box.append(stacks, title, seats, note, cancel);
+      this.box.append(flip, title, seats, note, cancel);
       document.body.append(this.box);
       this.seats = seats; this.note = note;
-      // One tile onto each stack at a time; at seven each (fourteen, a full hand) they clear and start again.
-      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      let n = still ? 7 : 0;
-      const step = () => {
-        if (n >= 9) { n = 0; for (const p of piles) p.replaceChildren(); return; }
-        if (n++ >= 7) return;                                   // a short pause with the hand complete
-        for (const p of piles) { const t = document.createElement('i'); t.style.setProperty('--d', `${(piles.indexOf(p) * 60)}ms`); p.append(t); }
-      };
-      if (still) { for (const p of piles) for (let i = 0; i < 7; i++) p.append(document.createElement('i')); }
-      else this.timer = setInterval(step, 230);
     }
     if (msg.count) this.count = Math.max(1, Math.min(4, msg.count));
     this.seats.textContent = `${this.count}/4`;
     this.note.textContent = this.count >= 4 ? 'Your table is ready.' : this.count > 1 ? 'Players are joining your table.' : 'Looking for players near your rating.';
     this.box.hidden = false;
   },
-  hide() { clearInterval(this.timer); this.box?.remove(); this.box = null; },
+  hide() { this.box?.remove(); this.box = null; },
 };
 
 function session(resume) {
