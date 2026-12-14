@@ -105,7 +105,7 @@ export class GameServer {
   onHandEnd: ((room: TableRoom, summary: HandSummary) => void) | null = null;
   private addressSalt = randomUUID();      // fingerprints from one run cannot be matched to another's
   onRoomOver: ((room: TableRoom, standings: Standing[]) => void) | null = null;
-  private opts: Required<Omit<ServerOptions, 'backend' | 'store' | 'origins' | 'tableConfig' | 'quiet' | 'trustProxy' | 'watchAddresses' | 'guestSecret'>> & ServerOptions;
+  private opts: Required<Omit<ServerOptions, 'backend' | 'store' | 'origins' | 'tableConfig' | 'quiet' | 'trustProxy' | 'watchAddresses' | 'guestSecret' | 'talkRandom'>> & ServerOptions;
   private http: Server;
   private wss: WebSocketServer;
   private sockets = new Set<Socket>();
