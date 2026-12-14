@@ -16,6 +16,7 @@ done
 "${psql_cmd[@]}" -d "$db" -f "$here/rls_test.sql"
 "${psql_cmd[@]}" -d "$db" -f "$here/friends_test.sql"
 "${psql_cmd[@]}" -d "$db" -f "$here/analytics_test.sql"
+"${psql_cmd[@]}" -d "$db" -f "$here/analytics_v2_test.sql"
 "${psql_cmd[@]}" -d "$db" -f "$here/house_players_test.sql"
 "${psql_cmd[@]}" -d "$db" -f "$here/showcase_test.sql"
 "${psql_cmd[@]}" -d "$db" -f "$here/ratings_test.sql"

@@ -26,3 +26,23 @@ One-time setup:
    ```
 4. Tag every ad's website URL so sign-ups are credited to it:
    `utm_source=meta&utm_medium=paid&utm_campaign={{campaign.id}}&utm_content={{ad.id}}`
+
+## dashboard-ask
+
+The Ask section of the team dashboard: questions in plain words, answered by Claude from
+read-only queries on the `ask.*` views (no emails, money or sign-in data). Migration
+`20261214100100_analytics_dashboard_v2.sql` creates those views and the `dashboard_ask` database
+role the function logs in as; its password is generated inside the database and never shown.
+
+One-time setup:
+
+1. In the Claude Console, create an API key, and set a monthly spend limit (we use $40).
+2. Save it as a secret and deploy:
+   ```sh
+   supabase secrets set ANTHROPIC_API_KEY=...        # optional: ASK_MONTHLY_CAP_USD=40
+   supabase functions deploy dashboard-ask --no-verify-jwt
+   ```
+   (The dashboard's own login token is checked inside the function, so the Supabase JWT check is off.)
+
+Limits: 30 questions an hour per login, 6 query rounds per question, 500 rows and 5 seconds per
+query, and the monthly cap above. Each question and its cost is logged in `app.dashboard_ask_log`.
