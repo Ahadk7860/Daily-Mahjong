@@ -18,6 +18,7 @@ export interface Waiting<T = unknown> {
   rating: number;
   since: number;
   fill?: number[];                                 // fillPlan(): when house players join this player's table
+  house?: HouseSeat[];                             // houseFor(): who those house players are, picked when the player joined
   ref: T;                                          // the caller's handle on the player (their socket)
 }
 
@@ -39,28 +40,41 @@ export function planTables<T, W extends Waiting<T> = Waiting<T>>(queue: W[], now
   return tables;
 }
 
-// A lone player sees the table fill a seat at a time: the second player at 17-20 s, the third 3-5 s later,
-// and the table is full (and dealt) by 26 s at most. Each player gets their own timing, so it never looks scripted.
-// With a fixed fillMs (tests), the same steps at a half, three quarters and all of it.
+// A lone player sees the table fill a seat at a time, like a real search: the second player at 5-10 s, the third
+// 4-7 s after that, and the table is full (and dealt) 4-7 s later: never past 26 s. Each player gets their own
+// timing, so it never looks scripted. With a fixed fillMs (tests), the same steps at a half, three quarters and all of it.
 export function fillPlan(rand: () => number, fillMs = FILL_MS): number[] {
   if (fillMs !== FILL_MS) return [fillMs / 2, fillMs * 3 / 4, fillMs];
-  const second = 17000 + rand() * 3000;
-  const third = Math.min(second + 3000 + rand() * 2000, 24500);
-  return [second, third, Math.min(FILL_MS, Math.max(third + 1500, 24000) + rand() * 1500)];
+  const second = 5000 + rand() * 5000;
+  const third = second + 4000 + rand() * 3000;
+  return [second, third, Math.min(FILL_MS, third + 4000 + rand() * 3000)];
 }
+
+// Real players who could sit with this one right now (their ratings are close enough for both).
+const nearOf = <W extends Waiting>(w: W, queue: W[], now: number) =>
+  queue.filter(b => b !== w && Math.abs(w.rating - b.rating) <= Math.min(windowAfter(now - w.since), windowAfter(now - b.since)));
 
 // The "X/4" a waiting player sees: themselves, plus real players who could sit with them, plus house players
 // who have "joined" by now. Never 4 until the table is really made.
 export function seatsShown<W extends Waiting>(w: W, queue: W[], now: number): number {
-  const near = queue.filter(b => b !== w && Math.abs(w.rating - b.rating) <= Math.min(windowAfter(now - w.since), windowAfter(now - b.since))).length;
   const joined = (w.fill ?? []).slice(0, 2).filter(t => now - w.since >= t).length;
-  return Math.min(3, 1 + Math.max(near, joined));
+  return Math.min(3, 1 + Math.max(nearOf(w, queue, now).length, joined));
+}
+
+// Who a waiting player sees at their table so far (besides themselves): real players near them first, then the
+// house players picked for them when they joined, in the order they "arrived". These are the players they are
+// then seated with (see GameServer.seatQuick), so the names never change between the search and the table.
+export function shownPlayers<W extends Waiting>(w: W, queue: W[], now: number): { real: W[]; house: HouseSeat[] } {
+  const count = seatsShown(w, queue, now) - 1;
+  const real = nearOf(w, queue, now).sort((x, y) => x.since - y.since).slice(0, count);
+  return { real, house: (w.house ?? []).slice(0, count - real.length) };
 }
 
 // House players for the empty seats: each picked at random from the eight whose ratings are closest to the
 // table's average, never one already seated. Their engine level follows their own rating.
-export function houseFor(avg: number, count: number, rand: () => number, taken: Set<string> = new Set()): { name: string; rating: number; skill: number }[] {
-  const out: { name: string; rating: number; skill: number }[] = [];
+export interface HouseSeat { name: string; rating: number; skill: number }
+export function houseFor(avg: number, count: number, rand: () => number, taken: Set<string> = new Set()): HouseSeat[] {
+  const out: HouseSeat[] = [];
   const used = new Set(taken);
   for (let n = 0; n < count; n++) {
     const near = HOUSE_PLAYERS.filter(p => !used.has(p.name)).sort((x, y) => Math.abs(x.rating - avg) - Math.abs(y.rating - avg)).slice(0, 8);

@@ -15,10 +15,11 @@ import { TableRoom } from './room.ts';
 import { Tournament, tournamentCode } from './tournament.ts';
 import { backHistory, fillerNames, houseCount, houseRating, houseRatingLabel, houseResults, houseRoster, newTally, tallyHand } from './house.ts';
 import type { SeatTally } from './house.ts';
-import { QUICK_HANDS, QUICK_ROOM, FILL_MS, fillPlan, houseFor, planTables, seatsShown } from './quick.ts';
+import { QUICK_HANDS, QUICK_ROOM, FILL_MS, fillPlan, houseFor, planTables, seatsShown, shownPlayers } from './quick.ts';
 import type { Waiting } from './quick.ts';
 import { rateMatch, ratingLabel } from './rating.ts';
 import { HouseChatter } from './house-chat.ts';
+import { TableTalk } from './table-talk.ts';
 import { planSettlement } from './settle.ts';
 import { addressFingerprint } from './integrity.ts';
 import type { Entrant, TournamentHost, TournamentSpec } from './tournament.ts';
@@ -54,6 +55,7 @@ export interface ServerOptions {
   houseHistoryNights?: number;             // first start with house profiles: this many nights of back history (0 = none)
   quickTickMs?: number;                    // quick match: how often the queue is matched; 0 = never
   quickFillMs?: number;                    // quick match: after this long waiting, house players fill the empty seats
+  talkRandom?: () => number;               // house players' table chat: the dice for who speaks (tests pass a fixed one)
   pingMs?: number;                         // how often each connection is checked for life; one that misses a check is dropped. 0 = never
   quiet?: boolean;
 }
@@ -103,7 +105,7 @@ export class GameServer {
   onHandEnd: ((room: TableRoom, summary: HandSummary) => void) | null = null;
   private addressSalt = randomUUID();      // fingerprints from one run cannot be matched to another's
   onRoomOver: ((room: TableRoom, standings: Standing[]) => void) | null = null;
-  private opts: Required<Omit<ServerOptions, 'backend' | 'store' | 'origins' | 'tableConfig' | 'quiet' | 'trustProxy' | 'watchAddresses' | 'guestSecret'>> & ServerOptions;
+  private opts: Required<Omit<ServerOptions, 'backend' | 'store' | 'origins' | 'tableConfig' | 'quiet' | 'trustProxy' | 'watchAddresses' | 'guestSecret' | 'talkRandom'>> & ServerOptions;
   private http: Server;
   private wss: WebSocketServer;
   private sockets = new Set<Socket>();
@@ -510,7 +512,7 @@ export class GameServer {
   // One queue for "Play online" (Hong Kong). See quick.ts for who is seated with whom.
 
   private quick = new Map<string, Queued>();
-  private quickCounts = new WeakMap<Socket, number>();
+  private quickCounts = new WeakMap<Socket, string>();
   private matching = false;
 
   private async joinQuick(s: Socket, user: User): Promise<void> {
@@ -526,21 +528,27 @@ export class GameServer {
     const before = this.quick.get(user.id);
     if (before && before.ref !== s) { before.ref.queued = false; this.reject(before.ref, 4001, 'replaced', 'You joined from another window'); }
     s.queued = true;
-    this.quick.set(user.id, { id: user.id, rating: r.rating, rd: r.rd, lastAt: r.lastAt, show: r.show, rated, since: Date.now(), fill: fillPlan(Math.random, this.opts.quickFillMs), ref: s });
+    this.quick.set(user.id, { id: user.id, rating: r.rating, rd: r.rd, lastAt: r.lastAt, show: r.show, rated, since: Date.now(), fill: fillPlan(Math.random, this.opts.quickFillMs), house: houseFor(r.rating, 3, Math.random), ref: s });
     this.tellQueue(true);
     void this.matchQuick();
   }
 
-  // Everyone waiting hears how many are in the queue and how full their table looks (only when it changes).
+  // Everyone waiting hears how many are in the queue, how full their table looks and who has sat down so far
+  // (only when it changes). House players show exactly as a real player would: a username and a rating.
   private tellQueue(force = false, now = Date.now()): void {
     const waiting = this.quick.size;
     const queue = [...this.quick.values()];
     for (const w of queue) {
       const count = seatsShown(w, queue, now);
-      const key = waiting * 10 + count;
+      const shown = shownPlayers(w, queue, now);
+      const players = [
+        ...shown.real.map(b => ({ name: b.ref.user?.name ?? 'Player', ...(b.rated && b.show ? { rating: ratingLabel({ rating: b.rating, rd: b.rd }) } : {}) })),
+        ...shown.house.map(h => ({ name: h.name, rating: houseRatingLabel(h.name) ?? undefined })),
+      ];
+      const key = `${waiting}|${count}|${players.map(p => p.name).join(',')}`;
       if (!force && this.quickCounts.get(w.ref) === key) continue;
       this.quickCounts.set(w.ref, key);
-      w.ref.send({ t: 'quick', waiting, count, since: w.since });
+      w.ref.send({ t: 'quick', waiting, count, since: w.since, players });
     }
   }
 
@@ -561,7 +569,10 @@ export class GameServer {
 
   private async seatQuick(group: Queued[]): Promise<void> {
     const avg = group.reduce((t, w) => t + w.rating, 0) / group.length;
-    const house = houseFor(avg, 4 - group.length, Math.random);
+    // The house players the longest-waiting player already saw join come first, so the names never change.
+    const realNames = new Set(group.map(w => w.ref.user?.name));
+    const planned = (group[0].house ?? []).filter(h => !realNames.has(h.name)).slice(0, 4 - group.length);
+    const house = [...planned, ...houseFor(avg, 4 - group.length - planned.length, Math.random, new Set(planned.map(h => h.name)))];
     // Seats in a random order, so nobody can tell who waited longest.
     const seats: ({ w: typeof group[number] } | { h: typeof house[number] })[] = [...group.map(w => ({ w })), ...house.map(h => ({ h }))];
     for (let i = seats.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [seats[i], seats[j]] = [seats[j], seats[i]]; }
@@ -677,9 +688,23 @@ export class GameServer {
     await this.opts.store.acquire(`owner:${spec.id}`, this.instance, this.opts.leaseMs);
     const room = TableRoom.create({ id: spec.id, gameId, kind: spec.kind, seats: spec.seats, config: { ...(spec.kind === 'quick' || spec.kind === 'tournament' ? RATED_TABLE_CONFIG : {}), ...this.opts.tableConfig, ...spec.config }, startAfterMs: spec.startAfterMs,
       leaveMs: spec.leaveMs, botSkill: spec.botSkill }, this.hooks());
+    this.giveTalk(room);
     this.rooms.set(room.id, room);
     this.log('info', 'room created', { room: room.id, game: gameId, kind: spec.kind });
     return room;
+  }
+
+  // Quick match and tournament tables: house players there chat like the people they sit with (table-talk.ts).
+  private giveTalk(room: TableRoom): void {
+    if (room.kind !== 'quick' && room.kind !== 'tournament') return;
+    room.talk = new TableTalk({
+      house: seat => { const s = room.table.seats[seat]; return s && s.kind === 'bot' && houseRating(s.name) !== undefined ? s.name : null; },
+      say: (seat, q) => room.say(seat, q, Date.now()),
+      random: this.opts.talkRandom ?? Math.random,
+      now: Date.now,
+      setTimer: (fn, ms) => setTimeout(fn, ms),
+      clearTimer: h => clearTimeout(h as ReturnType<typeof setTimeout>),
+    });
   }
 
   // Make sure whatever is saved under this code (a lobby, a table, or both) is in memory here.
@@ -711,6 +736,7 @@ export class GameServer {
     if (!lobby && !room) { await store.release(`owner:${code}`, this.instance); return 'none'; }
     if (lobby) this.lobbies.set(code, lobby);
     if (room) {
+      this.giveTalk(room);
       this.rooms.set(code, room);
       this.log('info', 'room rebuilt', { room: code, hand: room.table.game.handCount, phase: room.table.game.phase });
       // Give the players a moment to come back before their clocks run again.

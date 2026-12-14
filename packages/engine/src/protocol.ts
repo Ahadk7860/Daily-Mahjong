@@ -225,7 +225,7 @@ export type ServerMsg =
   | { t: 'lobby'; room: LobbyView }                // not numbered: always the whole lobby
   | { t: 'guest'; token: string; name: string }    // not numbered: a guest pass for a visitor who arrived without a session
   // not numbered: quick match. While waiting: how many are in the queue and since when; once seated: the table's code.
-  | { t: 'quick'; waiting?: number; count?: number; since?: number; room?: string }   // count: the X/4 the waiting player sees
+  | { t: 'quick'; waiting?: number; count?: number; since?: number; room?: string; players?: { name: string; rating?: string }[] }   // count: the X/4 the waiting player sees; players: who has sat down so far (not them)
   // not numbered: something said at the table. seat -1 = someone watching. `free` rooms carry text; all carry phrases (q, see chat.ts).
   | { t: 'chat'; name: string; seat: number; you: boolean; at: number; text?: string; q?: string }
   | { t: 'error'; code: string; message: string }

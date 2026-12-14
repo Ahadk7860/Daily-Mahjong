@@ -10,3 +10,4 @@ export * from './peer.ts';
 export * from './house.ts';
 export * from './quick.ts';
 export { HOUSE_PLAYERS } from './house-players.ts';
+export * from './table-talk.ts';
