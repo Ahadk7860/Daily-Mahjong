@@ -184,3 +184,21 @@ tr.total td{border:0;font-weight:700;color:#ffe2a6;padding-top:8px}
 #guide .pay{background:#0f1a15;border:1px solid #ffffff1c;border-radius:12px;padding:10px 13px;display:grid;gap:3px}
 #guide .pay em{font-style:normal;color:#ffe2a6;font-variant-numeric:tabular-nums}
 @media(max-width:760px){#hint{max-width:none;font-size:13px}#guide{padding:0 14px 16px}#guide .tabs{top:54px}}
+
+/* Play online: the "Finding players" panel (same as the Hong Kong table's, see play/quick-wait.js) */
+.quick-wait{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(6,17,14,.82);backdrop-filter:blur(4px);color:#eef3ec;text-align:center;padding:24px}
+.quick-wait h2{margin:18px 0 0;font-size:24px;font-weight:650}.quick-wait p{margin:0;color:#b9c7bb;font-size:15px}
+.quick-wait .quick-count{font-size:40px;line-height:1.1;font-variant-numeric:tabular-nums;color:#e9b378;font-weight:700}
+.quick-flip{width:120px;height:150px;perspective:700px;display:grid;place-items:center}
+.quick-tile{position:relative;width:120px;height:120px;transform-style:preserve-3d;animation:qturn 2.8s cubic-bezier(.65,0,.35,1) infinite}
+.quick-tile>img{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;filter:drop-shadow(0 10px 12px #0009)}
+.quick-tile>.quick-back{transform:rotateY(180deg);filter:brightness(.55) sepia(1) hue-rotate(85deg) saturate(2.6) drop-shadow(0 10px 12px #0009)}
+@keyframes qturn{0%,30%{transform:rotateY(0)}50%,80%{transform:rotateY(180deg)}100%{transform:rotateY(360deg)}}
+.quick-seats{list-style:none;margin:6px 0 2px;padding:0;display:grid;gap:6px;width:min(320px,86vw)}
+.quick-seats li{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid rgba(238,243,236,.16);background:rgba(19,32,26,.8);font-size:15px;text-align:left}
+.quick-seats li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.quick-seats li small{color:#a9b9af;font-variant-numeric:tabular-nums}
+.quick-seats li.empty{border-style:dashed;color:#8fa093;background:transparent}.quick-seats li.empty span{font-weight:400;animation:qpulse 1.6s ease-in-out infinite}
+.quick-seats li.arrive{animation:qarrive .5s ease-out both;border-color:rgba(233,179,120,.55)}
+@keyframes qpulse{50%{opacity:.45}}@keyframes qarrive{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.quick-wait .quick-cancel{margin-top:14px;color:#eef3ec;border:1px solid rgba(238,243,236,.35);border-radius:10px;padding:10px 22px;text-decoration:none;font-weight:600}.quick-wait .quick-cancel:hover{background:rgba(238,243,236,.08)}
+@media (prefers-reduced-motion:reduce){.quick-tile,.quick-seats li{animation:none!important}}

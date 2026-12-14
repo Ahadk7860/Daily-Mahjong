@@ -186,7 +186,7 @@ function render() {
   const card = el('section', { class: 'profile-card pf-banner', 'aria-label': 'Player' },
     el('div', { class: 'pf-av' }, avatarImg(player.avatar, { size: 120, user: player.id })),
     el('div', { class: 'profile-id' },
-      el('div', { class: 'pf-name' }, el('h1', {}, player.displayName), ratingPill()),
+      el('div', { class: 'pf-name' }, el('h1', {}, player.displayName), ratingPills()),
       el('p', {}, sinceText(player.createdAt)),
       own && stats ? el('ul', { class: 'profile-counts' },
         headerCounts(stats).map((c) => el('li', {}, el('b', {}, c.value), ' ', el('span', {}, c.label)))) : null,
@@ -202,9 +202,7 @@ function render() {
 // The rating: a small pill beside the name with a mini tile for the game (東 Hong Kong, a joker for
 // American). "?" while provisional. Nothing when the player hides it or has no rated matches.
 const VARIANT_TILE = { hk: ['東', ''], american: ['J', ' joker'] };
-function ratingPill() {
-  if (!Array.isArray(ratings) || !ratings.length) return null;
-  const r = ratings.find((x) => x.variant === 'hk') ?? ratings[0];
+function ratingPill(r) {
   if (r.shown === false && viewer !== player.id) return null;
   const [face, cls] = VARIANT_TILE[r.variant] ?? VARIANT_TILE.hk;
   const name = VARIANT_NAME[r.variant] ?? r.variant;
@@ -214,6 +212,12 @@ function ratingPill() {
     el('span', { class: `mini-tile${cls}`, 'aria-hidden': 'true' }, face),
     el('span', { class: 'visually-hidden' }, `${name} rating `),
     `${Number(r.rating).toLocaleString('en-US')}${r.provisional ? '?' : ''}`);
+}
+// One pill for each game the player is rated in: Hong Kong first, then American.
+function ratingPills() {
+  if (!Array.isArray(ratings) || !ratings.length) return null;
+  const order = ['hk', 'american'];
+  return ratings.slice().sort((a, b) => order.indexOf(a.variant) - order.indexOf(b.variant)).map(ratingPill).filter(Boolean);
 }
 
 // The showcase as three medallions on the banner: an icon, the big number, what it is.

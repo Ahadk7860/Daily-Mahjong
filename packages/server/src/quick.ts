@@ -8,6 +8,7 @@ import { HOUSE_PLAYERS } from './house-players.ts';
 import { levelOfRating } from './house.ts';
 
 export const QUICK_ROOM = 'QUICK';                 // the "room" a client says hello to, to join the queue
+export const QUICK_ROOM_AMERICAN = 'QUICKAM';      // the same for American Mahjong: its own queue, tables and rating
 export const QUICK_HANDS = 4;                      // one round: about 10 minutes
 export const FILL_MS = 26000;                      // the longest anyone waits: by now house players have filled the table
 // How far apart two ratings may be: 150 at first, widening by 15 for every second waited.

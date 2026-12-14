@@ -5,6 +5,7 @@
 // sends back what the player chose.
 // Test switches: ?auto=1 (a bot plays your seat) ?speed=0 (no pauses) ?seed=7 ?hands=5 ?charleston=0
 // Online: ?room=CODE (&server=wss://host/ws), ?new makes a room at once, ?relay=local keeps a hosted room in this browser
+import { quickWait } from '/play/quick-wait.js';
 import { AmClientTable, AmLocalDriver, NetDriver, CARD, SECTIONS, showHand, variants, tilesAway, faceOf, amKindName, amBotAction, JOKER, JOKER_KIND, readDiscards, readCalls, readPass, readSwap, readVote, faceName } from '../rules/engine.js';
 
 const $ = id => document.getElementById(id);
@@ -15,6 +16,10 @@ const MAX_HANDS = Number(params.get('hands') || 0);
 let ROOM = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '') || null;
 const SERVER = params.get('server') || window.MAHJONG8_CONFIG?.gameServer || document.querySelector('meta[name="mahjong8:game-server"]')?.content || '';
 const PEER = !SERVER || params.has('relay');
+// /american/play/?quick: Play online. The game server seats this player with others near their American
+// rating; house players make up the table when nobody near is waiting. 'QUICKAM' is the American queue.
+const QUICK = params.has('quick') && !ROOM && !PEER;
+if (QUICK) ROOM = 'QUICKAM';
 const RELAY_LOCAL = params.get('relay') === 'local';
 const WS_URL = SERVER || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
 const API_URL = WS_URL.replace(/^ws/, 'http').replace(/\/ws\/?$/, '');
@@ -857,6 +862,21 @@ function session(resume) {
           chatMode({ free: true, on: msg.room.chat !== false }); lobby?.update(msg.room); return;
         }
         if (msg.t === 'guest') { guest.token = msg.token; saveGuest(); return; }
+        if (msg.t === 'quick') {
+          if (!msg.room) { quickWait.show(msg); return; }
+          // Seated: from now on this is an ordinary table, and a reconnect goes straight back to it.
+          ROOM = msg.room;
+          net.moveTo(msg.room);
+          history.replaceState(null, '', roomLink(msg.room));
+          quickWait.show({ count: 4 });
+          setTimeout(() => quickWait.hide(), 700);
+          lobbyShown = true;
+          chatMode({ free: false, on: true });
+          globalThis.cmTrack?.('quick_seated', { game: 'american', waited: Math.round((Date.now() - quickWait.since) / 1000) });
+          return;
+        }
+        // Play online needs an account: back to the Play page, which opens Sign up.
+        if (msg.t === 'error' && msg.code === 'account_needed') { setStatus(msg.message); location.replace(QUICK ? '/lobby/?game=american&signup=play' : '/lobby/?game=american'); return; }
         if (msg.t === 'error' && msg.code === 'bad_token' && guest.token && guestMode()) { guest.token = ''; saveGuest(); return; }
         if (msg.t === 'tournament') { lobbyShown = true; chatMode({ free: false, on: true }); (tournament ??= lobbyModule.createTournamentUI()).update(msg.tour); return; }
         if (msg.t === 'error' && msg.code === 'lobby') { lobby?.error(msg.message); return; }
@@ -977,8 +997,8 @@ document.addEventListener('keydown', e => {
 
 // ---- Start ----
 if (!ROOM) $('friends').hidden = $('friends2').hidden = false;
-if (ROOM) { $('newgame').hidden = true; session(); }
-else if (params.has('new')) openRoom();
+if (ROOM) { $('newgame').hidden = true; session(); if (QUICK) quickWait.show({}); }
+else if (params.has('new') || params.has('quick')) openRoom();
 else if (AUTO || params.has('seed')) session();
 else { const saved = loadSolo(); if (saved) session(saved); else openStart(); }
 // /american/play/?guide (Learn to play) opens How to play over the table; so does a first visit.
