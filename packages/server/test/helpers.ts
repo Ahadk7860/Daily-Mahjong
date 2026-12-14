@@ -48,6 +48,7 @@ export class Player {
   opened = false;
   pass: string | null = null;        // set to '' to arrive with no session and be given a guest pass; the pass is then kept here
   guestName: string | null = null;
+  quick: Extract<ServerMsg, { t: 'quick' }> | null = null;   // quick match: the queue, then the table
   private user: User;
   private url: string;
   private room: string;
@@ -94,6 +95,9 @@ export class Player {
       this.tour = msg.tour;
       return;
     } else if (msg.t === 'chat') {
+      return;
+    } else if (msg.t === 'quick') {
+      this.quick = msg;
       return;
     } else {
       assert.equal(msg.seq, this.seq + 1, 'messages arrive in order with nothing missing');

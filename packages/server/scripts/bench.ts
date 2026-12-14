@@ -137,7 +137,7 @@ class Bot {
       this.onJoin?.(); this.onJoin = null;
       prompt = msg.prompt;
       if (!msg.over && msg.view.phase === 'over') this.send({ t: 'next' });
-    } else if (msg.t !== 'guest' && msg.t !== 'chat') {
+    } else if (msg.t !== 'guest' && msg.t !== 'chat' && msg.t !== 'quick') {
       if (msg.seq !== this.seq + 1) m.lost++;
       this.seq = msg.seq;
       if (msg.t === 'prompt') prompt = { options: msg.options, ms: msg.ms, bank: msg.bank };

@@ -181,6 +181,8 @@ export class NetDriver implements Driver {
     this.retry = setTimeout(() => void this.connect(), wait);
   }
 
+  // Quick match: once seated, a reconnect says hello to the table rather than to the queue.
+  moveTo(room: string): void { this.opts = { ...this.opts, room }; }
   act(action: Action): void { this.send({ t: 'act', a: action }); }
   next(): void { this.send({ t: 'next' }); }
   resync(): void { this.synced = false; this.send({ t: 'resync' }); }

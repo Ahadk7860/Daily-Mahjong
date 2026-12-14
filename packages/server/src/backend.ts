@@ -14,7 +14,7 @@ export type TournamentStatus = 'running' | 'final_table' | 'completed' | 'cancel
 export interface User { id: string; name: string; guest: boolean }
 
 export interface GameSpec {
-  kind: 'solo' | 'room' | 'tournament';
+  kind: 'solo' | 'room' | 'tournament' | 'quick';
   roomCode: string | null;
   rules: Record<string, unknown>;
   hostId: string | null;
