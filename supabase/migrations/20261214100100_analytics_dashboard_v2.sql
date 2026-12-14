@@ -342,7 +342,8 @@ create view ask.players as
       as games_finished,
     coalesce(a.device, fv.device) as device, coalesce(a.region, fv.region) as region, pp.country,
     fv.channel as first_channel, fv.first_source, fv.first_campaign,
-    nullif(to_jsonb(p) ->> 'rating', '') as rating
+    (select r.rating from app.ratings r where r.user_id = pe.user_id and r.variant = 'hk') as rating,
+    (select r.matches from app.ratings r where r.user_id = pe.user_id and r.variant = 'hk') as rated_matches
   from people pe
   left join agg a on a.person = pe.person
   left join public.profiles p on p.id = pe.user_id
@@ -351,7 +352,7 @@ create view ask.players as
                      where (pe.user_id is not null and v.user_id = pe.user_id) or v.visitor_id = coalesce(a.visitor_id, pe.visitor_id)
                      order by v.first_seen limit 1) fv on true
   where not exists (select 1 from public.user_roles r where r.user_id = pe.user_id);
-comment on view ask.players is 'One row per person: accounts, guests (played without signing up) and visitors (never played or signed in). Staff left out. active_minutes = total time in use across all visits.';
+comment on view ask.players is 'One row per person: accounts, guests (played without signing up) and visitors (never played or signed in). Staff left out. active_minutes = total time in use across all visits. rating = Hong Kong Glicko rating from Nightly 7 matches (null if unrated).';
 
 create view ask.games as
   select g.id as game_id, g.kind::text as kind, g.status::text as status, g.created_at, g.ended_at,
