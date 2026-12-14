@@ -8,6 +8,7 @@ import type { Entrant, TournamentResult, TournamentSpec } from './tournament.ts'
 import type { SettlementPlan, TournamentMoney } from './settle.ts';
 import type { LedgerRow } from '@daily-mahjong/payouts';
 import type { Flag, PastSeating } from './integrity.ts';
+import type { HouseResult } from './house.ts';
 
 export type TournamentStatus = 'running' | 'final_table' | 'completed' | 'cancelled';
 
@@ -66,6 +67,9 @@ export interface Backend {
   ratingsFor(userIds: string[], variant: RatingVariant): Promise<PlayerRating[]>;
   // One rated match's new ratings. Safe to repeat with the same key.
   saveRatings(matchKey: string, variant: RatingVariant, rows: RatingChange[]): Promise<void>;
+  // House players' matches, for their profiles. A retry of the same match saves nothing twice.
+  saveHouseResults(rows: HouseResult[]): Promise<void>;
+  houseResultsCount(): Promise<number>;
   // Tonight's tournament chat (house-chat.ts).
   tonightNightly(): Promise<{ seed: number; startAt: number } | null>;
   postHouseChat(name: string, body: string): Promise<void>;
@@ -200,6 +204,13 @@ export class MemoryBackend implements Backend {
   async postHouseChat(name: string, body: string): Promise<void> { this.chat.push({ id: this.chat.length + 1, name, body, player: false }); }
   async chatFromPlayers(afterId: number) { return this.chat.filter(m => m.player && m.id > afterId).map(({ id, name, body }) => ({ id, name, body })); }
   async purgeChat(): Promise<number> { return 0; }
+
+  houseResults = new Map<string, HouseResult>();               // `${name}:${match_key}`
+  async saveHouseResults(rows: HouseResult[]): Promise<void> {
+    if (this.failWrites) throw new Error('database unavailable');
+    for (const r of rows) if (!this.houseResults.has(`${r.name}:${r.match_key}`)) this.houseResults.set(`${r.name}:${r.match_key}`, r);
+  }
+  async houseResultsCount(): Promise<number> { return this.houseResults.size; }
 
   ratings = new Map<string, PlayerRating>();                   // `${variant}:${userId}`
   ratingKeys = new Set<string>();
@@ -416,6 +427,12 @@ export class SupabaseBackend implements Backend {
     return rows.map(r => ({ userId: r.user_id, rating: r.rating, rd: Number(r.rd), lastAt: r.last_at ? Date.parse(r.last_at) : null, show: r.show }));
   }
 
+  async saveHouseResults(rows: HouseResult[]): Promise<void> {
+    if (rows.length) await this.rest('POST', 'rpc/save_house_results', { p_rows: rows });
+  }
+  async houseResultsCount(): Promise<number> {
+    return Number(await this.rest('POST', 'rpc/house_results_count', {}));
+  }
   async saveRatings(matchKey: string, variant: RatingVariant, rows: RatingChange[]): Promise<void> {
     if (!rows.length) return;
     await this.rest('POST', 'rpc/save_ratings', { p_match_key: matchKey, p_variant: variant,

@@ -89,13 +89,13 @@ export function tableLevel(levels: (number | undefined)[]): number {
   return known.length ? Math.min(...known) : BEGINNER;
 }
 
-export interface HouseMatch { scores: number[]; lost: number[]; bestFaan: number[] }
+export interface HouseMatch { scores: number[]; lost: number[]; bestFaan: number[]; wins: number[]; selfDraws: number[]; dealIns: number[]; totalFaan: number[] }
 
 // A real match between four bots, played to the end at once. skills may be fractional (see strengthOfRating).
 export function playHouseMatch(skills: number[], hands: number, minFaan: number, seed: number): HouseMatch {
   const g = new Game({ seed, minFaan });
   const rand = mulberry32((seed ^ 0x9e3779b9) >>> 0);
-  const lost = [0, 0, 0, 0], bestFaan = [0, 0, 0, 0];
+  const lost = [0, 0, 0, 0], bestFaan = [0, 0, 0, 0], wins = [0, 0, 0, 0], selfDraws = [0, 0, 0, 0], dealIns = [0, 0, 0, 0], totalFaan = [0, 0, 0, 0];
   g.startHand();
   for (let h = 0; h < hands; h++) {
     if (h) g.nextHand();
@@ -107,9 +107,14 @@ export function playHouseMatch(skills: number[], hands: number, minFaan: number,
     }
     const r = g.result;
     for (let p = 0; p < 4; p++) { const d = g.scores[p] - before[p]; if (d < 0) lost[p] -= d; }
-    if (r?.type === 'win' && r.winner !== undefined) bestFaan[r.winner] = Math.max(bestFaan[r.winner], r.faan ?? 0);
+    if (r?.type === 'win' && r.winner !== undefined) {
+      bestFaan[r.winner] = Math.max(bestFaan[r.winner], r.faan ?? 0);
+      wins[r.winner]++; totalFaan[r.winner] += r.faan ?? 0;
+      if (r.selfDraw) selfDraws[r.winner]++;
+      else if (typeof r.from === 'number') dealIns[r.from]++;
+    }
   }
-  return { scores: g.scores.slice(), lost, bestFaan };
+  return { scores: g.scores.slice(), lost, bestFaan, wins, selfDraws, dealIns, totalFaan };
 }
 
 // A whole engine level for one decision: 1.3 is Master 30% of the time and Medium otherwise.
@@ -122,4 +127,62 @@ export function pickSkill(skill: number, rand: () => number): number {
 export function houseRatingLabel(name: string): string | null {
   const r = RATING.get(name);
   return r === undefined ? null : r.toLocaleString('en-US');
+}
+
+// ---- Recording house players' matches (their profiles show real figures; see save_house_results) ----
+
+export interface HouseResult {
+  name: string; match_key: string; kind: 'quick' | 'tournament'; played_at?: string; place: number; points: number; hands: number;
+  wins: number; self_draws: number; deal_ins: number; best_faan: number; total_faan: number; opponents: string[];
+}
+
+// What happened at each seat over a match, hand by hand.
+export interface SeatTally { hands: number; wins: number[]; selfDraws: number[]; dealIns: number[]; bestFaan: number[]; totalFaan: number[] }
+export const newTally = (): SeatTally => ({ hands: 0, wins: [0, 0, 0, 0], selfDraws: [0, 0, 0, 0], dealIns: [0, 0, 0, 0], bestFaan: [0, 0, 0, 0], totalFaan: [0, 0, 0, 0] });
+export function tallyHand(t: SeatTally, r: { type: string; winner?: number; from?: number | null; selfDraw?: boolean; faan?: number } | null | undefined): void {
+  t.hands++;
+  if (r?.type !== 'win' || r.winner === undefined) return;
+  t.wins[r.winner]++; t.totalFaan[r.winner] += r.faan ?? 0; t.bestFaan[r.winner] = Math.max(t.bestFaan[r.winner], r.faan ?? 0);
+  if (r.selfDraw) t.selfDraws[r.winner]++;
+  else if (typeof r.from === 'number') t.dealIns[r.from]++;
+}
+
+// One row per house player at a table. names: everyone's name by seat; points: final points by seat.
+export function houseResults(names: string[], points: number[], t: SeatTally, kind: HouseResult['kind'], key: string, at?: number): HouseResult[] {
+  const rows: HouseResult[] = [];
+  names.forEach((name, seat) => {
+    if (!RATING.has(name)) return;
+    rows.push({
+      name, match_key: key, kind, ...(at ? { played_at: new Date(at).toISOString() } : {}),
+      place: 1 + points.filter(p => p > points[seat]).length, points: points[seat], hands: t.hands,
+      wins: t.wins[seat], self_draws: t.selfDraws[seat], deal_ins: t.dealIns[seat], best_faan: t.bestFaan[seat], total_faan: t.totalFaan[seat],
+      opponents: names.filter((_, i) => i !== seat),
+    });
+  });
+  return rows;
+}
+const tallyOf = (m: HouseMatch, hands: number): SeatTally => ({ hands, wins: m.wins, selfDraws: m.selfDraws, dealIns: m.dealIns, bestFaan: m.bestFaan, totalFaan: m.totalFaan });
+export const houseMatchResults = (names: string[], m: HouseMatch, hands: number, kind: HouseResult['kind'], key: string, at: number) =>
+  houseResults(names, m.scores, tallyOf(m, hands), kind, key, at);
+
+// The weeks before house players had profiles: real headless matches between them, a few a night, so a
+// profile opens with a history. Each night every house player plays with a chance that follows how active
+// they are; those playing are seated in fours by rating. Deterministic for a seed. About 12 ms a match:
+// pause() runs after each one, so a live server can let its tables move in between.
+export async function backHistory(nights: number, endAt: number, seed = 20261214, pause: () => Promise<void> = async () => {}): Promise<HouseResult[]> {
+  const rand = mulberry32(seed);
+  const rows: HouseResult[] = [];
+  for (let n = nights; n >= 1; n--) {
+    const night = endAt - n * 86400000;
+    const playing = HOUSE_PLAYERS.filter(p => rand() < 0.15 + p.activity * 0.1).sort((a, b) => a.rating - b.rating);
+    for (let i = 0; i + 4 <= playing.length; i += 4) {
+      const four = playing.slice(i, i + 4);
+      const matchSeed = Math.floor(rand() * 2 ** 31);
+      const m = playHouseMatch(four.map(p => strengthOfRating(p.rating)), 4, 3, matchSeed);
+      const at = night + Math.floor(rand() * 3 * 3600000);
+      rows.push(...houseMatchResults(four.map(p => p.name), m, 4, 'tournament', `history:${n}:${i / 4}`, at));
+      await pause();
+    }
+  }
+  return rows;
 }

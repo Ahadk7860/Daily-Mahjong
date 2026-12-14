@@ -14,6 +14,7 @@ import { readCache, writeCache, savedUserId } from '/account/page-cache.js';
 import { gameHistory, nightsInARow, recentResults, weekOfNights, ordinal } from '/lib/tonight-model.js';
 import { historyTable, historyRow, historyEmpty } from '/account/game-history.js';
 import { artIcon } from '/lib/icons.js';
+import { HOUSE_RATINGS, HOUSE_PICTURES } from '/lib/tournaments/house-names.js';
 
 const root = document.querySelector('#profile-root');
 const wanted = wantedName(location.search);
@@ -62,8 +63,33 @@ async function publicRpc(name, args) {
   return res.json();
 }
 
+// A house player has no account: their card comes from the roster, their figures and games from the
+// matches the game server records for them (house_profile).
+const houseName = (name) => [...HOUSE_RATINGS.keys()].find((n) => n.toLowerCase() === String(name).toLowerCase()) ?? null;
+const houseCard = (name) => ({ id: `house:${name}`, displayName: name, avatar: HOUSE_PICTURES.get(name) ?? null, createdAt: null, house: true,
+  showcase: cleanShowcase(['best_hand', 'win_rate', 'average_faan']), statsVisibility: 'everyone', gamesVisibility: 'everyone', showRating: true });
+async function loadHouse() {
+  const name = player.displayName;
+  const rating = HOUSE_RATINGS.get(name);
+  const data = await publicRpc('house_profile', { p_name: name, p_limit: 10 }).catch(() => null);
+  if (player?.displayName !== name) return;
+  const matches = Number(data?.matches ?? 0);
+  ratings = [{ variant: 'hk', rating, rd: 60, matches, provisional: false, shown: true, recent: [] }];
+  if (data?.since) player = { ...player, createdAt: data.since };
+  theirStats = data?.stats ? deriveStats(data.stats) : deriveStats({});
+  const kind = { quick: 'Quick match', tournament: 'Tournament' };
+  theirGames = (data?.games ?? []).map((g) => ({
+    id: g.match_key, kind: g.kind, kindLabel: kind[g.kind] ?? 'Game', ended: g.played_at ? new Date(g.played_at) : null,
+    place: g.place, points: g.points, won: g.place === 1, bestFaan: g.best_faan ?? 0, handsPlayed: g.hands,
+    players: [{ me: true, name, points: g.points, house: true }, ...(g.opponents ?? []).map((o) => ({ me: false, name: o, points: '', house: !!houseName(o) }))],
+    ready: true,
+  }));
+  renderIfChanged();
+}
+
 // Another player's figures and games, as far as they allow the viewer.
 async function loadTheirs() {
+  if (player?.house) return loadHouse();
   if (!player || viewer === player.id) return;
   const id = player.id;
   try {
@@ -107,6 +133,7 @@ function button(text, cls, work, done) {
 }
 
 function actions() {
+  if (player.house) return [];
   const name = player.displayName;
   const how = relation({ viewerId: viewer, target: player, ...social });
   const open = (kind) => () => globalThis.dailyMahjongAccount?.open(kind);
@@ -222,7 +249,7 @@ function theirSections() {
   if (rs) out.splice(0, 0, rs);
   if (theirGames === undefined) return out;
   if (theirGames && theirGames.length) {
-    const body = el('div', { class: 'history-body' }, historyTable(gameHistory(theirGames)));
+    const body = el('div', { class: 'history-body' }, historyTable(theirGames[0]?.ready ? theirGames : gameHistory(theirGames)));
     out.push(el('section', { class: 'history profile-history', 'aria-labelledby': 'card-their-games' },
       el('div', { class: 'history-head' }, artIcon('tiles', 44, 'history-head-icon'), el('h2', { id: 'card-their-games' }, 'Recent games')), body));
   } else if (theirGames === null) {
@@ -428,6 +455,7 @@ document.addEventListener('account:change', (event) => { if (event.detail?.accou
         el('button', { class: 'button button-jade', type: 'button', onclick: () => location.reload() }, 'Try again'));
     }
   }
+  if (!player && houseName(wanted)) player = houseCard(houseName(wanted));
   if (!player) {
     return state(`No player called ${wanted}.`, 'They may have changed their username. Ask them for a new link.',
       el('a', { class: 'button button-outline', href: '/friends/' }, 'Go to Friends'));

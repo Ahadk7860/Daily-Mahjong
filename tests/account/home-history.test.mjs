@@ -42,3 +42,13 @@ test('game history: best hand is your biggest winning faan, 0 with no wins, null
   assert.equal(gameHistory([{ ...base, hands: [{ winner: 2, faan: 5 }] }])[0].bestFaan, 0);
   assert.equal(gameHistory([base])[0].bestFaan, null);
 });
+
+test('game history: house players at quick match and tournament tables show by name, never as a bot', () => {
+  const s = seats([100, 300, 100, -500]).map((x) => x.seat === 1 ? { ...x, name: 'auntie_wendy', house: true } : x);
+  const [g] = gameHistory([{ id: 'q', kind: 'quick', mySeat: 0, seats: s }]);
+  assert.equal(g.kindLabel, 'Quick match');
+  assert.equal(g.players[1].name, 'auntie_wendy');
+  assert.equal(g.players[1].bot, false);
+  const [t] = gameHistory([{ id: 't', kind: 'tournament', mySeat: 0, seats: seats([100, 300, 100, -500]).map((x) => x.seat === 1 ? { ...x, name: null } : x) }]);
+  assert.ok(!/bot/i.test(t.players[1].name), 'an unnamed seat is not called a bot either');
+});

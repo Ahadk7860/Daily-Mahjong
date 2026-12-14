@@ -1,13 +1,16 @@
 // Decisions for the public profile page (/profile/?u=name), kept apart from the page so they can
 // be tested without a browser.
 
+import { HOUSE_NAMES } from '../lib/tournaments/house-names.js';
+
 const SHAPE = /^(?=.{1,16}$)[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/;
 
 /** The username a profile link asks for, or '' when it is not a possible username. */
 export function wantedName(search) {
   const raw = new URLSearchParams(search).get('u') ?? '';
   const name = raw.trim().replace(/^@/, '');
-  return SHAPE.test(name) ? name : '';
+  // House players keep the dots and underscores in their names; real usernames never have them.
+  return SHAPE.test(name) || HOUSE_NAMES.some((n) => n.toLowerCase() === name.toLowerCase()) ? name : '';
 }
 
 export const profileLink = (name, origin = 'https://cloudmahjong.com') => `${origin}/u/${encodeURIComponent(name)}`;

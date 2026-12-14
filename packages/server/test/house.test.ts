@@ -142,3 +142,27 @@ test('house names and ratings match the site copy, look like usernames, and docs
   assert.equal(new Set(HOUSE_NAMES).size, HOUSE_NAMES.length);
   for (const n of HOUSE_NAMES) assert.match(n, /^[a-z0-9._]{4,16}$/);
 });
+
+test('back history: real matches a few a night, the same every time, figures that add up', async () => {
+  const { backHistory } = await import('../src/house.ts');
+  const t0 = Date.now();
+  const a = await backHistory(7, Date.UTC(2026, 11, 14));
+  const ms = Date.now() - t0;
+  const b = await backHistory(7, Date.UTC(2026, 11, 14));
+  assert.deepEqual(a, b, 'deterministic');
+  assert.ok(a.length >= 7 * 4 * 4, `enough matches (${a.length} rows)`);
+  assert.ok(ms < 20000, `quick enough (${ms} ms for a week)`);
+  for (const r of a) {
+    assert.ok(r.place >= 1 && r.place <= 4 && r.hands === 4 && r.opponents.length === 3);
+    assert.ok(r.wins >= r.self_draws && r.total_faan >= r.best_faan);
+    assert.ok(Date.parse(r.played_at!) < Date.UTC(2026, 11, 14));
+  }
+  const keys = new Set(a.map(r => `${r.name}:${r.match_key}`));
+  assert.equal(keys.size, a.length, 'one row per player per match');
+});
+
+test('every house name is reserved in the database, so no real player can take one', async () => {
+  const { readFileSync } = await import('node:fs');
+  const sql = readFileSync(new URL('../../../supabase/migrations/20261214000300_house_profiles.sql', import.meta.url), 'utf8');
+  for (const name of HOUSE_NAMES) assert.ok(sql.includes(`('${name.toLowerCase()}')`), `${name} reserved`);
+});

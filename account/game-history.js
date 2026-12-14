@@ -6,7 +6,7 @@ import { avatarImg } from '/account/avatar.js';
 import { artIcon } from '/lib/icons.js';
 import { ordinal } from '/lib/tonight-model.js';
 
-const KIND_ICON = { solo: 'bots', room: 'online', tournament: 'tournaments' };
+const KIND_ICON = { solo: 'bots', room: 'online', tournament: 'tournaments', quick: 'online' };
 const BOT_ART = '/assets/icons/bots.69814603.webp';
 
 /** "8 faan", or a dash when you did not win a hand (or the hands did not load). */
@@ -32,8 +32,10 @@ export function historyRow(g, when = new Intl.DateTimeFormat(undefined, { month:
   return el('tr', {},
     el('td', { class: 'history-kind' }, artIcon(KIND_ICON[g.kind] ?? 'tiles', 32, 'history-icon'), el('span', {}, g.kindLabel)),
     el('td', {}, el('ul', { class: 'history-players' }, g.players.map((p) => el('li', { class: p.me ? 'is-me' : null },
-      p.bot ? el('img', { src: BOT_ART, alt: '', width: '20', height: '20', loading: 'lazy', class: 'avatar avatar-bot' }) : avatarImg(p.avatar, { size: 20, lazy: true, user: p.userId }),
-      el('span', {}, p.name), el('small', {}, String(p.points)))))),
+      p.bot ? el('img', { src: BOT_ART, alt: '', width: '20', height: '20', loading: 'lazy', class: 'avatar avatar-bot' }) : avatarImg(p.avatar, { size: 20, lazy: true, user: p.userId ?? p.name }),
+      // Other players' names open their profile (house players' too).
+      !p.me && !p.bot && p.name && (p.userId || p.house) ? el('a', { href: `/profile/?u=${encodeURIComponent(p.name)}` }, p.name) : el('span', {}, p.name),
+      el('small', {}, String(p.points)))))),
     el('td', { class: g.won ? 'history-place is-win' : 'history-place' }, ordinal(g.place)),
     el('td', { class: g.points >= 0 ? 'history-points is-up' : 'history-points is-down' }, `${g.points > 0 ? '+' : ''}${g.points}`),
     bestCell(g),
