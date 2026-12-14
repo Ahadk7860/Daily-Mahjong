@@ -1,6 +1,6 @@
 # Claude implementation brief — Cloud Mahjong
 
-> Revision, 6 Dec 2026: the brand name is now **Cloud Mahjong**, replacing the old name everywhere the name appears (sign lettering, navbar label, wordmark, lockup, page metadata). The icon keeps the approved Lit Base tile (leaning ivory tile, dark jade thickness, lit green foot) with a jade auspicious-cloud (祥雲) motif in place of the ¥. The domain cloudmahjong.com and the real-money positioning copy are unchanged. Everything else in this brief stands.
+> Revision, 6 Dec 2026: the brand name is now **Cloud Mahjong**, replacing the old name everywhere the name appears (sign lettering, navbar label, wordmark, lockup, page metadata). The icon keeps the approved Lit Base tile (leaning ivory tile, dark jade thickness, lit green foot) with a jade auspicious-cloud (祥雲) motif in place of the ¥. The domain cloudmahjong.com is unchanged. Everything else in this brief stands.
 
 ## Assignment
 
@@ -143,7 +143,7 @@ Eyebrow:
 
 Headline:
 
-> Play Online Mahjong Tournaments for Real Money
+> Play Online Mahjong Tournaments Against Real Players
 
 Subtext:
 
@@ -153,7 +153,7 @@ Primary CTA: **View tonight’s tournament**
 
 Secondary CTA: **Play free**
 
-The real-money statement is intended launch positioning. Inspect the current product before connecting a live entry action. If unavailable, retain the requested positioning in the reviewable design with a clear launch-state label and an information destination; do not invent working registration, payments or prizes. This is not a request to build those systems.
+Revision, 14 Dec 2026: the headline is about real players, not money. Keep money, payment and paid-entry wording off the home page.
 
 ### Visual and layout
 
