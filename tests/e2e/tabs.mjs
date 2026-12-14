@@ -79,7 +79,6 @@ const TABS = [
   { name: 'Mailbox', href: '/inbox/' },
   { name: 'Settings', href: '/settings/' },
   { name: 'Profile', href: '/u/sky', selector: '.rail-me' },
-  { name: 'Home', href: '/home/' },
   { name: 'Play', href: '/lobby/' },
   { name: 'Tournaments', href: '/tournaments/' },
   { name: 'Learn', href: '/learn/' },
@@ -121,9 +120,9 @@ async function main() {
       localStorage.setItem('cm:last-profile', JSON.stringify({ id: user, displayName: 'sky', avatar: 'dragons-white' }));
       localStorage.setItem('cm:home', '1');
     }, { user: USER });
-    await page.goto(site.origin + '/home/');
+    await page.goto(site.origin + '/lobby/');
     await page.waitForFunction(() => window.__ready != null, null, { timeout: 30000 });
-    await page.waitForTimeout(2500); // the player reads Home for a moment; idle work happens here
+    await page.waitForTimeout(2500); // the player reads the Play page for a moment; idle work happens here
     for (const tab of TABS) {
       const link = page.locator(tab.selector ? `.site-rail ${tab.selector}` : `.site-rail .rail-rows > li > a[href="${tab.href}"], .site-rail .rail-tools a[href="${tab.href}"]`).first();
       await link.hover();

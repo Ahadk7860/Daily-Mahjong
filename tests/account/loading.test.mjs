@@ -42,7 +42,7 @@ test('profile: a save starts afresh, and a failed read is not kept', async () =>
 });
 
 test('signed-in pages load built, hashed scripts, and sign-in with supabase-js comes along', () => {
-  const pages = ['home', 'account', 'friends', 'inbox', 'settings', 'profile'];
+  const pages = ['account', 'friends', 'inbox', 'settings', 'profile'];
   for (const page of pages) {
     const html = readFileSync(new URL(`${page}/index.html`, root), 'utf8');
     const preloads = [...html.matchAll(/rel="modulepreload" href="([^"]+)"/g)].map((m) => m[1]);

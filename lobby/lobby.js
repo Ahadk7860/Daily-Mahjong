@@ -1,14 +1,8 @@
-// The Play page: the Hong Kong / American switch, and tonight's line in the visitor's own time.
-import { eventLine } from '/site-nav-model.js';
+// The Play page: tonight's Nightly 7 card and the Hong Kong / American switch.
 import { pickGame, GAME_KEY, GAMES } from '/lobby/game-model.js';
+import { mountTonightCard } from '/lobby/tonight-card.js';
 
-const line = document.querySelector('[data-lobby-tonight]');
-if (line) {
-  try {
-    const now = eventLine(new Date());
-    line.textContent = now.live ? `Nightly 7 is live now. ${now.detail}.` : `${now.text}. ${now.detail}.`;
-  } catch { /* no time zones: keep the plain text */ }
-}
+const card = mountTonightCard(document.querySelector('[data-tonight-card]'));
 
 // Which game the page shows: the link's ?game= first, then the last choice on this device.
 // Every link and line that differs carries both versions (data-hk / data-am), so a switch is
@@ -25,8 +19,6 @@ function show(game, { save = true } = {}) {
   for (const a of document.querySelectorAll('a[data-hk][data-am]')) a.href = am ? a.dataset.am : a.dataset.hk;
   for (const n of document.querySelectorAll(':not(a)[data-hk][data-am]')) n.textContent = am ? n.dataset.am : n.dataset.hk;
   for (const n of document.querySelectorAll('[data-hk-only]')) n.hidden = am;
-  const lineNode = document.querySelector('[data-game-line]');
-  if (lineNode) lineNode.textContent = g.line;
   const img = document.querySelector('.lobby-stage img');
   const sources = document.querySelectorAll('.lobby-stage source');
   if (img) {
@@ -41,7 +33,19 @@ function show(game, { save = true } = {}) {
     history.replaceState(null, '', url);
   }
   if (save) { try { localStorage.setItem(GAME_KEY, g.id); } catch { /* private mode */ } }
+  card?.update();
 }
 
 show(pickGame(location.search, stored), { save: false });
 for (const r of radios) r.addEventListener('change', () => { if (r.checked) show(r.value); });
+
+// A signed-in player's entries: "You're in", "Take your seat" and last night's place.
+let entriesFor = null;
+async function loadEntries(account) {
+  const state = account?.auth?.state?.();
+  if (!state?.signedIn || state.isGuest || !account.tournaments?.myEntries) return;
+  if (entriesFor === state.user.id) return;
+  entriesFor = state.user.id;
+  try { card?.setEntries(await account.tournaments.myEntries()); } catch { entriesFor = null; }
+}
+document.addEventListener('account:change', (event) => { if (event.detail?.account) loadEntries(event.detail.account); });

@@ -24,7 +24,6 @@ const outdir = join(root, 'build');
 // `account` pages also fetch sign-in's code and supabase-js at once (a returning player is
 // almost always signed in there); the others fetch it only when someone signs in.
 export const PAGES = [
-  { page: 'home', script: 'home/home.js', account: true },
   { page: 'account', script: 'account/account.js', account: true },
   { page: 'settings', script: 'settings/settings.js', account: true },
   { page: 'friends', script: 'friends/friends.js', account: true },
