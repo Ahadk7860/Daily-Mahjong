@@ -9,6 +9,7 @@
 import { resolveConfig } from '/lib/account/config.js';
 import { readCache, writeCache } from '/account/page-cache.js';
 import { houseWeek } from '/lib/tournaments/weekly-board.js';
+import { mountTournamentChat } from './chat.js';
 
 const ZONE = 'America/Los_Angeles';
 const HOUR = 3600e3;
@@ -274,7 +275,11 @@ document.addEventListener('account:change', (e) => {
   if (next === account) return;
   account = next;
   loadMine();
+  chat?.refresh();
 });
+
+// Tonight's tournament chat, bottom right.
+const chat = mountTournamentChat({ getAccount: () => account });
 
 // ---- Joining ----
 

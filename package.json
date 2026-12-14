@@ -11,7 +11,8 @@
     "check:build": "node scripts/build-rules.mjs --check && node scripts/build-pages.mjs --check",
     "simulate": "node packages/engine/test/simulate.ts",
     "ladder": "node packages/engine/test/ladder.ts 2500 3 1",
-    "bots:doc": "node scripts/bots-md.mjs"
+    "bots:doc": "node scripts/bots-md.mjs",
+    "ratings:sim": "node scripts/ratings-sim.mjs"
   },
   "devDependencies": {
     "@supabase/supabase-js": "2.120.0",
