@@ -248,3 +248,19 @@ fill(saved);
 sync();
 useAccount(null);
 if (hasSavedSession()) globalThis.dailyMahjongAccount?.ensure().then((account) => { if (account) { useAccount(account); showAccount(account); } });
+
+// ---- Left menu: mark the section in view ---------------------------------------------------------
+
+{
+  const links = [...document.querySelectorAll('.snav a[data-sec]')];
+  const mark = (id) => links.forEach((a) => (a.dataset.sec === id ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
+  mark(location.hash.slice(1) || 'set-table');
+  links.forEach((a) => a.addEventListener('click', () => mark(a.dataset.sec)));
+  if ('IntersectionObserver' in globalThis) {
+    const seen = new IntersectionObserver((entries) => {
+      const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (top) mark(top.target.id);
+    }, { rootMargin: '-90px 0px -60% 0px' });
+    links.forEach((a) => { const s = document.getElementById(a.dataset.sec); if (s) seen.observe(s); });
+  }
+}

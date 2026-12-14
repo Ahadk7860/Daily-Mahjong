@@ -56,3 +56,31 @@ html[data-season=christmas] .season-snow{display:block;position:absolute;inset:0
 
 /* ---- Profile pages only: a faint wallpaper of tiles, a dot, bamboo, crossed tiles, 東 and 中 ---- */
 body.fun-bg{background:radial-gradient(ellipse 70% 50% at 60% 0%,#1f3d2c55,transparent 70%) fixed,url('/assets/pattern/tiles.da7998b6.svg') 0 0/220px 220px fixed,#06110e}
+
+/* ---- Friends, Mailbox, Settings, Edit profile: one look ---- */
+.pg-sub{margin:8px 0 0;color:#b9c7bb;font-size:var(--fs-15,15px);max-width:60ch}
+.hub-main{max-width:920px}
+.set-main{max-width:1120px}
+.set-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:32px;align-items:start}
+.snav{position:sticky;top:84px}
+.snav ul{list-style:none;margin:0;padding:8px;display:grid;gap:2px;background:#0e1b15;border:1px solid #cfe8d626;border-radius:14px}
+.snav a{display:flex;align-items:center;gap:12px;min-height:46px;padding:6px 12px;border-radius:10px;color:#c5d1c6;font:600 15px var(--font-ui)}
+.snav a img{width:26px;height:26px;object-fit:contain;flex:none}
+.snav a:hover{background:#1b2b23;color:#f1ebd8}
+.snav a[aria-current]{background:#253a2f;color:#f1ebd8;box-shadow:inset 3px 0 0 #4BE653}
+.set-body{min-width:0}
+.set-h{font:700 24px/1.2 var(--font-ui);margin:0}
+.set-body>.pg-sub{margin-bottom:22px}
+.set-body [id^="set-"],.set-body #account{scroll-margin-top:90px}
+@media(max-width:860px){
+  .set-layout{grid-template-columns:minmax(0,1fr);gap:18px}
+  .snav{position:static;margin:0 -4px;overflow-x:auto}
+  .snav ul{display:flex;width:max-content;padding:6px}
+  .snav a{min-height:40px;padding:4px 12px 4px 8px;font-size:14px;white-space:nowrap}
+  .snav a img{width:22px;height:22px}
+}
+.mail-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.mail-chips button{font:600 14px var(--font-ui);color:#c5d1c6;background:#0e1b15;border:1px solid #cfe8d633;border-radius:999px;min-height:36px;padding:4px 14px;cursor:pointer}
+.mail-chips button:hover{color:#f1ebd8}
+.mail-chips button[aria-pressed=true]{background:#253a2f;color:#f1ebd8;border-color:#4BE65388}
+.mail-chips b{font-weight:700;color:#a2e5ba;margin-left:4px}
