@@ -1,7 +1,7 @@
 // Ratings: Glicko-1 over the head-to-heads of a four-player match.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FLOOR, MIN_RD, START_RD, isProvisional, rateMatch, ratingLabel, rdNow, startRating } from '../src/rating.ts';
+import { FLOOR, MIN_RD, START_RD, isProvisional, rateMatch, rateRealPlayers, ratingLabel, rdNow, startRating } from '../src/rating.ts';
 
 test('a new player who wins against settled players gains a lot, settled players move a little', () => {
   const [me, a, b, c] = rateMatch([{ rating: 1000, rd: START_RD }, { rating: 1100, rd: 60 }, { rating: 1000, rd: 60 }, { rating: 900, rd: 60 }], [4, 2, 1, 0], 0);
@@ -39,4 +39,15 @@ test('time away widens rd back towards 350; start ratings follow the sign-up ans
   assert.equal(startRating('expert'), 1500);
   assert.equal(startRating(null), 1000);
   assert.equal(startRating('nonsense'), 1000);
+});
+
+test('ratings only move between real players: house players and bots are left out', () => {
+  const me = { rating: 1000, rd: 200 }, you = { rating: 1000, rd: 200 };
+  // One real player and three house players: nothing changes.
+  assert.deepEqual(rateRealPlayers([me, null, null, null], [4, 3, 2, 1], 0), [null, null, null, null]);
+  // Two real players: rated against each other only, as if the two of them had played.
+  const [a, , b] = rateRealPlayers([me, null, you, null], [1, 4, 3, 2], 0);
+  const [ea, eb] = rateMatch([me, you], [1, 3], 0);
+  assert.deepEqual([a, b], [ea, eb]);
+  assert.ok(a!.rating < 1000 && b!.rating > 1000, 'the house player who won the table does not cost anyone');
 });

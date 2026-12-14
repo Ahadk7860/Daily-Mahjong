@@ -10,7 +10,7 @@ import type { HandSummary, ServerMsg, Standing, TournamentRow, TournamentView } 
 import type { Conn } from './room.ts';
 import type { Store } from './store.ts';
 import type { PlayerRating, RatingChange, RatingVariant, User } from './backend.ts';
-import { rateMatch, ratingLabel } from './rating.ts';
+import { rateRealPlayers, ratingLabel } from './rating.ts';
 import { houseCount, houseMatchResults, houseRating, houseRatingLabel, houseRoster, playHouseMatch, strengthOfRating, tableLevel } from './house.ts';
 import type { HouseMatch, HouseResult } from './house.ts';
 import { eventFlags, newWatch, seatingFlags, watchAddress, watchHand, watchResponse } from './integrity.ts';
@@ -568,29 +568,27 @@ export class Tournament {
     return ratingLabel({ rating: p.rating, rd: p.rd ?? 350 });
   }
 
-  // Each real player at the table is rated against the other three. House players count at their own rating,
-  // unnamed bots at their level's; neither changes. The save is keyed by table, so a retry does nothing twice.
+  // Each real, rated player at the table is rated against the other real players only. House players and
+  // bots are left out, so a table with one real player changes nobody. The save is keyed by table, so a
+  // retry does nothing twice.
   private rate(slot: TableSlot, scores: number[]): void {
     if (!this.host.saveRatings) return;
     const now = this.host.now();
-    const BOT_RATING = [800, 1250, 1650, 1900];
-    const humans = slot.players.filter(id => { const p = this.byId.get(id); return p && !p.bot && p.rating !== undefined; });
-    if (!humans.length) return;
-    const skill = tableLevel(slot.players.map(id => this.byId.get(id)).filter(p => p && !p.bot).map(p => p!.level));
+    const humans = slot.players.filter(id => { const p = this.byId.get(id); return p && !p.bot && !p.house && p.rating !== undefined; });
+    if (humans.length < 2) return;
     const field = slot.players.map(id => {
       const p = this.byId.get(id);
-      if (p && !p.bot && p.rating !== undefined) return { rating: p.rating, rd: p.rd ?? 350, lastAt: p.ratedAt ?? null };
-      const house = p?.house ? houseRating(p.name) : undefined;
-      return { rating: house ?? BOT_RATING[skill] ?? 1250, rd: 60 };
+      return p && humans.includes(id) ? { rating: p.rating!, rd: p.rd ?? 350, lastAt: p.ratedAt ?? null } : null;
     });
-    const next = rateMatch(field, scores, now);
+    const next = rateRealPlayers(field, scores, now);
     const rows: RatingChange[] = [];
     slot.players.forEach((id, seat) => {
       const p = this.byId.get(id);
-      if (!p || !humans.includes(id)) return;
-      rows.push({ userId: id, before: p.rating!, rating: next[seat].rating, rd: next[seat].rd });
-      p.ratingChange = next[seat].rating - p.rating!;
-      Object.assign(p, { rating: next[seat].rating, rd: next[seat].rd, ratedAt: now });
+      const n = next[seat];
+      if (!p || !n) return;
+      rows.push({ userId: id, before: p.rating!, rating: n.rating, rd: n.rd });
+      p.ratingChange = n.rating - p.rating!;
+      Object.assign(p, { rating: n.rating, rd: n.rd, ratedAt: now });
     });
     const key = `${this.spec.id}:${slot.code}`;
     void this.host.saveRatings(key, this.ratingVariant, rows).catch(err => this.host.log('error', 'ratings not saved', { tournament: this.spec.id, key, error: String(err) }));

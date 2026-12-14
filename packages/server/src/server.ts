@@ -17,7 +17,7 @@ import { backHistory, fillerNames, houseCount, houseRating, houseRatingLabel, ho
 import type { SeatTally } from './house.ts';
 import { QUICK_HANDS, QUICK_ROOM, FILL_MS, fillPlan, houseFor, planTables, seatsShown } from './quick.ts';
 import type { Waiting } from './quick.ts';
-import { rateMatch, ratingLabel } from './rating.ts';
+import { rateRealPlayers, ratingLabel } from './rating.ts';
 import { HouseChatter } from './house-chat.ts';
 import { planSettlement } from './settle.ts';
 import { addressFingerprint } from './integrity.ts';
@@ -584,17 +584,17 @@ export class GameServer {
     this.log('info', 'quick match seated', { room: code, players: group.length, house: house.length, avg: Math.round(avg) });
   }
 
-  // A finished quick match: each rated player against the other three. House players count at their own
-  // rating and never change. Keyed by table, so a retry after a restart saves nothing twice.
+  // A finished quick match: each real, rated player against the other real players only. House players are
+  // left out, so a table with one real player changes nothing. Keyed by table, so a retry saves nothing twice.
   private async rateQuick(room: TableRoom, standings: Standing[]): Promise<void> {
     try {
       const raw = await this.opts.store.get(`quick:${room.id}`);
       if (!raw) return;
       const meta = JSON.parse(raw) as { variant: 'hk' | 'american'; field: { userId: string | null; rating: number; rd: number; lastAt: number | null }[] };
       const points = [0, 1, 2, 3].map(seat => standings.find(r => r.seat === seat)?.points ?? 0);
-      const next = rateMatch(meta.field, points, Date.now());
+      const next = rateRealPlayers(meta.field.map(p => (p.userId ? p : null)), points, Date.now());
       const rows: RatingChange[] = [];
-      meta.field.forEach((p, seat) => { if (p.userId) rows.push({ userId: p.userId, before: p.rating, rating: next[seat].rating, rd: next[seat].rd }); });
+      meta.field.forEach((p, seat) => { const n = next[seat]; if (p.userId && n) rows.push({ userId: p.userId, before: p.rating, rating: n.rating, rd: n.rd }); });
       if (rows.length) await this.opts.backend.saveRatings(`quick:${room.id}:${room.gameId}`, meta.variant, rows);
       await this.opts.store.del(`quick:${room.id}`);
     } catch (err) { this.log('error', 'quick match not rated', { room: room.id, error: String(err) }); }
