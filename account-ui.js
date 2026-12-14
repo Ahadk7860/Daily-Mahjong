@@ -9,6 +9,8 @@
 // browser holds a full (non-guest) session whose name belongs in the header, otherwise the
 // first time the visitor reaches for Log in / Sign up.
 
+import { shouldWelcome } from '/welcome/welcome-model.js';
+
 const dialog = document.querySelector('#account-dialog');
 // Loaded when first needed, so the front page does not fetch it for visitors.
 const pageCache = () => import('/account/page-cache.js');
@@ -175,6 +177,14 @@ async function refresh() {
     try { profile = await account.profiles.getMyProfile(); } catch (error) { console.error('[account]', error); }
   }
   if (profile || !state?.signedIn || state.isGuest) keepLast(state, profile);
+  // A brand-new account goes through the welcome (name, level, coach, goal, free week) once.
+  let skipped = false;
+  try { skipped = sessionStorage.getItem('cm:welcomed') === '1'; } catch { /* private mode */ }
+  if (state?.signedIn && shouldWelcome({ profile, path: location.pathname, skipped })) {
+    try { sessionStorage.setItem('cm:welcomed', '1'); } catch { /* private mode */ }
+    location.assign(`/welcome/?next=${encodeURIComponent(location.pathname + location.search)}`);
+    return;
+  }
   renderNav(state);
   if (dialog.open) render();
   // Other scripts on the page (the tournaments list) follow sign-in through this event.

@@ -25,3 +25,4 @@ done
 "${psql_cmd[@]}" -d "$db" -f "$here/house_friends_test.sql"
 "${psql_cmd[@]}" -d "$db" -f "$here/invites_test.sql"
 "${psql_cmd[@]}" -d "$db" -f "$here/abuse_limits_test.sql"
+"${psql_cmd[@]}" -d "$db" -f "$here/memberships_test.sql"

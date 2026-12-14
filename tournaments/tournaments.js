@@ -373,6 +373,11 @@ async function join(ev) {
     await loadMine();
     invite(ev, 'join');
   } catch (err) {
+    if (err?.code === 'membership_required') {
+      // Tournaments come with the membership: to the offer (first week free), then back here to join.
+      location.assign(`/welcome/?offer&next=${encodeURIComponent('/tournaments/?join')}`);
+      return;
+    }
     if (err?.code === 'missing_details' && /birth/i.test(err.message)) askBirthDate(ev);
     else note(ERRORS[err?.code] ?? err?.message ?? 'Could not join. Try again.', true);
   } finally { busy = false; render(); }

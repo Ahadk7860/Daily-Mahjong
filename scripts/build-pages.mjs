@@ -31,6 +31,8 @@ export const PAGES = [
   { page: 'profile', script: 'profile/profile.js', account: true },
   { page: 'tournaments', script: 'tournaments/tournaments.js', account: false },
   { page: 'lobby', script: 'lobby/lobby.js', account: false },
+  // The new-player welcome: its own script only (no header button, no menu or rail).
+  { page: 'welcome', script: 'welcome/welcome.js', account: true, alone: true },
   // The guides: only the menu and rail, no sign-in button (`script: null`, `menuOnly`).
   { page: 'learn', script: null, menuOnly: true },
   { page: 'learn/hong-kong', script: null, menuOnly: true },
@@ -107,10 +109,10 @@ function graph(meta, entry, { lazy }) {
 
 function tagsFor(meta, p) {
   const url = (out) => '/' + out;
-  const scripts = (p.menuOnly ? [SHARED[1]] : [SHARED[0], p.script, SHARED[1]]).map((e) => graph(meta, e, { lazy: false }));
+  const scripts = (p.alone ? [p.script] : p.menuOnly ? [SHARED[1]] : [SHARED[0], p.script, SHARED[1]]).map((e) => graph(meta, e, { lazy: false }));
   const preload = new Set();
   for (const s of scripts) for (const o of s.all) if (o !== s.main) preload.add(o);
-  if (p.account) for (const o of graph(meta, SHARED[0], { lazy: true }).all) preload.add(o);
+  if (p.account) for (const o of graph(meta, p.alone ? p.script : SHARED[0], { lazy: true }).all) preload.add(o);
   for (const s of scripts) preload.delete(s.main);
   // The other pages' scripts, fetched when the browser is idle, so the first click to another tab
   // finds its code already here (the files never change, so this costs one download per deploy).
