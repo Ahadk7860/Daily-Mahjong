@@ -30,11 +30,16 @@ export function houseCount(seed: number, startAt: number, at: number): number {
 }
 
 // Names for house players. Picked per event from the seed, so the same event always shows the same people.
+// Keep identical to lib/tournaments/house-names.js (the weekly leaderboard); test/house.test.ts checks it.
 export const HOUSE_NAMES = [
-  'Mei', 'Kenji', 'Ah-Lam', 'Wing', 'Rosa', 'Tomas', 'Priya', 'Hana', 'Felix', 'Joy', 'Marcus', 'Suki', 'Ines', 'Dev', 'Lily',
-  'Oscar', 'Yan', 'Nora', 'Kit', 'Bea', 'Theo', 'Ming', 'Ada', 'Raj', 'Coco', 'Leo', 'Fai', 'June', 'Sami', 'Iris',
-  'Bao', 'Eli', 'Pia', 'Chun', 'Gus', 'Wren', 'Kai', 'Vera', 'Hugo', 'Tali', 'Jade', 'Otto', 'Lin', 'Mara', 'Ren',
-  'Sol', 'Ivy', 'Bo', 'Dani', 'Fern', 'Yuki', 'Cass', 'Ho', 'Noa', 'Ruby', 'Zed', 'Lau', 'Gwen', 'Tak', 'Ellie',
+  'jadetiger88', 'meimei_hk', 'kowloonkit', 'luckybamboo', 'dimsumdev', 'ahlam.wins', 'redpeony_rosa', 'tomas_tiles',
+  'priyapung', 'hana.kong', 'felix_east', 'joyofjade', 'marcus8faan', 'sukisuki', 'ines_draws', 'northwindho',
+  'lilypad_lily', 'oscar.ow', 'yanyan_tsui', 'noraplays', 'kitmongkok', 'beabamboo', 'theo_tenpai', 'ming_mingle',
+  'adalovestiles', 'raj_rolls', 'coco_chow', 'leo.lucky', 'faiflowers', 'junebug_mj', 'samiseven', 'iris.wan',
+  'baobun_bao', 'eli_endgame', 'piapung', 'chunwind', 'gus_gotit', 'wren.writes', 'kai_kong', 'vera_v8',
+  'hugohands', 'tali_tsumo', 'jadesleeve', 'otto_ottawa', 'linlin.hk', 'mara_mahj', 'rennoodles', 'solsticesol',
+  'ivy_ivory', 'bo_bobo', 'dani_draws', 'fern.fan', 'yukiyuki', 'cass_cascade', 'ho_harbour', 'noa.noa',
+  'rubyredtile', 'zed_zen', 'laukaming', 'gwen.green',
 ];
 
 export interface HousePlayer { id: string; name: string; level: number }

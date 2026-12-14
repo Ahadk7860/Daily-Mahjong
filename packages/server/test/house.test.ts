@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BEGINNER, MASTER, MEDIUM } from '@daily-mahjong/engine';
+import { HOUSE_NAMES } from '../src/house.ts';
 import { houseCount, houseRange, houseRoster, levelFor, playHouseMatch, tableLevel, tournamentCode } from '../src/index.ts';
 import type { TournamentSpec } from '../src/index.ts';
 import { Player, boot, until } from './helpers.ts';
@@ -91,4 +92,11 @@ test('an arena with house players: they join the field, sit with the real player
   assert.equal(rows.find(r => r.id === user.id)!.place, 1);
   assert.ok(house.every(h => (h.matches ?? 0) >= 1), 'every house player played');
   await server.drain();
+});
+
+test('house names match the weekly leaderboard list and look like usernames', async () => {
+  const site = (await import(new URL('../../../lib/tournaments/house-names.js', import.meta.url).href)).HOUSE_NAMES;
+  assert.deepEqual(HOUSE_NAMES, site);
+  assert.equal(new Set(HOUSE_NAMES).size, HOUSE_NAMES.length);
+  for (const n of HOUSE_NAMES) assert.match(n, /^[a-z0-9._]{4,16}$/);
 });

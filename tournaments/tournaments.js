@@ -8,6 +8,7 @@
 
 import { resolveConfig } from '/lib/account/config.js';
 import { readCache, writeCache } from '/account/page-cache.js';
+import { houseWeek } from '/lib/tournaments/weekly-board.js';
 
 const ZONE = 'America/Los_Angeles';
 const HOUR = 3600e3;
@@ -189,9 +190,49 @@ async function getResults(id) {
   return results.get(id);
 }
 
+// ---- Weekly leaderboard ----
+//
+// Points from this week's Nightly 7s, Monday to Sunday, Los Angeles time; it starts again every
+// Monday. Until Monday's event has finished, last week's final standings show instead. House
+// players' points come from lib/tournaments/weekly-board.js; real players' from tournament_results.
+
+const laKey = (d) => { const p = laParts(d); return `${p.year}-${pad(p.month)}-${pad(p.day)}`; };
+function boardWeek(now = Date.now()) {
+  const p = laParts(new Date(now));
+  const back = (new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay() + 6) % 7;   // days since Monday
+  const nights = [];
+  for (let i = back; i >= 0; i--) {
+    const s = laSeven(p.year, p.month, p.day - i);
+    if (s.getTime() + HOUR <= now) nights.push(s);
+  }
+  return { monday: laSeven(p.year, p.month, p.day - back), nights };
+}
+
+const fmtWeek = new Intl.DateTimeFormat(undefined, { timeZone: ZONE, month: 'short', day: 'numeric' });
+let boardReal = [];   // real players' weekly totals, once loaded
+function shownWeek() {
+  let week = boardWeek();
+  const last = !week.nights.length;
+  if (last) week = boardWeek(week.monday.getTime() - 22 * HOUR);   // Sunday 9 PM of last week
+  return { ...week, last };
+}
+
+function renderBoard() {
+  const { monday, nights, last } = shownWeek();
+  const top = [...houseWeek(nights.map(laKey)), ...boardReal]
+    .sort((a, b) => b.points - a.points || b.wins - a.wins || a.name.localeCompare(b.name)).slice(0, 10);
+  const week = fmtWeek.format(monday);
+  $('#board-title').textContent = last ? 'Last week\u2019s leaderboard' : 'Weekly leaderboard';
+  $('#board-note').textContent = last
+    ? `Final standings, week of ${week}. This week\u2019s starts after Monday\u2019s Nightly 7.`
+    : `Points from this week\u2019s Nightly 7s (week of ${week}). Resets every Monday.`;
+  $('#board').innerHTML = top.map((t, i) => `<li><span>${i + 1}. ${esc(t.name)}${t.house ? ' <span class="tour-bot">bot</span>' : ''}${t.wins ? ` <span class="tour-dim">· ${t.wins} win${t.wins > 1 ? 's' : ''}</span>` : ''}</span><span>${t.points} pts</span></li>`).join('');
+}
+
 async function loadBoard() {
-  const done = events.filter((e) => e.id && e.status === 'completed' && /nightly/i.test(e.name)).slice(-10);
-  if (!done.length) return;
+  const { nights } = shownWeek();
+  const done = events.filter((e) => e.id && /nightly/i.test(e.name) && nights.some((n) => Math.abs(e.startAt - n) < 2 * HOUR));
+  if (!done.length) { boardReal = []; renderBoard(); return; }
   const all = await Promise.all(done.map((e) => getResults(e.id)));
   const totals = new Map();
   for (const rowsOf of all) for (const r of rowsOf) {
@@ -200,10 +241,8 @@ async function loadBoard() {
     if (r.place === 1) t.wins++;
     totals.set(r.user_id, t);
   }
-  const top = [...totals.values()].sort((a, b) => b.points - a.points || b.wins - a.wins).slice(0, 10);
-  if (!top.length) return;
-  $('#board').innerHTML = top.map((t, i) => `<li><span>${i + 1}. ${esc(t.name)}${t.wins ? ` <span class="tour-dim">· ${t.wins} win${t.wins > 1 ? 's' : ''}</span>` : ''}</span><span>${t.points} pts</span></li>`).join('');
-  render();
+  boardReal = [...totals.values()];
+  renderBoard();
 }
 
 // ---- Signed-in player ----
@@ -479,6 +518,7 @@ addEventListener('hashchange', () => setTab(location.hash.slice(1), false));
 $('#tz').textContent = `Times are in your time zone (${Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' ')}). The Nightly 7 starts at 7:00 PM Pacific.`;
 setTab(location.hash.slice(1), false);
 globalThis.cmTrack?.('tournaments_viewed', { tab, signed_in: !!globalThis.dailyMahjongAccount?.last?.() });
+renderBoard();
 load();
 // The clock ticks every second; the schedule refreshes every minute so counts and states stay current.
 setInterval(() => renderFeatured(Date.now()), 1000);
