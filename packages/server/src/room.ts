@@ -36,7 +36,7 @@ export interface Conn {
 
 export interface SeatSpec { user: User | null; skill?: number; name?: string; rating?: string }   // no user = a bot; name: a named house player; rating: label shown at rated tables
 
-export type RoomKind = 'room' | 'tournament';
+export type RoomKind = 'room' | 'tournament' | 'quick';      // quick: a rated quick match table
 
 export interface RoomRecord {
   id: string;
@@ -104,7 +104,7 @@ export class TableRoom {
     const seats: SeatSetup[] = opts.seats.map((s, i) => ({ ...(s.user ? { name: s.user.name, kind: 'human' as const } : { name: s.name ? s.name : BOT_NAMES[i], kind: 'bot' as const, skill: s.skill ?? 1 }),
       ...(s.rating ? { rating: s.rating } : {}) }));
     // Tournament seats that lose their player never decide a hand; in a friendly room a gentle bot keeps the game moving.
-    room.table = engineFor(opts.config?.variant).create(seats, { awayPolicy: opts.kind === 'tournament' ? 'default' : 'bot', ...opts.config }, room.io());
+    room.table = engineFor(opts.config?.variant).create(seats, { awayPolicy: opts.kind === 'room' ? 'bot' : 'default', ...opts.config }, room.io());
     room.leaveMs = opts.leaveMs ?? 0;
     room.botSkill = opts.botSkill ?? 1;
     for (let p = 0; p < 4; p++) room.table.setConnected(p, false);

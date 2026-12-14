@@ -8,12 +8,15 @@ import type { WebSocket } from 'ws';
 import { ChatLimiter, MASTER, MEDIUM, PROTOCOL_VERSION, TURN_MS, botLevelForDb, readChat } from '@daily-mahjong/engine';
 import type { ClientMsg, HandSummary, LobbyOp, ServerMsg, Standing, TableConfig } from '@daily-mahjong/engine';
 import { handRecord } from './backend.ts';
-import type { Backend, GameSpec, HandRecord, User } from './backend.ts';
+import type { Backend, GameSpec, HandRecord, RatingChange, User } from './backend.ts';
 import { Lobby, cleanName, cleanRules, newRoomCode } from './lobby.ts';
 import type { LobbyHost } from './lobby.ts';
 import { TableRoom } from './room.ts';
 import { Tournament, tournamentCode } from './tournament.ts';
 import { fillerNames, houseCount, houseRatingLabel, houseRoster } from './house.ts';
+import { QUICK_HANDS, QUICK_ROOM, FILL_MS, houseFor, planTables } from './quick.ts';
+import type { Waiting } from './quick.ts';
+import { rateMatch, ratingLabel } from './rating.ts';
 import { HouseChatter } from './house-chat.ts';
 import { planSettlement } from './settle.ts';
 import { addressFingerprint } from './integrity.ts';
@@ -45,6 +48,8 @@ export interface ServerOptions {
   tournamentPollMs?: number;               // how often to look for tournaments due to start; 0 = never
   houseChatMs?: number;                    // how often house players may speak in tonight's tournament chat; 0 = never (default 30 s with tournaments on)
   tournamentStartMs?: number;              // a tournament table starts once everyone is seated, or after this long
+  quickTickMs?: number;                    // quick match: how often the queue is matched; 0 = never
+  quickFillMs?: number;                    // quick match: after this long waiting, house players fill the empty seats
   pingMs?: number;                         // how often each connection is checked for life; one that misses a check is dropped. 0 = never
   quiet?: boolean;
 }
@@ -68,12 +73,15 @@ interface Socket extends Conn {
   room: TableRoom | null;
   lobby: Lobby | null;
   tour: Tournament | null;
+  queued: boolean;                         // waiting in the quick match queue
   seat: number;
   address: string;                         // a fingerprint of where the connection came from, never the address itself
   alive: boolean;                          // answered the last check (see checkSockets)
   tokens: number;                          // rate limit: messages left in this second's bucket
   refilled: number;
 }
+
+type Queued = Waiting<Socket> & { rd: number; lastAt: number | null; show: boolean; rated: boolean };
 
 // The id to store in the database for this player: none for a bot, or for a guest playing on a pass.
 const accountId = (user: User | null | undefined): string | null => user && !user.id.startsWith('g_') ? user.id : null;
@@ -105,7 +113,7 @@ export class GameServer {
 
   constructor(opts: ServerOptions) {
     this.opts = { helloMs: 5000, maxMessagesPerSecond: 20, maxMessageBytes: 2048, outboxRetryMs: 30000, idleCloseMs: 30 * 60000,
-      finishedKeepMs: 10 * 60000, leaseMs: 30000, resumeDelayMs: 5000, roomLeaveMs: 60000, maxLobbies: 500, guests: true, unusedRoomMs: 2 * 60000, tournamentPollMs: 30000, houseChatMs: 30000, tournamentStartMs: 15000, settleRetryMs: 2000, pingMs: 25000, ...opts };
+      finishedKeepMs: 10 * 60000, leaseMs: 30000, resumeDelayMs: 5000, roomLeaveMs: 60000, maxLobbies: 500, guests: true, unusedRoomMs: 2 * 60000, tournamentPollMs: 30000, houseChatMs: 30000, tournamentStartMs: 15000, quickTickMs: 1000, quickFillMs: FILL_MS, settleRetryMs: 2000, pingMs: 25000, ...opts };
     this.http = createServer((req, res) => this.handleHttp(req, res));
     this.wss = new WebSocketServer({ noServer: true, maxPayload: this.opts.maxMessageBytes });
     this.http.on('upgrade', (req, socket, head) => {
@@ -186,6 +194,7 @@ export class GameServer {
     this.timers.push(setInterval(() => void this.renewLeases(), leaseMs / 3));
     this.timers.push(setInterval(() => void this.sweep(), Math.min(60000, leaseMs)));
     if (this.opts.pingMs) this.timers.push(setInterval(() => this.checkSockets(), this.opts.pingMs));
+    if (this.opts.quickTickMs) this.timers.push(setInterval(() => void this.matchQuick(), this.opts.quickTickMs));
     if (this.opts.tournamentPollMs) {
       this.timers.push(setInterval(() => void this.checkTournaments(), this.opts.tournamentPollMs));
       // The Nightly 7 puts itself on the schedule: a week of events, topped up every hour.
@@ -480,6 +489,110 @@ export class GameServer {
     await room.destroy('', false);
   }
 
+  // ---- Quick match ----
+  // One queue for "Play online" (Hong Kong). See quick.ts for who is seated with whom.
+
+  private quick = new Map<string, Queued>();
+  private quickCounts = new WeakMap<Socket, number>();
+  private matching = false;
+
+  private async joinQuick(s: Socket, user: User): Promise<void> {
+    if (this.draining) { this.reject(s, 1013, 'moving', 'The server is restarting. Reconnecting…'); return; }
+    const rated = !!accountId(user);
+    let r = { rating: 1000, rd: 350, lastAt: null as number | null, show: true };
+    if (rated) {
+      try { const [row] = await this.opts.backend.ratingsFor([user.id], 'hk'); if (row) r = { rating: row.rating, rd: row.rd, lastAt: row.lastAt, show: row.show }; }
+      catch (err) { this.log('error', 'ratings not read', { error: String(err) }); }
+    }
+    if (s.ws.readyState !== 1) return;
+    // The same player from a second window: the newer one waits, the older is told why it stopped.
+    const before = this.quick.get(user.id);
+    if (before && before.ref !== s) { before.ref.queued = false; this.reject(before.ref, 4001, 'replaced', 'You joined from another window'); }
+    s.queued = true;
+    this.quick.set(user.id, { id: user.id, rating: r.rating, rd: r.rd, lastAt: r.lastAt, show: r.show, rated, since: Date.now(), ref: s });
+    this.tellQueue(true);
+    void this.matchQuick();
+  }
+
+  // Everyone waiting hears how many are in the queue (only when it changes).
+  private tellQueue(force = false): void {
+    const waiting = this.quick.size;
+    for (const w of this.quick.values()) {
+      if (!force && this.quickCounts.get(w.ref) === waiting) continue;
+      this.quickCounts.set(w.ref, waiting);
+      w.ref.send({ t: 'quick', waiting, since: w.since });
+    }
+  }
+
+  async matchQuick(now = Date.now()): Promise<void> {
+    if (this.matching || this.draining || !this.quick.size) return;
+    this.matching = true;
+    try {
+      for (const group of planTables<Socket, Queued>([...this.quick.values()], now, this.opts.quickFillMs)) {
+        for (const w of group) this.quick.delete(w.id);
+        await this.seatQuick(group).catch(err => {
+          this.log('error', 'quick match table not made', { error: String(err) });
+          for (const w of group) if (w.ref.ws.readyState === 1) { w.ref.queued = false; this.reject(w.ref, 1013, 'moving', 'Could not make the table. Reconnecting…'); }
+        });
+      }
+      this.tellQueue();
+    } finally { this.matching = false; }
+  }
+
+  private async seatQuick(group: Queued[]): Promise<void> {
+    const avg = group.reduce((t, w) => t + w.rating, 0) / group.length;
+    const house = houseFor(avg, 4 - group.length, Math.random);
+    // Seats in a random order, so nobody can tell who waited longest.
+    const seats: ({ w: typeof group[number] } | { h: typeof house[number] })[] = [...group.map(w => ({ w })), ...house.map(h => ({ h }))];
+    for (let i = seats.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [seats[i], seats[j]] = [seats[j], seats[i]]; }
+    let code = '';
+    for (let i = 0; i < 20 && !code; i++) {
+      const c = `Q${newRoomCode()}`;
+      if (!this.rooms.has(c) && !await this.opts.store.get(`room:${c}`) && await this.opts.store.acquire(`owner:${c}`, this.instance, this.opts.leaseMs)) code = c;
+    }
+    if (!code) throw new Error('no free code');
+    // Who sat where and what they were rated going in, so the result can be rated even after a restart.
+    const field = seats.map(x => 'w' in x
+      ? { userId: x.w.rated ? x.w.id : null, rating: x.w.rating, rd: x.w.rd, lastAt: x.w.lastAt }
+      : { userId: null, rating: x.h.rating, rd: 60, lastAt: null });
+    await this.opts.store.set(`quick:${code}`, JSON.stringify({ variant: 'hk', field }));
+    const room = await this.createRoom({
+      id: code, kind: 'quick', startAfterMs: 0, botSkill: 1,
+      seats: seats.map(x => 'w' in x
+        ? { user: x.w.ref.user!, ...(x.w.rated && x.w.show ? { rating: ratingLabel({ rating: x.w.rating, rd: x.w.rd }) } : {}) }
+        : { user: null, skill: x.h.skill, name: x.h.name, rating: houseRatingLabel(x.h.name) ?? undefined }),
+      config: { maxHands: QUICK_HANDS },
+    });
+    seats.forEach((x, seat) => {
+      if (!('w' in x)) return;
+      const s = x.w.ref;
+      s.queued = false;
+      if (s.ws.readyState !== 1) return;
+      s.send({ t: 'quick', room: code });
+      s.room = room;
+      s.seat = seat;
+      room.attach(seat, s, s.user!.name);
+    });
+    room.start();
+    this.log('info', 'quick match seated', { room: code, players: group.length, house: house.length, avg: Math.round(avg) });
+  }
+
+  // A finished quick match: each rated player against the other three. House players count at their own
+  // rating and never change. Keyed by table, so a retry after a restart saves nothing twice.
+  private async rateQuick(room: TableRoom, standings: Standing[]): Promise<void> {
+    try {
+      const raw = await this.opts.store.get(`quick:${room.id}`);
+      if (!raw) return;
+      const meta = JSON.parse(raw) as { variant: 'hk' | 'american'; field: { userId: string | null; rating: number; rd: number; lastAt: number | null }[] };
+      const points = [0, 1, 2, 3].map(seat => standings.find(r => r.seat === seat)?.points ?? 0);
+      const next = rateMatch(meta.field, points, Date.now());
+      const rows: RatingChange[] = [];
+      meta.field.forEach((p, seat) => { if (p.userId) rows.push({ userId: p.userId, before: p.rating, rating: next[seat].rating, rd: next[seat].rd }); });
+      if (rows.length) await this.opts.backend.saveRatings(`quick:${room.id}:${room.gameId}`, meta.variant, rows);
+      await this.opts.store.del(`quick:${room.id}`);
+    } catch (err) { this.log('error', 'quick match not rated', { room: room.id, error: String(err) }); }
+  }
+
   // ---- Rooms ----
 
   private hooks(): RoomHooks {
@@ -497,6 +610,7 @@ export class GameServer {
         this.opts.backend.finishGame(room.gameId, 'finished').catch(err => this.log('error', 'finishGame failed', { room: room.id, error: String(err) }));
         this.lobbies.get(room.id)?.finished(standings);
         this.tourOf(room.id)?.tableOver(room.id, standings).catch(err => this.log('error', 'tournament table result failed', { room: room.id, error: String(err) }));
+        if (room.kind === 'quick') void this.rateQuick(room, standings);
         this.onRoomOver?.(room, standings);
       },
     };
@@ -507,7 +621,7 @@ export class GameServer {
     if (spec.seats.length !== 4) throw new Error('A table has four seats');
     if (this.rooms.has(spec.id) || await this.opts.store.get(`room:${spec.id}`)) throw new Error('That room code is taken');
     const game: GameSpec = {
-      kind: spec.kind, roomCode: spec.kind === 'room' ? spec.id : null, rules: spec.rules ?? {}, hostId: accountId(spec.host),
+      kind: spec.kind, roomCode: spec.kind === 'tournament' ? null : spec.id, rules: spec.rules ?? {}, hostId: accountId(spec.host),
       // A guest on a pass has no account to record the game against: the seat is stored as a person with no profile.
       seats: spec.seats.map(s => ({ userId: accountId(s.user), botLevel: s.user ? null : botLevelForDb(s.skill ?? MEDIUM) })),
       tournamentId: spec.tournament?.id ?? null, round: spec.tournament?.round ?? null, tableNo: spec.tournament?.tableNo ?? null,
@@ -607,6 +721,7 @@ export class GameServer {
         this.rooms.delete(room.id);
         if (!finished) this.opts.backend.finishGame(room.gameId, 'abandoned').catch(err => this.log('error', 'finishGame failed', { room: room.id, error: String(err) }));
         await room.destroy(finished ? 'This table has finished' : 'This table was closed after 30 minutes without a move');
+        if (room.kind === 'quick') await this.opts.store.del(`quick:${room.id}`).catch(() => {});
         await this.opts.store.release(`owner:${room.id}`, this.instance);
       }
       this.log('info', 'room closed', { room: room.id, reason: finished ? 'finished' : 'idle' });
@@ -709,7 +824,7 @@ export class GameServer {
     let corked = false;
     const uncork = () => { corked = false; raw!.uncork(); };
     const s: Socket = {
-      ws, user: null, room: null, lobby: null, tour: null, seat: -1, address, alive: true, tokens: maxMessagesPerSecond, refilled: Date.now(),
+      ws, user: null, room: null, lobby: null, tour: null, queued: false, seat: -1, address, alive: true, tokens: maxMessagesPerSecond, refilled: Date.now(),
       send: (msg: ServerMsg) => {
         if (ws.readyState !== 1) return;
         if (ws.bufferedAmount > 1 << 20) { ws.terminate(); return; }   // a reader this far behind is gone
@@ -722,7 +837,7 @@ export class GameServer {
       close: (code: number, reason: string) => { try { ws.close(code, reason); } catch { ws.terminate(); } },
     };
     this.sockets.add(s);
-    const helloTimer = setTimeout(() => { if (!s.room && !s.lobby && !s.tour) this.reject(s, 4401, 'no_hello', 'No sign-in received'); }, this.opts.helloMs);
+    const helloTimer = setTimeout(() => { if (!s.room && !s.lobby && !s.tour && !s.queued) this.reject(s, 4401, 'no_hello', 'No sign-in received'); }, this.opts.helloMs);
     let busy: Promise<void> = Promise.resolve();
     ws.on('pong', () => { s.alive = true; });
     ws.on('message', (data, isBinary) => {
@@ -743,6 +858,7 @@ export class GameServer {
       s.room?.detach(s.seat, s);
       s.lobby?.leave(s);
       s.tour?.leave(s);
+      if (s.queued && s.user && this.quick.get(s.user.id)?.ref === s) this.quick.delete(s.user.id);
     });
     ws.on('error', () => ws.terminate());      // oversized frames arrive here; the close handler tidies up
   }
@@ -768,6 +884,7 @@ export class GameServer {
 
   private async handle(s: Socket, msg: ClientMsg): Promise<void> {
     if (msg.t === 'ping') { s.send({ t: 'pong' }); return; }
+    if (s.queued) return;                  // waiting for a quick match table: nothing to act on yet
     if (msg.t === 'hello') {
       if (s.room || s.lobby || s.tour || s.user) { this.reject(s, 4400, 'bad_message', 'Already signed in'); return; }
       if (msg.v !== PROTOCOL_VERSION) { s.send({ t: 'reload', v: PROTOCOL_VERSION }); s.close(4426, 'Reload for the latest version'); return; }
@@ -785,6 +902,7 @@ export class GameServer {
       if (s.ws.readyState !== 1) return;
       if (!user) { this.reject(s, 4401, 'bad_token', 'Please sign in again'); return; }
       s.user = user;
+      if (code === QUICK_ROOM) { await this.joinQuick(s, user); return; }
       const tour = /^EV[A-Z0-9]{1,12}$/.test(code) ? await this.findTournament(code) : null;
       if (s.ws.readyState !== 1) return;
       if (tour === 'busy') { this.reject(s, 1013, 'moving', 'The tournament is moving. Reconnecting…'); return; }
