@@ -28,6 +28,9 @@ const el = (tag, attrs = {}, ...children) => {
   return node;
 };
 
+// Sign in with Apple: switched on once the Apple provider is set up in Supabase (same switch as join/join.js).
+const APPLE_READY = false;
+
 const MESSAGES = {
   captcha_failed: 'We could not check that you are human. Refresh the page and try again.',
   captcha_timeout: 'The human check took too long. Try again.',
@@ -256,7 +259,7 @@ function renderSignIn() {
   const typing = dialog.querySelector('input[name="email"]') === document.activeElement;
   email.value = emailDraft;
   email.addEventListener('input', () => { emailDraft = email.value; });
-  const send = el('button', { class: 'button button-outline account-wide', type: 'submit' }, 'Email me a code');
+  const send = el('button', { class: 'button button-jade account-wide', type: 'submit' }, 'Continue with Email');
   const form = el('form', { class: 'account-form' }, email, send);
   // The code is typed on the sign-up page, which also asks a new player for their name: hand the
   // address over and go there; it sends the code at once and comes back here after.
@@ -271,15 +274,25 @@ function renderSignIn() {
     location.assign(joinHref(mode, { send: true }));
   });
 
+  const apple = APPLE_READY ? el('button', { class: 'button account-wide join-provider', type: 'button' }, 'Continue with Apple') : null;
+  apple?.addEventListener('click', busy(apple, 'Opening Apple…', async () => {
+    await ensureAccount();
+    if (!account) throw new Error('Sign-in is unavailable right now.');
+    const { error } = await account.supabase.auth.signInWithOAuth({ provider: 'apple', options: { redirectTo: location.origin + location.pathname } });
+    if (error) throw error;
+  }));
+  google.className = 'button account-wide join-provider';
+
+  // Same order as the sign-up page: email first, then Google and Apple.
   dialog.replaceChildren(...shell(
     signup ? 'WELCOME TO THE HOUSE' : 'WELCOME BACK',
-    signup ? 'Take a seat.' : 'Welcome back.',
+    signup ? 'Create your account' : 'Log in to Cloud Mahjong',
     el('p', {}, signup
       ? 'You need a free account to play. It takes a minute, and there is no password.'
       : 'Log in with Google, or we will email you a 6-digit code.'),
-    google,
-    el('p', { class: 'account-or' }, 'or'),
     form,
+    el('p', { class: 'account-or' }, 'OR'),
+    google, apple,
     el('div', { id: 'account-turnstile', class: 'account-turnstile' }),
     el('p', { class: 'account-switch' },
       signup ? 'Already have an account? ' : 'New here? ',

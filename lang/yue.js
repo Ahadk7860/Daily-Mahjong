@@ -96,7 +96,7 @@ export default {
   "Log in to see your account.": "登入之後睇你嘅戶口。",
   "Your username, picture and prize details are kept with your account. Practice games need no account.": "你嘅用戶名、頭像同獎品資料都儲存喺戶口入面。練習唔使戶口。",
   "Table settings": "牌枱設定",
-  "A little Hong Kong. Every day.": "日日一啖香港味。",
+  "Online Tournaments and Community": "日日一啖香港味。",
   "Tournament rules ↗": "比賽規則 ↗",
   "Welcome back.": "歡迎返嚟。",
   "SETTINGS ·": "SETTINGS ·",

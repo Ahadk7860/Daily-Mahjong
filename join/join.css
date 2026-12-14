@@ -2,12 +2,18 @@
 .join-main{padding-top:56px;padding-bottom:120px;display:flex;justify-content:center}
 .join-card{width:min(520px,100%);background:#0b1c13;border:1px solid #6e9e7766;border-radius:14px;padding:44px 44px 36px;box-shadow:0 30px 120px #0008;overflow:hidden}
 .join-card .brand-seal{margin-bottom:22px}
-.join-title{font:clamp(40px,6vw,52px)/1.04 Instrument,Georgia,serif;letter-spacing:-1px;font-weight:400;margin:0 0 14px}
+.join-title{font:700 clamp(30px,4.5vw,40px)/1.15 var(--font-ui,system-ui,sans-serif);letter-spacing:-.6px;margin:0 0 14px}
 .join-lead{color:#acbda9;font-size:16px;margin:0 0 22px}
 .join-lead b{color:#f1ebd8;font-weight:600;word-break:break-all}
 .join-back{color:#d9e7d4;font-size:14px;margin:-10px 0 22px;padding:10px 14px;border-radius:8px;background:#12291c}
 .join-card .account-wide{margin-top:12px}
-.join-card .account-or{text-align:center;margin:16px 0 4px;font-size:13px;color:#7f9884}
+.join-card .account-or{display:flex;align-items:center;gap:14px;margin:22px 0 10px;font-size:12px;letter-spacing:1px;color:#7f9884}
+.join-card .account-or::before,.join-card .account-or::after{content:"";flex:1;height:1px;background:#6e9e7740}
+.join-email-cta{min-height:56px;font-size:18px}
+.join-provider{background:#13271c;border:1px solid #6e9e7755;color:#f1ebd8}
+.join-provider:hover{background:#1a3525}
+.join-apple{display:inline-grid;place-items:center;width:26px;height:26px}
+.join-email-open .account-form{animation:join-in .3s ease both}
 .join-provider{display:flex;align-items:center;justify-content:center;gap:10px}
 .join-g{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff}
 .join-fine{font-size:12px!important;line-height:1.55;color:#8fa593!important;margin:14px 0 0}
@@ -75,9 +81,8 @@
 .join-levels{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .join-level{position:relative;cursor:pointer}
 .join-level input{position:absolute;opacity:0;pointer-events:none}
-.join-level span{display:block;height:100%;border:1px solid #6e9e7755;border-radius:10px;padding:12px 14px;background:#0f2419;transition:border-color .2s,background .2s,transform .2s}
+.join-level span{display:flex;align-items:center;min-height:56px;height:100%;border:1px solid #6e9e7755;border-radius:10px;padding:12px 14px;background:#0f2419;transition:border-color .2s,background .2s,transform .2s}
 .join-level b{display:block;font-size:15px;color:#f1ebd8;font-weight:600}
-.join-level small{display:block;font-size:12px;color:#8fa593;margin-top:3px;line-height:1.4}
 .join-level:hover span{transform:translateY(-1px)}
 .join-level input:checked+span{border-color:var(--brand-accent,#87dca8);background:#14352a;box-shadow:0 0 0 1px var(--brand-accent,#87dca8) inset}
 .join-level input:focus-visible+span{outline:3px solid var(--brand-accent,#87dca8);outline-offset:2px}
@@ -102,3 +107,4 @@
   .join-tile{animation:none}.join-tile-shadow{animation:none}
   .join-tile-stage.is-done .join-tile,.join-tile-stage.is-wrong .join-tile{animation:none}
   .join-steps li.now::before{animation:none;background:var(--brand-accent,#87dca8)}}
+.join-logo{display:block;width:56px;height:56px;margin:0 0 20px}

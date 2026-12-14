@@ -21,6 +21,7 @@ const params = new URLSearchParams(location.search);
 const lang = document.documentElement.dataset.lang || 'en';
 const track = (name, props) => globalThis.cmTrack?.(name, props);
 const cfg = globalThis.MAHJONG8_CONFIG || {};
+const APPLE_READY = false;
 const reduceMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 let mode = params.get('mode') === 'login' ? 'login' : 'signup';
@@ -88,7 +89,7 @@ function progress(at) {
 function shell({ eyebrow, title, lead, step = null, wide = false }, ...body) {
   card.classList.toggle('join-card-wide', wide);
   const inner = el('div', { class: 'join-step' },
-    step == null ? el('span', { class: 'brand-seal', lang: 'zh-HK' }, '東') : progress(step),
+    step == null ? el('img', { class: 'join-logo', src: '/assets/branding/c2/logo-160.d35c7ce938.png', alt: '', width: 56, height: 56 }) : progress(step),
     el('p', { class: 'eyebrow' }, eyebrow),
     el('h1', { class: 'join-title' }, title),
     lead ? el('p', { class: 'join-lead' }, lead) : null,
@@ -123,14 +124,22 @@ function googleMark() {
   return span;
 }
 
-const APPLE = cfg.appleSignIn === true;   // switched on once the Apple provider is set up in Supabase
+// Sign in with Apple: on once the Apple provider is set up in Supabase (Apple Developer Services
+// ID + key). MAHJONG8_CONFIG.appleSignIn can still turn it off.
+const APPLE = cfg.appleSignIn ?? APPLE_READY;
+
+let emailOpen = false;
+function appleMark() {
+  const span = el('span', { class: 'join-apple', 'aria-hidden': 'true' });
+  span.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16.37 12.73c-.02-2.3 1.88-3.41 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.83-3.49.83-.72 0-1.83-.81-3.01-.79-1.55.02-2.98.9-3.77 2.28-1.61 2.79-.41 6.92 1.16 9.18.77 1.11 1.68 2.35 2.87 2.31 1.15-.05 1.59-.74 2.98-.74s1.78.74 3 .72c1.24-.02 2.02-1.13 2.78-2.24.88-1.28 1.24-2.53 1.26-2.59-.03-.01-2.41-.93-2.42-3.7zM14.08 5.98c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.09 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28z"/></svg>';
+  return span;
+}
 
 function renderStart() {
   const signup = mode === 'signup';
   const where = destination(next);
 
-  const google = el('button', { class: 'button button-jade account-wide join-provider', type: 'button' },
-    googleMark(), 'Continue with Google');
+  const google = el('button', { class: 'button account-wide join-provider', type: 'button' }, googleMark(), 'Continue with Google');
   google.addEventListener('click', busy(google, 'Opening Google…', async () => {
     track('signup_method', { method: 'google', mode });
     saveMethod('google');
@@ -138,7 +147,7 @@ function renderStart() {
     return false;
   }));
 
-  const apple = APPLE ? el('button', { class: 'button button-outline account-wide join-provider', type: 'button' }, ' Continue with Apple') : null;
+  const apple = APPLE ? el('button', { class: 'button account-wide join-provider', type: 'button' }, appleMark(), 'Continue with Apple') : null;
   apple?.addEventListener('click', busy(apple, 'Opening Apple…', async () => {
     track('signup_method', { method: 'apple', mode });
     saveMethod('apple');
@@ -148,25 +157,28 @@ function renderStart() {
     return false;
   }));
 
+  // Continue with Email opens the address box in place (chess.com style), then the code screen.
   const email = el('input', { type: 'email', name: 'email', required: '', autocomplete: 'email', inputmode: 'email',
     placeholder: 'you@example.com', class: 'account-input', 'aria-label': 'Email address' });
   email.value = draft.email;
   email.addEventListener('input', () => { draft.email = email.value; });
-  const send = el('button', { class: 'button button-outline account-wide', type: 'submit' }, 'Email me a code');
+  const send = el('button', { class: 'button button-jade account-wide join-email-cta', type: 'submit' }, 'Email me a code');
   const form = el('form', { class: 'account-form' }, email, send);
   form.addEventListener('submit', busy(send, 'Sending…', () => sendCode(email.value)));
+  const openEmail = el('button', { class: 'button button-jade account-wide join-email-cta', type: 'button',
+    onclick: () => { emailOpen = true; notice = null; renderStart(); } }, 'Continue with Email');
 
   shell({
     eyebrow: signup ? 'WELCOME TO THE HOUSE' : 'WELCOME BACK',
-    title: signup ? 'Take a seat.' : 'Welcome back.',
+    title: signup ? 'Create your Cloud Mahjong account' : 'Log in to Cloud Mahjong',
     lead: signup
-      ? 'Make a free account to play, open rooms with friends and enter the Nightly 7. No password, ever.'
-      : 'Log in with Google, or we will email you a 6-digit code.',
+      ? 'Free, and no password, ever. Play, open rooms with friends and enter the Nightly 7.'
+      : 'Pick how you signed up. By email, we send you a 6-digit code.',
   },
   where ? el('p', { class: 'join-back' }, `You will go straight back to ${where} once you are in.`) : null,
+  el('div', { class: emailOpen ? 'join-email-open' : null }, emailOpen ? form : openEmail),
+  el('p', { class: 'account-or' }, 'OR'),
   google, apple,
-  el('p', { class: 'account-or' }, 'or'),
-  form,
   el('div', { id: 'join-turnstile', class: 'account-turnstile' }),
   el('p', { class: 'account-switch' },
     signup ? 'Already have an account? ' : 'New here? ',
@@ -174,6 +186,7 @@ function renderStart() {
       signup ? 'Log in' : 'Sign up')),
   signup ? el('p', { class: 'join-fine' }, 'By signing up you agree to our ', el('a', { href: '/terms/' }, 'Terms'),
     ' and ', el('a', { href: '/privacy/' }, 'Privacy policy'), '.') : null);
+  if (emailOpen) email.focus();
 }
 
 // Emails the code, then shows the code screen. Returns false so busy() does not redraw.
@@ -302,7 +315,7 @@ function renderCode() {
   stage, form, status,
   el('p', { class: 'join-fine' }, 'Not there? Check spam or promotions. You can also tap the link in the email instead.'),
   el('p', { class: 'account-switch join-code-links' }, resend, ' · ',
-    el('button', { class: 'text-link', type: 'button', onclick: () => { clearInterval(resendTimer); renderStart(); } }, 'Use a different email')),
+    el('button', { class: 'text-link', type: 'button', onclick: () => { clearInterval(resendTimer); emailOpen = true; renderStart(); } }, 'Use a different email')),
   el('div', { id: 'join-turnstile', class: 'account-turnstile' }));
   boxes[0].focus();
 }
@@ -342,10 +355,10 @@ function renderName() {
   input.addEventListener('input', check);
 
   const levels = el('div', { class: 'join-levels', role: 'radiogroup', 'aria-label': 'How much do you play?' },
-    LEVELS.map(([id, label, note]) => el('label', { class: 'join-level' },
+    LEVELS.map(([id, label]) => el('label', { class: 'join-level' },
       el('input', { type: 'radio', name: 'level', value: id, checked: draft.level === id ? true : null,
         onchange: () => { draft.level = id; } }),
-      el('span', {}, el('b', {}, label), el('small', {}, note)))));
+      el('span', {}, el('b', {}, label)))));
 
   const save = el('button', { class: 'button button-jade account-wide', type: 'submit' }, 'Continue');
   const form = el('form', { class: 'account-form join-name-form' },
@@ -466,7 +479,7 @@ function takeHandoff() {
 
 (async function boot() {
   const handoff = takeHandoff();
-  if (handoff) draft.email = handoff;
+  if (handoff) { draft.email = handoff; emailOpen = true; }
   if (mode === 'signup' && !returning) track('signup_started', { from: 'join' });
   if (returning) shell({ eyebrow: 'WELCOME', title: 'One moment.', lead: 'Finishing your sign-in…' });
   else renderStart();
