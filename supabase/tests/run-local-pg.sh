@@ -23,3 +23,4 @@ done
 "${psql_cmd[@]}" -d "$db" -f "$here/tournament_chat_test.sql"
 "${psql_cmd[@]}" -d "$db" -f "$here/house_profiles_test.sql"
 "${psql_cmd[@]}" -d "$db" -f "$here/house_friends_test.sql"
+"${psql_cmd[@]}" -d "$db" -f "$here/invites_test.sql"

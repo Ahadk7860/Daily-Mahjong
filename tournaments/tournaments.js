@@ -10,6 +10,7 @@ import { resolveConfig } from '/lib/account/config.js';
 import { readCache, writeCache } from '/account/page-cache.js';
 import { houseWeek } from '/lib/tournaments/weekly-board.js';
 import { mountTournamentChat } from './chat.js';
+import { showInvite, dayWord } from './invite.js';
 
 const ZONE = 'America/Los_Angeles';
 const HOUR = 3600e3;
@@ -310,13 +311,41 @@ async function join(ev) {
   try {
     await account.tournaments.register(ev.id);
     note(`You're in the ${ev.name}, ${dayLabel(ev.startAt).toLowerCase()} at ${fmtTime.format(ev.startAt)}. Come back a few minutes before it starts.`);
-    globalThis.cmTrack?.('tournament_joined', { event_kind: ev.kind, players_shown: ev.players, house: ev.house, from: 'tournaments' });
+    const ref = invitedBy();
+    globalThis.cmTrack?.('tournament_joined', { event_kind: ev.kind, players_shown: ev.players, house: ev.house, from: 'tournaments', ...(ref ? { ref } : {}) });
     if (ev.players !== null) ev.players++;
     await loadMine();
+    invite(ev, 'join');
   } catch (err) {
     if (err?.code === 'missing_details' && /birth/i.test(err.message)) askBirthDate(ev);
     else note(ERRORS[err?.code] ?? err?.message ?? 'Could not join. Try again.', true);
   } finally { busy = false; render(); }
+}
+
+// ---- Bring your table: the share panel after a join, and from "Invite friends" ----
+
+async function invite(ev, from) {
+  let username = null;
+  try { username = (await account?.profiles.getMyProfile())?.displayName ?? null; } catch { /* link without a name still works */ }
+  showInvite({ start: ev.startAt, username, name: ev.name, eventKind: ev.kind, from });
+}
+$('#featured-invite').addEventListener('click', () => { const ev = featured(); if (ev) invite(ev, 'featured'); });
+
+// The username in an invite link this browser arrived on (analytics.js keeps it, see there).
+function invitedBy() {
+  try { return JSON.parse(localStorage.getItem('cm:invite') || 'null')?.ref ?? null; } catch { return null; }
+}
+// A friend's link (/tournaments/?ref=name): say who sent it, once, above the Join button.
+{
+  const ref = new URLSearchParams(location.search).get('ref');
+  if (ref && /^[A-Za-z0-9-]{1,16}$/.test(ref)) {
+    const next = nightlyStarts(Date.now(), 1)[0];
+    const when = next ? `${dayWord(next)} at 7 PM Pacific` : 'at 7 PM Pacific';
+    const n = $('#invited');
+    n.querySelector('b').textContent = ref;
+    n.querySelector('span').textContent = `The Nightly 7 is a free online mahjong tournament, ${when}. Join below and play together.`;
+    n.hidden = false;
+  }
 }
 
 async function leave(ev) {
@@ -484,6 +513,7 @@ function renderFeatured(now) {
   btn.dataset.id = ev.id ?? '';
   btn.title = a.why ?? '';
   $('#featured-leave').hidden = !a.joined;
+  $('#featured-invite').hidden = !(a.joined || (a.kind === 'link' && entries.get(ev.id)));
 }
 
 // ---- Events ----
