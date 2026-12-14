@@ -26,7 +26,7 @@ export function botsMarkdown() {
     '- **Rating (anchor):** what they show and are matched at. Level follows the rating: under 1,050 Beginner,',
     '  1,050 to 1,499 Medium, 1,500 and up Master. The engine plays them on a finer scale between the levels.',
     '- **Activity:** 1 = lurker (a line or two a night) to 5 = never stops talking.',
-    `- **Picture:** ${web + gen} have their own picture: ${web} well-known characters from the web ("web:") and ${gen} made in`,
+    `- **Picture:** ${web + gen} have their own picture: ${web} from the web ("web:", characters and on-theme photos) and ${gen} made in`,
     '  Higgsfield ("generated:"). Pictures never show in the chat. The rest use one of the site\'s cloud pictures.',
     '',
     '| # | Username | Rating | Level | Activity | Personality | Sample line | Picture |',

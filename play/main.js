@@ -978,30 +978,40 @@ function loadSolo() {
 addEventListener('pagehide', saveSolo);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveSolo(); });
 
-// Quick match: "Finding players…" over the table while the queue looks for a seat, with a clock and a way out.
+// Quick match: "Finding players" over the table while the queue looks for a seat. Two stacks of seven tiles
+// keep building into the fourteen of a hand, with how full the table is (X/4) and a way out. No clock.
 const quickWait = {
-  box: null, since: Date.now(), timer: 0,
+  box: null, since: Date.now(), timer: 0, count: 1,
   show(msg) {
     if (msg.since) this.since = Math.min(this.since, msg.since);
     if (!this.box) {
-      const clock = document.createElement('b');
+      const stacks = document.createElement('div');
+      stacks.className = 'quick-stacks'; stacks.setAttribute('aria-hidden', 'true');
+      const piles = [0, 1].map(() => { const p = document.createElement('div'); p.className = 'quick-pile'; stacks.append(p); return p; });
+      const title = document.createElement('h2'); title.textContent = 'Finding players';
+      const seats = document.createElement('b'); seats.className = 'quick-count';
       const note = document.createElement('p');
       const cancel = document.createElement('a');
       cancel.href = '/lobby/'; cancel.className = 'quick-cancel'; cancel.textContent = 'Cancel';
-      const spin = document.createElement('i'); spin.setAttribute('aria-hidden', 'true');
-      const title = document.createElement('h2'); title.textContent = 'Finding players';
       this.box = document.createElement('div');
       this.box.className = 'quick-wait'; this.box.setAttribute('role', 'status');
-      this.box.append(spin, title, clock, note, cancel);
+      this.box.append(stacks, title, seats, note, cancel);
       document.body.append(this.box);
-      const tick = () => {
-        const s = Math.max(0, Math.floor((Date.now() - this.since) / 1000));
-        clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-        note.textContent = s < 15 ? 'Looking for players near your rating.' : 'Almost there. Your table is being set.';
+      this.seats = seats; this.note = note;
+      // One tile onto each stack at a time; at seven each (fourteen, a full hand) they clear and start again.
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let n = still ? 7 : 0;
+      const step = () => {
+        if (n >= 9) { n = 0; for (const p of piles) p.replaceChildren(); return; }
+        if (n++ >= 7) return;                                   // a short pause with the hand complete
+        for (const p of piles) { const t = document.createElement('i'); t.style.setProperty('--d', `${(piles.indexOf(p) * 60)}ms`); p.append(t); }
       };
-      tick();
-      this.timer = setInterval(tick, 1000);
+      if (still) { for (const p of piles) for (let i = 0; i < 7; i++) p.append(document.createElement('i')); }
+      else this.timer = setInterval(step, 230);
     }
+    if (msg.count) this.count = Math.max(1, Math.min(4, msg.count));
+    this.seats.textContent = `${this.count}/4`;
+    this.note.textContent = this.count >= 4 ? 'Your table is ready.' : this.count > 1 ? 'Players are joining your table.' : 'Looking for players near your rating.';
     this.box.hidden = false;
   },
   hide() { clearInterval(this.timer); this.box?.remove(); this.box = null; },
@@ -1044,7 +1054,8 @@ function session(resume) {
         ROOM = msg.room;
         net.moveTo(msg.room);
         history.replaceState(null, '', roomLink(msg.room));
-        quickWait.hide();
+        quickWait.show({ count: 4 });
+        setTimeout(() => quickWait.hide(), 700);
         chatMode({ free: false, on: true });
         globalThis.cmTrack?.('quick_seated', { waited: Math.round((Date.now() - quickWait.since) / 1000) });
         return;
@@ -1333,6 +1344,8 @@ function openStart() {
     else if (params.has('new') || params.has('quick')) { openStart(); await openRoom(); }
     else if (loadSolo()) { playChoice('bots', { resumed: true }); session(loadSolo()); }
     else openStart();
+    // /play/?guide (Learn to play): the How to play guide opens over the table, the start sheet waits behind it.
+    if (params.has('guide') && !ROOM && !AUTO) { $('guidePause').hidden = true; openGuide(params.get('guide') || 'basics'); }
   } catch (e) { loaded(); fail(e); }
 })();
 

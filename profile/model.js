@@ -43,7 +43,6 @@ export function statTiles(stats) {
   return [
     { label: 'Hands played', value: String(stats?.hands ?? 0) },
     { label: 'Hands won', value: String(stats?.wins ?? 0) },
-    { label: 'Win rate', value: pct(stats?.winRate) },
     { label: 'Best streak', value: String(stats?.bestStreak ?? 0) },
     { label: 'Biggest hand', value: `${stats?.biggestFaan ?? 0} faan` },
   ];
@@ -79,7 +78,6 @@ export function statGroups(stats) {
     { title: 'Hands', tiles: [
       { label: 'Hands played', value: String(s.hands ?? 0) },
       { label: 'Hands won', value: String(s.wins ?? 0) },
-      { label: 'Win rate', value: pct(s.winRate) },
       { label: 'Dealt in', value: pct(s.dealInRate), note: `${s.dealIns ?? 0} times you threw the winning tile` },
     ] },
     { title: 'Winning hands', tiles: [
@@ -110,7 +108,6 @@ export function headerCounts(stats) {
 /** Everything a player can put in their showcase (the database accepts these ids, up to 3). */
 export const SHOWCASE = [
   { id: 'best_hand', label: 'Biggest hand' },
-  { id: 'win_rate', label: 'Win rate' },
   { id: 'best_streak', label: 'Best win streak' },
   { id: 'hands_won', label: 'Hands won' },
   { id: 'hands_played', label: 'Hands played' },
@@ -119,7 +116,8 @@ export const SHOWCASE = [
   { id: 'awards', label: 'Awards' },
   { id: 'member_since', label: 'Member since' },
 ];
-export const DEFAULT_SHOWCASE = ['best_hand', 'win_rate', 'best_streak'];
+// Win rate is not offered (user's call, 14 Dec): a saved 'win_rate' pick is simply dropped.
+export const DEFAULT_SHOWCASE = ['best_hand', 'hands_won', 'best_streak'];
 export const SHOWCASE_MAX = 3;
 
 /** Who may see a part of the profile. */
@@ -167,7 +165,6 @@ export function showcaseCards(ids, stats, { createdAt, locale } = {}) {
   const label = (id) => SHOWCASE.find((x) => x.id === id)?.label ?? id;
   const card = {
     best_hand: () => ({ value: `${s.biggestFaan ?? 0} faan`, note: 'in one winning hand' }),
-    win_rate: () => ({ value: pct(s.winRate), note: `${s.wins ?? 0} of ${s.hands ?? 0} hands` }),
     best_streak: () => ({ value: String(s.bestStreak ?? 0), note: 'hands won in a row' }),
     hands_won: () => ({ value: String(s.wins ?? 0), note: 'winning hands' }),
     hands_played: () => ({ value: String(s.hands ?? 0), note: 'hands finished' }),

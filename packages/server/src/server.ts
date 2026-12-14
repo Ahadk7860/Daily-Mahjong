@@ -15,7 +15,7 @@ import { TableRoom } from './room.ts';
 import { Tournament, tournamentCode } from './tournament.ts';
 import { backHistory, fillerNames, houseCount, houseRating, houseRatingLabel, houseResults, houseRoster, newTally, tallyHand } from './house.ts';
 import type { SeatTally } from './house.ts';
-import { QUICK_HANDS, QUICK_ROOM, FILL_MS, houseFor, planTables } from './quick.ts';
+import { QUICK_HANDS, QUICK_ROOM, FILL_MS, fillPlan, houseFor, planTables, seatsShown } from './quick.ts';
 import type { Waiting } from './quick.ts';
 import { rateMatch, ratingLabel } from './rating.ts';
 import { HouseChatter } from './house-chat.ts';
@@ -513,18 +513,21 @@ export class GameServer {
     const before = this.quick.get(user.id);
     if (before && before.ref !== s) { before.ref.queued = false; this.reject(before.ref, 4001, 'replaced', 'You joined from another window'); }
     s.queued = true;
-    this.quick.set(user.id, { id: user.id, rating: r.rating, rd: r.rd, lastAt: r.lastAt, show: r.show, rated, since: Date.now(), ref: s });
+    this.quick.set(user.id, { id: user.id, rating: r.rating, rd: r.rd, lastAt: r.lastAt, show: r.show, rated, since: Date.now(), fill: fillPlan(Math.random, this.opts.quickFillMs), ref: s });
     this.tellQueue(true);
     void this.matchQuick();
   }
 
-  // Everyone waiting hears how many are in the queue (only when it changes).
-  private tellQueue(force = false): void {
+  // Everyone waiting hears how many are in the queue and how full their table looks (only when it changes).
+  private tellQueue(force = false, now = Date.now()): void {
     const waiting = this.quick.size;
-    for (const w of this.quick.values()) {
-      if (!force && this.quickCounts.get(w.ref) === waiting) continue;
-      this.quickCounts.set(w.ref, waiting);
-      w.ref.send({ t: 'quick', waiting, since: w.since });
+    const queue = [...this.quick.values()];
+    for (const w of queue) {
+      const count = seatsShown(w, queue, now);
+      const key = waiting * 10 + count;
+      if (!force && this.quickCounts.get(w.ref) === key) continue;
+      this.quickCounts.set(w.ref, key);
+      w.ref.send({ t: 'quick', waiting, count, since: w.since });
     }
   }
 
@@ -539,7 +542,7 @@ export class GameServer {
           for (const w of group) if (w.ref.ws.readyState === 1) { w.ref.queued = false; this.reject(w.ref, 1013, 'moving', 'Could not make the table. Reconnecting…'); }
         });
       }
-      this.tellQueue();
+      this.tellQueue(false, now);
     } finally { this.matching = false; }
   }
 
@@ -572,7 +575,7 @@ export class GameServer {
       const s = x.w.ref;
       s.queued = false;
       if (s.ws.readyState !== 1) return;
-      s.send({ t: 'quick', room: code });
+      s.send({ t: 'quick', room: code, count: 4 });
       s.room = room;
       s.seat = seat;
       room.attach(seat, s, s.user!.name);
@@ -651,7 +654,8 @@ export class GameServer {
     // House players have no account: the game keeps the names they played under, for everyone's game history.
     const house = spec.seats.map(s => !s.user && s.name && houseRating(s.name) !== undefined ? s.name : null);
     const game: GameSpec = {
-      kind: spec.kind, roomCode: spec.kind === 'tournament' ? null : spec.id, rules: { ...spec.rules, ...(house.some(Boolean) ? { house } : {}) }, hostId: accountId(spec.host),
+      // Only friend rooms keep their code on the game: tournament and quick match codes are not six characters.
+      kind: spec.kind, roomCode: spec.kind === 'tournament' || spec.kind === 'quick' ? null : spec.id, rules: { ...spec.rules, ...(house.some(Boolean) ? { house } : {}) }, hostId: accountId(spec.host),
       // A guest on a pass has no account to record the game against: the seat is stored as a person with no profile.
       seats: spec.seats.map(s => ({ userId: accountId(s.user), botLevel: s.user ? null : botLevelForDb(s.skill ?? MEDIUM) })),
       tournamentId: spec.tournament?.id ?? null, round: spec.tournament?.round ?? null, tableNo: spec.tournament?.tableNo ?? null,
