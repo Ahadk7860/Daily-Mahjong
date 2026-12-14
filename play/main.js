@@ -23,6 +23,10 @@ const SERVER = params.get('server') || window.MAHJONG8_CONFIG?.gameServer || doc
 // With no game server, a room with friends runs in its host's browser and the others reach it through a relay
 // (see relay.js and host.js). ?relay=local keeps the relay inside this browser, for development and tests.
 const PEER = !SERVER;
+// /play/?quick: Play online. The game server seats this player with others near their rating (see quick.ts);
+// the page says hello to the queue, then to the table it is given. With no game server it makes a room instead.
+const QUICK = params.has('quick') && !PEER && !ROOM;
+if (QUICK) ROOM = 'QUICK';
 const RELAY_LOCAL = params.get('relay') === 'local';
 const WS_URL = SERVER || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
 const API_URL = WS_URL.replace(/^ws/, 'http').replace(/\/ws\/?$/, '');
@@ -974,6 +978,35 @@ function loadSolo() {
 addEventListener('pagehide', saveSolo);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveSolo(); });
 
+// Quick match: "Finding players…" over the table while the queue looks for a seat, with a clock and a way out.
+const quickWait = {
+  box: null, since: Date.now(), timer: 0,
+  show(msg) {
+    if (msg.since) this.since = Math.min(this.since, msg.since);
+    if (!this.box) {
+      const clock = document.createElement('b');
+      const note = document.createElement('p');
+      const cancel = document.createElement('a');
+      cancel.href = '/lobby/'; cancel.className = 'quick-cancel'; cancel.textContent = 'Cancel';
+      const spin = document.createElement('i'); spin.setAttribute('aria-hidden', 'true');
+      const title = document.createElement('h2'); title.textContent = 'Finding players';
+      this.box = document.createElement('div');
+      this.box.className = 'quick-wait'; this.box.setAttribute('role', 'status');
+      this.box.append(spin, title, clock, note, cancel);
+      document.body.append(this.box);
+      const tick = () => {
+        const s = Math.max(0, Math.floor((Date.now() - this.since) / 1000));
+        clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        note.textContent = s < 15 ? 'Looking for players near your rating.' : 'Almost there. Your table is being set.';
+      };
+      tick();
+      this.timer = setInterval(tick, 1000);
+    }
+    this.box.hidden = false;
+  },
+  hide() { clearInterval(this.timer); this.box?.remove(); this.box = null; },
+};
+
 function session(resume) {
   ++run;
   pumping = false;
@@ -1005,6 +1038,17 @@ function session(resume) {
       if (msg.t === 'tournament' && !tourSeen) { tourSeen = true; globalThis.cmTrack?.('tournament_joined'); }
       if (msg.t === 'lobby') { chatMode({ free: true, on: msg.room.chat !== false }); lobby?.update(msg.room); return; }
       if (msg.t === 'guest') { guest.token = msg.token; saveGuest(); return; }
+      if (msg.t === 'quick') {
+        if (!msg.room) { quickWait.show(msg); return; }
+        // Seated: from now on this is an ordinary table, and a reconnect goes straight back to it.
+        ROOM = msg.room;
+        net.moveTo(msg.room);
+        history.replaceState(null, '', roomLink(msg.room));
+        quickWait.hide();
+        chatMode({ free: false, on: true });
+        globalThis.cmTrack?.('quick_seated', { waited: Math.round((Date.now() - quickWait.since) / 1000) });
+        return;
+      }
       // A guest pass the server no longer honours: the next try arrives as a new guest.
       if (msg.t === 'error' && msg.code === 'bad_token' && guest.token && guestMode()) { guest.token = ''; saveGuest(); return; }
       if (msg.t === 'tournament') { chatMode({ free: false, on: true }); (tournament ??= lobbyModule.createTournamentUI()).update(msg.tour); return; }
@@ -1247,7 +1291,7 @@ if (!ROOM) {
   $('friends').hidden = $('friends2').hidden = false;
   $('friends').onclick = $('friends2').onclick = () => openRoom();
   // /play/?new: the request leaves now, while the table art is still loading.
-  if (params.has('new')) makeRoom().catch(() => {});
+  if (params.has('new') || params.has('quick')) makeRoom().catch(() => {});
 }
 
 function openStart() {
@@ -1283,9 +1327,10 @@ function openStart() {
     refresh();
     loaded();
     if (!is3d) prefetch3d();
-    if (ROOM && !AUTO) playChoice(needsAccount() ? 'tournament' : 'join');
+    if (ROOM && !AUTO) playChoice(QUICK ? 'online' : needsAccount() ? 'tournament' : 'join');
+    if (QUICK) quickWait.show({});
     if (AUTO || ROOM || params.has('seed')) session();
-    else if (params.has('new')) { openStart(); await openRoom(); }
+    else if (params.has('new') || params.has('quick')) { openStart(); await openRoom(); }
     else if (loadSolo()) { playChoice('bots', { resumed: true }); session(loadSolo()); }
     else openStart();
   } catch (e) { loaded(); fail(e); }
