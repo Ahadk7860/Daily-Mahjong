@@ -1,9 +1,7 @@
-// Tonight's Nightly 7 at the top of the Play page (it used to be the first thing on Home).
+// Tonight's Nightly 7: the big hero at the top of the Play page, over the table picture.
 // Visitors see the schedule; a signed-in player also sees whether they are in, and last night's place.
 import { tonight, ordinal, calendarFile } from '/lib/tonight-model.js';
-
-const ART = '/assets/home/nightly-table-720.26e44d1b.webp';
-const ART_WIDE = '/assets/home/nightly-table-1280.bdad5fc7.webp';
+import { heroCopy } from '/lobby/hero-copy.js';
 
 function make(tag, attrs = {}, ...kids) {
   const n = document.createElement(tag);
@@ -12,34 +10,47 @@ function make(tag, attrs = {}, ...kids) {
   return n;
 }
 
-/** Draws the card into `node` and keeps it current. Returns { update, setEntries }. */
+/** Draws the hero copy into `node` and keeps it current. Returns { update, setEntries }. */
 export function mountTonightCard(node) {
   if (!node) return null;
+  const stage = node.closest('.lobby-stage');
   let entries = [];
   const label = make('p', { class: 'eyebrow' });
   const title = make('h2');
-  const detail = make('p');
-  const when = make('p', { class: 'lobby-tonight-when' });
-  const last = make('p', { class: 'lobby-tonight-last' });
+  const when = make('p', { class: 'lobby-hero-when' });
+  const note = make('p', { class: 'lobby-hero-last' });
+  const last = make('p', { class: 'lobby-hero-last' });
+  const chips = make('div', { class: 'lobby-hero-chips' });
   const main = make('a', { class: 'button button-jade' });
-  const calendar = make('a', { class: 'text-link', download: 'nightly-7.ics' }, 'Add to calendar');
-  const rules = make('a', { class: 'text-link', href: '/tournaments/' }, 'See the field and rules');
+  const calendar = make('a', { download: 'nightly-7.ics' }, 'Add to calendar');
+  const rules = make('a', { href: '/tournaments/' }, 'Field and rules');
   node.replaceChildren(
-    make('img', { src: ART, srcset: `${ART} 720w, ${ART_WIDE} 1280w`, sizes: '(min-width: 900px) 360px, 100vw',
-      alt: '', width: '720', height: '403', decoding: 'async', fetchpriority: 'low' }),
-    make('div', {}, label, title, detail, when, last),
-    make('div', { class: 'lobby-tonight-actions' }, main, calendar, rules));
-  node.setAttribute('aria-label', 'Tonight’s tournament');
+    make('div', {}, label, title, when, note, last, chips),
+    make('div', { class: 'lobby-hero-act' }, main, make('div', { class: 'lobby-hero-links' }, calendar, rules)));
   node.setAttribute('aria-live', 'polite');
 
   let fileFor = 0;
+  let chipsFor = '';
   function update() {
-    // The Nightly 7 is Hong Kong rules: the card hides while American is picked.
-    node.hidden = document.documentElement.dataset.game === 'american';
+    // The Nightly 7 is Hong Kong rules: on American the page shows its own hero copy instead.
+    const american = document.documentElement.dataset.game === 'american';
     let t;
     try { t = tonight({ now: new Date(), entries }); } catch { node.hidden = true; return; }
-    node.dataset.state = t.state;
-    label.textContent = t.label; title.textContent = t.title; detail.textContent = t.detail; when.textContent = t.when;
+    node.hidden = american;
+    if (stage) stage.dataset.state = american ? '' : t.state;
+    const copy = heroCopy(t);
+    label.textContent = copy.eyebrow;
+    title.textContent = copy.title;
+    const m = /^(Starts in |Ends in )(.+)$/.exec(copy.first);
+    if (m) when.replaceChildren(m[1], make('b', { class: 'count' }, m[2]), ` · ${t.when}`);
+    else when.textContent = `${copy.first} · ${t.when}`;
+    note.textContent = copy.note;
+    note.hidden = !copy.note;
+    if (chipsFor !== copy.chips.join()) {
+      chipsFor = copy.chips.join();
+      chips.replaceChildren(...copy.chips.map((c) => make('span', { class: 'chip' }, c)));
+    }
+    chips.hidden = !copy.chips.length;
     main.hidden = !t.action;
     if (t.action) { main.textContent = t.action.text; main.href = t.action.href; }
     calendar.hidden = t.state === 'live';

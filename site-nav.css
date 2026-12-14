@@ -177,3 +177,8 @@ html.has-rail .site-rail{width:64px;padding-inline:8px;align-items:center}
 .avatar{aspect-ratio:1/1;object-fit:cover;border-radius:22%;background:#13251c;flex:none}
 .avatar.avatar-tile{object-fit:contain;padding:0;background:radial-gradient(circle at 50% 40%,#24432f,#0e1b15 75%)}
 .avatar.avatar-bot{background:none;object-fit:contain;border-radius:0;padding:0}
+
+/* The visitors' language menu in the rail: full width, the list opens upward. */
+.rail-lang .lang-menu{display:block;width:100%}
+.rail-lang .lang-menu summary{width:100%}
+.rail-lang .lang-menu-list{top:auto;bottom:calc(100% + 6px);left:0;right:auto;width:max(100%,180px)}

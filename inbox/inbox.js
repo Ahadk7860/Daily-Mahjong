@@ -60,11 +60,31 @@ function render() {
     return;
   }
   const open = letters.filter((m) => mailView(m).actions.some((a) => a.kind)).length;
+  const counts = Object.fromEntries(FILTERS.map(([id]) => [id, letters.filter((m) => inFilter(m, id)).length]));
+  if (!counts[filter]) filter = 'all';
+  const shownLetters = letters.filter((m) => inFilter(m, filter));
+  const chips = el('div', { class: 'mail-chips', role: 'group', 'aria-label': 'Show' },
+    FILTERS.filter(([id]) => id === 'all' || counts[id]).map(([id, text]) => {
+      const b = el('button', { type: 'button', 'aria-pressed': String(id === filter) }, text, el('b', {}, String(counts[id])));
+      b.addEventListener('click', () => { filter = id; render(); });
+      return b;
+    }));
   root.replaceChildren(
     el('div', { class: 'mail-head' },
       el('p', { class: 'empty-note' }, open ? `${open} waiting for your answer.` : 'You are all caught up.'),
       el('a', { class: 'text-link', href: '/friends/' }, 'Friends')),
-    status, el('ol', { class: 'mail' }, letters.map(letter)));
+    chips, status, el('ol', { class: 'mail' }, shownLetters.map(letter)));
+}
+
+// Filter chips: All, Requests, Invites, From the house (events, results, notes).
+const FILTERS = [['all', 'All'], ['requests', 'Requests'], ['invites', 'Invites'], ['house', 'From the house']];
+let filter = 'all';
+function inFilter(m, id) {
+  if (id === 'all') return true;
+  const tag = mailView(m).tag;
+  if (id === 'requests') return tag === 'Friends';
+  if (id === 'invites') return tag === 'Invite';
+  return tag !== 'Friends' && tag !== 'Invite';
 }
 
 // Returns true when the letters differ from what is on screen.

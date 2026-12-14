@@ -8,13 +8,14 @@ import { avatarImg } from '/account/avatar.js';
 import { resolveConfig } from '/lib/account/config.js';
 import { friendMessage, requestOutcome } from '/friends/model.js';
 import { wantedName, profileLink, sinceText, relation, statTiles, TABS, wantedTab, tabHref, statGroups, headerCounts,
-  showcaseCards, cleanShowcase, VISIBILITY } from '/profile/model.js';
+  showcaseCards, cleanShowcase } from '/profile/model.js';
 import { deriveStats, fromProfileGames } from '/lib/account/stats.js';
 import { readCache, writeCache, savedUserId } from '/account/page-cache.js';
 import { gameHistory, nightsInARow, recentResults, weekOfNights, ordinal } from '/lib/tonight-model.js';
 import { historyTable, historyRow, historyEmpty } from '/account/game-history.js';
 import { artIcon } from '/lib/icons.js';
 import { HOUSE_RATINGS, HOUSE_PICTURES } from '/lib/tournaments/house-names.js';
+import { awards as allAwards } from '/profile/model.js';
 
 const root = document.querySelector('#profile-root');
 const wanted = wantedName(location.search);
@@ -179,16 +180,63 @@ function render() {
   drawn = drawnKey();
   document.title = `${player.displayName} — Cloud Mahjong`;
   status = el('p', { class: 'acct-status', role: 'status' });
-  const card = el('section', { class: 'acct-card profile-card' },
-    avatarImg(player.avatar, { size: 120, user: player.id }),
-    el('div', { class: 'profile-id' }, el('h1', {}, player.displayName), el('p', {}, sinceText(player.createdAt)),
-      viewer === player.id && stats ? el('ul', { class: 'profile-counts' },
-        headerCounts(stats).map((c) => el('li', {}, el('b', {}, c.value), ' ', el('span', {}, c.label)))) : null),
-    el('div', { class: 'profile-actions' }, actions(), status));
+  const own = viewer === player.id;
+  const figures = own ? stats : theirStats;
+  const meds = figures ? medallions(player.showcase ?? cleanShowcase(), figures) : null;
+  const card = el('section', { class: 'profile-card pf-banner', 'aria-label': 'Player' },
+    el('div', { class: 'pf-av' }, avatarImg(player.avatar, { size: 120, user: player.id })),
+    el('div', { class: 'profile-id' },
+      el('div', { class: 'pf-name' }, el('h1', {}, player.displayName), ratingPill()),
+      el('p', {}, sinceText(player.createdAt)),
+      own && stats ? el('ul', { class: 'profile-counts' },
+        headerCounts(stats).map((c) => el('li', {}, el('b', {}, c.value), ' ', el('span', {}, c.label)))) : null,
+      el('div', { class: 'profile-actions' }, actions(), status)),
+    meds ? el('div', { class: 'pf-meds-wrap' }, meds,
+      own ? el('a', { class: 'pf-edit', href: '/account/#showcase' }, 'Edit showcase') : null) : null);
   if (viewer !== player.id) return root.replaceChildren(card, ...theirSections());
   root.replaceChildren(card, tabBar(), el('div', { class: 'profile-panel', id: 'profile-panel', role: 'tabpanel',
     'aria-labelledby': `tab-${tab}`, tabindex: '-1' }, panel()));
   if (tab !== 'stats') loadGames();
+}
+
+// The rating: a small pill beside the name with a mini tile for the game (東 Hong Kong, a joker for
+// American). "?" while provisional. Nothing when the player hides it or has no rated matches.
+const VARIANT_TILE = { hk: ['東', ''], american: ['J', ' joker'] };
+function ratingPill() {
+  if (!Array.isArray(ratings) || !ratings.length) return null;
+  const r = ratings.find((x) => x.variant === 'hk') ?? ratings[0];
+  if (r.shown === false && viewer !== player.id) return null;
+  const [face, cls] = VARIANT_TILE[r.variant] ?? VARIANT_TILE.hk;
+  const name = VARIANT_NAME[r.variant] ?? r.variant;
+  const matches = r.matches != null ? ` · ${r.matches} rated match${r.matches === 1 ? '' : 'es'}` : '';
+  return el('span', { class: `rpill${r.provisional ? ' is-provisional' : ''}`,
+    title: `${name} rating${matches}${r.provisional ? ' · provisional, settles after a few more rated matches' : ''}${r.shown === false ? ' · hidden from others' : ''}` },
+    el('span', { class: `mini-tile${cls}`, 'aria-hidden': 'true' }, face),
+    el('span', { class: 'visually-hidden' }, `${name} rating `),
+    `${Number(r.rating).toLocaleString('en-US')}${r.provisional ? '?' : ''}`);
+}
+
+// The showcase as three medallions on the banner: an icon, the big number, what it is.
+const SHOWCASE_ICON = { best_hand: 'tiles', best_streak: 'streak', hands_won: 'results', hands_played: 'online',
+  self_draw_rate: 'bots', average_faan: 'learn', awards: 'tournaments', member_since: 'calendar' };
+function medallions(ids, figures) {
+  const cards = showcaseCards(ids, figures, { createdAt: player.createdAt });
+  if (!cards.length) return null;
+  return el('ul', { class: 'pf-meds', 'aria-label': 'Showcase' }, cards.map((c) => el('li', { class: `med showcase-${c.id}` },
+    artIcon(SHOWCASE_ICON[c.id] ?? 'results', 46), el('b', {}, c.value), el('small', {}, c.label))));
+}
+
+// Awards as badges. Your own page also shows the ones still to earn, dimmed, with how to get them.
+function awardsSection(figures, { own }) {
+  if (!figures) return null;
+  const list = allAwards(figures).filter((a) => own || a.earned);
+  if (!list.length) return null;
+  const earned = list.filter((a) => a.earned).length;
+  return el('section', { class: 'acct-card pf-awards', 'aria-labelledby': 'card-awards' },
+    el('div', { class: 'sec-h' }, el('h2', { id: 'card-awards' }, 'Awards'),
+      own ? el('span', { class: 'pf-count' }, `${earned} of ${list.length}`) : null),
+    el('ul', { class: 'badges' }, list.map((a) => el('li', { class: `bdg${a.earned ? '' : ' lock'}`, title: a.earned ? a.how : `To earn: ${a.how}` },
+      el('span', { 'aria-hidden': 'true' }, a.earned ? '★' : '?'), a.name, a.earned ? null : el('span', { class: 'visually-hidden' }, ' (not earned yet)')))));
 }
 
 // The tabs: buttons that swap the panel in place and keep the address in step, so a reload or a
@@ -223,33 +271,12 @@ function panel() {
 const tiles = (list) => el('ul', { class: 'stat-tiles' }, list.map((t) => el('li', {},
   el('b', {}, t.value), el('span', {}, t.label), t.note ? el('small', {}, t.note) : null)));
 
-// The showcase: up to three things the player picked, drawn big, the way a social profile pins
-// its best posts. Everyone sees the same cards, unless the player hides their figures.
-function showcaseSection(ids, figures, { own = false } = {}) {
-  const cards = showcaseCards(ids, figures, { createdAt: player.createdAt });
-  if (!cards.length && !own) return null;
-  const vis = VISIBILITY.find((v) => v.id === (player.statsVisibility ?? 'everyone'))?.label ?? 'Everyone';
-  return el('section', { class: 'acct-card showcase', 'aria-labelledby': 'card-showcase' },
-    el('div', { class: 'history-head' }, artIcon('tournaments', 44, 'history-head-icon'),
-      el('h2', { id: 'card-showcase' }, 'Showcase'),
-      own ? el('a', { class: 'text-link', href: '/account/#showcase' }, 'Edit showcase') : null),
-    own ? el('p', { class: 'acct-card-note' }, `What other players see first. Who can see it: ${vis}.`) : null,
-    cards.length ? el('ul', { class: 'showcase-cards' }, cards.map((c) => el('li', { class: `showcase-card showcase-${c.id}` },
-      el('span', { class: 'showcase-label' }, c.label), el('b', {}, c.value),
-      c.awards ? el('span', { class: 'showcase-awards' }, c.awards.length
-        ? c.awards.map((a) => el('span', { class: 'award-chip', title: a.how }, a.name)) : 'None yet')
-        : el('small', {}, c.note))))
-      : el('p', { class: 'acct-card-note' }, 'Nothing picked yet.'));
-}
-
 function theirSections() {
   const name = player.displayName;
   const out = [];
   if (theirStats === undefined) out.push(el('section', { class: 'acct-card' }, el('p', { class: 'acct-card-note' }, 'Loading…')));
-  else if (theirStats) { const sc = showcaseSection(player.showcase, theirStats); if (sc) out.push(sc); }
+  else if (theirStats) { const aw = awardsSection(theirStats, { own: false }); if (aw) out.push(aw); }
   else out.push(el('section', { class: 'acct-card' }, el('p', { class: 'acct-card-note' }, `${name} keeps their figures private.`)));
-  const rs = ratingSection({ own: false });
-  if (rs) out.splice(0, 0, rs);
   if (theirGames === undefined) return out;
   if (theirGames && theirGames.length) {
     const body = el('div', { class: 'history-body' }, historyTable(theirGames[0]?.ready ? theirGames : gameHistory(theirGames)));
@@ -262,28 +289,8 @@ function theirSections() {
   return out;
 }
 
-// Rating, one line per game type: the number (with "?" while provisional), rated matches, and the change
-// over the last ten. Hidden when the player hides it; you always see your own, with who can see it.
+// Game names for the rating pill's tooltip.
 const VARIANT_NAME = { hk: 'Hong Kong', american: 'American' };
-function ratingSection({ own }) {
-  if (!Array.isArray(ratings)) return null;
-  if (!ratings.length && !own) return null;
-  const shown = ratings[0]?.shown ?? player.showRating ?? true;
-  return el('section', { class: 'acct-card profile-rating', 'aria-labelledby': 'card-rating' },
-    el('div', { class: 'history-head' }, artIcon('results', 44, 'history-head-icon'), el('h2', { id: 'card-rating' }, 'Rating'),
-      own ? el('a', { class: 'text-link', href: '/account/#rating' }, shown ? 'Shown to others' : 'Hidden from others') : null),
-    ratings.length
-      ? el('ul', { class: 'rating-list' }, ratings.map((r) => {
-          const recent = Array.isArray(r.recent) ? r.recent : [];
-          const change = recent.length > 1 ? recent[recent.length - 1].after - recent[0].after : 0;
-          return el('li', {},
-            el('span', { class: 'rating-variant' }, VARIANT_NAME[r.variant] ?? r.variant),
-            el('b', { title: r.provisional ? 'Provisional: settles after a few more rated matches' : null }, `${Number(r.rating).toLocaleString('en-US')}${r.provisional ? '?' : ''}`),
-            el('small', {}, `${r.matches} rated ${r.matches === 1 ? 'match' : 'matches'}${change ? ` · ${change > 0 ? '+' : ''}${change} lately` : ''}`));
-        }))
-      : el('p', { class: 'acct-card-note' }, 'Play a Nightly 7 match to get your rating. It settles after about five matches.'));
-}
-
 // The Nightly 7 streak and your last results (these used to be on Home).
 function nightlySection() {
   if (!entries) return null;
@@ -309,14 +316,12 @@ function nightlySection() {
 
 function overviewPanel() {
   return [
-    ratingSection({ own: true }),
-    showcaseSection(player.showcase ?? cleanShowcase(), stats, { own: true }),
     nightlySection(),
     el('section', { class: 'acct-card', 'aria-labelledby': 'card-stats' },
-      el('div', { class: 'history-head' }, artIcon('results', 44, 'history-head-icon'), el('h2', { id: 'card-stats' }, 'Your figures'),
-        el('button', { class: 'text-link', type: 'button', onclick: () => pick('stats') }, 'All stats')),
+      el('div', { class: 'history-head' }, artIcon('results', 44, 'history-head-icon'), el('h2', { id: 'card-stats' }, 'Your figures')),
       el('p', { class: 'acct-card-note' }, 'Only you can see these.'),
       stats ? tiles(statTiles(stats)) : el('p', { class: 'acct-card-note' }, 'Loading your figures…')),
+    awardsSection(stats, { own: true }),
     gamesSection({ limit: 5 }),
   ];
 }
@@ -340,8 +345,7 @@ function gamesSection({ limit }) {
   gamesBody = el('div', { class: 'history-body', 'data-limit': full ? 'all' : String(limit) });
   moreButton = full ? el('button', { class: 'button button-outline', type: 'button', onclick: () => loadGames(true) }, 'Show more games') : null;
   const head = el('div', { class: 'history-head' }, artIcon('tiles', 44, 'history-head-icon'),
-    el('h2', { id: 'card-games' }, full ? 'All your games' : 'Recent games'),
-    full ? null : el('button', { class: 'text-link', type: 'button', onclick: () => pick('games') }, 'View all games'));
+    el('h2', { id: 'card-games' }, full ? 'All your games' : 'Recent games'));
   const section = el('section', { class: 'history profile-history', 'aria-labelledby': 'card-games' },
     head, gamesBody, full ? el('div', { class: 'history-more' }, moreButton) : null);
   drawGames();

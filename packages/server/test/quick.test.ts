@@ -79,20 +79,28 @@ test('four players in the queue get one rated table and play it out', async () =
   await server.drain();
 });
 
-test('a player alone gets house players near their rating after the wait, and a guest is not rated', async () => {
+test('a player alone gets three house players near their rating after the wait', async () => {
   const { server, backend, url } = await boot({ quickTickMs: 20, quickFillMs: 400 });
   const ann = new Player(url, 'QUICK', users[0]).connect();
-  const guest = new Player(url, 'QUICK', { id: 'x', name: 'Visitor', guest: true } as User);
-  guest.pass = '';
-  guest.connect();
-  await until('both are seated', () => ann.quick?.room && guest.quick?.room);
-  assert.equal(ann.quick!.room, guest.quick!.room, 'the two waiting share a table');
-  await until('the match to finish', () => ann.over && guest.over, 60000);
+  await until('ann is seated', () => ann.quick?.room);
+  await until('the match to finish', () => ann.over, 60000);
   const seats = ann.over!.map(s => s.name);
-  assert.equal(seats.filter(n => HOUSE_PLAYERS.some(h => h.name === n)).length, 2, 'two house players by name');
+  assert.equal(seats.filter(n => HOUSE_PLAYERS.some(h => h.name === n)).length, 3, 'three house players by name');
   assert.ok(!seats.some(n => /bot/i.test(n)), 'nobody is called a bot');
   await until('ratings saved', () => backend.ratings.size === 1);
   assert.ok(backend.ratings.has('hk:ann'));
+  await server.drain();
+});
+
+test('a visitor with no account cannot join Play online: they are asked to sign in', async () => {
+  const { server, url } = await boot({ quickTickMs: 20, quickFillMs: 400 });
+  const guest = new Player(url, 'QUICK', { id: 'x', name: 'Visitor', guest: true } as User);
+  guest.pass = '';
+  guest.connect();
+  await until('the visitor is turned away', () => guest.closed);
+  assert.equal(guest.closed!.code, 4403);
+  assert.equal(guest.errors[0]?.code, 'account_needed');
+  assert.equal(guest.quick, null, 'never queued');
   await server.drain();
 });
 

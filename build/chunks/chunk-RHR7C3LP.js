@@ -1,0 +1,1 @@
+function n(e=new Date){return e.getMonth()===11?"christmas":null}function o(e=new Date){let t=n(e);return t?document.documentElement.dataset.season=t:delete document.documentElement.dataset.season,t}export{o as a};
