@@ -1,7 +1,7 @@
 /* The crossed-tiles menu button, the side panel and the status line (site-nav.js). */
 
 /* ---- Status line: when tonight's tournament is. Dark, so green stays for buttons. ---- */
-.status-line{position:relative;z-index:5;background:#0b1c13;border-block:1px solid #9fd5af24;color:#cfdccf;text-align:center;padding:9px 20px;font-size:14px;line-height:1.5;min-height:40px}
+.status-line{position:relative;z-index:5;background:#1b2b23;border-block:1px solid #cfe8d633;color:#cfdccf;text-align:center;padding:9px 20px;font-size:14px;line-height:1.5;min-height:40px}
 .status-line p{margin:0}
 .status-line a{display:inline-block;padding:2px 4px}
 .status-line a:hover{color:#f1ebd8}
@@ -28,34 +28,35 @@
 .site-menu-panel{position:absolute;inset:0 auto 0 0;width:min(88vw,360px);display:flex;flex-direction:column;background:#091713;border-right:1px solid #9fd5af30;transform:translateX(-102%);transition:transform .32s cubic-bezier(.22,.8,.24,1);will-change:transform;overflow:hidden}
 .site-menu.is-open .site-menu-panel{transform:none}
 html.menu-open{overflow:hidden}
-.site-menu-top{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:var(--menu-y,12px) 18px 12px 70px;border-bottom:1px solid #9fd5af1f;flex:none}
+.site-menu-top{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:var(--menu-y,12px) 18px 12px 70px;border-bottom:1px solid #cfe8d62b;flex:none}
 .site-menu-brand{display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:16px;min-height:44px}
 .site-menu-brand img{width:28px;height:37px;object-fit:contain}
 .site-menu-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px 14px 20px}
-.site-menu-event{background:#0b2b20;border:1px solid #9fd5af33;border-radius:12px;padding:16px 16px 18px;margin-bottom:14px}
+.site-menu-event{background:#0b2b20;border:1px solid #cfe8d647;border-radius:12px;padding:16px 16px 18px;margin-bottom:14px}
 .site-menu-eyebrow{font-size:11px;font-weight:600;letter-spacing:2px;color:#87dca8;margin:0 0 6px}
 .site-menu-event-text{margin:0 0 14px;line-height:1.45}
 .site-menu-event-text b{display:block;font-size:16px}
-.site-menu-event-text span{display:block;font-size:14px;color:#a9bbab}
+.site-menu-event-text span{display:block;font-size:14px;color:#c5d1c6}
 .site-menu-event .button{width:100%;min-height:48px}
 .site-menu .button:hover{transform:none}
 .site-menu-rows{list-style:none;margin:0;padding:0}
-.site-menu-rows a{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;min-height:56px;padding:11px 12px;border-radius:10px;border-bottom:1px solid #9fd5af14}
+.site-menu-rows a{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:0 12px;min-height:56px;padding:11px 12px;border-radius:10px;border-bottom:1px solid #9fd5af14}
 .site-menu-rows li:last-child a{border-bottom:0}
-.site-menu-rows a:hover,.site-menu-account:hover{background:#12291c}
+.site-menu-rows a:hover,.site-menu-account:hover{background:#253a2f}
 .site-menu-rows a:focus-visible,.site-menu-account:focus-visible{outline:3px solid #4BE653;outline-offset:-3px}
 .site-menu-rows b{font-size:17px;font-weight:600}
-.site-menu-rows span{grid-column:2;color:#7d9a82;font-size:22px}
+.site-menu-rows a>span:not(.rail-icon){grid-column:3;color:#9fb5a3;font-size:22px}
 .site-menu-rows a[aria-current=page] b{color:#4BE653}
-.site-menu-foot{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom));border-top:1px solid #9fd5af1f;background:#06110e}
+.site-menu-rows .rail-icon{display:grid;place-items:center;width:30px;height:30px}.site-menu-rows .rail-icon img{width:30px;height:30px;object-fit:contain;filter:drop-shadow(0 2px 3px #0007)}
+.site-menu-foot{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom));border-top:1px solid #cfe8d62b;background:#06110e}
 .site-menu-foot .button{min-height:48px;width:100%;padding-inline:12px}
 .button-ivory{background:#F3EEDC;color:#14291E;border-color:#F3EEDC}
 .button-ivory:hover{background:#fff}
 .site-menu-account{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;min-height:56px;padding:6px 10px;border-radius:10px}
 .site-menu-account img{height:44px;width:auto}
 .site-menu-account b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.site-menu-account small{display:block;font-size:13px;color:#93a897}
-.site-menu-account>span:last-child{color:#7d9a82;font-size:22px}
+.site-menu-account small{display:block;font-size:13px;color:#b9c7bb}
+.site-menu-account>span:last-child{color:#9fb5a3;font-size:22px}
 .site-menu-account>span:nth-child(2){min-width:0}
 
 /* Below 900 px the header is the logo and the button; the links live in the panel. */
@@ -78,9 +79,10 @@ html.signed-in .site-header:has(.lang-header)>.brand{margin-left:0}
 .site-header .menu-toggle{display:block;position:absolute;left:calc(4% - 8px);top:50%;margin-top:-22px}
 .site-header>.brand{margin-left:52px}
 .site-menu-panel{width:380px}
+.account-nav .mail-link{align-self:center}
 }
 @media(min-width:900px) and (max-width:1100px){body:not(.home) .site-header .menu-toggle{left:24px}}
-.site-menu-lang{margin-top:18px;padding:14px 4px 4px;border-top:1px solid #9fd5af1f}
+.site-menu-lang{margin-top:18px;padding:14px 4px 4px;border-top:1px solid #cfe8d62b}
 .site-footer .lang-switch{flex-basis:100%;width:max-content;max-width:100%}
 @media(max-width:760px){.status-line{font-size:13px;padding:8px 14px}.status-line u{display:none}}
 @media(prefers-reduced-motion:reduce){.menu-toggle i,.site-menu,.site-menu-panel{transition:none}}
@@ -90,8 +92,88 @@ html.signed-in .site-header:has(.lang-header)>.brand{margin-left:0}
 .mail-link:hover{background:#f1ebd810}
 .mail-link:focus-visible{outline:3px solid #4BE653;outline-offset:2px}
 .mail-link svg{width:24px;height:24px}
-.mail-link b{position:absolute;top:3px;right:1px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#F3EEDC;color:#14291E;font:700 11px/18px Arial,Helvetica,sans-serif;text-align:center}
+.mail-link b{position:absolute;top:3px;right:1px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#F3EEDC;color:#14291E;font:700 11px/18px var(--font-ui,Arial,Helvetica,sans-serif);text-align:center}
 .mail-link b:empty{display:none}
 html.signed-in .mail-link{display:grid}
-.site-menu-rows i{font-style:normal;display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#F3EEDC;color:#14291E;font:700 12px/1 Arial,Helvetica,sans-serif;margin-left:8px;vertical-align:2px}
+.site-menu-rows i{font-style:normal;display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#F3EEDC;color:#14291E;font:700 12px/1 var(--font-ui,Arial,Helvetica,sans-serif);margin-left:8px;vertical-align:2px}
 .site-menu-rows i:empty{display:none}
+
+/* ---- The side rail (site-nav.js) ----
+   170 px with labels from 1280 px, 56 px icons only from 900 to 1279 px. Phones keep the header. */
+.site-rail{display:none}
+@media(min-width:900px){
+/* No has-rail class needed: the page makes room and hides the header from the first paint, and a
+   plain strip holds the rail's place until site-nav.js draws it, so nothing jumps between pages. */
+body:has(.site-header){padding-left:170px}
+body:has(.site-header) .site-header,body:has(.site-header) .status-line{display:none}
+body:has(.site-header):before{content:'';position:fixed;z-index:19;inset:0 auto 0 0;width:170px;background:#0e1b15;border-right:1px solid #cfe8d62b}
+html.has-rail .site-rail{position:fixed;z-index:20;inset:0 auto 0 0;width:170px;display:flex;flex-direction:column;gap:6px;padding:14px 10px calc(12px + env(safe-area-inset-bottom));background:#0e1b15;border-right:1px solid #cfe8d62b;font-family:var(--font-ui,Arial,Helvetica,sans-serif)}
+.rail-brand{display:flex;align-items:center;gap:10px;padding:6px 8px 14px;font-weight:700;font-size:15px;line-height:1.2}
+.rail-brand img{width:30px;height:auto;flex:none}
+.rail-rows{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.rail-rows a,.rail-tonight,.rail-me{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 10px;border-radius:10px;font-size:15px;font-weight:600;color:#e6e9dd}
+.rail-rows a:hover,.rail-tonight:hover,.rail-me:hover,.rail-tool:hover{background:#253a2f}
+.rail-rows a[aria-current=page]{background:#253a2f;color:#4BE653}
+.rail-has-fly{position:relative}
+.rail-fly{display:none;position:absolute;z-index:30;left:100%;top:-8px;padding-left:10px}
+.rail-has-fly:hover .rail-fly,.rail-has-fly:focus-within .rail-fly,.rail-has-fly.is-open .rail-fly{display:block}
+.rail-fly ul{list-style:none;margin:0;padding:8px;width:320px;display:grid;gap:2px;background:#1b2b23;border:1px solid #cfe8d633;border-radius:12px;box-shadow:0 18px 50px #000a}
+.rail-fly a{display:flex;align-items:center;gap:14px;min-height:60px;padding:10px 12px;border-radius:10px;color:#f1ebd8}
+.rail-fly a:hover{background:#253a2f}
+.rail-fly a:focus-visible{outline:3px solid #4BE653;outline-offset:-3px}
+.rail-fly img{width:36px;height:36px;flex:none;object-fit:contain;filter:drop-shadow(0 2px 3px #0007)}
+.rail-fly b{display:block;font-size:16px}
+.rail-fly small{display:block;font-size:13px;font-weight:400;color:#b9c7bb;line-height:1.35}
+@media(prefers-reduced-motion:no-preference){.rail-has-fly:hover .rail-fly ul{animation:rail-fly-in .14s ease-out}}
+@keyframes rail-fly-in{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+.rail-rows a:focus-visible,.rail-tonight:focus-visible,.rail-me:focus-visible,.rail-tool:focus-visible{outline:3px solid #4BE653;outline-offset:-3px}
+.rail-icon{display:grid;place-items:center;width:24px;height:24px;flex:none}
+.rail-icon svg{width:24px;height:24px}
+.rail-icon.is-art{width:28px;height:28px}
+.rail-icon.is-art img{width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 2px 3px #0007)}
+.rail-tonight{margin-top:10px;border:1px solid #cfe8d633;align-items:flex-start}
+.rail-tonight i{width:8px;height:8px;margin:7px 8px 0 8px;border-radius:50%;background:#7d9a82;flex:none}
+.rail-tonight.is-live i{background:#4BE653;box-shadow:0 0 10px #4BE653}
+.rail-tonight b{display:block;font-size:14px}
+.rail-tonight small{display:block;font-size:13px;font-weight:400;color:#c5d1c6}
+.rail-foot{margin-top:auto;display:grid;gap:8px}
+.rail-me img{height:34px;width:auto;flex:none}
+.rail-me{min-width:0;overflow:hidden}
+.rail-me .rail-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rail-tools{display:flex;gap:4px;padding:0 4px}
+.rail-tool{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:10px;color:#e6e9dd}
+.rail-tool[aria-current=page]{color:#4BE653;background:#253a2f}
+.rail-count{position:absolute;top:4px;right:3px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#F3EEDC;color:#14291E;font:700 11px/18px var(--font-ui,Arial,Helvetica,sans-serif);text-align:center}
+.rail-foot .button{width:100%;min-height:44px;padding-inline:10px;font-size:15px}
+.rail-lang .lang-switch{width:100%;justify-content:space-between}
+.rail-lang .lang-switch button{min-width:0;flex:1;padding:0 6px}
+.rail-signin{display:none}
+}
+/* Middle widths: icons only. */
+@media(min-width:900px) and (max-width:1279px){
+body:has(.site-header){padding-left:64px}
+body:has(.site-header):before{width:64px}
+html.has-rail .site-rail{width:64px;padding-inline:8px;align-items:center}
+.site-rail .rail-label,.rail-brand span,.rail-tonight span,.rail-lang{display:none}
+.rail-rows>li>a,.rail-me,.rail-tonight{justify-content:center;padding:8px}
+.rail-tonight{border:0;align-items:center}
+.rail-tonight i{margin:0}
+.rail-tools{flex-direction:column;padding:0}
+.rail-foot .button{display:none}
+.rail-signin{display:grid;background:#4BE653;color:#14291E}
+.rail-signin:hover{background:#70F276}
+}
+
+/* Moving between pages: the old page stays on screen until the new one is ready, then the two
+   cross-fade quickly, and the rail (drawn in the same place on both) does not move or fade.
+   Chrome 126+ and Safari 18.2+; other browsers navigate as before. */
+@view-transition{navigation:auto}
+@media(min-width:900px){html.has-rail .site-rail{view-transition-name:site-rail}}
+::view-transition-group(site-rail),::view-transition-old(site-rail),::view-transition-new(site-rail){animation:none}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.12s}
+@media(prefers-reduced-motion:reduce){@view-transition{navigation:none}}
+.site-footer .footer-logo{width:44px;height:44px;flex:none;filter:drop-shadow(0 3px 4px #0008)}
+/* Player pictures: one square with rounded corners everywhere. Tile faces sit centred inside. */
+.avatar{aspect-ratio:1/1;object-fit:cover;border-radius:22%;background:#13251c;flex:none}
+.avatar.avatar-tile{object-fit:contain;padding:0;background:radial-gradient(circle at 50% 40%,#24432f,#0e1b15 75%)}
+.avatar.avatar-bot{background:none;object-fit:contain;border-radius:0;padding:0}

@@ -8,13 +8,13 @@ import { createFriends } from '../../lib/account/friends.js';
 test('usernameFrom reads a name, an @name and a friend link', () => {
   assert.equal(usernameFrom('  Mei-Wong '), 'Mei-Wong');
   assert.equal(usernameFrom('@Mei-Wong'), 'Mei-Wong');
-  assert.equal(usernameFrom('https://mahjong.money/u/Mei-Wong'), 'Mei-Wong');
-  assert.equal(usernameFrom('https://mahjong.money/friends/?add=Mei-Wong&x=1'), 'Mei-Wong');
+  assert.equal(usernameFrom('https://cloudmahjong.com/u/Mei-Wong'), 'Mei-Wong');
+  assert.equal(usernameFrom('https://cloudmahjong.com/friends/?add=Mei-Wong&x=1'), 'Mei-Wong');
   assert.equal(usernameFrom(null), '');
 });
 
 test('friendLink round-trips through usernameFrom', () => {
-  assert.equal(friendLink('Mei-Wong'), 'https://mahjong.money/u/Mei-Wong');
+  assert.equal(friendLink('Mei-Wong'), 'https://cloudmahjong.com/u/Mei-Wong');
   assert.equal(usernameFrom(friendLink('East-7', 'http://localhost:8765')), 'East-7');
 });
 
@@ -91,11 +91,14 @@ import { wantedName, profileLink, sinceText, relation, statTiles } from '../../p
 test('profile: the link names a possible username or nothing', () => {
   assert.equal(wantedName('?u=Mei-Wong'), 'Mei-Wong');
   assert.equal(wantedName('?u=%40Mei-Wong'), 'Mei-Wong');
-  for (const bad of ['', '?u=', '?u=ab', '?u=bad_name', '?u=a--b', '?u=-abc', '?u=%25', '?u=abc*', '?u=' + 'a'.repeat(17)]) {
+  assert.equal(wantedName('?u=K'), 'K', 'one-character names have profiles');
+  assert.equal(wantedName('?u=gwen.green'), 'gwen.green', 'house players keep their dots');
+  assert.equal(profileLink('K'), 'https://cloudmahjong.com/u/K');
+  for (const bad of ['', '?u=', '?u=-', '?u=bad_name', '?u=a--b', '?u=-abc', '?u=%25', '?u=abc*', '?u=' + 'a'.repeat(17)]) {
     assert.equal(wantedName(bad), '', bad);
   }
-  assert.equal(profileLink('Mei-Wong'), 'https://mahjong.money/u/Mei-Wong');
-  assert.equal(usernameFrom('https://mahjong.money/profile/?u=Mei-Wong'), 'Mei-Wong');
+  assert.equal(profileLink('Mei-Wong'), 'https://cloudmahjong.com/u/Mei-Wong');
+  assert.equal(usernameFrom('https://cloudmahjong.com/profile/?u=Mei-Wong'), 'Mei-Wong');
   assert.equal(sinceText('2026-12-05T00:00:00Z', 'en-US'), 'Playing since December 2026');
   assert.equal(sinceText('nonsense'), '');
 });

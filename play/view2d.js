@@ -43,9 +43,15 @@ const STYLE = `
 .flat .t.pick{cursor:pointer}
 .flat .t.last b{box-shadow:0 0 0 2px #ffe2a6,0 0 10px 3px #ffc66dcc}
 .flat .t.claim b{animation:flat-claim 1s ease-in-out infinite alternate}
+@keyframes flat-glow{from{box-shadow:0 0 0 3px #ffd27f,0 0 10px 3px #ffc66d99}to{box-shadow:0 0 0 4px #fff3d0,0 0 22px 9px #ffc66d}}
+.flat .t.glow b{animation:flat-glow .8s ease-in-out infinite alternate}
+@media(prefers-reduced-motion:reduce){.flat .t.glow b{animation:none;box-shadow:0 0 0 4px #ffd27f,0 0 16px 6px #ffc66d}}
 @keyframes flat-claim{to{box-shadow:0 0 0 3px #fff3d0,0 0 16px 7px #ffc66d}}
-.flat .die{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px;color:#f4efe2;font:22px/22px system-ui;text-align:center;text-shadow:0 2px 3px #000c;transition:transform .9s cubic-bezier(.2,.8,.3,1);display:none}
-.flat .die.red{color:#ffb4a8}
+.flat .die{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px;box-sizing:border-box;padding:4px;border-radius:7px;background:radial-gradient(circle at 30% 25%,#fffef9,#f1e9d6 55%,#d9ccb0);box-shadow:inset 0 1px 0 #fff,inset 0 -2px 3px #8a7a5a55,0 2px 0 #c4b593,0 4px 0 #8f8062,0 7px 9px #000b;transition:transform .9s cubic-bezier(.2,.8,.3,1);display:none}
+.flat .die b{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:100%;height:100%;place-items:center}
+.flat .die i{display:block;width:5px;height:5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#5a5148,#15110d 70%);box-shadow:inset 0 1px 1px #000a,0 1px 0 #fff8}
+.flat .die.red i{background:radial-gradient(circle at 35% 30%,#ff7a6a,#a3160f 70%)}
+.flat .die.one i{width:8px;height:8px}
 .flat-zoom{position:fixed;z-index:5;pointer-events:none;display:none;background:#111c18f2;border:1px solid #e9b378;border-radius:10px;padding:8px 10px;text-align:center;font-size:16px;color:#f3ecda;box-shadow:0 10px 30px #000a}
 .flat-zoom span{display:block;width:84px;height:112px;margin:0 auto 6px;border-radius:12px;background-size:700% 600%}
 @media(prefers-reduced-motion:reduce){.flat .t,.flat .die{transition:none}.flat .t.claim b{animation:none}}
@@ -160,6 +166,15 @@ export class FlatView {
       if (this.tiles[uid].el.classList.contains('pick')) { if (ev.pointerType === 'mouse' && uid !== this.hoverUid) { this.hoverUid = uid; this.onHover?.(uid); } }
       else if (ev.pointerType === 'mouse') this._showZoom(uid, ev);
     });
+    // A long press on one of your own tiles (touch) shows its name; the tap that follows does not lift it.
+    this.board.addEventListener('pointerdown', ev => {
+      const uid = uidOf(ev);
+      if (uid === null || ev.pointerType === 'mouse' || !this.tiles[uid].el.classList.contains('pick')) return;
+      clearTimeout(this._press);
+      this._press = setTimeout(() => { this._pressed = true; this.onLongPress?.(uid); }, 450);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) this.board.addEventListener(type, () => clearTimeout(this._press));
+    this.board.addEventListener('click', ev => { if (this._pressed) { this._pressed = false; ev.stopImmediatePropagation(); } }, true);
     this.board.addEventListener('pointerout', ev => {
       const uid = uidOf(ev);
       if (uid === null) return;
@@ -216,6 +231,8 @@ export class FlatView {
     });
     for (const uid of out.pickable) this.tiles[uid].next = 'pick';
     if (out.last !== null) this.tiles[out.last].next += ui.claim ? ' last claim' : ' last';
+    // A tip names tiles in the hand: they glow until the player acts.
+    for (const uid of ui.glow || []) if (seen[uid]) this.tiles[uid].next += ' glow';
     for (const t of this.tiles) {
       const cls = seen[t.uid] ? `t ${t.next}` : '';
       if (cls === t.cls) continue;
@@ -225,12 +242,25 @@ export class FlatView {
   }
 
   rollDice(values, dealer) {
+    // An ivory die drawn in CSS: pips on a 3 x 3 grid, with a darker edge underneath so it sits up
+    // off the cloth. One and four are red, as on Chinese dice.
+    const SPOTS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
+    const pips = (v) => {
+      const grid = document.createElement('b');
+      for (let k = 0; k < 9; k++) {
+        const cell = document.createElement('span');
+        if (SPOTS[v - 1].includes(k)) cell.append(document.createElement('i'));
+        grid.append(cell);
+      }
+      return grid;
+    };
     const r = (dealer - this.me + 4) % 4;
     this.dice.forEach((d, i) => {
       const [lx, lz] = this.layout.dice[i];
       const [sx, sy] = project(lx * COS[r] + lz * SIN[r], 0.8, -lx * SIN[r] + lz * COS[r]);
-      d.el.textContent = '⚀⚁⚂⚃⚄⚅'[values[i] - 1];
-      d.el.className = 'die' + (values[i] === 1 || values[i] === 4 ? ' red' : '');
+      d.el.replaceChildren(pips(values[i]));
+      d.el.setAttribute('aria-label', `Die showing ${values[i]}`);
+      d.el.className = 'die' + (values[i] === 1 || values[i] === 4 ? ' red' : '') + (values[i] === 1 ? ' one' : '');
       d.el.style.display = 'block';
       d.el.style.transform = `translate(${SW / 2 + (i - 1) * 14}px,${SH / 2}px) rotate(${-200 - i * 70}deg)`;
       void d.el.offsetWidth;

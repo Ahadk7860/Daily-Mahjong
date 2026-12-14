@@ -8,6 +8,7 @@
 // Online: ?room=CODE (&server=wss://host/ws), ?new makes a room at once   View: ?view=3d or ?view=2d
 import { ClientTable, LocalDriver, NetDriver, kindName, WINDS, WIND_CHARS, PAY } from '../rules/engine.js';
 import { FlatView, TILE_SETS, faceStyle } from './view2d.js';
+import { adviseDiscard, adviseClaim } from './hints.js';
 import { LAYOUTS } from '../table3d/layout.js';
 
 const $ = id => document.getElementById(id);
@@ -22,6 +23,10 @@ const SERVER = params.get('server') || window.MAHJONG8_CONFIG?.gameServer || doc
 // With no game server, a room with friends runs in its host's browser and the others reach it through a relay
 // (see relay.js and host.js). ?relay=local keeps the relay inside this browser, for development and tests.
 const PEER = !SERVER;
+// /play/?quick: Play online. The game server seats this player with others near their rating (see quick.ts);
+// the page says hello to the queue, then to the table it is given. With no game server it makes a room instead.
+const QUICK = params.has('quick') && !PEER && !ROOM;
+if (QUICK) ROOM = 'QUICK';
 const RELAY_LOCAL = params.get('relay') === 'local';
 const WS_URL = SERVER || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
 const API_URL = WS_URL.replace(/^ws/, 'http').replace(/\/ws\/?$/, '');
@@ -141,6 +146,7 @@ async function useView(name) {
   next.setSeat(HUMAN);
   next.onTileClick = tileClicked;
   next.onHover = hovered;
+  next.onLongPress = uid => showTag(uid, null, true);
   const prev = view;
   view = next;
   is3d = next !== flat;
@@ -181,6 +187,73 @@ function name(p, possessive) {
   return NAMES[p] + (possessive ? '’s' : '');
 }
 const setStatus = text => { $('status').textContent = text; };
+// Hints: games against bots only, on unless switched off in Settings.
+const hintsOn = () => !ROOM && !AUTO && settings.hints !== false;
+// The tip is a button: tapping it makes the tiles it names glow in the hand (and lifts a tile to throw;
+// a second tap throws it). It shows a small picture of the tile it is about.
+let tip = null;   // { kinds, discard, button } for the tip on show
+function setHint(text, about = {}) {
+  const el = $('hint');
+  el.hidden = !text;
+  el.replaceChildren();
+  tip = text ? { kinds: about.kinds || [], discard: about.discard ?? null, button: about.button || null } : null;
+  if (!text) return;
+  if (tip.kinds.length) el.append(faceEl(tip.kinds[0], 'mini'));
+  el.append(document.createTextNode(text));
+  el.classList.toggle('can', tip.kinds.length > 0 || !!tip.button);
+}
+function handUidsOf(kinds) {
+  const { hand, drawn } = sortedHand();
+  const pool = [drawn, ...hand].filter(u => u !== null), out = [];
+  for (const k of kinds) { const i = pool.findIndex(u => game.kindOf(u) === k && !out.includes(u)); if (i >= 0) out.push(pool[i]); }
+  return out;
+}
+function useTip() {
+  if (!tip || !pending) return;
+  if (tip.discard !== null && pending.kind === 'turn') {
+    const [uid] = handUidsOf([tip.discard]);
+    if (uid === undefined) return;
+    ui.glow = [uid];
+    if (ui.selected === uid) { answer({ type: 'discard', tile: game.pidOf(uid) }); return; }
+    tileClicked(uid);
+    return;
+  }
+  ui.glow = handUidsOf(tip.kinds);
+  for (const b of $('actions').children) b.classList.toggle('pulse', !!tip.button && (b.dataset.act || '').startsWith(tip.button));
+  refresh();
+}
+$('hint').onclick = useTip;
+
+// Your own hand: pointing at a tile (or a long press, or moving with the keys) shows a small name tag
+// over it. The big preview stays for tiles on the table.
+const tag = Object.assign(document.createElement('div'), { id: 'handTag' });
+tag.setAttribute('aria-hidden', 'true');
+document.body.append(tag);
+let tagTimer = 0;
+function showTag(uid, at, linger) {
+  clearTimeout(tagTimer);
+  if (uid === null || uid === undefined || !game || game.kindOf(uid) < 0) { tag.classList.remove('on'); return; }
+  tag.textContent = kindName(game.kindOf(uid));
+  let x = at?.x, y = at?.y;
+  const el = document.querySelector(`#stage2d .t[data-uid="${uid}"] b`);
+  if (el) { const r = el.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top; }
+  tag.style.left = `${Math.round(x ?? innerWidth / 2)}px`;
+  tag.style.top = `${Math.round((y ?? innerHeight * 0.7) - 8)}px`;
+  tag.classList.add('on');
+  if (linger) tagTimer = setTimeout(() => tag.classList.remove('on'), 1600);
+}
+let pointerAt = null;
+addEventListener('pointermove', e => { pointerAt = { x: e.clientX, y: e.clientY - 40 }; }, { passive: true });
+function tableSeen() {
+  const seen = new Array(34).fill(0);
+  const add = id => { const k = game.kindOf(id); if (k >= 0 && k < 34) seen[k]++; };
+  for (let p = 0; p < 4; p++) {
+    for (const id of game.discards[p]) add(id);
+    for (const m of game.melds[p]) for (const id of m.tiles) add(id);
+  }
+  return seen;
+}
+const myKinds = () => game.hands[HUMAN].map(id => game.kindOf(id));
 
 function callout(text, sub) {
   const el = $('callout');
@@ -190,10 +263,29 @@ function callout(text, sub) {
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
 }
 
+// ---- Keyboard controls (changeable in Settings > Controls) ----
+const KEY_ACTIONS = [
+  ['discard', 'Discard the lifted tile', 'j'], ['left', 'Move left along your hand', 'a'], ['right', 'Move right along your hand', 'd'],
+  ['tip', 'Use the tip', 'h'], ['win', 'Win', 'w'], ['pung', 'Pung', 'p'], ['chow', 'Chow', 'c'], ['kong', 'Kong', 'k'],
+  ['pass', 'Pass', ' '], ['help', 'How to play', '?'], ['settings', 'Settings', 's'],
+];
+const DEFAULT_KEYS = Object.fromEntries(KEY_ACTIONS.map(([a, , k]) => [a, k]));
+const keyMap = () => ({ ...DEFAULT_KEYS, ...(settings.keys || {}) });
+const keyName = k => k === ' ' ? 'Space' : k.length === 1 ? k.toUpperCase() : k.replace(/^Arrow/, '');
+const hasKeyboard = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
+// Which key belongs to a table button, by its English label ("Discard 9 of dots", "Win · 4 faan", "Chow 3-4-5").
+function keyFor(label) {
+  const act = { Discard: 'discard', Win: 'win', Pung: 'pung', Chow: 'chow', Kong: 'kong', Pass: 'pass' }[String(label).split(/[ ·]/)[0]];
+  return act ? keyMap()[act] : null;
+}
+
 function setActions(buttons) {
   $('actions').replaceChildren(...buttons.map(b => {
     const el = document.createElement('button');
-    el.type = 'button'; el.textContent = b.label; el.disabled = !!b.disabled;
+    el.type = 'button'; el.dataset.act = b.label; el.disabled = !!b.disabled;
+    el.append(Object.assign(document.createElement('span'), { textContent: b.label }));
+    const key = keyFor(b.label);
+    if (key && hasKeyboard()) el.append(Object.assign(document.createElement('kbd'), { textContent: keyName(key) }));
     if (b.primary) el.className = 'primary';
     if (b.id) el.id = b.id;
     el.onclick = b.onClick;
@@ -201,14 +293,35 @@ function setActions(buttons) {
   }));
 }
 
-function stopTimer() { clearTimeout(timerId); $('timer').style.visibility = 'hidden'; }
+let timerEnd = 0, timerDone = null, timerLeft = 0, timerTotal = 0;
+function stopTimer() { clearTimeout(timerId); timerDone = null; timerLeft = 0; $('timer').style.visibility = 'hidden'; }
 function startTimer(ms, onDone) {
   stopTimer();
   const bar = $('timer').firstElementChild;
   $('timer').style.visibility = 'visible';
   bar.style.transition = 'none'; bar.style.transform = 'scaleX(1)'; void bar.offsetWidth;
-  bar.style.transition = `transform ${ms}ms linear`; bar.style.transform = 'scaleX(0)';
-  timerId = setTimeout(onDone, ms);
+  runTimer(ms, ms, onDone);
+}
+function runTimer(left, total, onDone) {
+  const bar = $('timer').firstElementChild;
+  bar.style.transition = `transform ${left}ms linear`; bar.style.transform = 'scaleX(0)';
+  timerEnd = Date.now() + left; timerDone = onDone; timerTotal = total;
+  timerId = setTimeout(() => { timerDone = null; onDone(); }, left);
+}
+// A paused game against bots also stops the claim countdown, and gives the rest back on resume.
+function holdTimer() {
+  if (!timerDone) return;
+  clearTimeout(timerId);
+  timerLeft = Math.max(0, timerEnd - Date.now());
+  const bar = $('timer').firstElementChild;
+  bar.style.transition = 'none'; bar.style.transform = `scaleX(${timerTotal ? timerLeft / timerTotal : 0})`;
+}
+function resumeTimer() {
+  if (!timerDone || !timerLeft) return;
+  const done = timerDone, left = Math.max(timerLeft, 1500);
+  timerLeft = 0;
+  void $('timer').offsetWidth;
+  runTimer(left, timerTotal, done);
 }
 
 const byKind = (a, b) => game.kindOf(a) - game.kindOf(b) || a - b;
@@ -230,7 +343,9 @@ function hud() {
     el.replaceChildren();
     const b = document.createElement('b'); b.textContent = WIND_CHARS[w];
     const small = document.createElement('small'); small.textContent = WINDS[w];
-    el.append(b, ` ${NAMES[p]} `, small);
+    el.append(b, ` ${NAMES[p]} `);
+    if (seatRating[p]) { const r = document.createElement('span'); r.className = 'rating'; r.textContent = `(${seatRating[p]})`; r.title = 'Rating'; el.append(r, ' '); }
+    el.append(small);
     if (p === game.dealer) { const em = document.createElement('em'); em.textContent = 'Dealer'; el.append(' ', em); }
     if (seatNote[p]) { const em = document.createElement('em'); em.textContent = seatNote[p]; el.append(' ', em); }
     const s = document.createElement('span'); s.className = 'score'; s.textContent = `${score > 0 ? '+' : ''}${score}`;
@@ -264,6 +379,8 @@ function refresh(extra) {
 function clearPrompt() {
   pending = null;
   ui.claim = false;
+  ui.glow = null;
+  setHint('');
   stopTimer();
   setActions([]);
 }
@@ -285,14 +402,38 @@ function answer(action) {
 function tileClicked(uid) {
   if (!pending || pending.kind !== 'turn' || !game.hands[HUMAN].includes(uid)) return;
   if (ui.selected === uid) { answer({ type: 'discard', tile: game.pidOf(uid) }); return; }
+  if (ui.glow && !ui.glow.includes(uid)) ui.glow = null;
   ui.selected = uid;
   sound.play('select');
   refresh();
   const btn = $('discard');
-  if (btn) { btn.disabled = false; btn.textContent = `Discard ${kindName(game.kindOf(uid))}`; }
+  if (btn) { btn.disabled = false; btn.firstChild.textContent = `Discard ${kindName(game.kindOf(uid))}`; }
 }
-function hovered(uid) { ui.hover = pending && pending.kind === 'turn' ? uid : null; if (game && game.wall) view.sync(game, ui); }
+function hovered(uid) { ui.hover = pending && pending.kind === 'turn' ? uid : null; showTag(uid, pointerAt); if (game && game.wall) view.sync(game, ui); }
 
+window.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (document.querySelector('dialog[open]') || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  const act = Object.entries(keyMap()).find(([, k]) => k === key)?.[0];
+  if (!act) return;
+  const press = label => { const b = [...$('actions').children].find(x => (x.dataset.act || '').split(/[ ·]/)[0] === label && !x.disabled); if (b) { b.click(); return true; } return false; };
+  let done = false;
+  if (act === 'help') { openGuide(); done = true; }
+  else if (act === 'settings') { $('gear').click(); done = true; }
+  else if (act === 'tip') { useTip(); done = true; }
+  else if (act === 'discard') done = pending?.kind === 'turn' && ui.selected !== null && press('Discard');
+  else if (act === 'left' || act === 'right') {
+    if (pending?.kind === 'turn') {
+      const { hand, drawn } = sortedHand();
+      const order = drawn !== null ? [...hand, drawn] : hand;
+      const i = order.indexOf(ui.selected);
+      const next = i < 0 ? (act === 'left' ? order.length - 1 : 0) : (i + (act === 'left' ? -1 : 1) + order.length) % order.length;
+      tileClicked(order[next]); showTag(order[next], null, true); done = true;
+    }
+  } else done = press({ win: 'Win', pung: 'Pung', chow: 'Chow', kong: 'Kong', pass: 'Pass' }[act]);
+  if (done) { e.preventDefault(); e.stopImmediatePropagation(); }
+});
 window.addEventListener('keydown', e => {
   if (!pending || document.querySelector('dialog[open]')) return;
   if (pending.kind === 'turn') {
@@ -301,7 +442,7 @@ window.addEventListener('keydown', e => {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       const i = order.indexOf(ui.selected);
       const next = i < 0 ? (e.key === 'ArrowLeft' ? order.length - 1 : 0) : (i + (e.key === 'ArrowLeft' ? -1 : 1) + order.length) % order.length;
-      tileClicked(order[next]); e.preventDefault();
+      tileClicked(order[next]); showTag(order[next], null, true); e.preventDefault();
     } else if ((e.key === 'Enter' || e.key === ' ') && ui.selected !== null && document.activeElement.tagName !== 'BUTTON') {
       answer({ type: 'discard', tile: game.pidOf(ui.selected) }); e.preventDefault();
     }
@@ -321,6 +462,13 @@ function showPrompt(msg) {
     if (o.win !== undefined) setStatus('Your hand is complete. Declare the win, or keep playing.');
     else if (o.complete !== undefined) setStatus(`Your hand is complete but scores ${o.complete} faan; this table needs ${game.minFaan}. Discard to keep building.`);
     else setStatus('Your turn. Pick a tile, then click it again to discard.');
+    if (hintsOn()) {
+      if (o.win !== undefined) setHint('Tip: press Win now.', { button: 'Win' });
+      else {
+        const a = adviseDiscard(myKinds(), game.melds[HUMAN].length, tableSeen());
+        if (a) setHint(a.away === 0 ? `Tip: throw ${kindName(a.kind)}. Then you are one tile from winning.` : `Tip: throw ${kindName(a.kind)}. It helps your hand the least.`, { kinds: [a.kind], discard: a.kind });
+      }
+    }
     // Online the table plays for a player who runs out of time; show how long is left.
     if (msg.ms) startTimer(msg.ms + msg.bank, () => {});
   } else {
@@ -341,6 +489,19 @@ function showPrompt(msg) {
     const rob = !o.pung && !o.kong && !o.chows && game.phase !== 'claim';
     setStatus(rob ? `${name(game.turn)} added a fourth tile to a pung. You can rob it to win.`
       : `${name(claim.from)} discarded ${kindName(kind)}. Claim it?`);
+    if (hintsOn()) {
+      if (o.win !== undefined) setHint('Tip: press Win now.', { button: 'Win' });
+      else {
+        const seen = tableSeen(), m = game.melds[HUMAN].length, hand = myKinds();
+        const tries = [];
+        if (o.pung) tries.push(['Pung', [kind, kind]]);
+        for (const kinds of o.chows || []) tries.push(['Chow', kinds]);
+        const good = tries.map(([label, use]) => ({ label, use, ...adviseClaim(hand, m, seen, use) })).find(t => t.take);
+        const about = good && { kinds: [kind, ...good.use], button: good.label };
+        if (good) setHint(good.ready ? `Tip: ${good.label} puts you one tile from winning.` : `Tip: ${good.label} helps your hand.`, about);
+        else if (tries.length) setHint('Tip: Pass. Taking it would not help your hand.', { button: 'Pass' });
+      }
+    }
     startTimer(msg.ms || 10000, () => answer({ type: 'pass' }));
   }
   refresh();
@@ -349,11 +510,13 @@ function showPrompt(msg) {
 // ---- Playing back what the table sends ----
 const CLAIM_WORDS = { pung: ['碰', 'Pung'], kong: ['槓', 'Kong'], chow: ['上', 'Chow'] };
 let seatNote = ['', '', '', ''];
+let seatRating = ['', '', '', ''];   // rated tables: each player's rating beside their name
 let dealing = false;
 
 function setSeats(seats) {
   NAMES = seats.map((s, p) => (p === HUMAN && !ROOM ? 'You' : s.name));
   seatNote = seats.map(s => (s.kind === 'human' && !s.connected ? 'Reconnecting' : ''));
+  seatRating = seats.map(s => s.rating || '');
   hud();
 }
 
@@ -371,6 +534,7 @@ async function play(ev) {
   const s = p => (p === HUMAN ? '' : 's');
   switch (ev.e) {
     case 'start':
+      if (driver instanceof LocalDriver && !AUTO) soloPlay.handStart();
       if (!game) game = new ClientTable(HUMAN);
       game.apply(ev);
       window.__mj = { game, view, ui, driver };
@@ -450,6 +614,7 @@ async function play(ev) {
       ui.reveal = true;
       refresh();
       audit.hands++;
+      if (driver instanceof LocalDriver && !AUTO) soloPlay.handEnd();
       audit.results.push(r.type === 'win' ? `${NAMES[r.winner]} ${r.faan}f${r.selfDraw ? ' self' : ''}` : 'draw');
       sound.play(r.type === 'win' ? 'win' : 'reveal', { seat: r.type === 'win' ? rel(r.winner) : 0 });
       if (r.type === 'win') { callout(r.winner === HUMAN ? '食糊!' : '食糊', `${name(r.winner)} win${s(r.winner)} with ${r.faan} faan`); }
@@ -521,7 +686,10 @@ async function pump() {
   pumping = true;
   const id = run;
   try {
-    while (queue.length && id === run) await handle(queue.shift());
+    while (queue.length && id === run) {
+      if (paused) { await waitWhilePaused(); continue; }
+      await handle(queue.shift());
+    }
   } catch (e) {
     if (!(e instanceof Cancelled)) fail(e);
   } finally {
@@ -552,10 +720,20 @@ function showResult() {
     for (const m of game.melds[w]) { row.append(Object.assign(document.createElement('span'), { className: 'gap' })); for (const u of m.tiles) row.append(tileImg(u)); }
     if (game.flowers[w].length) { row.append(Object.assign(document.createElement('span'), { className: 'gap' })); for (const u of game.flowers[w]) row.append(tileImg(u)); }
     body.append(row);
+    // Each part of the hand as a badge, then the total; the link opens help on scoring.
+    const parts = document.createElement('p'); parts.className = 'parts';
+    for (const [label, faan] of r.parts) {
+      const b = document.createElement('span'); b.className = 'badge';
+      b.append(document.createTextNode(label), ' ', Object.assign(document.createElement('b'), { textContent: String(faan) }));
+      parts.append(b, ' ');
+    }
+    body.append(parts);
     const t = document.createElement('table');
-    for (const [label, faan] of r.parts) t.insertAdjacentHTML('beforeend', `<tr><td>${label}</td><td>${faan} faan</td></tr>`);
     t.insertAdjacentHTML('beforeend', `<tr class="total"><td>Total${r.parts.reduce((n, p) => n + p[1], 0) > r.faan ? ' (limit)' : ''}</td><td>${r.faan} faan · ${PAY[r.faan]} points</td></tr>`);
     body.append(t);
+    const what = Object.assign(document.createElement('button'), { type: 'button', className: 'linkish', textContent: 'What is faan?' });
+    what.onclick = () => openGuide('scoring');
+    body.append(what);
   }
   const h3 = document.createElement('h3'); h3.textContent = 'Scores';
   const s = document.createElement('table');
@@ -696,6 +874,7 @@ async function makePeerRoom() {
 let lobby = null;
 let lobbyModule = null;
 let tournament = null;
+let lobbySeen = false, tourSeen = false;
 let freshRoom = false;         // this visitor has just made the room they are in
 
 // One click: make a room and walk into it, with no page load in between.
@@ -738,6 +917,7 @@ async function openRoom() {
     if (ROOM) return;
     ROOM = code;
     freshRoom = true;
+    playChoice(INVITE ? 'friends' : params.has('new') ? 'online' : 'friends');
     history.replaceState(null, '', roomLink(code));
     if ($('start').open) $('start').close();
     $('newgame').hidden = $('friends').hidden = $('friends2').hidden = true;
@@ -750,6 +930,33 @@ async function openRoom() {
     setTimeout(() => { box.style.display = 'none'; }, 6000);
   } finally { for (const b of buttons) b.disabled = false; }
 }
+
+// What the player sat down to play, for the team dashboard: bots, a new online table, a table
+// for friends, a friend's room, or a tournament table, with the settings they chose.
+function playChoice(mode, extra = {}) {
+  globalThis.cmTrack?.('play_choice', { mode, skill: settings.skill, faan: settings.faan, tiles: settings.tiles,
+    view: is3d ? '3d' : '2d', ...extra });
+}
+
+// ---- Solo play time, for the team dashboard (analytics.js) ----
+// A sitting runs from the first hand dealt on this page to the last hand finished; it is reported
+// when the page is left or hidden for good, and when the game itself ends.
+const soloPlay = {
+  game: '', first: 0, last: 0, hands: 0, sent: 0,
+  handStart() {
+    if (!this.first) { this.first = Date.now(); this.game = Math.random().toString(36).slice(2, 10); globalThis.cmTrack?.('game_started', { game: this.game, kind: 'solo' }); }
+  },
+  handEnd() {
+    this.last = Date.now(); this.hands++;
+    globalThis.cmTrack?.('hand_finished', { game: this.game, kind: 'solo' });
+  },
+  report(name) {
+    if (!this.hands || this.hands === this.sent) return;
+    this.sent = this.hands;
+    globalThis.cmTrack?.(name, { game: this.game, kind: 'solo', hands: this.hands, seconds: Math.round((this.last - this.first) / 1000) });
+  },
+};
+addEventListener('pagehide', () => soloPlay.report('game_left'));
 
 // ---- Solo games survive a reload ----
 // The table in this page is saved to the device as play goes on and when the page is left,
@@ -770,6 +977,35 @@ function loadSolo() {
 }
 addEventListener('pagehide', saveSolo);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveSolo(); });
+
+// Quick match: "Finding players…" over the table while the queue looks for a seat, with a clock and a way out.
+const quickWait = {
+  box: null, since: Date.now(), timer: 0,
+  show(msg) {
+    if (msg.since) this.since = Math.min(this.since, msg.since);
+    if (!this.box) {
+      const clock = document.createElement('b');
+      const note = document.createElement('p');
+      const cancel = document.createElement('a');
+      cancel.href = '/lobby/'; cancel.className = 'quick-cancel'; cancel.textContent = 'Cancel';
+      const spin = document.createElement('i'); spin.setAttribute('aria-hidden', 'true');
+      const title = document.createElement('h2'); title.textContent = 'Finding players';
+      this.box = document.createElement('div');
+      this.box.className = 'quick-wait'; this.box.setAttribute('role', 'status');
+      this.box.append(spin, title, clock, note, cancel);
+      document.body.append(this.box);
+      const tick = () => {
+        const s = Math.max(0, Math.floor((Date.now() - this.since) / 1000));
+        clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        note.textContent = s < 15 ? 'Looking for players near your rating.' : 'Almost there. Your table is being set.';
+      };
+      tick();
+      this.timer = setInterval(tick, 1000);
+    }
+    this.box.hidden = false;
+  },
+  hide() { clearInterval(this.timer); this.box?.remove(); this.box = null; },
+};
 
 function session(resume) {
   ++run;
@@ -798,8 +1034,21 @@ function session(resume) {
       const chatMode = mode => { (chat ??= chatModule.createChat({ send: body => net.chat(body) })).setMode(mode); };
       if (msg.t === 'chat') { chat?.receive(msg); return; }
       if (msg.t === 'error' && msg.code === 'chat') { chat?.error(msg.message); return; }
+      if (msg.t === 'lobby' && !lobbySeen) { lobbySeen = true; globalThis.cmTrack?.('room_joined', { room: ROOM }); }
+      if (msg.t === 'tournament' && !tourSeen) { tourSeen = true; globalThis.cmTrack?.('tournament_joined'); }
       if (msg.t === 'lobby') { chatMode({ free: true, on: msg.room.chat !== false }); lobby?.update(msg.room); return; }
       if (msg.t === 'guest') { guest.token = msg.token; saveGuest(); return; }
+      if (msg.t === 'quick') {
+        if (!msg.room) { quickWait.show(msg); return; }
+        // Seated: from now on this is an ordinary table, and a reconnect goes straight back to it.
+        ROOM = msg.room;
+        net.moveTo(msg.room);
+        history.replaceState(null, '', roomLink(msg.room));
+        quickWait.hide();
+        chatMode({ free: false, on: true });
+        globalThis.cmTrack?.('quick_seated', { waited: Math.round((Date.now() - quickWait.since) / 1000) });
+        return;
+      }
       // A guest pass the server no longer honours: the next try arrives as a new guest.
       if (msg.t === 'error' && msg.code === 'bad_token' && guest.token && guestMode()) { guest.token = ''; saveGuest(); return; }
       if (msg.t === 'tournament') { chatMode({ free: false, on: true }); (tournament ??= lobbyModule.createTournamentUI()).update(msg.tour); return; }
@@ -833,18 +1082,22 @@ function session(resume) {
       driver = new LocalDriver({ seat: HUMAN, skill: settings.skill, minFaan: settings.faan, auto: AUTO, speed: SPEED, seed, maxHands: MAX_HANDS });
     }
   }
-  driver.onMessage = msg => { queue.push(msg); pump(); saveSoloSoon(); };
+  driver.onMessage = msg => { if (msg.t === 'over' && !AUTO) soloPlay.report('game_finished'); queue.push(msg); pump(); saveSoloSoon(); };
   driver.start();
 }
 
-// ---- Top bar ----
+// ---- Top bar and the Settings sheet ----
+// The header keeps only: How to play (?), Settings (gear), Play with friends and New game.
+// Everything about how the table looks lives in the Settings sheet. Against bots, opening it pauses
+// the game; with friends the game keeps going (it only changes this screen).
+const sheet = $('settings');
 function tilesLabel() {
-  $('tileset').textContent = `Tiles: ${TILE_SETS[settings.tiles].label}`;
-  $('layout').textContent = `Layout: ${LAYOUTS[settings.layout].label}`;
+  for (const r of sheet.querySelectorAll('input[name="settiles"]')) r.checked = r.value === settings.tiles;
+  for (const b of sheet.querySelectorAll('[data-layout]')) b.setAttribute('aria-pressed', String(b.dataset.layout === settings.layout));
 }
-$('layout').onclick = () => {
-  const names = Object.keys(LAYOUTS);
-  settings.layout = names[(names.indexOf(settings.layout) + 1) % names.length];
+for (const b of sheet.querySelectorAll('[data-layout]')) b.onclick = () => {
+  if (!LAYOUTS[b.dataset.layout] || b.dataset.layout === settings.layout) return;
+  settings.layout = b.dataset.layout;
   save(); tilesLabel();
   view.setLayout(settings.layout);
   flat.setLayout(settings.layout);
@@ -852,46 +1105,185 @@ $('layout').onclick = () => {
   if (game && game.dice.length && !dealing && game.phase !== 'deal' && game.phase !== 'idle') view.rollDice(game.dice, game.dealer);
   refresh();
 };
-$('tileset').onclick = async () => {
-  const names = Object.keys(TILE_SETS);
-  settings.tiles = names[(names.indexOf(settings.tiles) + 1) % names.length];
+for (const r of sheet.querySelectorAll('input[name="settiles"]')) r.onchange = async () => {
+  if (!r.checked || !TILE_SETS[r.value]) return;
+  settings.tiles = r.value;
   save(); tilesLabel();
   await view.setTileSet(settings.tiles);      // the other set's art is fetched only now
   hud();
 };
 for (const el of document.querySelectorAll('#start .face')) Object.assign(el.style, faceStyle(el.dataset.set, 31, DENSE));
-$('view').onclick = () => {
-  const top = view.rig.mode !== 'top';
-  view.setCameraMode(top ? 'top' : 'seat');
-  viewButtons();
-};
+for (const b of sheet.querySelectorAll('[data-cam]')) b.onclick = () => { view.setCameraMode(b.dataset.cam); viewButtons(); };
 function viewButtons() {
-  $('view').textContent = view.rig.mode === 'top' ? 'Seat view' : 'Top view';
-  $('enhanced').textContent = is3d ? 'Standard table' : 'Enhanced table';
+  const mode = view.rig?.mode === 'top' ? 'top' : 'seat';
+  for (const b of sheet.querySelectorAll('[data-cam]')) b.setAttribute('aria-pressed', String(b.dataset.cam === mode));
+  $('enhanced').setAttribute('aria-checked', String(is3d));
 }
 $('large').onclick = () => {
   settings.large = !settings.large;
   save();
-  $('large').setAttribute('aria-pressed', String(settings.large));
+  $('large').setAttribute('aria-checked', String(settings.large));
   flat.setLarge(settings.large);
   if (game) refresh();
 };
-$('large').setAttribute('aria-pressed', String(settings.large));
+$('large').setAttribute('aria-checked', String(settings.large));
+$('hints').setAttribute('aria-checked', String(settings.hints !== false));
+$('hintsRow').hidden = !!ROOM;
+// Settings > Controls: click a key, press a new one. A key already in use swaps with it.
+function paintControls(note) {
+  const box = $('controls');
+  const map = keyMap();
+  box.replaceChildren(...KEY_ACTIONS.map(([act, label]) => {
+    const row = document.createElement('div'); row.className = 'key-row';
+    const name = Object.assign(document.createElement('span'), { textContent: label });
+    const cap = Object.assign(document.createElement('button'), { type: 'button', className: 'keycap', textContent: keyName(map[act]) });
+    cap.setAttribute('aria-label', `${label}: ${keyName(map[act])}. Change key`);
+    cap.onclick = () => {
+      cap.textContent = 'Press a key…'; cap.classList.add('wait');
+      const take = ev => {
+        ev.preventDefault(); ev.stopImmediatePropagation();
+        removeEventListener('keydown', take, true);
+        if (ev.key === 'Escape' || ev.key === 'Tab') { paintControls(); return; }
+        const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
+        const keys = keyMap();
+        const other = Object.keys(keys).find(a => a !== act && keys[a] === k);
+        if (other) keys[other] = keys[act];
+        keys[act] = k;
+        settings.keys = keys; save();
+        const otherLabel = other && KEY_ACTIONS.find(([a]) => a === other)[1];
+        paintControls(other ? `Swapped: ${otherLabel} is now ${keyName(keys[other])}.` : '');
+        $('controls').querySelectorAll('.keycap')[KEY_ACTIONS.findIndex(([a]) => a === act)]?.focus();
+      };
+      addEventListener('keydown', take, true);
+    };
+    row.append(name, cap);
+    return row;
+  }));
+  $('controlsNote').textContent = note || '';
+  // Buttons already on the table show the new keys at once.
+  for (const b of $('actions').children) {
+    const k = keyFor(b.dataset.act || ''), cap = b.querySelector('kbd');
+    if (cap && k) cap.textContent = keyName(k);
+  }
+}
+$('controlsReset').onclick = () => { delete settings.keys; save(); paintControls('Keys are back to the defaults.'); };
+$('controlsBox').hidden = !hasKeyboard();
+paintControls();
+$('hints').onclick = () => {
+  settings.hints = settings.hints === false;
+  save();
+  $('hints').setAttribute('aria-checked', String(settings.hints));
+  if (!settings.hints) setHint('');
+};
 if (canEnhance) {
   const btn = $('enhanced');
-  btn.hidden = false;
-  // Start building the 3D table as soon as the pointer heads for the button.
+  $('enhancedRow').hidden = false;
+  // Start building the 3D table as soon as the pointer heads for the switch.
   btn.addEventListener('pointerenter', () => { if (!is3d) load3d().catch(() => {}); }, { once: true });
   btn.onclick = async () => {
-    if (btn.disabled) return;
-    btn.disabled = true;
-    if (!is3d && !table3d) btn.textContent = 'Loading 3D…';
+    if (btn.getAttribute('aria-busy') === 'true') return;
+    btn.setAttribute('aria-busy', 'true');
     settings.view = is3d ? '2d' : '3d';
+    btn.setAttribute('aria-checked', String(settings.view === '3d'));
     save();
-    try { await useView(settings.view); } finally { btn.disabled = false; viewButtons(); }
+    try { await useView(settings.view); } finally { btn.removeAttribute('aria-busy'); viewButtons(); }
   };
 }
-$('help').onclick = () => $('guide').showModal();
+
+// Pausing: only a game against bots stops. The page plays back what the table sends one step at
+// a time (pump); while paused it waits before each step, and a claim's countdown stops and resumes.
+let paused = false;
+let unpause = null;
+const waitWhilePaused = () => paused ? new Promise(r => { unpause = r; }) : null;
+function setPaused(on) {
+  if (ROOM) on = false;
+  if (on === paused) return;
+  paused = on;
+  if (on) holdTimer();
+  else { resumeTimer(); const r = unpause; unpause = null; r?.(); }
+}
+const sheetOpeners = new Set();
+function openSheet(dlg, opener) {
+  if (dlg.open) return;
+  sheetOpeners.add(dlg);
+  dlg.showModal();
+  setPaused(true);
+  dlg.addEventListener('close', () => {
+    sheetOpeners.delete(dlg);
+    if (!sheetOpeners.size) setPaused(false);
+    opener?.focus();
+  }, { once: true });
+}
+$('pauseNote').hidden = !!ROOM;
+$('liveNote').hidden = !ROOM;
+$('setFoot').hidden = !!ROOM;
+$('gear').onclick = () => { tilesLabel(); viewButtons(); openSheet(sheet, $('gear')); };
+// How to play: real tile pictures in the current set, drawn when the sheet opens.
+function paintGuide() {
+  for (const box of $('guide').querySelectorAll('[data-tiles]')) {
+    if (!box.dataset.tiles) { box.replaceChildren(); continue; }
+    const lift = box.dataset.lift === undefined ? -1 : Number(box.dataset.lift);
+    let i = 0;
+    box.replaceChildren(...box.dataset.tiles.split('|').map(g => {
+      const grp = document.createElement('span');
+      grp.className = 'grp';
+      for (const k of g.split(',')) grp.append(faceEl(Number(k), i++ === lift ? 'lift' : ''));
+      return grp;
+    }));
+  }
+  // The points ladder and the table's minimum come from the rules themselves.
+  const need = game?.minFaan ?? settings.faan ?? 3;
+  for (const el of $('guide').querySelectorAll('.minf')) el.textContent = String(need);
+  const ladder = $('guide').querySelector('.ladder');
+  const top = PAY[13];
+  ladder.replaceChildren(...PAY.map((pts, f) => [pts, f]).filter(([, f]) => f >= Math.max(1, need)).map(([pts, f]) => {
+    const bar = document.createElement('div');
+    bar.className = f === need ? 'lb need' : 'lb';
+    const fill = document.createElement('i');
+    fill.style.height = `${Math.max(4, Math.round(pts / top * 100))}px`;
+    const label = document.createElement('b'); label.textContent = String(pts);
+    const fa = document.createElement('span'); fa.textContent = String(f);
+    bar.append(label, fill, fa);
+    bar.title = `${f} faan = ${pts} points`;
+    return bar;
+  }));
+}
+const TABS = ['basics', 'scoring', 'tiles', 'buttons', 'words'];
+function showTab(name, focus) {
+  if (!TABS.includes(name)) name = 'basics';
+  for (const k of TABS) {
+    const on = k === name;
+    const t = $(`tab-${k}`);
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+    $(`panel-${k}`).hidden = !on;
+  }
+  if (focus) $(`tab-${name}`).focus();
+  $('guide').scrollTop = 0;
+  try { localStorage.setItem('cm:help-tab', name); } catch { /* storage blocked */ }
+}
+for (const t of $('guide').querySelectorAll('[role=tab]')) {
+  t.onclick = () => showTab(t.dataset.tab);
+  t.onkeydown = e => {
+    const i = TABS.indexOf(t.dataset.tab);
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (step) { showTab(TABS[(i + step + TABS.length) % TABS.length], true); e.preventDefault(); }
+  };
+}
+for (const b of $('guide').querySelectorAll('[data-goto]')) b.onclick = () => showTab(b.dataset.goto, true);
+$('guidePause').hidden = !!ROOM;
+function openGuide(tab) {
+  paintGuide();
+  let last = null;
+  try { last = localStorage.getItem('cm:help-tab'); } catch { /* storage blocked */ }
+  showTab(typeof tab === 'string' ? tab : last || 'basics');
+  openSheet($('guide'), $('help'));
+  try { localStorage.setItem('cm:guide-seen', '1'); } catch { /* storage blocked */ }
+}
+$('help').onclick = () => openGuide();
+$('faanHelp').onclick = () => openGuide('scoring');
+// The first game against bots opens How to play by itself (the game waits behind it).
+const firstGame = () => { try { return !localStorage.getItem('cm:guide-seen'); } catch { return false; } };
 $('newgame').onclick = () => openStart();
 if (ROOM) $('newgame').hidden = true;
 // Rooms with friends are offered once the page knows where the game server is.
@@ -899,7 +1291,7 @@ if (!ROOM) {
   $('friends').hidden = $('friends2').hidden = false;
   $('friends').onclick = $('friends2').onclick = () => openRoom();
   // /play/?new: the request leaves now, while the table art is still loading.
-  if (params.has('new')) makeRoom().catch(() => {});
+  if (params.has('new') || params.has('quick')) makeRoom().catch(() => {});
 }
 
 function openStart() {
@@ -914,8 +1306,10 @@ function openStart() {
     settings.faan = Number(data.get('faan') ?? settings.faan);
     settings.skill = Number(data.get('skill') ?? settings.skill);
     save(); tilesLabel();
+    playChoice('bots');
     await view.setTileSet(settings.tiles);
     session();
+    if (firstGame() && !AUTO) openGuide('basics');
   };
   if (!dlg.open) dlg.showModal();
 }
@@ -933,9 +1327,11 @@ function openStart() {
     refresh();
     loaded();
     if (!is3d) prefetch3d();
+    if (ROOM && !AUTO) playChoice(QUICK ? 'online' : needsAccount() ? 'tournament' : 'join');
+    if (QUICK) quickWait.show({});
     if (AUTO || ROOM || params.has('seed')) session();
-    else if (params.has('new')) { openStart(); await openRoom(); }
-    else if (loadSolo()) session(loadSolo());
+    else if (params.has('new') || params.has('quick')) { openStart(); await openRoom(); }
+    else if (loadSolo()) { playChoice('bots', { resumed: true }); session(loadSolo()); }
     else openStart();
   } catch (e) { loaded(); fail(e); }
 })();

@@ -1,6 +1,6 @@
 # Claude implementation brief — Cloud Mahjong
 
-> Revision, 6 Dec 2026: the brand name is now **Cloud Mahjong**, replacing Mahjong.money everywhere the name appears (sign lettering, navbar label, wordmark, lockup, page metadata). The icon keeps the approved Lit Base tile (leaning ivory tile, dark jade thickness, lit green foot) with a jade auspicious-cloud (祥雲) motif in place of the ¥. The domain mahjong.money and the real-money positioning copy are unchanged. Everything else in this brief stands.
+> Revision, 6 Dec 2026: the brand name is now **Cloud Mahjong**, replacing the old name everywhere the name appears (sign lettering, navbar label, wordmark, lockup, page metadata). The icon keeps the approved Lit Base tile (leaning ivory tile, dark jade thickness, lit green foot) with a jade auspicious-cloud (祥雲) motif in place of the ¥. The domain cloudmahjong.com and the real-money positioning copy are unchanged. Everything else in this brief stands.
 
 ## Assignment
 
@@ -26,7 +26,7 @@ The repository is the source of current functionality. Earlier staging files are
 
 Marketing page, brand assets, hero composition, section artwork/transitions, copy, colours and existing guide entry points. Preserve existing game/account/server/payment work. Connect marketing actions to actual existing destinations. Do not implement backend features just to make marketing copy sound complete.
 
-The brand is **Cloud Mahjong**, not Mahjong.money, Daily Mahjong or Mahjong Kings. The site is served at the domain mahjong.money. Hero neon lettering reads **Cloud Mahjong**, with capital C and M; the reusable brand wordmark reads **Cloud Mahjong** with "Cloud" in action green and "Mahjong" in ivory.
+The brand is **Cloud Mahjong**, not Daily Mahjong or Mahjong Kings. The site is served at the domain cloudmahjong.com. Hero neon lettering reads **Cloud Mahjong**, with capital C and M; the reusable brand wordmark reads **Cloud Mahjong** with "Cloud" in action green and "Mahjong" in ivory.
 
 ## 1. Frozen requirements
 

@@ -42,7 +42,9 @@ test('profile: the name rule and the picture list', () => {
   assert.deepEqual(checkProfile({ displayName: '  Lucky-8 ', avatar: 'winds-east' }),
     { values: { displayName: 'Lucky-8', avatar: 'winds-east' }, errors: {} });
   for (const bad of ['Lucky_8', '-Lucky', 'Lucky-', 'Lu--cky', 'Lücky', 'a.b']) assert.ok(checkProfile({ displayName: bad }).errors.displayName, bad);
-  assert.ok(checkProfile({ displayName: 'ab' }).errors.displayName);
+  for (const short of ['a', 'Z', '7', 'ab']) assert.deepEqual(checkProfile({ displayName: short }).errors, {}, `${short}: one character is enough`);
+  assert.ok(checkProfile({ displayName: '' }).errors.displayName);
+  assert.ok(checkProfile({ displayName: '-' }).errors.displayName);
   assert.ok(checkProfile({ displayName: 'has space' }).errors.displayName);
   assert.ok(checkProfile({ displayName: 'x'.repeat(17) }).errors.displayName);
   assert.ok(checkProfile({ displayName: 'Fine', avatar: 'not-a-picture' }).errors.avatar);
@@ -137,7 +139,7 @@ test('tonight: the words for the status line', () => {
 });
 
 // ---- Signed-in Home ----
-import { tonight, nightsInARow, recentResults, calendarFile, ordinal, eventCode } from '../../home/home-model.js';
+import { tonight, nightsInARow, recentResults, calendarFile, ordinal, eventCode } from '../../lib/tonight-model.js';
 
 const entry = (startIso, extra = {}) => ({ tournament_id: 'abcd1234-0000-0000-0000-000000000000', status: 'registered',
   tournaments: { name: 'Nightly 7', start_at: startIso }, ...extra });

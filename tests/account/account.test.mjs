@@ -115,7 +115,7 @@ test('profile errors map to stable codes', async () => {
   } });
   const profiles = createProfiles(sb);
   await assert.rejects(profiles.updateProfile({ displayName: 'Taken-Name' }), { code: 'name_taken' });
-  await assert.rejects(profiles.updateProfile({ displayName: 'no' }), { code: 'name_invalid' });
+  await assert.rejects(profiles.updateProfile({ displayName: 'n_o' }), { code: 'name_invalid' });
   await assert.rejects(profiles.updatePrivate({ venmoHandle: '@someone-else' }), { code: 'venmo_taken' });
   assert.throws(() => validateDisplayName('has space'), { code: 'name_invalid' });
   assert.equal(toAccountError({ code: '42501', message: 'guest accounts cannot do this' }).code, 'guest_not_allowed');

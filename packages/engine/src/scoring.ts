@@ -38,8 +38,9 @@ export function isThirteenOrphans(counts: number[]): boolean {
 }
 
 export const LIMIT = 13;
-// Points for a win, by faan: the Hong Kong "half-spicy" scale up to the 13-faan limit. A discard win: the discarder pays double, the other two pay single.
-// A self-drawn win: all three pay double.
+// Points for a win, by faan: the Hong Kong "half-spicy" scale up to the 13-faan limit.
+// Discarder pays all (decided 6 Dec 2026): on a discard win the discarder pays 4 units and the
+// other two pay nothing; on a self-drawn win all three pay 2 units. A win always collects 4 or 6 units.
 export const PAY = [1, 2, 4, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384];
 
 export type FaanPart = [label: string, faan: number];

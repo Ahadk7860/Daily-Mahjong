@@ -1,0 +1,49 @@
+/* Type and buttons for the signed-in pages (master plan, phase 2).
+   Loaded after marketing.css, which the landing page shares, so the landing page keeps its look
+   until its own pass. One sans-serif family in three weights, a fixed size scale, and square-ish
+   48 px buttons, for legibility in English, 简体 and 廣東話 alike. */
+:root{
+  --font-ui:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,
+    "PingFang SC","PingFang HK","Hiragino Sans GB","Microsoft YaHei","Microsoft JhengHei",
+    "Noto Sans CJK SC","Noto Sans CJK HK","Noto Sans SC",sans-serif;
+  --fs-13:13px;--fs-15:15px;--fs-17:17px;--fs-22:22px;--fs-30:30px;--fs-40:40px;
+  --radius-button:10px;
+}
+body{font-family:var(--font-ui);font-size:var(--fs-15);line-height:1.6}
+@media(min-width:900px){body{font-size:var(--fs-17)}}
+button,input,select,textarea{font-family:inherit}
+
+/* Headings: bold sans, no display serif. */
+h1,h2,h3{font-family:var(--font-ui);font-weight:700;letter-spacing:-.3px}
+h2{font-size:var(--fs-30);line-height:1.2;margin:0 0 16px}
+h3{font-size:var(--fs-22);line-height:1.25;margin:16px 0 8px}
+
+/* Small labels: readable size, light spacing, not 11 px spaced capitals. */
+.eyebrow,.small-label,.site-menu-eyebrow{font-size:var(--fs-13);font-weight:700;letter-spacing:.6px}
+
+/* Navigation and links a little heavier, so they read at a glance. */
+.main-nav{font-size:var(--fs-15);font-weight:600}
+.text-link{font-weight:600}
+
+/* Buttons: 48 px tall, 10 px corners, bold 17 px text. */
+.button{border-radius:var(--radius-button);min-height:48px;font-size:var(--fs-17);font-weight:700;padding:11px 24px;gap:10px}
+.button:hover{transform:none}
+.button-large{font-size:var(--fs-17);padding:13px 32px;min-width:0}
+.account-nav .button{font-size:var(--fs-15)}
+@media(max-width:760px){
+  .account-nav .button{font-size:var(--fs-13);min-height:40px;padding:8px 14px}
+}
+
+/* Guides (Learn, the rules, terms and privacy): the same sans type as the rest of the site.
+   marketing.css still sets them in the landing page's display serif and spaced capitals. */
+.guide-main h1{font:700 clamp(40px,5.5vw,60px)/1.08 var(--font-ui);letter-spacing:-1px;margin:18px 0 20px}
+.guide-main .intro-text{font-size:var(--fs-17);line-height:1.55}
+@media(min-width:900px){.guide-main .intro-text{font-size:20px}}
+.guide-part h2,.guide-cta h2{font:700 var(--fs-30)/1.2 var(--font-ui);letter-spacing:-.4px}
+.guide-part h3,.learn-card-copy h3,.play-card h3{font:700 var(--fs-22)/1.25 var(--font-ui);letter-spacing:-.2px}
+.learn-card-copy h3 span{font:600 var(--fs-17) var(--font-ui)}
+.guide-steps li:before{font:700 var(--fs-22) var(--font-ui);top:20px}
+.guide-main .eyebrow,.learn-card .small-label,.tile-group-label{letter-spacing:.6px}
+.art-caption,.card-footer span,.faq-chinese{font-family:var(--font-ui);letter-spacing:2px}
+.site-dialog h2{font:700 var(--fs-30)/1.2 var(--font-ui)}
+@media(max-width:760px){.guide-main h1{font-size:40px}.guide-part h2,.guide-cta h2{font-size:26px}}

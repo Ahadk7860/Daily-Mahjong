@@ -48,8 +48,9 @@ status) and the internal `app.*` tables.
   role, including the table owner. Corrections are new `adjustment` rows with a note.
 * Staff powers (reads and writes) need a two-factor (`aal2`) session. `app.config.require_staff_mfa`
   controls this; it is on in production and off in the local seed.
-* Display names: 3–16 letters, digits or `_`, unique ignoring case, filtered against
-  `app.blocked_name_fragments` (add words there).
+* Display names (usernames): 1–16 letters, digits or dashes (no dash at either end, no two
+  together), unique ignoring case, filtered against `app.blocked_name_fragments` (add words
+  there; fragments are 3+ letters, so 1–2 character names never match one).
 * Venmo handle unique across accounts. 18+ checked from the birth date at tournament entry.
 * `record_hand()` is idempotent on (game, hand number), requires deltas summing to zero, and
   requires `seed_hash = sha256(seed)`.
@@ -103,49 +104,3 @@ calls `merge_guest_account(token)`, which moves seats, hosted games and stats.
 3. Set custom SMTP for email links (Supabase's built-in sender is rate limited to a few per hour).
 4. Make the first admin in the SQL editor:
    `insert into public.user_roles (user_id, role) select id, 'admin' from auth.users where email = '...';`
-
-## Reminders and the welcome email
-
-Sign-up (`/join/`) offers two reminders, both unticked until the player ticks them: the Nightly 7
-on their calendar, and a text a little before 7 PM Pacific. They are saved with
-`set_notification_prefs()` into `notification_prefs` (migration `20261206003000`), with the
-phone number and the exact consent wording for texts.
-
-Two functions in `supabase/functions` do the sending:
-
-| Function | Called by | Does |
-| --- | --- | --- |
-| `send-welcome` | the browser, right after sign-up | the welcome email once per new account (Resend), with the repeating `.ics` invite attached if the player asked for the calendar; the "reminders are on" text if they asked for texts (Twilio) |
-| `nightly-reminders` | pg_cron, hourly at :45 | in the 6 PM Pacific hour, one text to each opted-in number, at most once per night |
-
-Nothing is sent until the secret `NOTIFY_LIVE` is `on`. With `NOTIFY_ALLOWLIST` set (comma-separated
-emails and `+E.164` numbers), only those get anything: use it for the first real test. The email
-template lives in `lib/notify/welcome-email.js`; `npm run build` copies it (and `lib/calendar.js`)
-into `supabase/functions/_shared/`, and `node scripts/preview-welcome-email.mjs` renders previews.
-
-Setup, once:
-
-```sh
-npx supabase functions deploy send-welcome
-npx supabase functions deploy nightly-reminders --no-verify-jwt
-npx supabase secrets set RESEND_API_KEY=… TWILIO_ACCOUNT_SID=… TWILIO_AUTH_TOKEN=… \
-  TWILIO_MESSAGING_SERVICE_SID=… CRON_SECRET=<long random> NOTIFY_ALLOWLIST=you@example.com,+14155550123
-# when the test looks right: npx supabase secrets set NOTIFY_LIVE=on, then unset NOTIFY_ALLOWLIST
-```
-
-Then in the SQL editor (needs the `pg_cron` and `pg_net` extensions, and the same CRON_SECRET in Vault):
-
-```sql
-select vault.create_secret('<the CRON_SECRET value>', 'cron_secret');
-select cron.schedule('nightly-reminders', '45 * * * *', $$
-  select net.http_post(
-    url := 'https://jmrtabokpufywnqryojw.supabase.co/functions/v1/nightly-reminders',
-    headers := jsonb_build_object('Content-Type', 'application/json',
-      'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
-    body := '{}'::jsonb)
-$$);
-```
-
-US texts need the sending number verified with carriers first (Twilio toll-free verification, or
-A2P 10DLC for a local number); until it is approved, Twilio blocks the messages. Twilio handles
-STOP and HELP replies itself; a number that replied STOP is turned off here at the next send.

@@ -1,10 +1,9 @@
 /* Organizer console. Same dark teal and warm gold as the table, laid out for work: dense, calm, readable. */
-@font-face{font-family:Instrument;src:url(../instrument-serif.ttf);font-display:swap}
 :root{--bg:#101716;--panel:#16211e;--line:#ffffff1f;--text:#e8efe7;--dim:#a3b3a9;--gold:#edbd79;--good:#8fd6a0;--bad:#f0907f;--warn:#f1cf7a}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:var(--gold);text-decoration:none}a:hover{text-decoration:underline}
-h1{font:30px Instrument,Georgia,serif;margin:0 0 4px}h2{font-size:17px;margin:26px 0 10px}h3{font-size:14px;margin:18px 0 6px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+h1{font:700 30px system-ui,sans-serif;margin:0 0 4px}h2{font-size:17px;margin:26px 0 10px}h3{font-size:14px;margin:18px 0 6px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
 p{margin:6px 0}.dim,.hint{color:var(--dim)}.hint{font-size:13px}
 button,.btn{font:inherit;color:inherit;background:#1e2b24;border:1px solid #ffffff35;border-radius:8px;padding:7px 12px;cursor:pointer;white-space:nowrap;display:inline-block}
 button:hover,.btn:hover{border-color:var(--gold);text-decoration:none}
@@ -17,7 +16,7 @@ input[type=number]{width:110px}textarea{width:100%;min-height:70px}
 label{display:grid;gap:4px;font-size:13px;color:var(--dim)}label>input,label>select{color:var(--text);font-size:15px}
 .shell{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
 nav{background:#0c1311;border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
-nav .brand{font:24px Instrument,Georgia,serif;padding:0 8px 14px}nav .brand b{color:var(--gold);font-weight:400;margin-right:8px}
+nav .brand{font:700 24px system-ui,sans-serif;padding:0 8px 14px}nav .brand b{color:var(--gold);font-weight:400;margin-right:8px}
 nav a{color:var(--text);padding:8px 10px;border-radius:8px;display:flex;justify-content:space-between;align-items:center}
 nav a:hover{background:#ffffff0d;text-decoration:none}nav a.on{background:#edbd7922;color:var(--gold)}
 nav .count{background:var(--gold);color:#201a13;border-radius:10px;font-size:12px;font-weight:700;padding:0 7px}

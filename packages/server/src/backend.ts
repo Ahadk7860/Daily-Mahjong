@@ -8,13 +8,14 @@ import type { Entrant, TournamentResult, TournamentSpec } from './tournament.ts'
 import type { SettlementPlan, TournamentMoney } from './settle.ts';
 import type { LedgerRow } from '@daily-mahjong/payouts';
 import type { Flag, PastSeating } from './integrity.ts';
+import type { HouseResult } from './house.ts';
 
 export type TournamentStatus = 'running' | 'final_table' | 'completed' | 'cancelled';
 
 export interface User { id: string; name: string; guest: boolean }
 
 export interface GameSpec {
-  kind: 'solo' | 'room' | 'tournament';
+  kind: 'solo' | 'room' | 'tournament' | 'quick';
   roomCode: string | null;
   rules: Record<string, unknown>;
   hostId: string | null;
@@ -62,7 +63,23 @@ export interface Backend {
   seatingHistory(since: number): Promise<PastSeating[]>;
   // Adds to the organizer's review queue. A finding already stored (same key) is not stored again.
   saveFlags(flags: Flag[]): Promise<void>;
+  // Ratings for one game type ('hk' or 'american'). Players with no rated match get their start rating, rd 350.
+  ratingsFor(userIds: string[], variant: RatingVariant): Promise<PlayerRating[]>;
+  // One rated match's new ratings. Safe to repeat with the same key.
+  saveRatings(matchKey: string, variant: RatingVariant, rows: RatingChange[]): Promise<void>;
+  // House players' matches, for their profiles. A retry of the same match saves nothing twice.
+  saveHouseResults(rows: HouseResult[]): Promise<void>;
+  houseResultsCount(): Promise<number>;
+  // Tonight's tournament chat (house-chat.ts).
+  tonightNightly(): Promise<{ seed: number; startAt: number } | null>;
+  postHouseChat(name: string, body: string): Promise<void>;
+  chatFromPlayers(afterId: number): Promise<{ id: number; name: string; body: string }[]>;
+  purgeChat(): Promise<number>;
 }
+
+export type RatingVariant = 'hk' | 'american';
+export interface PlayerRating { userId: string; rating: number; rd: number; lastAt: number | null; show: boolean }
+export interface RatingChange { userId: string; before: number; rating: number; rd: number }
 
 function groupSeating(tables: { tournamentId: string; table: string[] }[]): PastSeating[] {
   const by = new Map<string, string[][]>();
@@ -180,6 +197,38 @@ export class MemoryBackend implements Backend {
     if (this.failWrites) throw new Error('database unavailable');
     for (const f of flags) if (!this.flags.some(x => x.key === f.key)) this.flags.push(f);
   }
+
+  chat: { id: number; name: string; body: string; player: boolean }[] = [];
+  nightly: { seed: number; startAt: number } | null = null;
+  async tonightNightly() { return this.nightly; }
+  async postHouseChat(name: string, body: string): Promise<void> { this.chat.push({ id: this.chat.length + 1, name, body, player: false }); }
+  async chatFromPlayers(afterId: number) { return this.chat.filter(m => m.player && m.id > afterId).map(({ id, name, body }) => ({ id, name, body })); }
+  async purgeChat(): Promise<number> { return 0; }
+
+  houseResults = new Map<string, HouseResult>();               // `${name}:${match_key}`
+  async saveHouseResults(rows: HouseResult[]): Promise<void> {
+    if (this.failWrites) throw new Error('database unavailable');
+    for (const r of rows) if (!this.houseResults.has(`${r.name}:${r.match_key}`)) this.houseResults.set(`${r.name}:${r.match_key}`, r);
+  }
+  async houseResultsCount(): Promise<number> { return this.houseResults.size; }
+
+  ratings = new Map<string, PlayerRating>();                   // `${variant}:${userId}`
+  ratingKeys = new Set<string>();
+  hiddenRatings = new Set<string>();                           // user ids that turned "Show my rating" off
+
+  async ratingsFor(userIds: string[], variant: RatingVariant): Promise<PlayerRating[]> {
+    return userIds.map(userId => this.ratings.get(`${variant}:${userId}`) ?? { userId, rating: 1000, rd: 350, lastAt: null, show: !this.hiddenRatings.has(userId) });
+  }
+
+  async saveRatings(matchKey: string, variant: RatingVariant, rows: RatingChange[]): Promise<void> {
+    if (this.failWrites) throw new Error('database unavailable');
+    for (const r of rows) {
+      const key = `${matchKey}:${r.userId}`;
+      if (this.ratingKeys.has(key)) continue;
+      this.ratingKeys.add(key);
+      this.ratings.set(`${variant}:${r.userId}`, { userId: r.userId, rating: r.rating, rd: r.rd, lastAt: Date.now(), show: !this.hiddenRatings.has(r.userId) });
+    }
+  }
 }
 
 // ---- Supabase ----
@@ -266,14 +315,16 @@ export class SupabaseBackend implements Backend {
   }
 
   async dueTournaments(now: number): Promise<TournamentSpec[]> {
-    const rows = await this.rest('GET', `tournaments?status=in.(registration,check_in)&start_at=lte.${encodeURIComponent(new Date(now).toISOString())}&select=id,name,min_players,max_players,format`) as
-      { id: string; name: string; min_players: number; max_players: number; format: Record<string, unknown> | null }[];
+    const rows = await this.rest('GET', `tournaments?status=in.(registration,check_in)&start_at=lte.${encodeURIComponent(new Date(now).toISOString())}&select=*`) as
+      { id: string; name: string; min_players: number; max_players: number; format: Record<string, unknown> | null;
+        start_at: string; kind?: string; house_fill?: boolean; house_seed?: number }[];
     const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined;
     return rows.map(r => {
       const f = r.format ?? {};
       const format: TournamentSpec['format'] = {};
-      const set = (k: Exclude<keyof TournamentSpec['format'], 'kind'>, v: number | undefined) => { if (v !== undefined) format[k] = v; };
+      const set = (k: Exclude<keyof TournamentSpec['format'], 'kind' | 'variant'>, v: number | undefined) => { if (v !== undefined) format[k] = v; };
       if (f.kind === 'arena') format.kind = 'arena';
+      if (f.variant === 'american') format.variant = 'american';
       const mins = (k: 'arenaMs' | 'joinMs', v: number | undefined) => set(k, v === undefined ? undefined : v * 60000);
       mins('arenaMs', num(f.minutes));
       mins('joinMs', num(f.join_minutes));
@@ -289,8 +340,20 @@ export class SupabaseBackend implements Backend {
       const cap = num(f.round_cap_minutes), brk = num(f.break_minutes);
       set('roundCapMs', cap === undefined ? undefined : cap * 60000);
       set('breakMs', brk === undefined ? undefined : brk * 60000);
-      return { id: r.id, name: r.name, minPlayers: r.min_players, maxPlayers: r.max_players, format };
+      // House players: official events only, once the house-players migration is in (older databases have no such columns).
+      const house = r.house_fill && typeof r.house_seed === 'number' && r.kind !== 'custom' ? { seed: r.house_seed, startAt: Date.parse(r.start_at) } : null;
+      return { id: r.id, name: r.name, minPlayers: r.min_players, maxPlayers: r.max_players, format, house };
     });
+  }
+
+  // The bot strength that suits each player, from their saved hands. Unknown (or an older database): left out.
+  private async withLevels(list: Entrant[]): Promise<Entrant[]> {
+    if (!list.length) return list;
+    try {
+      const rows = await this.rest('POST', 'rpc/player_levels', { p_user_ids: list.map(e => e.userId) }) as { user_id: string; level: number }[];
+      const by = new Map(rows.map(r => [r.user_id, r.level]));
+      return list.map(e => by.has(e.userId) ? { ...e, level: by.get(e.userId)! } : e);
+    } catch { return list; }
   }
 
   async tournamentEntrants(id: string): Promise<Entrant[]> {
@@ -298,13 +361,13 @@ export class SupabaseBackend implements Backend {
     await this.rest('PATCH', `entries?tournament_id=eq.${t}&status=eq.paid`, { status: 'no_show' });
     const rows = await this.rest('GET', `entries?tournament_id=eq.${t}&status=eq.checked_in&select=id,user_id,registered_at,profiles(display_name)&order=registered_at`) as
       { id: string; user_id: string; registered_at: string; profiles: { display_name: string } | null }[];
-    return rows.map(r => ({ entryId: r.id, userId: r.user_id, name: r.profiles?.display_name ?? 'Player', registeredAt: Date.parse(r.registered_at) }));
+    return this.withLevels(rows.map(r => ({ entryId: r.id, userId: r.user_id, name: r.profiles?.display_name ?? 'Player', registeredAt: Date.parse(r.registered_at) })));
   }
 
   async arenaEntrants(id: string): Promise<Entrant[]> {
     const rows = await this.rest('GET', `entries?tournament_id=eq.${encodeURIComponent(id)}&status=in.(registered,paid,checked_in)&select=id,user_id,registered_at,profiles(display_name)&order=registered_at`) as
       { id: string; user_id: string; registered_at: string; profiles: { display_name: string } | null }[];
-    return rows.map(r => ({ entryId: r.id, userId: r.user_id, name: r.profiles?.display_name ?? 'Player', registeredAt: Date.parse(r.registered_at) }));
+    return this.withLevels(rows.map(r => ({ entryId: r.id, userId: r.user_id, name: r.profiles?.display_name ?? 'Player', registeredAt: Date.parse(r.registered_at) })));
   }
 
   async ensureNightly(days: number): Promise<number> {
@@ -357,4 +420,42 @@ export class SupabaseBackend implements Backend {
     if (!flags.length) return;
     await this.rest('POST', 'flags?on_conflict=dedupe_key', flags.map(f => ({ kind: f.kind, user_ids: f.userIds, tournament_id: f.tournamentId, evidence: f.evidence, dedupe_key: f.key })), 'resolution=ignore-duplicates');
   }
+  async ratingsFor(userIds: string[], variant: RatingVariant): Promise<PlayerRating[]> {
+    if (!userIds.length) return [];
+    const rows = await this.rest('POST', 'rpc/ratings_for', { p_user_ids: userIds, p_variant: variant }) as
+      { user_id: string; rating: number; rd: number | string; last_at: string | null; show: boolean }[];
+    return rows.map(r => ({ userId: r.user_id, rating: r.rating, rd: Number(r.rd), lastAt: r.last_at ? Date.parse(r.last_at) : null, show: r.show }));
+  }
+
+  async saveHouseResults(rows: HouseResult[]): Promise<void> {
+    if (rows.length) await this.rest('POST', 'rpc/save_house_results', { p_rows: rows });
+  }
+  async houseResultsCount(): Promise<number> {
+    return Number(await this.rest('POST', 'rpc/house_results_count', {}));
+  }
+  async saveRatings(matchKey: string, variant: RatingVariant, rows: RatingChange[]): Promise<void> {
+    if (!rows.length) return;
+    await this.rest('POST', 'rpc/save_ratings', { p_match_key: matchKey, p_variant: variant,
+      p_rows: rows.map(r => ({ user_id: r.userId, before: r.before, rating: r.rating, rd: r.rd })) });
+  }
+  async tonightNightly(): Promise<{ seed: number; startAt: number } | null> {
+    const from = new Date(Date.now() - 5 * 3600e3).toISOString(), to = new Date(Date.now() + 24 * 3600e3).toISOString();
+    const rows = await this.rest('GET', `tournaments?kind=eq.nightly&start_at=gte.${encodeURIComponent(from)}&start_at=lte.${encodeURIComponent(to)}&status=neq.cancelled&select=house_seed,start_at&order=start_at&limit=1`) as
+      { house_seed: number; start_at: string }[];
+    return rows[0] ? { seed: rows[0].house_seed, startAt: Date.parse(rows[0].start_at) } : null;
+  }
+
+  async postHouseChat(name: string, body: string): Promise<void> {
+    await this.rest('POST', 'rpc/post_house_chat', { p_name: name, p_body: body });
+  }
+
+  async chatFromPlayers(afterId: number): Promise<{ id: number; name: string; body: string }[]> {
+    return await this.rest('POST', 'rpc/chat_from_players', { p_after: afterId }) as { id: number; name: string; body: string }[];
+  }
+
+  async purgeChat(): Promise<number> {
+    return Number(await this.rest('POST', 'rpc/purge_tournament_chat', {})) || 0;
+  }
+
+
 }

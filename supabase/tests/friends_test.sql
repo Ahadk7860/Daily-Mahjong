@@ -51,7 +51,11 @@ do $$ begin
   assert public.username_available('-lead') = 'invalid';
   assert public.username_available('trail-') = 'invalid';
   assert public.username_available('dou--ble') = 'invalid';
-  assert public.username_available('ab') = 'invalid';
+  assert public.username_available('ab') = 'ok', 'two characters are enough';
+  assert public.username_available('Q') = 'ok', 'one character is enough';
+  assert public.username_available('7') = 'ok', 'a single digit too';
+  assert public.username_available('') = 'invalid', 'empty is not a name';
+  assert public.username_available('-') = 'invalid', 'a lone dash is not a name';
   assert public.username_available('seventeen-chars-x') = 'invalid';
   assert public.username_available('Ad-m1n') = 'not_allowed', 'dashes do not hide a blocked word';
 end $$;
@@ -252,9 +256,28 @@ end $$;
 select t.throws($$select public.send_friend_request('Bulk-21')$$, 'too many requests');
 reset role;
 
+-- ---------- one-character names ----------
+-- The bulk players have no change on record, so they may rename at once.
+select t.claims('10000000-0000-0000-0000-000000000021');
+set local role authenticated;
+update public.profiles set display_name = 'Z' where id = '10000000-0000-0000-0000-000000000021';
+reset role;
+select t.claims('10000000-0000-0000-0000-000000000020');
+set local role authenticated;
+do $$ begin
+  assert public.username_available('z') = 'taken', 'a one-character name is unique ignoring capitals';
+end $$;
+select t.throws($$update public.profiles set display_name = 'z' where id = '10000000-0000-0000-0000-000000000020'$$, 'profiles_display_name_key');
+update public.profiles set display_name = '9' where id = '10000000-0000-0000-0000-000000000020';
+do $$ begin
+  assert public.send_friend_request('z') = 'sent', 'a one-character name can be found and asked';
+end $$;
+reset role;
+
 -- ---------- the one-time conversion of old names ----------
 do $$ begin
-  assert app.username_shape_ok('A-b-c') and not app.username_shape_ok('a_b') and not app.username_shape_ok('ab'), 'shape rule';
+  assert app.username_shape_ok('A-b-c') and not app.username_shape_ok('a_b') and app.username_shape_ok('ab') and app.username_shape_ok('x')
+    and not app.username_shape_ok(''), 'shape rule';
 end $$;
 
 \o

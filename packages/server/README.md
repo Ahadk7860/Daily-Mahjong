@@ -28,7 +28,7 @@ node packages/server/src/main.ts
 | Variable | Meaning |
 | --- | --- |
 | `PORT` | Port to listen on (Railway sets it) |
-| `ALLOWED_ORIGINS` | Comma-separated site origins allowed to open a socket, e.g. `https://mahjong.money,https://www.mahjong.money` |
+| `ALLOWED_ORIGINS` | Comma-separated site origins allowed to open a socket, e.g. `https://cloudmahjong.com,https://www.cloudmahjong.com` |
 | `REDIS_URL` | Live table state. Without it tables live in memory and die with the process |
 | `SUPABASE_URL` | The Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server only. Never ship it to a browser |

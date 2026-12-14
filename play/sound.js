@@ -297,8 +297,9 @@ const tableSound = (() => {
 
  function update() {
   if (!toggle) return;
-  toggle.textContent = enabled ? 'Sound on' : 'Sound off';
-  toggle.setAttribute('aria-pressed', String(enabled));
+  // The table's Settings sheet shows sound as a switch; older pages had a text button.
+  if (toggle.getAttribute('role') === 'switch') toggle.setAttribute('aria-checked', String(enabled));
+  else { toggle.textContent = enabled ? 'Sound on' : 'Sound off'; toggle.setAttribute('aria-pressed', String(enabled)); }
   if (master) master.gain.setValueAtTime(enabled ? .75 : 0, ctx.currentTime);
  }
  if (toggle) toggle.onclick = () => {

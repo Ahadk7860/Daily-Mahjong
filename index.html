@@ -1,31 +1,37 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><script src="/i18n-boot.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<script>/* Signed-in players go straight to Home before this page paints; /?landing still shows it. Tested in tests/account/front-redirect.test.mjs */
+(function(w){function member(s){if(s.getItem('cm:home')==='1')return true;for(var i=0;i<s.length;i++){var k=s.key(i);if(!/^sb-.+-auth-token$/.test(k))continue;try{var v=JSON.parse(s.getItem(k));if(v&&v.user&&v.user.is_anonymous!==true)return true}catch(e){}}return false}
+w.cmToHome=function(l,s){try{l=l||w.location;s=s||w.localStorage;var q=new URLSearchParams(l.search),h=new URLSearchParams(String(l.hash).replace(/^#/,'')),go=function(u){l.replace(u);return u};
+if(q.has('landing')||q.has('error')||h.has('error')||q.has('error_code')||h.has('error_code'))return null;
+if(q.has('code')||h.has('access_token'))return go('/home/'+l.search+l.hash);
+if(l.hash)return null;var keys=Array.from(q.keys());for(var i=0;i<keys.length;i++)if(!/^(utm_.+|fbclid|gclid|msclkid|ref)$/.test(keys[i]))return null;
+return member(s)?go('/home/'+l.search):null}catch(e){return null}};w.cmToHome()})(window)</script>
+<script src="/i18n-boot.js"></script><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/c2/favicon-32.91811890e2.png"><link rel="icon" type="image/png" sizes="16x16" href="/assets/branding/c2/favicon-16.253edf0df9.png"><link rel="apple-touch-icon" sizes="180x180" href="/assets/branding/c2/apple-touch-icon.54ed932ed1.png"><link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#06110e"><meta name="description" content="Cloud Mahjong: Hong Kong Mahjong online. A nightly tournament at 7 PM Pacific, free practice hands against bots, private rooms for friends, and guides to Hong Kong and American Mahjong.">
 <title>Cloud Mahjong — Hong Kong Mahjong tournaments every night</title>
-<link rel="canonical" href="https://mahjong.money/">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Mahjong Club"><meta property="og:url" content="https://mahjong.money/">
-<meta property="og:title" content="Mahjong Club: Hong Kong Mahjong tournaments every night">
+<link rel="canonical" href="https://cloudmahjong.com/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Cloud Mahjong"><meta property="og:url" content="https://cloudmahjong.com/">
+<meta property="og:title" content="Cloud Mahjong: Hong Kong Mahjong tournaments every night">
 <meta property="og:description" content="A free Hong Kong Mahjong tournament every night at 7 PM Pacific, plus practice hands and private rooms for friends.">
-<meta property="og:image" content="https://mahjong.money/assets/social/mahjong-club-preview.jpg"><meta property="og:image:secure_url" content="https://mahjong.money/assets/social/mahjong-club-preview.jpg">
+<meta property="og:image" content="https://cloudmahjong.com/assets/social/cloud-mahjong-preview.jpg"><meta property="og:image:secure_url" content="https://cloudmahjong.com/assets/social/cloud-mahjong-preview.jpg">
 <meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A Hong Kong mahjong parlour at night with a neon sign reading Mahjong Club and players at a table inside.">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Mahjong Club: Hong Kong Mahjong tournaments every night">
+<meta property="og:image:alt" content="A Hong Kong mahjong parlour at night with a neon sign reading Cloud Mahjong and players at a table inside.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Cloud Mahjong: Hong Kong Mahjong tournaments every night">
 <meta name="twitter:description" content="A free Hong Kong Mahjong tournament every night at 7 PM Pacific, plus practice hands and private rooms for friends.">
-<meta name="twitter:image" content="https://mahjong.money/assets/social/mahjong-club-preview.jpg">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/cloud-mahjong/favicon-32.png"><link rel="apple-touch-icon" href="/assets/branding/cloud-mahjong/favicon-180.png">
+<meta name="twitter:image" content="https://cloudmahjong.com/assets/social/cloud-mahjong-preview.jpg">
 <link rel="preload" href="instrument-serif.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" as="image" href="/assets/hero/options/storefront-people-1920.webp" media="(min-width:761px)">
 <link rel="stylesheet" href="marketing.css"><link rel="stylesheet" href="home.css"><link rel="stylesheet" href="account-ui.css">
-<script>try{if(localStorage.getItem('cm:home')==='1'&&!location.search&&!location.hash)location.replace('/home/')}catch(e){}</script>
 <script>document.documentElement.dataset.neon='settled'</script>
 <script src="brand.config.js" defer></script><script src="hero-options.js" defer></script><script src="marketing.js" defer></script><script src="neon.js" defer></script><script type="module" src="account-ui.js"></script>
 <link rel="stylesheet" href="/site-nav.css"><script type="module" src="/site-nav.js"></script>
 </head>
 <body class="home">
 <header class="site-header">
-<a class="brand navbar-brand" href="/" aria-label="Cloud Mahjong home"><img class="navbar-icon" src="/assets/branding/cloud-mahjong/icon-128.png" data-asset="navbarIcon" alt="" width="98" height="128"></a>
+<a class="brand navbar-brand" href="/" aria-label="Cloud Mahjong home"><img class="navbar-icon" src="/assets/branding/c2/logo-160.d35c7ce938.png" data-asset="navbarIcon" alt="" width="160" height="160"></a>
 <nav class="main-nav" aria-label="Main navigation"><a href="#play">Play</a><a href="tournaments/">Tournaments</a><a href="#learn">Learn</a><a href="#about">Our house</a></nav>
 <div class="account-nav"><button class="button button-outline" data-account="login">Log in</button><button class="button button-jade" data-account="signup">Sign up</button></div>
 </header>
@@ -38,11 +44,11 @@
 <img src="/assets/hero/options/storefront-people-1920.webp" srcset="/assets/hero/options/storefront-people-1280.webp 1280w, /assets/hero/options/storefront-people-1920.webp 1920w, /assets/hero/options/storefront-people-3840.webp 3840w" sizes="(max-width:760px) 100vw, min(100vw, 1920px)" alt="" width="3840" height="2160" fetchpriority="high">
 </picture>
 <div class="neon-stage sign">
-<h1 id="hero-title" class="accessible-title">Mahjong Club</h1>
+<h1 id="hero-title" class="accessible-title">Cloud Mahjong</h1>
 <div class="neon-wall-spill" aria-hidden="true"></div>
 <div class="surround neon-assembly" aria-hidden="true"><img class="neon-off" data-asset="surroundOff" alt="" width="3840" height="1648"><img class="neon-on neon-circuit" data-asset="surroundOn" alt="" width="3840" height="1648"></div>
 <div class="wordmark neon-assembly" aria-hidden="true"><img class="neon-off" data-asset="wordmarkOff" alt="" width="3840" height="1648"><img class="neon-on neon-circuit" data-asset="wordmarkOn" alt="" width="3840" height="1648"></div>
-<div class="neon-text-fallback" aria-hidden="true"><span>Mahjong Club</span><small lang="zh-Hans">欢迎</small></div>
+<div class="neon-text-fallback" aria-hidden="true"><span>Cloud Mahjong</span><small lang="zh-Hans">欢迎</small></div>
 </div>
 <div class="hero-actions"><p class="hero-players"><span><i aria-hidden="true"></i>Join 2K players playing Mahjong every day</span></p><a class="button button-jade button-large" href="tournaments/?join=tonight">Join tonight’s tournament</a><a class="button button-outline button-large" href="play/">Practice free</a><p class="hero-proof">Free to enter · Hong Kong rules · Every night at 7 PM Pacific</p></div>
 </div>
@@ -125,5 +131,5 @@
 <section class="faq-section section-shell" aria-labelledby="faq-title"><div><p class="eyebrow">BEFORE YOU SIT DOWN</p><h2 id="faq-title">A few things<br>you might ask.</h2><span class="faq-chinese" lang="zh-HK">慢慢嚟</span></div><div class="faq-list"><details><summary>Is it free to play?</summary><p>Yes. You can open a practice table and play against bots for free, without creating an account. The Nightly 7 tournament is free to enter while we prepare for launch.</p></details><details><summary>Can I play for real money?</summary><p>Not yet. Real-money tournaments are planned for launch. Until then, nightly tournaments are free, with house prizes.</p></details><details><summary>Which kind of Mahjong can I play?</summary><p>Our tables play Hong Kong Mahjong. The American Mahjong guide introduces a different ruleset; American play is not available here yet.</p></details><details><summary>Can I play with friends?</summary><p>Yes. <a href="/new">Open a private room</a> and send your friends the link. Anyone with the link can sit down, and bots take any seat left empty.</p></details><details><summary>I’ve never played. Where do I start?</summary><p>Our <a href="learn/hong-kong/">illustrated Hong Kong Mahjong guide</a> introduces the tiles, sets, and the basic idea of a hand. Take it at your own pace.</p></details></div></section>
 </main>
 <footer class="site-footer section-shell"><a class="brand footer-brand" href="/" aria-label="Cloud Mahjong home"><img src="/assets/branding/cloud-mahjong/wordmark-480.png" alt="Cloud Mahjong" width="480" height="72" loading="lazy"></a><p>Hong Kong Mahjong, every night at 7 PM Pacific.</p><nav class="footer-links" aria-label="Footer"><a href="learn/">Learn the game</a><a href="tournaments/">Tournaments</a></nav><small>© <span data-year>2026</span> <span data-brand-name>Cloud Mahjong</span></small></footer>
-<dialog id="account-dialog" class="site-dialog" aria-labelledby="account-title"><button class="dialog-close" aria-label="Close">×</button><img class="dialog-icon" src="/assets/branding/cloud-mahjong/icon-128.png" alt="" width="49" height="64"><p class="eyebrow">WELCOME TO THE HOUSE</p><h2 id="account-title">A little more is on the way.</h2><p id="account-copy">Accounts are coming soon. In the meantime, you can play a free practice game as a guest.</p><a class="button button-jade" href="play/">Play as a guest</a><button class="text-link dialog-dismiss">Back to the house</button></dialog>
+<dialog id="account-dialog" class="site-dialog" aria-labelledby="account-title"><button class="dialog-close" aria-label="Close">×</button><img class="dialog-icon" src="/assets/branding/c2/logo-160.d35c7ce938.png" alt="" width="64" height="64"><p class="eyebrow">WELCOME TO THE HOUSE</p><h2 id="account-title">A little more is on the way.</h2><p id="account-copy">Accounts are coming soon. In the meantime, you can play a free practice game as a guest.</p><a class="button button-jade" href="play/">Play as a guest</a><button class="text-link dialog-dismiss">Back to the house</button></dialog>
 </body></html>

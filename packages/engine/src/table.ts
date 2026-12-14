@@ -7,6 +7,7 @@ import { botAction } from './bot.ts';
 import type { Action, GameEvent, HandLog, PromptInfo, ResultView, SeatInfo, ServerMsg, Standing } from './protocol.ts';
 
 export interface TableConfig {
+  variant?: 'american';        // absent = Hong Kong. The room around the table picks the engine from this (see the server's room.ts).
   minFaan: number;
   maxHands: number;            // 0 = play until stopped
   turnMs: number;              // time to discard; 0 = no limit
@@ -25,7 +26,8 @@ export const DEFAULT_CONFIG: TableConfig = {
   firstTurnGraceMs: 6000, botMs: [800, 2500], nextMs: 15000, awayMs: 1500, awayPolicy: 'bot',
 };
 
-export interface SeatSetup { name: string; kind: 'human' | 'bot'; skill?: number }
+// rating: the label shown beside the name at rated tables ("1,234", "1,234?"); absent elsewhere.
+export interface SeatSetup { name: string; kind: 'human' | 'bot'; skill?: number; rating?: string }
 
 export interface HandSummary {
   handNo: number;
@@ -53,7 +55,7 @@ export interface TableIO {
   onOver?(standings: Standing[]): void;
 }
 
-interface Seat { name: string; kind: 'human' | 'bot'; skill: number; connected: boolean; away: boolean; ready: boolean }
+interface Seat { name: string; kind: 'human' | 'bot'; skill: number; connected: boolean; away: boolean; ready: boolean; rating?: string }
 
 export interface TableState {
   config: TableConfig;
@@ -88,7 +90,7 @@ export class Table {
   constructor(seats: SeatSetup[], config: Partial<TableConfig>, io: TableIO) {
     this.config = { ...DEFAULT_CONFIG, ...config };
     this.io = io;
-    this.seats = seats.map(s => ({ name: s.name, kind: s.kind, skill: s.skill ?? 1, connected: s.kind === 'human', away: false, ready: false }));
+    this.seats = seats.map(s => ({ name: s.name, kind: s.kind, skill: s.skill ?? 1, connected: s.kind === 'human', away: false, ready: false, ...(s.rating ? { rating: s.rating } : {}) }));
     this.game = new Game({ seed: io.seed(), minFaan: this.config.minFaan });
   }
 
@@ -116,7 +118,7 @@ export class Table {
   }
 
   seatInfo(): SeatInfo[] {
-    return this.seats.map(s => ({ name: s.name, kind: s.kind, connected: s.connected, away: s.away, ready: s.ready }));
+    return this.seats.map(s => ({ name: s.name, kind: s.kind, connected: s.connected, away: s.away, ready: s.ready, ...(s.rating ? { rating: s.rating } : {}) }));
   }
 
   private sendSeats(): void {

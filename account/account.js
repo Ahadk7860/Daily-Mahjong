@@ -1,310 +1,266 @@
-// The Account page: table name and picture, sign-in, prize details, logging out.
-//
-// Sign-in itself belongs to account-ui.js (the header buttons and the sheet). This page waits
-// for it, then shows either a prompt to log in or the player's details as forms. Each form
-// saves on its own, checks what was typed before sending it, and keeps its Save button off
-// until something has changed.
+// Edit profile: how other players see you. Picture, username, showcase cards, who sees your figures and
+// games, and your rating. Everything saves the moment it is picked, except the username: it can change only
+// once every 30 days, so it waits for Save. Sign-in, prize details and logging out are under Settings.
 
 import { el, field, setStatus, guardUnsaved, hasSavedSession } from './dom.js';
-import { AVATARS, avatarTile, isGuestName, checkProfile, checkEmail, checkPrizeDetails,
-         differs, accountMessage } from './form-model.js';
+import { setAvatar, pictureOf, PHOTO_RE } from './avatar.js';
+import { cropToSquare } from './crop.js';
+import { wireForm, actions, saveButton, statusLine } from './account-cards.js';
+import { SHOWCASE, SHOWCASE_MAX, VISIBILITY, cleanShowcase } from '/profile/model.js';
+import { CLOUDS, TILE_AVATARS, AVATARS, DEFAULT_AVATAR, isGuestName, nameChangeWindow, checkProfile, accountMessage } from './form-model.js';
 
 const root = document.querySelector('#account-root');
-const CONTACT = 'hello@mahjong.money';
-
-// ISO country codes offered for prize details; names come from the browser in English.
-const COUNTRIES = ('US CA HK GB AU NZ SG MY TW CN MO JP KR PH TH VN ID IN IE FR DE NL BE ES PT IT CH AT SE NO DK FI '
-  + 'PL CZ GR IL AE ZA MX BR AR CL CO PE').split(' ');
-const US_STATES = ('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ '
-  + 'NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY').split(' ');
-const CA_PROVINCES = 'AB BC MB NB NL NS NT NU ON PE QC SK YT'.split(' ');
-const regionNames = (() => {
-  try { return new Intl.DisplayNames(['en'], { type: 'region' }); } catch { return null; }
-})();
-const countryName = (code) => { try { return regionNames?.of(code) ?? code; } catch { return code; } };
 
 let account = null;
 let profile = null;
+let ratingsReady = false;   // false until the ratings database change is live: the Rating card stays hidden
+let ratingStarted = false;  // true once the player has a rated match: the start level can no longer change
 let shown = null;                 // which view is on the page: 'in:<user id>' | 'out' | 'error'
 const unsaved = new Set();        // one check per form
 guardUnsaved(() => [...unsaved].some((check) => check()));
 
 // ---- Views ------------------------------------------------------------------------------
 
-function showState(title, text, ...actions) {
+function showState(title, text, ...actionNodes) {
   unsaved.clear();
   root.replaceChildren(el('section', { class: 'acct-card acct-state' },
     el('h2', {}, title), el('p', {}, text),
-    actions.length ? el('div', { class: 'acct-state-actions' }, actions) : null));
+    actionNodes.length ? el('div', { class: 'acct-state-actions' }, actionNodes) : null));
 }
 
 function showSignedOut() {
   shown = 'out';
   const open = (kind) => () => globalThis.dailyMahjongAccount?.open(kind);
-  showState('Log in to see your account.',
-    'Your table name, picture and prize details are kept with your account. Practice games need no account.',
+  showState('Log in to edit your profile.',
+    'Your username, picture and showcase are kept with your account. Practice games need no account.',
     el('button', { class: 'button button-jade', type: 'button', onclick: open('login') }, 'Log in'),
     el('button', { class: 'button button-outline', type: 'button', onclick: open('signup') }, 'Sign up'),
-    el('a', { class: 'button button-quiet', href: '/settings/' }, 'Table settings'));
+    el('a', { class: 'button button-quiet', href: '/settings/' }, 'Settings'));
 }
 
 function showError() {
   shown = 'error';
-  showState('Your account did not load.',
+  showState('Your profile did not load.',
     'This is usually a connection problem. Nothing has been changed.',
     el('button', { class: 'button button-jade', type: 'button', onclick: () => { shown = null; start(); } }, 'Try again'));
 }
 
-/**
- * Wires one form: Save stays off until `read()` differs from the saved values, a failed check
- * shows under its field, and a failed save leaves what was typed in place.
- * @param {object} o
- * @param {HTMLFormElement} o.form
- * @param {HTMLButtonElement} o.button
- * @param {HTMLElement} o.status
- * @param {() => object} o.read             current values of the form
- * @param {(values: object) => {values: object, errors: object}} o.check
- * @param {Record<string, (text?: string) => void>} o.setErrors
- * @param {(values: object) => Promise<object|void>} o.save  resolves to the new saved values
- * @param {object} o.saved                  values as last saved
- * @param {string} [o.done]                 status text after saving
- */
-function wireForm({ form, button, status, read, check, setErrors, save, saved, done = 'Saved.' }) {
-  let baseline = saved;
-  let saving = false;
-  const isDirty = () => differs(read(), baseline);
-  const sync = () => { button.disabled = saving || !isDirty(); };
-  unsaved.add(isDirty);
-  form.addEventListener('input', () => { setStatus(status); sync(); });
-  form.addEventListener('change', sync);
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (saving || !isDirty()) return;
-    const { values, errors } = check(read());
-    for (const [name, set] of Object.entries(setErrors)) set(errors[name]);
-    const first = Object.keys(setErrors).find((name) => errors[name]);
-    if (first) {
-      setStatus(status, 'error', 'Check the highlighted field.');
-      form.querySelector('[aria-invalid=true]')?.focus();
-      return;
-    }
-    saving = true; sync();
-    const label = button.textContent;
-    button.textContent = 'Saving…';
-    setStatus(status);
+const card = (id, title, note, ...body) => el('section', { class: 'acct-card', id, 'aria-labelledby': `${id}-title` },
+  el('h2', { id: `${id}-title` }, title), note ? el('p', { class: 'acct-card-note' }, note) : null, body);
+
+// Saves a change at once and says so on the card's own status line. One save at a time per card;
+// a failed save puts the old choice back.
+function autosave(status) {
+  let chain = Promise.resolve();
+  return (work, done, undo) => {
+    chain = chain.then(async () => {
+      setStatus(status, 'info', 'Saving…');
+      try { await work(); setStatus(status, 'ok', done); }
+      catch (error) { console.error('[account]', error); undo?.(); setStatus(status, 'error', accountMessage(error)); }
+    });
+    return chain;
+  };
+}
+
+const announce = () => document.dispatchEvent(new CustomEvent('account:profile', { detail: { profile } }));
+
+function pictureCard(identity) {
+  const status = statusLine();
+  const save = autosave(status);
+  const isPhoto = PHOTO_RE.test(profile.avatar ?? '');
+  let current = isPhoto || AVATARS.some((a) => a.id === profile.avatar) ? profile.avatar : DEFAULT_AVATAR;
+  const option = (a) => {
+    const art = pictureOf(a.id, profile.id);
+    return el('label', { title: a.label },
+      el('input', { type: 'radio', name: 'avatar', value: a.id, checked: a.id === current, 'aria-label': a.label }),
+      el('span', {}, el('img', { src: art.src, alt: '', width: '56', height: '56', loading: 'lazy',
+        class: art.tile ? 'avatar avatar-tile' : 'avatar' })));
+  };
+  const file = el('input', { type: 'file', accept: 'image/*', class: 'visually-hidden', tabindex: '-1' });
+  const upload = el('button', { class: 'avatar-upload', type: 'button', title: 'Upload a photo' },
+    el('span', { 'aria-hidden': 'true' }, '+'), el('small', {}, 'Photo'));
+  upload.addEventListener('click', () => file.click());
+  const row = el('div', { class: 'pick avatar-pick' }, upload,
+    isPhoto ? option({ id: profile.avatar, label: 'Your photo' }) : null, CLOUDS.map(option));
+  const usesTile = TILE_AVATARS.some((a) => a.id === current);
+  const box = el('div', { class: 'avatar-box' }, row, file,
+    el('details', { class: 'avatar-more', open: usesTile },
+      el('summary', {}, 'More pictures'),
+      el('div', { class: 'pick avatar-pick' }, TILE_AVATARS.map(option))));
+  box.addEventListener('change', (event) => {
+    const input = event.target;
+    if (input.name !== 'avatar' || input.value === current) return;
+    const before = current;
+    current = input.value;
+    save(async () => {
+      profile = { ...profile, ...(await account.profiles.updateProfile({ avatar: current })) };
+      identity.update(); announce();
+    }, 'Saved. This is how you appear at the table.', () => {
+      current = before;
+      for (const r of box.querySelectorAll('input[name=avatar]')) r.checked = r.value === before;
+    });
+  });
+  // A photo is cropped to a square here, saved at once, and becomes the picture.
+  file.addEventListener('change', async () => {
+    const picked = file.files?.[0];
+    file.value = '';
+    if (!picked) return;
+    let blob;
+    try { blob = await cropToSquare(picked); } catch (error) { setStatus(status, 'error', error?.message || 'That picture could not be read.'); return; }
+    if (!blob) return;
+    upload.disabled = true;
+    await save(async () => {
+      profile = { ...profile, ...(await account.profiles.uploadPhoto(blob)) };
+      current = profile.avatar;
+      identity.update(); announce();
+      const mine = option({ id: profile.avatar, label: 'Your photo' });
+      row.querySelector('label[title="Your photo"]')?.remove();
+      upload.after(mine);
+      mine.querySelector('input').checked = true;
+    }, 'Photo saved. This is how you appear at the table.');
+    upload.disabled = false;
+  });
+  return card('picture', 'Picture', 'Tap one to use it. It saves at once.', box, status);
+}
+
+function nameCard(identity) {
+  const guestName = isGuestName(profile.displayName);
+  const when = nameChangeWindow(guestName ? null : profile.nameChangedAt);
+  const name = field({
+    label: 'Username',
+    hint: el('ul', { class: 'field-rules' },
+      el('li', {}, 'Shown at the table and on the standings'),
+      el('li', {}, '1 to 16 letters, numbers or dashes'),
+      el('li', {}, 'One change every 30 days, so it waits for Save')),
+    input: el('input', { type: 'text', name: 'displayName', value: guestName ? '' : profile.displayName,
+      maxlength: '16', autocomplete: 'nickname', autocapitalize: 'off', spellcheck: 'false',
+      placeholder: 'Pick a username', readonly: !when.canChange }),
+  });
+  const day = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+  name.input.before(el('p', { class: when.canChange ? 'name-window is-open' : 'name-window is-locked' },
+    when.canChange
+      ? (guestName ? 'Pick your username. You can change it later, once every 30 days.' : 'You can change your username now.')
+      : `You can change your username again in ${when.days} ${when.days === 1 ? 'day' : 'days'} (${day.format(when.date)}).`));
+  const button = saveButton('Save username');
+  const status = statusLine();
+  const form = el('form', { novalidate: true }, name.node, actions(when.canChange ? button : null, status));
+  wireForm({
+    form, button, status, unsaved,
+    read: () => ({ displayName: name.input.value.trim() }),
+    check: (values) => { const { values: v, errors } = checkProfile({ ...values, avatar: profile.avatar }); return { values: { displayName: v.displayName }, errors }; },
+    setErrors: { displayName: name.setError },
+    saved: { displayName: guestName ? '' : profile.displayName },
+    done: 'Saved. This is your name at the table now.',
+    save: async (values) => {
+      profile = { ...profile, ...(await account.profiles.updateProfile(values)) };
+      identity.update(); announce();
+      return { displayName: profile.displayName };
+    },
+  });
+  return card('username', 'Username', guestName ? 'You have not picked a username yet. Pick one before tonight’s tournament.' : null, form);
+}
+
+// Up to three cards at the top of your profile. Tap a card to add it (it takes the next number), tap again
+// to take it off. Saves at once.
+function showcaseCard() {
+  const status = statusLine();
+  const save = autosave(status);
+  let picked = cleanShowcase(profile.showcase ?? undefined);
+  const grid = el('div', { class: 'showcase-pick', role: 'group', 'aria-label': 'Showcase cards' });
+  const draw = () => grid.replaceChildren(...SHOWCASE.map((o) => {
+    const at = picked.indexOf(o.id);
+    const full = at < 0 && picked.length >= SHOWCASE_MAX;
+    return el('button', { type: 'button', class: at >= 0 ? 'is-on' : '', 'aria-pressed': String(at >= 0), disabled: full,
+      onclick: () => {
+        const before = picked;
+        picked = at >= 0 ? picked.filter((x) => x !== o.id) : [...picked, o.id];
+        draw();
+        save(async () => { profile = { ...profile, ...(await account.profiles.updateProfile({ showcase: picked })), private: profile.private }; },
+          picked.length ? 'Saved. Your profile shows it now.' : 'Saved. Your profile shows no showcase.',
+          () => { picked = before; draw(); });
+      } },
+      el('b', { class: 'showcase-no', 'aria-hidden': 'true' }, at >= 0 ? String(at + 1) : ''), el('span', {}, o.label));
+  }));
+  draw();
+  return card('showcase', 'Profile showcase', `Pick up to ${SHOWCASE_MAX}, in the order you tap them. Tap again to take one off.`, grid, status);
+}
+
+// Who sees your figures and your games: one pill switch each, saved at once.
+function privacyCard() {
+  const status = statusLine();
+  const save = autosave(status);
+  const pill = (key, label, hint, fallback) => {
+    let value = profile[key] ?? fallback;
+    const group = el('div', { class: 'pill-switch', role: 'radiogroup', 'aria-label': label });
+    const draw = () => group.replaceChildren(...VISIBILITY.map((v) => el('button', {
+      type: 'button', role: 'radio', 'aria-checked': String(v.id === value), class: v.id === value ? 'is-on' : '',
+      onclick: () => {
+        if (v.id === value) return;
+        const before = value;
+        value = v.id; draw();
+        save(async () => { profile = { ...profile, ...(await account.profiles.updateProfile({ [key]: value })), private: profile.private }; },
+          `Saved. ${label}: ${v.label.toLowerCase()}.`, () => { value = before; draw(); });
+      } }, v.label)));
+    draw();
+    return el('div', { class: 'pill-row' }, el('div', {}, el('b', {}, label), el('small', {}, hint)), group);
+  };
+  return card('privacy', 'Who sees what', null,
+    pill('statsVisibility', 'Your figures', 'Your showcase, wins and best hands.', 'everyone'),
+    pill('gamesVisibility', 'Your games', 'Your recent games and who you played.', 'friends'),
+    status);
+}
+
+// Rating: whether other players see it (saved at once), and, before the first rated match, how much
+// mahjong you have played, which sets where it starts. Matches in the Nightly 7 are rated.
+const EXPERIENCE = [
+  { id: 'new', label: 'New to mahjong', note: 'Starts at 800' },
+  { id: 'casual', label: 'I play now and then', note: 'Starts at 1,000' },
+  { id: 'experienced', label: 'I play often', note: 'Starts at 1,200' },
+  { id: 'expert', label: 'I play seriously', note: 'Starts at 1,500' },
+];
+function ratingCard(started) {
+  const status = statusLine();
+  const show = el('input', { type: 'checkbox', name: 'showRating', role: 'switch', checked: profile.showRating !== false });
+  const save = async (prefs, done) => {
     try {
-      baseline = (await save(values)) ?? read();
+      await account.profiles.setRatingPrefs(prefs);
+      profile = { ...profile, ...(prefs.show !== undefined ? { showRating: prefs.show } : {}), ...(prefs.experience ? { experience: prefs.experience } : {}) };
       setStatus(status, 'ok', done);
     } catch (error) {
       console.error('[account]', error);
-      const fieldName = FIELD_OF[error?.code];
-      if (fieldName && setErrors[fieldName]) setErrors[fieldName](accountMessage(error));
-      setStatus(status, 'error', accountMessage(error));
-    } finally {
-      saving = false; button.textContent = label; sync();
+      setStatus(status, 'error', 'That did not save. Try again in a moment.');
+      return false;
     }
-  });
-  sync();
-}
-// Which field a server-side error belongs under.
-const FIELD_OF = {
-  name_taken: 'displayName', name_not_allowed: 'displayName', name_invalid: 'displayName',
-  avatar_invalid: 'avatar', venmo_taken: 'venmoHandle', venmo_invalid: 'venmoHandle',
-  zelle_invalid: 'zelleContact', birth_date_invalid: 'birthDate', birth_date_locked: 'birthDate',
-  country_invalid: 'country', state_invalid: 'state', email_exists: 'email', invalid_email: 'email',
-};
-
-const actions = (button, status) => el('div', { class: 'acct-actions' }, button, status);
-const saveButton = (text = 'Save changes') => el('button', { class: 'button button-jade', type: 'submit', disabled: true }, text);
-const statusLine = () => el('p', { class: 'acct-status', role: 'status' });
-
-function profileCard(identity) {
-  const guestName = isGuestName(profile.displayName);
-  const name = field({
-    label: 'Table name',
-    hint: 'What other players see at the table and on the standings. 3 to 16 letters, numbers or dashes. You can change it once every 30 days.',
-    input: el('input', { type: 'text', name: 'displayName', value: guestName ? '' : profile.displayName,
-      maxlength: '16', autocomplete: 'nickname', autocapitalize: 'off', spellcheck: 'false',
-      placeholder: 'Pick a table name' }),
-  });
-  const current = AVATARS.some((a) => a.id === profile.avatar) ? profile.avatar : AVATARS[0].id;
-  const avatarError = el('span', { class: 'field-error', role: 'alert' });
-  const pictures = el('fieldset', { class: 'field' },
-    el('legend', {}, 'Picture'),
-    el('div', { class: 'pick avatar-pick' }, AVATARS.map((a) => el('label', { title: a.label },
-      el('input', { type: 'radio', name: 'avatar', value: a.id, checked: a.id === current, 'aria-label': a.label }),
-      el('span', {}, el('img', { src: `/tiles/${a.tile}.webp`, alt: '', width: '100', height: '125', loading: 'lazy' }))))),
-    avatarError);
-  const button = saveButton();
-  const status = statusLine();
-  const form = el('form', { novalidate: true }, pictures, name.node, actions(button, status));
-  const read = () => ({ displayName: name.input.value.trim(), avatar: new FormData(form).get('avatar') });
-  wireForm({
-    form, button, status, read, check: checkProfile,
-    setErrors: { displayName: name.setError, avatar: (t) => { avatarError.textContent = t ?? ''; } },
-    saved: { displayName: guestName ? '' : profile.displayName, avatar: current },
-    done: 'Saved. This is how you appear at the table.',
-    save: async (values) => {
-      const next = await account.profiles.updateProfile(values);
-      profile = { ...profile, ...next };
-      identity.update();
-      // The header button and any other script on the page follow the new name.
-      document.dispatchEvent(new CustomEvent('account:profile', { detail: { profile } }));
-      return { displayName: profile.displayName, avatar: profile.avatar };
-    },
-  });
-  return el('section', { class: 'acct-card', 'aria-labelledby': 'card-profile' },
-    el('h2', { id: 'card-profile' }, 'Profile'),
-    el('p', { class: 'acct-card-note' }, guestName
-      ? 'You have not picked a table name yet. Pick one before tonight’s tournament.'
-      : 'Your name and picture at the table.'),
-    form);
-}
-
-function signInCard(user) {
-  const identities = user.identities?.length ? user.identities
-    : (user.app_metadata?.providers ?? []).map((provider) => ({ provider }));
-  const PROVIDERS = { google: 'Google', email: 'Email link' };
-  const methods = el('ul', { class: 'acct-methods' }, identities.map((i) => el('li', {},
-    PROVIDERS[i.provider] ?? i.provider,
-    el('span', {}, i.identity_data?.email ?? (i.provider === 'email' ? user.email : 'Connected')))));
-
-  const pending = user.new_email;
-  const email = field({
-    label: 'Email address',
-    hint: pending
-      ? `Waiting for you to open the link we sent to ${pending}. Until then your address stays ${user.email}.`
-      : 'We send a link to the new address. Your address changes when you open it.',
-    input: el('input', { type: 'email', name: 'email', value: user.email ?? '', autocomplete: 'email',
-      inputmode: 'email', autocapitalize: 'off', spellcheck: 'false', placeholder: 'you@example.com' }),
-  });
-  const button = saveButton('Change email');
-  const status = statusLine();
-  const form = el('form', { novalidate: true }, email.node, actions(button, status));
-  wireForm({
-    form, button, status,
-    read: () => ({ email: email.input.value.trim() }),
-    check: ({ email: typed }) => {
-      const { value, error } = checkEmail(typed, user.email);
-      return { values: { email: value }, errors: error ? { email: error } : {} };
-    },
-    setErrors: { email: email.setError },
-    saved: { email: user.email ?? '' },
-    save: async ({ email: next }) => {
-      await account.auth.changeEmail(next);
-      setTimeout(() => setStatus(status, 'ok', `Check ${next} for a link. It works once and expires in an hour.`));
-      email.input.value = user.email ?? '';
-      return { email: user.email ?? '' };
-    },
-  });
-  return el('section', { class: 'acct-card', 'aria-labelledby': 'card-signin' },
-    el('h2', { id: 'card-signin' }, 'Sign-in'),
-    el('p', { class: 'acct-card-note' }, 'There is no password. You sign in with Google or a link sent to your email.'),
-    identities.length ? methods : null,
-    form);
-}
-
-function prizeCard() {
-  const p = profile.private ?? {};
-  const locked = Boolean(p.birthDate);
-  const venmoInput = el('input', { type: 'text', name: 'venmoHandle', value: p.venmoHandle ?? '', maxlength: '31',
-    autocapitalize: 'off', spellcheck: 'false', autocomplete: 'off', placeholder: 'your-venmo-name' });
-  const venmo = field({ label: 'Venmo', input: venmoInput,
-    wrap: el('div', { class: 'field-prefix' }, el('span', { 'aria-hidden': 'true' }, '@'), venmoInput) });
-  const zelle = field({ label: 'Zelle', hint: 'The email address or phone number you use for Zelle.',
-    input: el('input', { type: 'text', name: 'zelleContact', value: p.zelleContact ?? '', maxlength: '254',
-      autocapitalize: 'off', spellcheck: 'false', autocomplete: 'off', placeholder: 'Email or phone number' }) });
-
-  const codes = p.country && !COUNTRIES.includes(p.country) ? [...COUNTRIES, p.country] : COUNTRIES;
-  const country = field({ label: 'Country', input: el('select', { name: 'country', autocomplete: 'country' },
-    el('option', { value: '' }, 'Not set'),
-    codes.map((c) => el('option', { value: c, selected: c === p.country }, countryName(c)))) });
-  const stateSelect = el('select', { name: 'state', autocomplete: 'address-level1' });
-  const state = field({ label: 'State or province', input: stateSelect });
-  const fillStates = (keep) => {
-    const list = country.input.value === 'US' ? US_STATES : country.input.value === 'CA' ? CA_PROVINCES : null;
-    state.node.hidden = !list;
-    stateSelect.replaceChildren(el('option', { value: '' }, 'Not set'),
-      ...(list ?? []).map((s) => el('option', { value: s, selected: s === keep }, s)));
+    return true;
   };
-  fillStates(p.state);
-  country.input.addEventListener('change', () => fillStates(null));
-
-  const today = new Date().toISOString().slice(0, 10);
-  const birth = field({
-    label: 'Date of birth',
-    hint: locked ? `Saved. To correct it, email ${CONTACT}.`
-      : 'Needed for prize events with an age limit. Once saved, only we can change it, so check it first.',
-    input: el('input', { type: 'date', name: 'birthDate', value: p.birthDate ?? '', min: '1900-01-01', max: today,
-      autocomplete: 'bday', readonly: locked }),
+  show.addEventListener('change', async () => {
+    show.disabled = true;
+    if (!await save({ show: show.checked }, show.checked ? 'Your rating shows on your profile and at tables.' : 'Your rating is hidden from other players.')) show.checked = !show.checked;
+    show.disabled = false;
   });
-
-  const button = saveButton();
-  const status = statusLine();
-  const form = el('form', { novalidate: true },
-    venmo.node, zelle.node, el('div', { class: 'field-row' }, country.node, state.node), birth.node,
-    actions(button, status));
-  const read = () => ({
-    venmoHandle: venmo.input.value.trim().replace(/^@/, ''), zelleContact: zelle.input.value.trim(),
-    country: country.input.value, state: state.node.hidden ? '' : stateSelect.value,
-    ...(locked ? {} : { birthDate: birth.input.value }),
-  });
-  wireForm({
-    form, button, status, read,
-    check: (values) => checkPrizeDetails(values, { birthDateLocked: locked }),
-    setErrors: { venmoHandle: venmo.setError, zelleContact: zelle.setError, country: country.setError,
-      state: state.setError, birthDate: birth.setError },
-    saved: { venmoHandle: p.venmoHandle ?? '', zelleContact: p.zelleContact ?? '', country: p.country ?? '',
-      state: p.state ?? '', ...(locked ? {} : { birthDate: '' }) },
-    save: async (values) => {
-      profile.private = { ...profile.private, ...(await account.profiles.updatePrivate(values)) };
-      if (!locked && profile.private.birthDate) {
-        // The date is fixed from now on: draw the card again so the field shows as saved.
-        setTimeout(render);
-      }
-      return read();
-    },
-  });
-  return el('section', { class: 'acct-card', 'aria-labelledby': 'card-prize' },
-    el('h2', { id: 'card-prize' }, 'Prize details'),
-    el('p', { class: 'acct-card-note' },
-      'All optional. We use these only to pay out a prize you have won. Only you and tournament staff can see them.'),
-    form);
-}
-
-function sessionCard() {
-  const status = statusLine();
-  const run = (button, label, work) => async () => {
-    if ([...unsaved].some((check) => check()) && !globalThis.confirm('You have unsaved changes. Log out anyway?')) return;
-    const original = button.textContent;
-    button.disabled = true; button.textContent = label;
-    try { unsaved.clear(); await work(); }
-    catch (error) { console.error('[account]', error); setStatus(status, 'error', 'That did not work. Check your connection and try again.'); }
-    finally { button.disabled = false; button.textContent = original; }
-  };
-  const out = el('button', { class: 'button button-quiet', type: 'button' }, 'Log out');
-  out.addEventListener('click', run(out, 'Logging out…', () => account.auth.signOut()));
-  const all = el('button', { class: 'button button-danger', type: 'button' }, 'Log out everywhere');
-  all.addEventListener('click', run(all, 'Logging out…', () => account.auth.signOut({ everywhere: true })));
-  return el('section', { class: 'acct-card acct-card-danger', 'aria-labelledby': 'card-session' },
-    el('h2', { id: 'card-session' }, 'Log out'),
-    el('p', { class: 'acct-card-note' },
-      '“Log out everywhere” also signs you out on every other phone and computer. Use it if you lost a device.'),
-    el('div', { class: 'acct-actions' }, out, all, status),
-    el('p', { class: 'field-hint' }, 'To close your account and delete your data, email ',
-      el('a', { class: 'text-link', href: `mailto:${CONTACT}?subject=Close%20my%20account` }, CONTACT), '.'));
+  const level = started ? null : el('fieldset', { class: 'field rating-start' },
+    el('legend', {}, 'How much mahjong have you played?'),
+    el('div', { class: 'pick choice-pick' }, EXPERIENCE.map((x) => el('label', {},
+      el('input', { type: 'radio', name: 'experience', value: x.id, checked: (profile.experience ?? 'casual') === x.id,
+        onchange: (e) => save({ experience: e.target.value }, 'Saved. Your first rated match starts from there.') }),
+      el('span', {}, x.label, el('small', {}, x.note))))),
+    el('span', { class: 'field-hint' }, 'Only until your first rated match. After that your results decide.'));
+  return el('section', { class: 'acct-card', id: 'rating', 'aria-labelledby': 'card-rating' },
+    el('h2', { id: 'card-rating' }, 'Rating'),
+    el('p', { class: 'acct-card-note' }, 'Your rating moves with every Nightly 7 match and quick match. It settles after about five matches.'),
+    el('label', { class: 'switch' }, el('span', {}, el('b', {}, 'Show my rating'), el('small', {}, 'On your profile, at tables and in tournament standings. You always see your own.')), show),
+    level, status);
 }
 
 function render() {
-  const state = account.auth.state();
-  const user = state.user;
+  const user = account.auth.state().user;
   unsaved.clear();
-  const picture = el('img', { alt: '', width: '100', height: '125' });
+  const picture = el('img', { alt: '', width: '64', height: '64', class: 'avatar' });
   const nameNode = el('b');
-  const publicLink = el('a', { class: 'text-link acct-public', href: '/profile/' }, 'View public profile');
+  const publicLink = el('a', { class: 'text-link acct-public', href: '/profile/' }, '← Back to your profile');
   const identity = {
     update() {
-      picture.src = `/tiles/${avatarTile(profile.avatar)}.webp`;
+      setAvatar(picture, profile.avatar, profile.id);
       const guest = isGuestName(profile.displayName);
       nameNode.textContent = guest ? 'New player' : profile.displayName;
       publicLink.hidden = guest;
@@ -318,7 +274,12 @@ function render() {
   root.replaceChildren(
     el('div', { class: 'acct-identity' }, picture,
       el('div', {}, nameNode, el('small', {}, [user.email, joined].filter(Boolean).join(' · ')), publicLink)),
-    profileCard(identity), signInCard(user), prizeCard(), sessionCard());
+    pictureCard(identity), nameCard(identity), showcaseCard(), privacyCard(), ratingsReady ? ratingCard(ratingStarted) : null,
+    el('p', { class: 'acct-moved' }, 'Sign-in, prize details and logging out are in ', el('a', { class: 'text-link', href: '/settings/#account' }, 'Settings'), '.'));
+  const jump = { '#card-showcase': 'showcase', '#showcase': 'showcase', '#rating': 'rating', '#privacy': 'privacy' }[location.hash];
+  if (jump) document.getElementById(jump)?.scrollIntoView({ block: 'start' });
+  // Old links to the cards that moved to Settings.
+  if (['#card-signin', '#card-prize', '#card-session', '#prize'].includes(location.hash)) location.replace('/settings/#account');
 }
 
 // ---- Loading and following sign-in --------------------------------------------------------
@@ -330,7 +291,13 @@ async function show(next) {
   if (shown === key) return;         // the same player: keep what they are typing
   account = next;
   shown = key;
-  try { profile = await account.profiles.getMyProfile(); }
+  try {
+    const [p, rated] = await Promise.all([account.profiles.getMyProfile(),
+      account.stats.getProfileRating ? account.stats.getProfileRating(state.user.id).catch(() => null) : null]);
+    profile = p;
+    ratingsReady = Array.isArray(rated);
+    ratingStarted = ratingsReady && rated.some((r) => r.matches > 0);
+  }
   catch (error) { console.error('[account]', error); if (shown === key) showError(); return; }
   if (shown === key) render();
 }

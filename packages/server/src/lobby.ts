@@ -61,6 +61,8 @@ export function cleanRules(input: unknown, base: RoomRules = DEFAULT_RULES): Roo
     speed: pick(r.speed, ['fast', 'normal', 'slow'] as const, base.speed),
     botLevel: pick(r.botLevel, [0, 1, 2] as const, base.botLevel),
     tiles: typeof r.tiles === 'string' && /^[a-z0-9-]{1,20}$/.test(r.tiles) ? r.tiles : base.tiles,
+    // The game is chosen when the room is made and stays: a later rules change keeps what the room has.
+    ...((base === DEFAULT_RULES ? r.variant : base.variant) === 'american' ? { variant: 'american' as const } : {}),
   };
 }
 

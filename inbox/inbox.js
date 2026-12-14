@@ -1,8 +1,9 @@
 // The Mailbox page: friend requests, table invites, special events and results.
 
 import { el, setStatus, hasSavedSession } from '/account/dom.js';
-import { avatarTile } from '/account/form-model.js';
+import { avatarImg } from '/account/avatar.js';
 import { mailView, ago, friendMessage } from '/friends/model.js';
+import { readCache, writeCache } from '/account/page-cache.js';
 
 const root = document.querySelector('#inbox-root');
 let account = null;
@@ -16,7 +17,7 @@ const state = (title, text, ...actions) => root.replaceChildren(el('section', { 
 function letter(m) {
   const view = mailView(m);
   const picture = m.from
-    ? el('img', { src: `/tiles/${avatarTile(m.from.avatar)}.webp`, alt: '', width: '100', height: '125', loading: 'lazy' })
+    ? avatarImg(m.from.avatar, { size: 56, lazy: true, user: m.from.id })
     : el('span', { class: 'mail-house', lang: 'zh-HK', 'aria-hidden': 'true' }, '東');
   const actions = view.actions.map((a) => {
     const cls = `button ${a.primary ? 'button-jade' : 'button-quiet'}`;
@@ -26,6 +27,9 @@ function letter(m) {
       const accept = a.kind === 'accept';
       b.disabled = true;
       try {
+        // Drawn from the last visit's copy: sign-in may still be loading.
+        account ??= await globalThis.dailyMahjongAccount?.ensure();
+        if (!account) throw new Error('Sign-in did not load.');
         await account.friends.answer(m.data.request_id, accept);
         await load(); render();
         setStatus(status, 'ok', accept ? `You and ${m.from?.displayName ?? 'they'} are now friends.` : 'Request declined. They are not told.');
@@ -63,7 +67,16 @@ function render() {
     status, el('ol', { class: 'mail' }, letters.map(letter)));
 }
 
-async function load() { letters = await account.friends.mail(); }
+// Returns true when the letters differ from what is on screen.
+async function load() {
+  letters = await account.friends.mail();
+  return writeCache('mail', letters, { user: shown });
+}
+
+// A prerendered page (speculation rules) must not mark letters read before it is opened.
+const whenShown = () => (document.prerendering
+  ? new Promise((resolve) => document.addEventListener('prerenderingchange', resolve, { once: true }))
+  : Promise.resolve());
 
 async function show(next) {
   const s = next?.auth.state();
@@ -76,16 +89,21 @@ async function show(next) {
       el('button', { class: 'button button-outline', type: 'button', onclick: open('signup') }, 'Sign up'));
   }
   if (shown === s.user.id) return;
+  const drawn = shown === 'cache';
   shown = s.user.id; account = next;
-  try { await load(); } catch (error) {
+  let changed;
+  try { changed = await load(); } catch (error) {
     console.error('[inbox]', error);
     shown = null;
+    if (drawn) return;          // keep the last visit's letters on screen
     return state('Your mailbox did not open.', 'This is usually a connection problem.',
       el('button', { class: 'button button-jade', type: 'button', onclick: () => show(next) }, 'Try again'));
   }
-  render();
+  if (!drawn || changed) render();
   // New letters stay marked as new for this visit; the count in the header clears.
+  await whenShown();
   if (letters.some((m) => !m.readAt)) {
+    writeCache('mail', letters.map((m) => ({ ...m, readAt: m.readAt ?? new Date().toISOString() })), { user: shown });
     account.friends.markRead().then(() => document.dispatchEvent(new CustomEvent('mail:changed'))).catch(() => {});
   }
 }
@@ -94,6 +112,9 @@ document.addEventListener('account:change', (event) => { if (event.detail?.accou
 (async () => {
   const api = globalThis.dailyMahjongAccount;
   if (!api || !hasSavedSession()) return show(null);
+  // A returning player sees the last visit's letters at once; the real list follows.
+  const saved = readCache('mail');
+  if (saved) { letters = saved; shown = 'cache'; render(); }
   const loaded = await api.ensure();
   if (!loaded) return state('Sign-in did not load.', 'Check your connection and try again.',
     el('button', { class: 'button button-jade', type: 'button', onclick: () => location.reload() }, 'Try again'));

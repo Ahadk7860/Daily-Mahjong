@@ -1,12 +1,20 @@
 // A player's public profile: who they are, and what the viewer can do about it (add them, answer
 // their request, invite them to a table). Anyone can open it; the name, tile and joining date are
-// public. A player's own page also shows their figures, which only they can read.
+// public. A player's own page adds three tabs, Overview, Stats and Games, which only they can
+// read (the database lets a player read only their own figures and games).
 
 import { el, setStatus, hasSavedSession } from '/account/dom.js';
-import { avatarTile } from '/account/form-model.js';
+import { avatarImg } from '/account/avatar.js';
 import { resolveConfig } from '/lib/account/config.js';
 import { friendMessage, requestOutcome } from '/friends/model.js';
-import { wantedName, profileLink, sinceText, relation, statTiles } from '/profile/model.js';
+import { wantedName, profileLink, sinceText, relation, statTiles, TABS, wantedTab, tabHref, statGroups, headerCounts,
+  showcaseCards, cleanShowcase, VISIBILITY } from '/profile/model.js';
+import { deriveStats, fromProfileGames } from '/lib/account/stats.js';
+import { readCache, writeCache, savedUserId } from '/account/page-cache.js';
+import { gameHistory, nightsInARow, recentResults, weekOfNights, ordinal } from '/lib/tonight-model.js';
+import { historyTable, historyRow, historyEmpty } from '/account/game-history.js';
+import { artIcon } from '/lib/icons.js';
+import { HOUSE_RATINGS, HOUSE_PICTURES } from '/lib/tournaments/house-names.js';
 
 const root = document.querySelector('#profile-root');
 const wanted = wantedName(location.search);
@@ -17,6 +25,15 @@ let viewer = null;        // the signed-in viewer's id, or null
 let social = { friends: [], requests: [], blocked: [] };
 let stats = null;
 let status = null;
+let tab = wantedTab(location.search);
+const PAGE = 20;          // games per "Show more"
+let games = null;         // your games so far on the Games tab (raw rows, newest first)
+let gamesDone = false;    // true once a page came back short: there are no more
+let gamesLoading = false;
+let theirStats;           // another player's figures: undefined while loading, null when hidden
+let theirGames;           // another player's last games: undefined while loading, null when hidden
+let entries = null;       // your own tournament entries (streak and results moved here from Home)
+let ratings;              // the player's ratings: undefined while loading, null if unavailable, [] if none shown
 
 const state = (title, text, ...actions) => root.replaceChildren(el('section', { class: 'acct-card acct-state' },
   el('h2', {}, title), el('p', {}, text), actions.length ? el('div', { class: 'acct-state-actions' }, actions) : null));
@@ -24,11 +41,72 @@ const state = (title, text, ...actions) => root.replaceChildren(el('section', { 
 // The public part is read without signing in, with the site's public key.
 async function findPlayer(name) {
   const cfg = resolveConfig();
-  const url = `${cfg.supabaseUrl}/rest/v1/profiles?select=id,display_name,avatar,is_guest,created_at&display_name=ilike.${encodeURIComponent(name)}&limit=1`;
+  // Every column: the showcase and visibility columns may not exist yet on an older database.
+  const url = `${cfg.supabaseUrl}/rest/v1/profiles?select=*&display_name=ilike.${encodeURIComponent(name)}&limit=1`;
   const res = await fetch(url, { headers: { apikey: cfg.supabaseAnonKey, accept: 'application/json' } });
   if (!res.ok) throw new Error(`profiles ${res.status}`);
   const row = (await res.json())[0];
-  return row && !row.is_guest ? { id: row.id, displayName: row.display_name, avatar: row.avatar, createdAt: row.created_at } : null;
+  return row && !row.is_guest ? { id: row.id, displayName: row.display_name, avatar: row.avatar, createdAt: row.created_at,
+    showcase: cleanShowcase(row.showcase), statsVisibility: row.stats_visibility ?? 'everyone', showRating: row.show_rating ?? true,
+    gamesVisibility: row.games_visibility ?? 'friends' } : null;
+}
+
+// A visitor who is not signed in reads another player's figures and games with the public key.
+async function publicRpc(name, args) {
+  const cfg = resolveConfig();
+  const res = await fetch(`${cfg.supabaseUrl}/rest/v1/rpc/${name}`, {
+    method: 'POST',
+    headers: { apikey: cfg.supabaseAnonKey, 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify(args),
+  });
+  if (!res.ok) return null;
+  return res.json();
+}
+
+// A house player has no account: their card comes from the roster, their figures and games from the
+// matches the game server records for them (house_profile).
+const houseName = (name) => [...HOUSE_RATINGS.keys()].find((n) => n.toLowerCase() === String(name).toLowerCase()) ?? null;
+const houseCard = (name) => ({ id: `house:${name}`, displayName: name, avatar: HOUSE_PICTURES.get(name) ?? null, createdAt: null, house: true,
+  showcase: cleanShowcase(['best_hand', 'win_rate', 'average_faan']), statsVisibility: 'everyone', gamesVisibility: 'everyone', showRating: true });
+async function loadHouse() {
+  const name = player.displayName;
+  const rating = HOUSE_RATINGS.get(name);
+  const data = await publicRpc('house_profile', { p_name: name, p_limit: 10 }).catch(() => null);
+  if (player?.displayName !== name) return;
+  const matches = Number(data?.matches ?? 0);
+  ratings = [{ variant: 'hk', rating, rd: 60, matches, provisional: false, shown: true, recent: [] }];
+  if (data?.since) player = { ...player, createdAt: data.since };
+  theirStats = data?.stats ? deriveStats(data.stats) : deriveStats({});
+  const kind = { quick: 'Quick match', tournament: 'Tournament' };
+  theirGames = (data?.games ?? []).map((g) => ({
+    id: g.match_key, kind: g.kind, kindLabel: kind[g.kind] ?? 'Game', ended: g.played_at ? new Date(g.played_at) : null,
+    place: g.place, points: g.points, won: g.place === 1, bestFaan: g.best_faan ?? 0, handsPlayed: g.hands,
+    players: [{ me: true, name, points: g.points, house: true }, ...(g.opponents ?? []).map((o) => ({ me: false, name: o, points: '', house: !!houseName(o) }))],
+    ready: true,
+  }));
+  renderIfChanged();
+}
+
+// Another player's figures and games, as far as they allow the viewer.
+async function loadTheirs() {
+  if (player?.house) return loadHouse();
+  if (!player || viewer === player.id) return;
+  const id = player.id;
+  try {
+    if (account?.stats?.getProfileStats && viewer) {
+      [theirStats, theirGames, ratings] = await Promise.all([account.stats.getProfileStats(id), account.stats.getProfileGames(id, { limit: 5 }),
+        account.stats.getProfileRating ? account.stats.getProfileRating(id) : null]);
+    } else {
+      const [st, gm, rt] = await Promise.all([publicRpc('profile_stats', { p_user: id }), publicRpc('profile_games', { p_user: id, p_limit: 5 }), publicRpc('profile_rating', { p_user: id })]);
+      ratings = Array.isArray(rt) ? rt : null;
+      theirStats = Array.isArray(st) && st[0] ? deriveStats(st[0]) : null;
+      theirGames = Array.isArray(gm) ? fromProfileGames(gm) : null;
+    }
+  } catch (error) {
+    console.error('[profile]', error);
+    theirStats = theirStats ?? null; theirGames = theirGames ?? null;
+  }
+  if (player?.id === id) renderIfChanged();
 }
 
 // One action: the button shows it is working, the page is refreshed, the result is said once.
@@ -37,6 +115,9 @@ function button(text, cls, work, done) {
   b.addEventListener('click', async () => {
     b.disabled = true;
     try {
+      // Drawn from the last visit's copy: sign-in may still be loading.
+      account ??= await globalThis.dailyMahjongAccount?.ensure();
+      if (!account) throw new Error('Sign-in did not load.');
       const result = await work();
       await loadSocial();
       render();
@@ -52,6 +133,7 @@ function button(text, cls, work, done) {
 }
 
 function actions() {
+  if (player.house) return [];
   const name = player.displayName;
   const how = relation({ viewerId: viewer, target: player, ...social });
   const open = (kind) => () => globalThis.dailyMahjongAccount?.open(kind);
@@ -60,13 +142,16 @@ function actions() {
       return [el('button', { class: 'button button-jade', type: 'button', onclick: open('signup') }, `Sign up to add ${name}`),
         el('button', { class: 'button button-outline', type: 'button', onclick: open('login') }, 'Log in')];
     case 'self': {
-      const copy = el('button', { class: 'button button-outline', type: 'button' }, 'Copy my profile link');
+      const copy = el('button', { class: 'button button-quiet', type: 'button' }, 'Share profile');
       copy.addEventListener('click', async () => {
         const link = profileLink(name, location.origin);
-        try { await navigator.clipboard.writeText(link); setStatus(status, 'ok', 'Your profile link is copied.'); }
+        try {
+          if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: `${name} on Cloud Mahjong`, url: link }); return; }
+          await navigator.clipboard.writeText(link); setStatus(status, 'ok', 'Your profile link is copied.');
+        }
         catch { setStatus(status, 'info', `Copy this link by hand: ${link}`); }
       });
-      return [el('a', { class: 'button button-jade', href: '/account/' }, 'Edit profile'), copy];
+      return [el('a', { class: 'button button-quiet', href: '/account/' }, 'Edit profile'), copy];
     }
     case 'friends':
       return [el('p', { class: 'profile-note' }, 'You are friends.'),
@@ -88,20 +173,229 @@ function actions() {
 }
 
 function render() {
+  drawn = drawnKey();
   document.title = `${player.displayName} — Cloud Mahjong`;
   status = el('p', { class: 'acct-status', role: 'status' });
   const card = el('section', { class: 'acct-card profile-card' },
-    el('img', { src: `/tiles/${avatarTile(player.avatar)}.webp`, alt: '', width: '100', height: '125' }),
-    el('h1', {}, player.displayName),
-    el('p', {}, sinceText(player.createdAt)),
+    avatarImg(player.avatar, { size: 120, user: player.id }),
+    el('div', { class: 'profile-id' }, el('h1', {}, player.displayName), el('p', {}, sinceText(player.createdAt)),
+      viewer === player.id && stats ? el('ul', { class: 'profile-counts' },
+        headerCounts(stats).map((c) => el('li', {}, el('b', {}, c.value), ' ', el('span', {}, c.label)))) : null),
     el('div', { class: 'profile-actions' }, actions(), status));
-  const mine = viewer === player.id && stats
-    ? el('section', { class: 'acct-card', 'aria-labelledby': 'card-stats' },
-        el('h2', { id: 'card-stats' }, 'Your figures'),
-        el('p', { class: 'acct-card-note' }, 'Only you can see these.'),
-        el('ul', { class: 'stat-tiles' }, statTiles(stats).map((t) => el('li', {}, el('b', {}, t.value), el('span', {}, t.label)))))
-    : null;
-  root.replaceChildren(...[card, mine].filter(Boolean));
+  if (viewer !== player.id) return root.replaceChildren(card, ...theirSections());
+  root.replaceChildren(card, tabBar(), el('div', { class: 'profile-panel', id: 'profile-panel', role: 'tabpanel',
+    'aria-labelledby': `tab-${tab}`, tabindex: '-1' }, panel()));
+  if (tab !== 'stats') loadGames();
+}
+
+// The tabs: buttons that swap the panel in place and keep the address in step, so a reload or a
+// shared link opens the same tab. Arrow keys move between them, as in any tab list.
+function tabBar() {
+  const bar = el('div', { class: 'profile-tabs', role: 'tablist', 'aria-label': 'Your profile' },
+    TABS.map((t) => el('button', { type: 'button', role: 'tab', id: `tab-${t.id}`, 'aria-controls': 'profile-panel',
+      'aria-selected': t.id === tab ? 'true' : 'false', tabindex: t.id === tab ? '0' : '-1', onclick: () => pick(t.id) }, t.label)));
+  bar.addEventListener('keydown', (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    const i = (TABS.findIndex((t) => t.id === tab) + step + TABS.length) % TABS.length;
+    pick(TABS[i].id);
+    document.getElementById(`tab-${TABS[i].id}`)?.focus();
+  });
+  return bar;
+}
+
+function pick(next) {
+  if (next === tab) return;
+  tab = next;
+  history.replaceState(null, '', tabHref(player.displayName, tab));
+  render();
+}
+
+function panel() {
+  if (tab === 'stats') return statsPanel();
+  if (tab === 'games') return gamesPanel();
+  return overviewPanel();
+}
+
+const tiles = (list) => el('ul', { class: 'stat-tiles' }, list.map((t) => el('li', {},
+  el('b', {}, t.value), el('span', {}, t.label), t.note ? el('small', {}, t.note) : null)));
+
+// The showcase: up to three things the player picked, drawn big, the way a social profile pins
+// its best posts. Everyone sees the same cards, unless the player hides their figures.
+function showcaseSection(ids, figures, { own = false } = {}) {
+  const cards = showcaseCards(ids, figures, { createdAt: player.createdAt });
+  if (!cards.length && !own) return null;
+  const vis = VISIBILITY.find((v) => v.id === (player.statsVisibility ?? 'everyone'))?.label ?? 'Everyone';
+  return el('section', { class: 'acct-card showcase', 'aria-labelledby': 'card-showcase' },
+    el('div', { class: 'history-head' }, artIcon('tournaments', 44, 'history-head-icon'),
+      el('h2', { id: 'card-showcase' }, 'Showcase'),
+      own ? el('a', { class: 'text-link', href: '/account/#showcase' }, 'Edit showcase') : null),
+    own ? el('p', { class: 'acct-card-note' }, `What other players see first. Who can see it: ${vis}.`) : null,
+    cards.length ? el('ul', { class: 'showcase-cards' }, cards.map((c) => el('li', { class: `showcase-card showcase-${c.id}` },
+      el('span', { class: 'showcase-label' }, c.label), el('b', {}, c.value),
+      c.awards ? el('span', { class: 'showcase-awards' }, c.awards.length
+        ? c.awards.map((a) => el('span', { class: 'award-chip', title: a.how }, a.name)) : 'None yet')
+        : el('small', {}, c.note))))
+      : el('p', { class: 'acct-card-note' }, 'Nothing picked yet.'));
+}
+
+function theirSections() {
+  const name = player.displayName;
+  const out = [];
+  if (theirStats === undefined) out.push(el('section', { class: 'acct-card' }, el('p', { class: 'acct-card-note' }, 'Loading…')));
+  else if (theirStats) { const sc = showcaseSection(player.showcase, theirStats); if (sc) out.push(sc); }
+  else out.push(el('section', { class: 'acct-card' }, el('p', { class: 'acct-card-note' }, `${name} keeps their figures private.`)));
+  const rs = ratingSection({ own: false });
+  if (rs) out.splice(0, 0, rs);
+  if (theirGames === undefined) return out;
+  if (theirGames && theirGames.length) {
+    const body = el('div', { class: 'history-body' }, historyTable(theirGames[0]?.ready ? theirGames : gameHistory(theirGames)));
+    out.push(el('section', { class: 'history profile-history', 'aria-labelledby': 'card-their-games' },
+      el('div', { class: 'history-head' }, artIcon('tiles', 44, 'history-head-icon'), el('h2', { id: 'card-their-games' }, 'Recent games')), body));
+  } else if (theirGames === null) {
+    const who = player.gamesVisibility === 'friends' ? `Only ${name}'s friends can see their games.` : `${name} keeps their games private.`;
+    out.push(el('section', { class: 'acct-card' }, el('p', { class: 'acct-card-note' }, who)));
+  }
+  return out;
+}
+
+// Rating, one line per game type: the number (with "?" while provisional), rated matches, and the change
+// over the last ten. Hidden when the player hides it; you always see your own, with who can see it.
+const VARIANT_NAME = { hk: 'Hong Kong', american: 'American' };
+function ratingSection({ own }) {
+  if (!Array.isArray(ratings)) return null;
+  if (!ratings.length && !own) return null;
+  const shown = ratings[0]?.shown ?? player.showRating ?? true;
+  return el('section', { class: 'acct-card profile-rating', 'aria-labelledby': 'card-rating' },
+    el('div', { class: 'history-head' }, artIcon('results', 44, 'history-head-icon'), el('h2', { id: 'card-rating' }, 'Rating'),
+      own ? el('a', { class: 'text-link', href: '/account/#rating' }, shown ? 'Shown to others' : 'Hidden from others') : null),
+    ratings.length
+      ? el('ul', { class: 'rating-list' }, ratings.map((r) => {
+          const recent = Array.isArray(r.recent) ? r.recent : [];
+          const change = recent.length > 1 ? recent[recent.length - 1].after - recent[0].after : 0;
+          return el('li', {},
+            el('span', { class: 'rating-variant' }, VARIANT_NAME[r.variant] ?? r.variant),
+            el('b', { title: r.provisional ? 'Provisional: settles after a few more rated matches' : null }, `${Number(r.rating).toLocaleString('en-US')}${r.provisional ? '?' : ''}`),
+            el('small', {}, `${r.matches} rated ${r.matches === 1 ? 'match' : 'matches'}${change ? ` · ${change > 0 ? '+' : ''}${change} lately` : ''}`));
+        }))
+      : el('p', { class: 'acct-card-note' }, 'Play a Nightly 7 match to get your rating. It settles after about five matches.'));
+}
+
+// The Nightly 7 streak and your last results (these used to be on Home).
+function nightlySection() {
+  if (!entries) return null;
+  const streak = nightsInARow(entries);
+  const week = weekOfNights(entries);
+  const results = recentResults(entries);
+  const day = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  return el('section', { class: 'acct-card profile-nightly', 'aria-labelledby': 'card-nightly' },
+    el('div', { class: 'history-head' }, artIcon('streak', 44, 'history-head-icon'),
+      el('h2', { id: 'card-nightly' }, streak > 0 ? `${streak}-night streak` : 'Start your streak')),
+    el('p', { class: 'acct-card-note' }, streak > 0 ? 'Play the Nightly 7 tonight to keep it going.' : 'Play the Nightly 7 to light the first box.'),
+    el('ol', { class: 'profile-week', 'aria-label': 'The last seven nights' }, week.map((d) => el('li', {
+      class: [d.played ? 'is-played' : '', d.today ? 'is-today' : ''].join(' ').trim() || null,
+      'aria-label': `${d.today ? 'Tonight' : d.letter}: ${d.played ? 'played' : 'not played'}` },
+      el('span', { 'aria-hidden': 'true' }, d.letter), el('i', { 'aria-hidden': 'true' })))),
+    el('h3', {}, 'Your results'),
+    results.length
+      ? el('ol', { class: 'profile-results' }, results.map((r) => el('li', {},
+          el('span', {}, r.name, el('small', {}, day.format(r.start))),
+          el('b', {}, ordinal(r.place)), el('span', { class: 'profile-points' }, `${r.points} pts`))))
+      : el('p', { class: 'acct-card-note' }, 'No finished tournaments yet. Your places and points will show here after your first Nightly 7.'));
+}
+
+function overviewPanel() {
+  return [
+    ratingSection({ own: true }),
+    showcaseSection(player.showcase ?? cleanShowcase(), stats, { own: true }),
+    nightlySection(),
+    el('section', { class: 'acct-card', 'aria-labelledby': 'card-stats' },
+      el('div', { class: 'history-head' }, artIcon('results', 44, 'history-head-icon'), el('h2', { id: 'card-stats' }, 'Your figures'),
+        el('button', { class: 'text-link', type: 'button', onclick: () => pick('stats') }, 'All stats')),
+      el('p', { class: 'acct-card-note' }, 'Only you can see these.'),
+      stats ? tiles(statTiles(stats)) : el('p', { class: 'acct-card-note' }, 'Loading your figures…')),
+    gamesSection({ limit: 5 }),
+  ];
+}
+
+function statsPanel() {
+  if (!stats) return el('section', { class: 'acct-card' }, el('p', { class: 'acct-card-note' }, 'Loading your figures…'));
+  return el('section', { class: 'acct-card profile-stats', 'aria-labelledby': 'card-allstats' },
+    el('div', { class: 'history-head' }, artIcon('results', 44, 'history-head-icon'), el('h2', { id: 'card-allstats' }, 'Your stats')),
+    el('p', { class: 'acct-card-note' }, 'Every hand you have finished, at any table. Only you can see these.'),
+    statGroups(stats).map((g) => el('div', { class: 'stat-group' }, el('h3', {}, g.title), tiles(g.tiles))));
+}
+
+const gamesPanel = () => gamesSection({ limit: Infinity });
+
+// The games list. The Overview shows the last five with a link to the tab; the tab pages
+// through every game, twenty at a time, adding rows below the ones already shown.
+let gamesBody = null;
+let moreButton = null;
+function gamesSection({ limit }) {
+  const full = limit === Infinity;
+  gamesBody = el('div', { class: 'history-body', 'data-limit': full ? 'all' : String(limit) });
+  moreButton = full ? el('button', { class: 'button button-outline', type: 'button', onclick: () => loadGames(true) }, 'Show more games') : null;
+  const head = el('div', { class: 'history-head' }, artIcon('tiles', 44, 'history-head-icon'),
+    el('h2', { id: 'card-games' }, full ? 'All your games' : 'Recent games'),
+    full ? null : el('button', { class: 'text-link', type: 'button', onclick: () => pick('games') }, 'View all games'));
+  const section = el('section', { class: 'history profile-history', 'aria-labelledby': 'card-games' },
+    head, gamesBody, full ? el('div', { class: 'history-more' }, moreButton) : null);
+  drawGames();
+  return section;
+}
+
+function drawGames() {
+  if (!gamesBody) return;
+  const full = gamesBody.dataset.limit === 'all';
+  const list = games ?? readCache('games');
+  if (!list) {
+    gamesBody.replaceChildren(el('p', { class: 'acct-card-note' }, 'Loading your games…'));
+    if (moreButton) moreButton.hidden = true;
+    return;
+  }
+  const rows = gameHistory(full ? list : list.slice(0, Number(gamesBody.dataset.limit)));
+  gamesBody.replaceChildren(rows.length ? historyTable(rows) : historyEmpty());
+  if (moreButton) { moreButton.hidden = !rows.length || (games !== null && gamesDone); moreButton.disabled = gamesLoading; }
+}
+
+// The first page once (twenty games: enough for the Overview too), then a page per "Show more".
+async function loadGames(more = false) {
+  if (gamesLoading || viewer !== player?.id || (!more && games !== null)) return;
+  account ??= await globalThis.dailyMahjongAccount?.ensure();
+  if (!account?.stats?.getRecentGames) return;
+  gamesLoading = true;
+  if (moreButton) { moreButton.disabled = true; moreButton.textContent = more ? 'Loading…' : moreButton.textContent; }
+  try {
+    const offset = more ? (games?.length ?? 0) : 0;
+    const page = await account.stats.getRecentGames({ limit: PAGE, offset });
+    gamesDone = page.length < PAGE;
+    if (more) {
+      games = [...games, ...page];
+      gamesLoading = false;
+      const tbody = gamesBody?.querySelector('tbody');
+      if (tbody) {
+        tbody.append(...gameHistory(page).map((g) => historyRow(g)));
+        if (moreButton) { moreButton.hidden = gamesDone; moreButton.disabled = false; moreButton.textContent = 'Show more games'; }
+        return;
+      }
+    } else {
+      games = page;
+      writeCache('games', page.slice(0, 10), { user: viewer });   // Home's copy: its last ten
+    }
+  } catch (error) {
+    console.error('[profile]', error);
+    if (moreButton) moreButton.textContent = 'Show more games';
+    setStatus(status, 'error', 'Your games did not load. Check your connection and try again.');
+  }
+  gamesLoading = false;
+  drawGames();
+}
+
+let drawn = null;         // what is on screen, so the same data is not drawn twice
+const drawnKey = () => JSON.stringify([player, viewer, social, stats, tab, theirStats, theirGames, entries, ratings]);
+function renderIfChanged() {
+  if (drawnKey() !== drawn) render();
 }
 
 async function loadSocial() {
@@ -119,32 +413,55 @@ async function showViewer(next) {
   viewer = id;
   try {
     await loadSocial();
-    stats = viewer === player.id ? await account.stats.getMyStats().catch(() => null) : null;
+    stats = viewer === player.id ? await account.stats.getMyStats().catch(() => readCache('stats')) : null;
+    if (stats && viewer === player.id) writeCache('stats', stats, { user: viewer });
+    entries = viewer === player.id && account.tournaments?.myEntries ? await account.tournaments.myEntries().catch(() => null) : null;
+    if (viewer === player.id) ratings = account.stats.getProfileRating ? await account.stats.getProfileRating(viewer).catch(() => null) : null;
   } catch (error) {
     console.error('[profile]', error);       // the public card still shows; actions fall back to Add friend
   }
-  render();
+  renderIfChanged();
+  loadTheirs();
 }
 
 document.addEventListener('account:change', (event) => { if (event.detail?.account) showViewer(event.detail.account); });
 
 (async () => {
   if (!wanted) {
-    return state('No player by that name.', 'Usernames are 3 to 16 letters, numbers or dashes. Check the link and try again.',
+    return state('No player by that name.', 'Usernames are 1 to 16 letters, numbers or dashes. Check the link and try again.',
       el('a', { class: 'button button-outline', href: '/friends/' }, 'Go to Friends'));
   }
+  // The last visit's copy of this card draws at once; the live one follows.
+  const cacheName = `player:${wanted.toLowerCase()}`;
+  const saved = readCache(cacheName, { shared: true });
+  if (saved) {
+    player = saved;
+    viewer = hasSavedSession() ? savedUserId() : null;
+    if (viewer === player.id) stats = readCache('stats');
+    else if (viewer) {
+      const lists = readCache('friends');
+      if (lists) social = { friends: lists.friends, requests: lists.requests, blocked: lists.blocked };
+    }
+    renderIfChanged();
+  }
   try {
-    player = await findPlayer(wanted);
+    const found = await findPlayer(wanted);
+    if (found) writeCache(cacheName, found, { shared: true });
+    player = found;
   } catch (error) {
     console.error('[profile]', error);
-    return state('This profile did not load.', 'This is usually a connection problem.',
-      el('button', { class: 'button button-jade', type: 'button', onclick: () => location.reload() }, 'Try again'));
+    if (!saved) {
+      return state('This profile did not load.', 'This is usually a connection problem.',
+        el('button', { class: 'button button-jade', type: 'button', onclick: () => location.reload() }, 'Try again'));
+    }
   }
+  if (!player && houseName(wanted)) player = houseCard(houseName(wanted));
   if (!player) {
     return state(`No player called ${wanted}.`, 'They may have changed their username. Ask them for a new link.',
       el('a', { class: 'button button-outline', href: '/friends/' }, 'Go to Friends'));
   }
-  render();
+  renderIfChanged();
   const api = globalThis.dailyMahjongAccount;
-  if (api && hasSavedSession()) { const loaded = await api.ensure(); if (loaded) showViewer(loaded); }
+  if (api && hasSavedSession()) { const loaded = await api.ensure(); if (loaded) return showViewer(loaded); }
+  loadTheirs();
 })();

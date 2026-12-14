@@ -1,8 +1,10 @@
 // The Friends page: add by username, answer requests, invite a friend to a table, remove, block.
 
 import { el, setStatus, hasSavedSession } from '/account/dom.js';
-import { avatarTile, isGuestName, nameProblem } from '/account/form-model.js';
+import { isGuestName, nameProblem } from '/account/form-model.js';
+import { avatarImg } from '/account/avatar.js';
 import { friendMessage, requestOutcome, usernameFrom, friendLink } from '/friends/model.js';
+import { readCache, writeCache, friendsProfile } from '/account/page-cache.js';
 
 const root = document.querySelector('#friends-root');
 const wanted = usernameFrom(new URLSearchParams(location.search).get('add') ?? '');   // from a /u/name link
@@ -13,7 +15,7 @@ let shown = null;
 let data = { friends: [], requests: [], blocked: [] };
 let status = null;          // the page's one status line
 
-const tile = (p) => el('img', { src: `/tiles/${avatarTile(p.avatar)}.webp`, alt: '', width: '100', height: '125', loading: 'lazy' });
+const tile = (p) => avatarImg(p.avatar, { size: 56, lazy: true, user: p.id });
 const state = (title, text, ...actions) => root.replaceChildren(el('section', { class: 'acct-card acct-state' },
   el('h2', {}, title), el('p', {}, text), actions.length ? el('div', { class: 'acct-state-actions' }, actions) : null));
 
@@ -26,12 +28,20 @@ function showSignedOut() {
     el('button', { class: 'button button-outline', type: 'button', onclick: open('login') }, 'Log in'));
 }
 
+// The page may be drawn from the last visit's copy while sign-in is still loading.
+async function signedIn() {
+  account ??= await globalThis.dailyMahjongAccount?.ensure();
+  if (!account) throw new Error('Sign-in did not load.');
+  return account;
+}
+
 // Runs one action: the button shows it is working, the list is refreshed, the result is said once.
 function act(button, work, done) {
   return async () => {
     const label = button.textContent;
     button.disabled = true;
     try {
+      await signedIn();
       const result = await work();
       await load();
       render();
@@ -49,11 +59,16 @@ const button = (text, cls, work, done) => {
   return b;
 };
 
+const svg = (d) => { const n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); n.setAttribute('viewBox', '0 0 24 24'); n.setAttribute('aria-hidden', 'true'); n.innerHTML = d; return n; };
+const searchIcon = () => svg('<circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>');
+const copyIcon = () => svg('<rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 5.5V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>');
+
 function addCard() {
   const input = el('input', { type: 'text', name: 'username', value: wanted, maxlength: '80', autocomplete: 'off',
     autocapitalize: 'off', spellcheck: 'false', placeholder: 'Their username', 'aria-label': 'Username to add', enterkeyhint: 'send' });
   const send = el('button', { class: 'button button-jade', type: 'submit' }, 'Send request');
-  const form = el('form', { class: 'add-friend', novalidate: true }, input, send);
+  const form = el('form', { class: 'add-friend', novalidate: true },
+    el('span', { class: 'add-friend-field' }, searchIcon(), input), send);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const name = usernameFrom(input.value);
@@ -61,7 +76,7 @@ function addCard() {
     if (problem) { setStatus(status, 'error', name ? `That is not a username. ${problem}` : 'Type a username first.'); input.focus(); return; }
     send.disabled = true; send.textContent = 'Sending…';
     try {
-      const result = await account.friends.request(name);
+      const result = await (await signedIn()).friends.request(name);
       input.value = '';
       await load(); render();
       setStatus(status, 'ok', requestOutcome(result, name));
@@ -74,18 +89,27 @@ function addCard() {
 
   const named = !isGuestName(profile.displayName);
   const link = friendLink(profile.displayName, location.origin);
-  const copy = el('button', { class: 'button button-quiet', type: 'button' }, 'Copy link');
+  const copyLabel = el('span', {}, 'Copy link');
+  const copy = el('button', { class: 'friend-link-copy', type: 'button' }, copyIcon(), copyLabel);
   copy.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(link); setStatus(status, 'ok', 'Your friend link is copied.'); }
-    catch { setStatus(status, 'info', `Copy this link by hand: ${link}`); }
+    try {
+      await navigator.clipboard.writeText(link);
+      copy.classList.add('is-done'); copyLabel.textContent = 'Copied';
+      setTimeout(() => { copy.classList.remove('is-done'); copyLabel.textContent = 'Copy link'; }, 2000);
+    } catch { setStatus(status, 'info', `Copy this link by hand: ${link}`); }
   });
-  return el('section', { class: 'acct-card', 'aria-labelledby': 'card-add' },
+  const shown = link.replace(/^https?:\/\//, '');
+  return el('section', { class: 'acct-card add-friend-card', 'aria-labelledby': 'card-add' },
     el('h2', { id: 'card-add' }, 'Add a friend'),
     el('p', { class: 'acct-card-note' }, 'Type their exact username, or paste their friend link.'),
     form,
+    el('div', { class: 'friend-link-or', role: 'presentation' }, el('span', {}, 'or share your link')),
     named
-      ? el('p', { class: 'friend-link' }, 'Your username is ', el('code', {}, profile.displayName), copy)
-      : el('p', { class: 'friend-link' }, 'Pick a username so friends can find you. ', el('a', { class: 'text-link', href: '/account/' }, 'Set it now')));
+      ? el('div', { class: 'friend-link' },
+          el('span', { class: 'friend-link-who' }, avatarImg(profile.avatar, { size: 40, user: profile.id }),
+            el('span', {}, el('b', {}, profile.displayName), el('small', {}, shown))),
+          copy)
+      : el('p', { class: 'friend-link friend-link-unnamed' }, 'Pick a username so friends can find you. ', el('a', { class: 'text-link', href: '/account/' }, 'Set it now')));
 }
 
 function requestsCard() {
@@ -139,7 +163,8 @@ function privacyCard() {
     const before = profile.private.friendRequests ?? 'everyone';
     select.disabled = true;
     try {
-      profile.private.friendRequests = await account.friends.setWhoCanAsk(select.value);
+      profile.private.friendRequests = await (await signedIn()).friends.setWhoCanAsk(select.value);
+      writeCache('friends', { ...data, profile: friendsProfile(profile) });
       setStatus(status, 'ok', select.value === 'nobody' ? 'Saved. Nobody can send you friend requests now.' : 'Saved. Players who know your username can send you requests.');
     } catch (error) {
       console.error('[friends]', error);
@@ -165,34 +190,48 @@ function render() {
   status.style.margin = '0 0 22px';
 }
 
+// Returns true when the lists differ from the copy saved last time.
 async function load() {
   const [friends, requests, blocked] = await Promise.all([account.friends.list(), account.friends.requests(), account.friends.blocked()]);
   data = { friends, requests, blocked };
+  return writeCache('friends', { ...data, profile: friendsProfile(profile) }, { user: account.auth.state().user?.id });
 }
 
 async function show(next) {
   const s = next?.auth.state();
   if (!s?.signedIn || s.isGuest) { if (shown !== 'out') showSignedOut(); return; }
   if (shown === s.user.id) return;
+  const drawn = shown === 'cache';
   shown = s.user.id; account = next;
+  let changed = true;
   try {
     profile = await account.profiles.getMyProfile();
-    await load();
+    changed = await load();
   } catch (error) {
     console.error('[friends]', error);
     shown = null;
+    if (drawn) return;          // keep the last visit's lists on screen
     state('Your friends did not load.', 'This is usually a connection problem. Nothing has been changed.',
       el('button', { class: 'button button-jade', type: 'button', onclick: () => show(next) }, 'Try again'));
     return;
   }
-  render();
-  if (wanted) setStatus(status, 'info', `Press Send request to ask ${wanted} to be friends.`);
+  // Redraw only when something changed, so a half-typed name in the box is not lost.
+  if (!drawn || changed) render();
+  if (wanted && !drawn) setStatus(status, 'info', `Press Send request to ask ${wanted} to be friends.`);
 }
 
 document.addEventListener('account:change', (event) => { if (event.detail?.account) show(event.detail.account); });
 (async () => {
   const api = globalThis.dailyMahjongAccount;
   if (!api || !hasSavedSession()) return showSignedOut();
+  // A returning player sees the last visit's lists at once; the real ones follow.
+  const saved = readCache('friends');
+  if (saved?.profile) {
+    ({ profile, ...data } = saved);
+    shown = 'cache';
+    render();
+    if (wanted) setStatus(status, 'info', `Press Send request to ask ${wanted} to be friends.`);
+  }
   const loaded = await api.ensure();
   if (!loaded) return state('Sign-in did not load.', 'Check your connection and try again.',
     el('button', { class: 'button button-jade', type: 'button', onclick: () => location.reload() }, 'Try again'));

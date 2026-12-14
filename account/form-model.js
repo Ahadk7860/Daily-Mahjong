@@ -84,7 +84,19 @@ export function pickSettings({ local, localAt = 0, remote }) {
 // ---- Account ----------------------------------------------------------------------------
 
 // Preset pictures. The id is what the database stores; each one is a tile from /tiles/.
-export const AVATARS = Object.freeze([
+// Square pictures: the Cloud Mahjong tile on jade (the default for anyone without a choice) and
+// the same tile recoloured from the real logo. The tile faces below are kept for players who
+// picked one before; they show centred in the same square.
+export const CLOUDS = Object.freeze([
+  { id: 'cloud-jade', label: 'Jade cloud', src: '/assets/avatars/cloud-jade.da73a586.webp' },
+  { id: 'cloud-red', label: 'Red cloud', src: '/assets/avatars/cloud-red.c860b8c5.webp' },
+  { id: 'cloud-gold', label: 'Gold cloud', src: '/assets/avatars/cloud-gold.1706a801.webp' },
+  { id: 'cloud-blue', label: 'Blue cloud', src: '/assets/avatars/cloud-blue.1d0ab1a8.webp' },
+  { id: 'cloud-violet', label: 'Violet cloud', src: '/assets/avatars/cloud-violet.83bc2b55.webp' },
+  { id: 'cloud-pink', label: 'Pink cloud', src: '/assets/avatars/cloud-pink.eab219a4.webp' },
+]);
+export const DEFAULT_AVATAR = 'cloud-jade';
+export const TILE_AVATARS = Object.freeze([
   { id: 'lantern', label: 'Red dragon', tile: 'dragons-red' },
   { id: 'dragons-green', label: 'Green dragon', tile: 'dragons-green' },
   { id: 'dragons-white', label: 'White dragon', tile: 'dragons-white' },
@@ -98,10 +110,17 @@ export const AVATARS = Object.freeze([
   { id: 'dots-1', label: 'One dot', tile: 'dots-1' },
   { id: 'bamboo-1', label: 'One bamboo', tile: 'bamboo-1' },
 ]);
-export const avatarTile = (id) => (AVATARS.find((a) => a.id === id) ?? AVATARS[0]).tile;
+export const AVATARS = Object.freeze([...CLOUDS, ...TILE_AVATARS]);
+/** The tile face for a tile picture (old callers); clouds have none. */
+export const avatarTile = (id) => (TILE_AVATARS.find((a) => a.id === id) ?? TILE_AVATARS[0]).tile;
+/** Where a picture's image is, and whether it is a tile face (shown smaller inside the square). */
+export function avatarArt(id) {
+  const a = AVATARS.find((x) => x.id === id) ?? CLOUDS[0];
+  return a.src ? { src: a.src, tile: false, label: a.label } : { src: `/tiles/${a.tile}.webp`, tile: true, label: a.label };
+}
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const NAME_RE = /^(?=.{3,16}$)[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/;
+const NAME_RE = /^(?=.{1,16}$)[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/;
 const VENMO_RE = /^[A-Za-z0-9_-]{5,30}$/;
 const trimmed = (v) => String(v ?? '').trim();
 const orNull = (v) => (trimmed(v) === '' ? null : trimmed(v));
@@ -109,7 +128,7 @@ const orNull = (v) => (trimmed(v) === '' ? null : trimmed(v));
 /** Why a username is not acceptable, in the player's words; null when it is fine. */
 export function nameProblem(name) {
   const n = String(name ?? '');
-  if (n.length < 3) return 'Too short. Use at least 3 characters.';
+  if (n.length < 1) return 'Type a username.';
   if (n.length > 16) return 'Too long. Use 16 characters or fewer.';
   if (/[^A-Za-z0-9-]/.test(n)) return 'Use only letters, numbers and dashes.';
   if (/^-|-$/.test(n)) return 'A username cannot start or end with a dash.';
@@ -129,7 +148,7 @@ export function checkProfile(form) {
   const displayName = trimmed(form.displayName);
   if (!NAME_RE.test(displayName)) errors.displayName = nameProblem(displayName);
   const avatar = trimmed(form.avatar) || AVATARS[0].id;
-  if (!AVATARS.some((a) => a.id === avatar)) errors.avatar = 'Pick one of the pictures.';
+  if (!AVATARS.some((a) => a.id === avatar) && !/^photo-[0-9a-f]{8}$/.test(avatar)) errors.avatar = 'Pick one of the pictures.';
   return { values: { displayName, avatar }, errors };
 }
 
@@ -196,9 +215,11 @@ export function differs(a, b) {
 export const ACCOUNT_MESSAGES = Object.freeze({
   name_taken: 'That name is taken. Try another.',
   name_not_allowed: 'That name is not allowed. Try another.',
-  name_invalid: 'Use 3 to 16 letters, numbers or dashes.',
+  name_invalid: 'Use 1 to 16 letters, numbers or dashes.',
   name_change_limit: 'You can change your username once every 30 days.',
   avatar_invalid: 'Pick one of the pictures.',
+  showcase_invalid: 'Pick up to three things to show.',
+  visibility_invalid: 'Pick who can see it.',
   venmo_taken: 'That Venmo name is already on another account.',
   venmo_invalid: 'Venmo names are 5 to 30 letters, numbers, dashes or underscores.',
   zelle_invalid: 'Enter the email address or phone number you use for Zelle.',
@@ -215,3 +236,17 @@ export const ACCOUNT_MESSAGES = Object.freeze({
 export const accountMessage = (error) => ACCOUNT_MESSAGES[error?.code]
   ?? (/fetch|network/i.test(error?.message ?? '') ? 'You seem to be offline. Nothing was saved. Try again.' : null)
   ?? 'That did not save. Try again.';
+
+const DAY = 24 * 3600 * 1000;
+/**
+ * Whether a player can change their username now, and if not, when. A first name (or a name never
+ * changed) can always be set; after a change the next one waits 30 days (the database enforces it).
+ * @returns {{ canChange: boolean, days: number, date: Date|null }}
+ */
+export function nameChangeWindow(nameChangedAt, now = new Date()) {
+  const last = nameChangedAt ? new Date(nameChangedAt).getTime() : NaN;
+  if (!Number.isFinite(last)) return { canChange: true, days: 0, date: null };
+  const next = last + 30 * DAY;
+  if (next <= now.getTime()) return { canChange: true, days: 0, date: null };
+  return { canChange: false, days: Math.max(1, Math.ceil((next - now.getTime()) / DAY)), date: new Date(next) };
+}

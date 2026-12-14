@@ -9,3 +9,26 @@
 /archive/*  /play/  302
 # A player's friend link.
 /u/:name  /profile/?u=:name  302
+# Home was folded into the Play page (14 Dec 2026).
+/home  /lobby/  301
+/home/  /lobby/  301
+/home/*  /lobby/  301
+/test-american  /american/  301
+/test-american/*  /american/:splat  301
+# Tracked marketing links: each platform gets its own short link, so the team dashboard can tell
+# where a visitor came from (docs/tracking-links.md). Keep in step with vercel.json.
+/ig  /?utm_source=instagram&utm_medium=social&utm_campaign=profile  302
+/igs  /?utm_source=instagram&utm_medium=social&utm_campaign=story  302
+/igd  /?utm_source=instagram&utm_medium=social&utm_campaign=dm  302
+/fb  /?utm_source=facebook&utm_medium=social&utm_campaign=page  302
+/fbg  /?utm_source=facebook&utm_medium=social&utm_campaign=group  302
+/ad  /?utm_source=meta&utm_medium=paid&utm_campaign=meta-ad  302
+/tt  /?utm_source=tiktok&utm_medium=social&utm_campaign=profile  302
+/yt  /?utm_source=youtube&utm_medium=social&utm_campaign=channel  302
+/x  /?utm_source=x&utm_medium=social&utm_campaign=profile  302
+/rd  /?utm_source=reddit&utm_medium=social&utm_campaign=post  302
+/li  /?utm_source=linkedin&utm_medium=social&utm_campaign=profile  302
+/wa  /?utm_source=whatsapp&utm_medium=chat&utm_campaign=share  302
+/dc  /?utm_source=discord&utm_medium=community&utm_campaign=invite  302
+/mail  /?utm_source=email&utm_medium=email&utm_campaign=newsletter  302
+/qr  /?utm_source=qr&utm_medium=print&utm_campaign=flyer  302

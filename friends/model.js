@@ -32,7 +32,7 @@ export function usernameFrom(text) {
   return t.replace(/^@/, '').trim();
 }
 
-export const friendLink = (name, origin = 'https://mahjong.money') => `${origin}/u/${encodeURIComponent(name)}`;
+export const friendLink = (name, origin = 'https://cloudmahjong.com') => `${origin}/u/${encodeURIComponent(name)}`;
 
 /** "just now", "5 min ago", "3 h ago", "2 days ago", then a date. */
 export function ago(when, now = new Date(), locale) {
@@ -79,7 +79,7 @@ export function mailView(m, now = new Date()) {
         actions: expired ? [] : [{ href: safePath(m.data?.url), text: 'See the event', primary: true }] };
     case 'result':
       return { ...base, tag: 'Result', title: String(m.data?.title ?? 'Your result is in'), body: m.data?.body ? String(m.data.body) : null,
-        actions: [{ href: safePath(m.data?.url ?? '/home/'), text: 'View result' }] };
+        actions: [{ href: safePath(m.data?.url ?? '/tournaments/'), text: 'View result' }] };
     default:
       return { ...base, tag: 'Note', title: 'A note from the house' };
   }

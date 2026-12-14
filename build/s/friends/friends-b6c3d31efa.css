@@ -1,0 +1,67 @@
+/* Friends (/friends/) and Mailbox (/inbox/). Builds on marketing.css and account/pages.css. */
+/* Add a friend: one search field with the button beside it, then your own link to share. */
+.add-friend{display:flex;gap:10px;max-width:620px;margin-top:18px}
+.add-friend-field{flex:1;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 14px;border-radius:12px;border:1px solid #cfe8d633;background:#06110e;color:#93a897;transition:border-color .15s}
+.add-friend-field:focus-within{border-color:#4BE653;box-shadow:0 0 0 3px #4be65326}
+.add-friend-field svg{width:20px;height:20px;flex:none}
+.add-friend input{flex:1;min-width:0;min-height:50px;border:0;background:transparent;color:#f1ebd8;padding:0;font:inherit;font-size:16px;outline:0}
+.add-friend input::placeholder{color:#7f9584}
+.add-friend .button{flex:none;min-height:52px;padding:0 24px;border-radius:12px}
+.friend-link-or{display:flex;align-items:center;gap:12px;max-width:620px;margin:22px 0 14px;color:#93a897;font-size:13px}
+.friend-link-or:before,.friend-link-or:after{content:'';flex:1;height:1px;background:#cfe8d62b}
+.friend-link{display:flex;align-items:center;justify-content:space-between;gap:14px;max-width:620px;padding:10px 10px 10px 12px;border-radius:12px;background:#0e1b15;border:1px solid #cfe8d62b}
+.friend-link-who{display:flex;align-items:center;gap:12px;min-width:0}
+.friend-link-who img{border-radius:10px;flex:none}
+.friend-link-who b{display:block;color:#f1ebd8;font-size:15px}
+.friend-link-who small{display:block;color:#93a897;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.friend-link-copy{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #cfe8d63d;background:transparent;color:#f1ebd8;font:600 14px/1 var(--font-ui,system-ui,sans-serif);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.friend-link-copy:hover{background:#1b2b23;border-color:#cfe8d666}
+.friend-link-copy:focus-visible{outline:3px solid #4BE653;outline-offset:2px}
+.friend-link-copy svg{width:18px;height:18px}
+.friend-link-copy.is-done{color:#4BE653;border-color:#4BE65388}
+.friend-link-unnamed{display:block;font-size:14px;color:#c5d1c6;background:none;border:0;padding:0}
+.people{list-style:none;margin:0;padding:0}
+.people li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #cfe8d62b}
+.people li:first-child{border-top:0}
+.people img{height:48px;width:auto}
+.people a.person-link{display:block;color:inherit;min-height:44px;align-content:center}
+.people a.person-link:hover b{text-decoration:underline;text-underline-offset:3px}
+.people b{display:block;font-size:17px;overflow-wrap:anywhere}
+.people small{display:block;font-size:13px;color:#b9c7bb}
+.people-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.people-actions .button{min-height:44px;padding:8px 18px;font-size:14px}
+.people details{position:relative}
+.people summary{list-style:none;cursor:pointer;min-width:44px;min-height:44px;display:grid;place-items:center;border-radius:10px;color:#c5d1c6;font-size:22px;line-height:1}
+.people summary::-webkit-details-marker{display:none}
+.people summary:hover{background:#253a2f}
+.people summary:focus-visible{outline:3px solid #4BE653;outline-offset:2px}
+.people-more{position:absolute;right:0;top:calc(100% + 4px);z-index:5;background:#1b2b23;border:1px solid #9fd5af40;border-radius:10px;padding:6px;min-width:190px;box-shadow:0 14px 40px #000a;display:grid;gap:2px}
+.people-more button{min-height:44px;text-align:left;padding:8px 14px;border:0;border-radius:8px;background:transparent;font-size:15px}
+.people-more button:hover{background:#253a2f}
+.people-more .danger{color:#f3b9ad}
+.empty-note{color:#b9c7bb;font-size:15px;margin:0}
+.count-pill{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:99px;background:#F3EEDC;color:#14291E;font:600 13px/1 var(--font-ui,Arial,Helvetica,sans-serif);margin-left:10px;vertical-align:middle}
+
+.mail{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.mail li{display:grid;grid-template-columns:auto 1fr;gap:16px;background:#1b2b23;border:1px solid #cfe8d633;border-radius:12px;padding:18px 20px}
+.mail li.is-unread{border-color:#F3EEDC66;background:#0e2318}
+.mail img,.mail .mail-house{height:44px;width:44px;object-fit:contain}
+.mail .mail-house{display:grid;place-items:center;border:1px solid #c7ab64a6;border-radius:8px;color:#e5c48c;font:24px serif;background:#1b2b23}
+.mail-tag{font-size:11px;font-weight:600;letter-spacing:1.6px;color:#87dca8;margin:0 0 4px;text-transform:uppercase}
+.mail-tag span{color:#b9c7bb;font-weight:400;letter-spacing:0;text-transform:none;margin-left:8px;font-size:13px}
+.mail h3{font:600 17px/1.35 var(--font-ui,Arial,Helvetica,sans-serif);margin:0;overflow-wrap:anywhere}
+.mail-body{margin:6px 0 0;color:#b8c8b9;font-size:15px}
+.mail-note{margin:8px 0 0;color:#b9c7bb;font-size:14px}
+.mail-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.mail-actions .button{min-height:44px;padding:8px 22px;font-size:14px}
+.mail-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+
+@media(max-width:760px){
+.add-friend{flex-direction:column}
+.add-friend .button{width:100%}
+.people li{grid-template-columns:auto 1fr}
+.people-actions{grid-column:1/-1;justify-content:flex-start}
+.mail li{grid-template-columns:1fr;gap:10px;padding:16px}
+.mail img,.mail .mail-house{display:none}
+.mail-actions .button{flex:1 1 130px}
+}

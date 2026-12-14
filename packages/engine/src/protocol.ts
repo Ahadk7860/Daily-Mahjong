@@ -112,7 +112,7 @@ export interface HandLog {
 
 // ---- Messages between a table and one seat ----
 
-export interface SeatInfo { name: string; kind: 'human' | 'bot'; connected: boolean; away: boolean; ready?: boolean }
+export interface SeatInfo { name: string; kind: 'human' | 'bot'; connected: boolean; away: boolean; ready?: boolean; rating?: string }
 
 export interface PromptInfo {
   options: Options;
@@ -130,6 +130,7 @@ export interface RoomRules {
   speed: 'fast' | 'normal' | 'slow';             // 10, 20 or 40 seconds a turn
   botLevel: 0 | 1 | 2;                           // Beginner, Medium or Master (see bot.ts)
   tiles: string;                                 // the tile set new players see by default
+  variant?: 'american';                          // which game the room plays; absent = Hong Kong. Set when the room is made, never changed.
 }
 
 export const DEFAULT_RULES: RoomRules = { minFaan: 3, hands: 8, speed: 'normal', botLevel: 1, tiles: 'neon' };
@@ -175,7 +176,9 @@ export type LobbyOp =
 
 // ---- Tournaments ----
 
-export interface TournamentRow { place: number; name: string; points: number; raw: number; you: boolean; prize?: number; matches?: number; fire?: boolean }   // prize: cents owed, once the event is settled
+// prize: cents owed, once the event is settled. house: a Cloud Mahjong bot that is part of the field (place 0: bots never place).
+// rating: the player's rating as shown, e.g. "1,234" or "1,234?" while provisional; absent when hidden.
+export interface TournamentRow { place: number; name: string; points: number; raw: number; you: boolean; prize?: number; matches?: number; fire?: boolean; house?: boolean; rating?: string }
 
 export interface TournamentView {
   code: string;
@@ -191,6 +194,8 @@ export interface TournamentView {
   you: TournamentRow | null;                     // your own line, wherever you stand
   // Arena events only. joinInMs: time left to join and to start new matches. nextInMs: your pause before the next match (null while playing or once joining has closed).
   arena?: { joinInMs: number; endsInMs: number; entered: boolean; minMatches: number; matchHands: number; nextInMs: number | null };
+  // Your own rating (always shown to you) and how much your last match here moved it.
+  myRating?: { label: string; change: number | null };
 }
 
 export type ServerMsg =
@@ -202,6 +207,8 @@ export type ServerMsg =
   | { t: 'tournament'; tour: TournamentView }      // not numbered
   | { t: 'lobby'; room: LobbyView }                // not numbered: always the whole lobby
   | { t: 'guest'; token: string; name: string }    // not numbered: a guest pass for a visitor who arrived without a session
+  // not numbered: quick match. While waiting: how many are in the queue and since when; once seated: the table's code.
+  | { t: 'quick'; waiting?: number; since?: number; room?: string }
   // not numbered: something said at the table. seat -1 = someone watching. `free` rooms carry text; all carry phrases (q, see chat.ts).
   | { t: 'chat'; name: string; seat: number; you: boolean; at: number; text?: string; q?: string }
   | { t: 'error'; code: string; message: string }
