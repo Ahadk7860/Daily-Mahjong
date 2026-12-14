@@ -27,12 +27,6 @@ const PEER = !SERVER;
 // the page says hello to the queue, then to the table it is given. With no game server it makes a room instead.
 const QUICK = params.has('quick') && !PEER && !ROOM;
 if (QUICK) ROOM = 'QUICK';
-// Practice against bots (and the picture guide) is part of Learn, which is members-only once the
-// switch is on (lib/membership-gate.js). Tables with people are not gated here.
-if (!ROOM && !params.has('new') && !params.has('invite') && !AUTO) {
-  const { requireMembership } = await import('../lib/membership-gate.js');
-  if (!(await requireMembership())) await new Promise(() => {});   // on its way to the offer
-}
 const RELAY_LOCAL = params.get('relay') === 'local';
 const WS_URL = SERVER || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
 const API_URL = WS_URL.replace(/^ws/, 'http').replace(/\/ws\/?$/, '');

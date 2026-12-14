@@ -30,12 +30,6 @@ const el = (tag, attrs = {}, ...children) => {
 const tiles = () => [el('i', { class: 't', 'aria-hidden': 'true' }), el('i', { class: 'b', 'aria-hidden': 'true' })];
 
 const here = location.pathname.replace(/index\.html$/, '');
-
-// Learn (lessons and practice against bots) is members-only once the switch is on: a visitor who
-// is not a member goes to the membership offer and comes back (lib/membership-gate.js).
-if (here.startsWith('/learn/')) {
-  import('/lib/membership-gate.js').then((m) => m.requireMembership()).catch(() => {});
-}
 const PAGES = [
   { href: '/lobby/', label: 'Play', icon: 'play' },
   { href: '/tournaments/', label: 'Tournaments', icon: 'tournaments' },

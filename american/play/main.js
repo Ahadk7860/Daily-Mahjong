@@ -16,12 +16,6 @@ let ROOM = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '') 
 const SERVER = params.get('server') || window.MAHJONG8_CONFIG?.gameServer || document.querySelector('meta[name="mahjong8:game-server"]')?.content || '';
 const PEER = !SERVER || params.has('relay');
 const RELAY_LOCAL = params.get('relay') === 'local';
-// Practice against bots (and the picture guide) is part of Learn, which is members-only once the
-// switch is on (lib/membership-gate.js). Tables with people are not gated here.
-if (!ROOM && !params.has('new') && !AUTO) {
-  const { requireMembership } = await import('../lib/membership-gate.js');
-  if (!(await requireMembership())) await new Promise(() => {});   // on its way to the offer
-}
 const WS_URL = SERVER || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
 const API_URL = WS_URL.replace(/^ws/, 'http').replace(/\/ws\/?$/, '');
 const WIND = ['E', 'S', 'W', 'N'];
