@@ -3,7 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BEGINNER, MASTER, MEDIUM } from '@daily-mahjong/engine';
-import { HOUSE_NAMES } from '../src/house.ts';
+import { HOUSE_NAMES, levelOfRating, pickSkill, strengthOfRating } from '../src/house.ts';
+import { HOUSE_PLAYERS } from '../src/house-players.ts';
+import { mulberry32 } from '@daily-mahjong/engine';
 import { houseCount, houseRange, houseRoster, levelFor, playHouseMatch, tableLevel, tournamentCode } from '../src/index.ts';
 import type { TournamentSpec } from '../src/index.ts';
 import { Player, boot, until } from './helpers.ts';
@@ -38,6 +40,36 @@ test('house roster: the same named players for the same event, a mix of levels, 
   assert.deepEqual(houseRoster(42, 12), a.slice(0, 12), 'later entrants join the same list');
   const levels = new Set(houseRoster(7, 30).map(p => p.level));
   assert.ok(levels.size >= 2);
+  for (const p of houseRoster(7, 30)) {
+    const info = HOUSE_PLAYERS.find(h => h.name === p.name)!;
+    assert.equal(p.rating, info.rating, 'each house player keeps their own rating in every event');
+    assert.equal(p.level, levelOfRating(info.rating));
+  }
+});
+
+test('house roster: 100 players, mostly Beginner, a few under 600, 2 in 5 with their own picture', () => {
+  assert.equal(HOUSE_PLAYERS.length, 100);
+  const by = (l: number) => HOUSE_PLAYERS.filter(p => levelOfRating(p.rating) === l).length;
+  assert.ok(by(BEGINNER) > by(MEDIUM) && by(MEDIUM) > by(MASTER));
+  assert.ok(HOUSE_PLAYERS.filter(p => p.rating < 600).length >= 2);
+  assert.ok(HOUSE_PLAYERS.filter(p => p.picture).length >= 40);
+  for (const p of HOUSE_PLAYERS) {
+    assert.ok(p.activity >= 1 && p.activity <= 5);
+    assert.ok(p.persona && p.line, `${p.name} has a voice`);
+    assert.doesNotMatch(p.line, /\bbot\b/i, 'house players never call themselves bots');
+  }
+});
+
+test('engine strength rises with rating and blends between levels', () => {
+  assert.equal(strengthOfRating(380), 0);
+  assert.equal(strengthOfRating(1050), 1);
+  assert.equal(strengthOfRating(1900), 2);
+  assert.ok(strengthOfRating(800) > 0 && strengthOfRating(800) < 1);
+  const rand = mulberry32(5);
+  let master = 0;
+  for (let i = 0; i < 4000; i++) if (pickSkill(1.25, rand) === MASTER) master++;
+  assert.ok(master > 850 && master < 1150, `about a quarter Master: ${master}`);
+  assert.equal(pickSkill(2, rand), MASTER);
 });
 
 test('bot level follows experience; a shared table plays to the least experienced', () => {
@@ -94,9 +126,13 @@ test('an arena with house players: they join the field, sit with the real player
   await server.drain();
 });
 
-test('house names match the weekly leaderboard list and look like usernames', async () => {
-  const site = (await import(new URL('../../../lib/tournaments/house-names.js', import.meta.url).href)).HOUSE_NAMES;
-  assert.deepEqual(HOUSE_NAMES, site);
+test('house names and ratings match the site copy, look like usernames, and docs/BOTS.md is current', async () => {
+  const site = await import(new URL('../../../lib/tournaments/house-names.js', import.meta.url).href);
+  assert.deepEqual(HOUSE_NAMES, site.HOUSE_NAMES);
+  assert.deepEqual(HOUSE_PLAYERS.map(p => [p.name, p.rating]), [...site.HOUSE_RATINGS]);
+  const { botsMarkdown } = await import(new URL('../../../scripts/bots-md.mjs', import.meta.url).href);
+  const { readFileSync } = await import('node:fs');
+  assert.equal(readFileSync(new URL('../../../docs/BOTS.md', import.meta.url), 'utf8'), botsMarkdown(), 'run npm run bots:doc');
   assert.equal(new Set(HOUSE_NAMES).size, HOUSE_NAMES.length);
   for (const n of HOUSE_NAMES) assert.match(n, /^[a-z0-9._]{4,16}$/);
 });
