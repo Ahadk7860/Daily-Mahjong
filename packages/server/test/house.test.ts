@@ -123,12 +123,11 @@ test('an arena with house players: they join the field, sit with the real player
   assert.ok(rows.filter(r => r.house).every(r => r.place === 0), 'house players never place');
   assert.equal(rows.find(r => r.id === user.id)!.place, 1);
   assert.ok(house.every(h => (h.matches ?? 0) >= 1), 'every house player played');
-  // Rated: Ana's matches moved her rating from the 1,000 start, and everyone shows a rating.
-  const saved2 = backend.ratings.get(`hk:${user.id}`);
-  assert.ok(saved2 && saved2.rating !== 1000 && saved2.rd < 350, 'her rating was saved');
+  // Ratings only move between real players: Ana only sat with house players, so her rating is unchanged,
+  // and everyone still shows a rating.
+  assert.equal(backend.ratings.get(`hk:${user.id}`), undefined, 'a table of house players changes no rating');
   assert.ok(rows.every(r => typeof r.rating === 'string' && /^\d{1,3}(,\d{3})*\??$/.test(r.rating)), 'every row shows a rating');
-  assert.equal(rows.find(r => r.id === user.id)!.rating!.replace(',', ''), String(saved2.rating) + (saved2.rd >= 110 ? '?' : ''));
-  assert.ok(tour.view({ id: user.id, name: 'Ana', guest: false }).myRating, 'she sees her own rating and change');
+  assert.equal(rows.find(r => r.id === user.id)!.rating, '1,000?');
   await server.drain();
 });
 

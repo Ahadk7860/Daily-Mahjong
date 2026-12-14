@@ -241,8 +241,8 @@ export function createLobbyUI({ send, link, fresh = false, canRename = false, ke
       dlg.append(table, el('p', { className: 'hint', textContent: room.host ? 'Play again keeps everyone in the same seats.' : 'Waiting for the host to start another game.' }));
     } else {
       dlg.append(el('p', { textContent: copied && fresh && room.state === 'lobby'
-        ? 'The link is copied. Paste it to your friends: anyone who opens it sits down, no account needed.'
-        : 'Send this link to your friends. Anyone who opens it sits down, no account needed. Bots take any seat left empty.' }), shareRow());
+        ? 'The link is copied. Paste it to your friends: anyone who opens it makes a free account in a minute and sits down.'
+        : 'Send this link to your friends. Anyone who opens it makes a free account in a minute and sits down. Bots take any seat left empty.' }), shareRow());
       if (copyHelp) dlg.append(el('p', { className: 'hint', textContent: `Your browser would not copy it for you. The link is selected: press ${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘C' : 'Ctrl+C'}, or press and hold it on a phone.` }));
     }
 

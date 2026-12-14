@@ -6,7 +6,9 @@
 // rating: the number shown. rd: how unsure we are (350 for a new player, never below 60). A rating is
 // provisional, shown with "?", until rd drops under 110, which takes about 5 matches.
 // Ratings are kept per game type (Hong Kong and American apart). Tournaments and quick match are rated;
-// friend rooms, practice with bots and guests are not.
+// friend rooms, practice with bots and guests are not. Ratings only move between real players: house
+// players and bots at the table are left out of the head-to-heads (rateRealPlayers), so a table with one
+// real player and three house players changes nobody's rating.
 const Q = Math.LN10 / 400;
 export const START_RD = 350, MIN_RD = 60, PROVISIONAL_RD = 110, FLOOR = 100;
 export const W = 0.5;
@@ -51,6 +53,16 @@ export function rateMatch(players: Rating[], points: number[], now = Date.now(),
     const rd = Math.max(MIN_RD, Math.sqrt(1 / denom));
     return { rating: Math.round(rating), rd: Math.round(rd * 10) / 10, lastAt: now };
   });
+}
+
+// New ratings for the real, rated players at a table, rated only against each other. players: null for a
+// seat that is not a rated real player (a house player, a bot or a guest). Returns null for those seats,
+// and null for everyone when fewer than two real players sat down.
+export function rateRealPlayers(players: (Rating | null)[], points: number[], now = Date.now(), w = W): (Rating | null)[] {
+  const seats = players.flatMap((p, i) => (p ? [i] : []));
+  if (seats.length < 2) return players.map(() => null);
+  const next = rateMatch(seats.map(i => players[i]!), seats.map(i => points[i]), now, w);
+  return players.map((_, i) => { const k = seats.indexOf(i); return k < 0 ? null : next[k]; });
 }
 
 // What a player sees: "1,234", or "1,234?" while provisional.

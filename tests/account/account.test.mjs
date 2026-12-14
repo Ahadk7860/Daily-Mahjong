@@ -77,6 +77,30 @@ test('email link when signed out uses OTP with captcha', async () => {
   assert.equal(otp.options.shouldCreateUser, true);
 });
 
+test('email code: signs in with the 6-digit code, the right kind for guests and new visitors', async () => {
+  const sb = fakeSupabase();
+  const auth = createAuth(sb, page());
+  await auth.ready({ guest: false });
+  await auth.sendEmailLink('a@b.co');
+  await assert.rejects(auth.verifyEmailCode('a@b.co', '12'), { code: 'invalid_code' });
+  const state = await auth.verifyEmailCode('a@b.co', '123 456');
+  assert.deepEqual(sb.calls.find((c) => c.name === 'auth.verifyOtp').args, { email: 'a@b.co', token: '123456', type: 'email' });
+  assert.equal(state.signedIn, true);
+  assert.equal(state.isGuest, false);
+
+  const sb2 = fakeSupabase({ session: GUEST });
+  const auth2 = createAuth(sb2, page());
+  await auth2.ready();
+  await auth2.sendEmailLink('g@b.co');
+  await auth2.verifyEmailCode('g@b.co', '654321');
+  assert.equal(sb2.calls.find((c) => c.name === 'auth.verifyOtp').args.type, 'email_change');
+
+  const sb3 = fakeSupabase({ auth: { verifyOtp: () => ({ data: null, error: { code: 'otp_expired', message: 'Token has expired or is invalid' } }) } });
+  const auth3 = createAuth(sb3, page());
+  await auth3.ready({ guest: false });
+  await assert.rejects(auth3.verifyEmailCode('a@b.co', '111111'), { code: 'otp_expired' });
+});
+
 test('Google already linked elsewhere comes back as a conflict and the URL is cleaned', async () => {
   const p = page('https://mahjong8.test/play?room=K7QF2M&error=server_error&error_code=identity_already_exists&error_description=Identity+is+already+linked');
   const sb = fakeSupabase({ session: GUEST });

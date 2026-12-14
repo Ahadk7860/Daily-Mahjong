@@ -87,8 +87,9 @@ test('a player alone gets three house players near their rating after the wait',
   const seats = ann.over!.map(s => s.name);
   assert.equal(seats.filter(n => HOUSE_PLAYERS.some(h => h.name === n)).length, 3, 'three house players by name');
   assert.ok(!seats.some(n => /bot/i.test(n)), 'nobody is called a bot');
-  await until('ratings saved', () => backend.ratings.size === 1);
-  assert.ok(backend.ratings.has('hk:ann'));
+  await server.flushOutbox();
+  await new Promise(r => setTimeout(r, 200));
+  assert.equal(backend.ratings.size, 0, 'a table of house players does not change a rating');
   await server.drain();
 });
 
