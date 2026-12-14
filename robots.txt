@@ -1,0 +1,14 @@
+# Cloud Mahjong
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /dashboard/
+Disallow: /account/
+Disallow: /settings/
+Disallow: /inbox/
+Disallow: /friends/
+Disallow: /welcome/
+Disallow: /new
+Disallow: /r/
+
+Sitemap: https://cloudmahjong.com/sitemap.xml
