@@ -104,6 +104,17 @@ input[type=search] { background: var(--panel); border: 1px solid var(--line); bo
 .rail-item:hover::after, .rail-item:focus-visible::after { opacity: 1; }
 .ico { display: inline-grid; place-items: center; line-height: 0; }
 .rail-more { display: none; }
+.rail-label { display: none; }
+.rail-toggle { margin-top: 6px; }
+/* Expanded (the default): icons with their names; the collapse button folds it back to icons only. */
+.layout.nav-open { grid-template-columns: 228px minmax(0, 1fr); }
+.nav-open .rail { padding: 12px 10px; }
+.nav-open .rail-top, .nav-open .rail-bottom { align-items: stretch; }
+.nav-open .rail-logo { padding: 0 12px; }
+.nav-open .rail-item { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: auto; padding: 0 12px; font: inherit; font-size: 14px; text-align: left; }
+.nav-open .rail-item[aria-current=page]::before { left: -10px; }
+.nav-open .rail-item::after { display: none; }
+.nav-open .rail-label { display: inline; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .page header.top { align-items: flex-start; }
 .page header.top > div:first-child { margin-right: auto; }
 .sub { margin: 4px 0 0; max-width: 640px; }
@@ -151,6 +162,11 @@ a.button { display: inline-block; text-decoration: none; }
     border-right: 0; border-top: 1px solid var(--line); padding: 0 6px env(safe-area-inset-bottom); }
   .rail-top { flex-direction: row; gap: 2px; }
   .rail-logo, .rail-bottom, .rail-item:not(.phone) { display: none; }
+  .layout.nav-open { grid-template-columns: 1fr; }
+  .nav-open .rail { padding: 0 6px env(safe-area-inset-bottom); }
+  .nav-open .rail-top { align-items: center; }
+  .nav-open .rail-item { width: 44px; padding: 0; justify-content: center; }
+  .rail .rail-label { display: none; }
   .rail-item::after, .rail-item[aria-current=page]::before { display: none; }
   .rail-more { display: block; position: relative; }
   .rail-more summary { list-style: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--quiet); cursor: pointer; margin-top: 10px; }
