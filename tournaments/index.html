@@ -5,7 +5,12 @@
 <meta name="theme-color" content="#06110e">
 <meta name="description" content="Cloud Mahjong tournaments. The Nightly 7: free Hong Kong Mahjong, every night at 7 PM Pacific, one hour, house prizes.">
 <title>Tournaments — Cloud Mahjong</title>
-<link rel="stylesheet" href="/build/s/marketing-7091f157be.css" data-src="/marketing.css"><link rel="stylesheet" href="/build/s/storefront-15be2c6281.css" data-src="/storefront.css"><link rel="stylesheet" href="/build/s/ui-1de9c0bb38.css" data-src="/ui.css"><link rel="stylesheet" href="/build/s/account-ui-ee880ca40a.css" data-src="/account-ui.css"><link rel="stylesheet" href="/build/s/tournaments/tournaments-97e95ea911.css" data-src="/tournaments/tournaments.css">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Cloud Mahjong"><meta property="og:url" content="https://cloudmahjong.com/tournaments/">
+<meta property="og:title" content="Nightly 7: a free online mahjong tournament at 7 PM Pacific">
+<meta property="og:description" content="Hong Kong Mahjong, one hour, every night. Free to join. Bring your table.">
+<meta property="og:image" content="https://cloudmahjong.com/assets/social/cloud-mahjong-preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/build/s/marketing-7091f157be.css" data-src="/marketing.css"><link rel="stylesheet" href="/build/s/storefront-15be2c6281.css" data-src="/storefront.css"><link rel="stylesheet" href="/build/s/ui-1de9c0bb38.css" data-src="/ui.css"><link rel="stylesheet" href="/build/s/account-ui-ee880ca40a.css" data-src="/account-ui.css"><link rel="stylesheet" href="/build/s/tournaments/tournaments-d44d3def14.css" data-src="/tournaments/tournaments.css">
 <script src="/build/s/brand.config-d9863a2290.js" data-src="/brand.config.js" defer></script><script src="/build/s/marketing-7e84828d87.js" data-src="/marketing.js" defer></script>
 <!-- build:modules (written by `npm run build`, do not edit) -->
 <link rel="modulepreload" href="/build/chunks/chunk-424MHUYU.js">
@@ -29,7 +34,7 @@
 <link rel="prefetch" href="/build/profile/profile-NVQK6TRF.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/settings/settings-ZBFTIAV2.js" as="script" crossorigin>
 <script type="module" src="/build/account-ui-7S4PV3LI.js"></script>
-<script type="module" src="/build/tournaments/tournaments-BIDCJ7G3.js"></script>
+<script type="module" src="/build/tournaments/tournaments-2F6ZOJ47.js"></script>
 <script type="module" src="/build/site-nav-KUZMJCDE.js" blocking="render"></script>
 <!-- /build:modules -->
 <link rel="stylesheet" href="/build/s/site-nav-cb673ad970.css" data-src="/site-nav.css">
@@ -45,6 +50,7 @@
 <p class="eyebrow">TOURNAMENTS · <span lang="zh-HK">比賽</span></p>
 <h1 class="tour-title">Tournaments</h1>
 
+<p class="tour-invited" id="invited" hidden><b></b> invited you. <span></span></p>
 <section class="tour-featured" aria-labelledby="featured-name">
 <div class="tour-featured-art" aria-hidden="true"><img src="/tiles/dragons-red.webp" alt="" width="100" height="125"><img src="/tiles/winds-east.webp" alt="" width="100" height="125"></div>
 <div class="tour-featured-copy">
@@ -53,7 +59,7 @@
 <p class="tour-featured-meta"><span id="featured-clock-label">Starts in</span> <b id="featured-clock" class="tour-clock">–</b> · <b id="featured-count">–</b> <span id="featured-count-label">players</span> · Arena · 1 hour · Free entry · House prizes</p>
 <p class="tour-featured-when" id="featured-when"></p>
 </div>
-<div class="tour-featured-action"><button class="button button-jade button-large" id="featured-join" type="button">Join tonight</button><button class="text-link tour-leave" id="featured-leave" type="button" hidden>Leave this event</button><button class="text-link tour-leave" id="featured-how" type="button">How it works</button></div>
+<div class="tour-featured-action"><button class="button button-jade button-large" id="featured-join" type="button">Join tonight</button><button class="text-link tour-leave tour-invite-open" id="featured-invite" type="button" hidden>Bring your table</button><button class="text-link tour-leave" id="featured-leave" type="button" hidden>Leave this event</button><button class="text-link tour-leave" id="featured-how" type="button">How it works</button></div>
 </section>
 <p class="tour-notice" id="notice" role="status" hidden></p>
 

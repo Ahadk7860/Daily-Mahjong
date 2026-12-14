@@ -51,6 +51,19 @@
   var isNew = !visitor;
   if (isNew) { visitor = uuid(); store('cm:visitor', visitor); }
 
+  // A friend's invite link (?ref=<username>, from the "Bring your table" panel). The first one is
+  // kept on this browser for 30 days, so it survives sign-up (Google and email links come back to
+  // the same site). The database credits the inviter when this visitor signs up.
+  var inviteRef = null;
+  (function () {
+    var r = new URLSearchParams(loc.search).get('ref');
+    if (!r || !/^[A-Za-z0-9-]{1,16}$/.test(r)) return;
+    var old = null;
+    try { old = JSON.parse(store('cm:invite') || 'null'); } catch (e) { old = null; }
+    if (!old || !old.ref || Date.now() - (old.at || 0) > 30 * 864e5) store('cm:invite', JSON.stringify({ ref: r, at: Date.now() }));
+    inviteRef = r;
+  })();
+
   // Where this browser came from, sent with its events until the database has it.
   var first = null;
   if (isNew || store('cm:first-sent') !== '1') {
@@ -133,6 +146,7 @@
     if (vref) pv.ref = vref;
   }
   send('page_view', pv);
+  if (inviteRef) send('invite_link_visit', { ref: inviteRef });
 
   // Page load time, once the page has finished loading.
   function perf() {

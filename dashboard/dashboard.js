@@ -386,6 +386,7 @@ const ICONS = {
   clicks: '<path d="M5 3.5 18.5 10l-6 1.6-2.4 6z"/><path d="m12.6 11.6 5 5"/>',
   funnel: '<path d="M3.5 4.5h17l-6.5 8v6l-4 2v-8z"/>',
   play: '<rect x="4" y="3.5" width="9" height="13" rx="1.5"/><rect x="11" y="7.5" width="9" height="13" rx="1.5"/>',
+  invites: '<path d="M4 6.5h16v11H4z"/><path d="m4 7 8 6 8-6"/><path d="M17 2.5v4M15 4.5h4"/>',
   ads: '<path d="M3.5 10v4h3l7 4.5v-13l-7 4.5z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11"/>',
   ask: '<path d="M4 5.5A2 2 0 0 1 6 3.5h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-4.5 4v-4H6a2 2 0 0 1-2-2z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
@@ -404,7 +405,7 @@ function toggleNav() {
 }
 const SECTIONS = [
   ['overview', 'Overview'], ['players', 'Players'], ['sessions', 'Sessions'], ['clicks', 'Clicks'],
-  ['funnel', 'Funnel and channels'], ['play', 'Play'], ['ads', 'Ads'], ['ask', 'Ask'],
+  ['funnel', 'Funnel and channels'], ['play', 'Play'], ['invites', 'Invites'], ['ads', 'Ads'], ['ask', 'Ask'],
 ];
 const PHONE_BAR = ['overview', 'players', 'sessions', 'clicks', 'ask'];
 const DEVICES = [['all', 'All devices'], ['phone', 'Phone'], ['tablet', 'Tablet'], ['desktop', 'Computer']];
@@ -792,6 +793,36 @@ VIEWS.play = async () => {
   return page('Play', 'Which tabs people use, what they pick when they sit down, and how long they play.', filterBar(),
     tabsSection(t), playtime(d));
 };
+// "Bring your table" links (/tournaments/?ref=username): who shared, who came, who signed up.
+const CHANNEL_NAMES = { whatsapp: 'WhatsApp', sms: 'Messages (SMS)', messenger: 'Messenger', facebook: 'Facebook', copy: 'Copy link', native: 'Phone share sheet' };
+VIEWS.invites = async () => {
+  let d;
+  try { d = await call('dashboard_invites', rangeArgs()); } catch (e) {
+    if (e.expired) throw e;
+    return page('Invites', null, filterBar({ source: false }),
+      panel(null, el('p', { class: 'quiet small' }, 'Invite numbers switch on once the invites database update is applied.')));
+  }
+  const rows = d.rows || [];
+  const pairs = d.pairs || [];
+  return page('Invites', '"Bring your table" links players send after joining a tournament. A sign-up counts when a new account is made after opening the link.',
+    filterBar({ source: false }),
+    el('div', { class: 'stat-row panel' },
+      stat('Panels shown', fmt(d.shown)), stat('Players inviting', fmt(d.inviters)), stat('Shares', fmt(d.shares)),
+      stat('Link visitors', fmt(d.visits)), stat('Sign-ups', fmt(d.signups)), stat('Joined a tournament', fmt(d.joins), 'arrived on a link')),
+    panel('Shared by', list((d.channels || []).map((c) => ({ name: CHANNEL_NAMES[c.channel] || c.channel, n: c.shares })), 'name', 'n'),
+      el('p', { class: 'quiet small' }, 'WhatsApp, Messages and Messenger count the tap; the message may not have been sent.')),
+    panel('By player', el('div', { class: 'filters' }, csvButton('invites', rows, ['username', 'shown', 'shares', 'visits', 'signups', 'joins'])),
+      table([
+        { label: 'Player', get: (r) => r.username },
+        { label: 'Panels', n: true, get: (r) => fmt(r.shown) }, { label: 'Shares', n: true, get: (r) => fmt(r.shares) },
+        { label: 'Visitors', n: true, get: (r) => fmt(r.visits) }, { label: 'Sign-ups', n: true, get: (r) => fmt(r.signups) },
+        { label: 'Joined', n: true, get: (r) => fmt(r.joins) },
+      ], rows, { empty: 'No invites yet in this period.' })),
+    panel('Who invited whom', table([
+      { label: 'When', get: (r) => when(r.at) }, { label: 'New player', get: (r) => r.invited }, { label: 'Invited by', get: (r) => r.inviter || '–' },
+    ], pairs, { empty: 'No sign-ups from invite links yet.' })));
+};
+
 VIEWS.ads = async () => {
   const d = await call('dashboard_data', { ...rangeArgs(), p_source: 'all' });
   return page('Ads', 'Meta campaigns and what each one brought in.', filterBar({ source: false }), ads(d));
