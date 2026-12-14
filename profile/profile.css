@@ -70,3 +70,48 @@
 .rating-variant{grid-area:v;color:#c5d1c6}
 .rating-list b{grid-area:b;font-size:24px;font-variant-numeric:tabular-nums}
 .rating-list small{grid-area:s;color:#b9c7bb}
+
+/* ---- 14 Dec redesign: a player card like a game's profile screen ----
+   Gold-framed picture, the rating as a small pill beside the name, the showcase as three
+   medallions, awards as badges (your own page shows the locked ones too). */
+.acct-main:has(.pf-banner){padding-top:36px}
+.pf-banner{position:relative;overflow:hidden;border-radius:18px;border:1px solid #4BE65344;padding:28px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:28px;align-items:center;margin:0 0 24px;
+  background:linear-gradient(135deg,#1f3d2ccc,#122219ee),repeating-linear-gradient(45deg,#ffffff07 0 2px,transparent 2px 34px),repeating-linear-gradient(-45deg,#ffffff07 0 2px,transparent 2px 34px),#172a21}
+.pf-banner:before{content:'';position:absolute;right:-80px;top:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(#4BE65322,transparent 65%);pointer-events:none}
+.pf-av{position:relative;width:128px;height:128px;border-radius:22px;padding:5px;background:linear-gradient(145deg,#f3d27a,#b8892f 45%,#f7e2a0 70%,#9c7020);box-shadow:0 12px 30px #000a}
+.pf-av img{width:100%!important;height:100%!important;object-fit:cover;border-radius:18px;display:block;box-shadow:none!important}
+.pf-banner .profile-id{align-self:center}
+.pf-name{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pf-banner h1{font:800 38px/1.05 var(--font-ui);letter-spacing:-.6px;margin:0;overflow-wrap:anywhere}
+.pf-name .rpill{font-size:15px;padding:3px 10px 3px 4px}
+.pf-name .rpill .mini-tile{width:18px;height:23px;font-size:12px;border-radius:4px}
+.pf-banner .profile-id>p{margin:6px 0 0;color:#c5d1c6;font-size:15px}
+.pf-banner .profile-actions{margin-top:16px}
+.pf-banner .profile-actions .button{min-height:44px;padding:8px 20px;font-size:15px}
+.pf-meds-wrap{position:relative;display:grid;gap:8px;justify-items:end}
+.pf-meds{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,128px);gap:12px}
+.med{display:grid;justify-items:center;align-content:start;text-align:center;gap:4px;padding:14px 8px 12px;border-radius:14px;background:#0e1b15cc;border:1px solid #cfe8d630}
+.med img{width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 4px 5px #0009)}
+.med b{font:800 24px/1.05 var(--font-ui);font-variant-numeric:tabular-nums;color:#fbe7b0}
+.med small{font-size:12px;color:#b9c7bb;line-height:1.25}
+.pf-edit{font-size:13px;font-weight:600;color:#a2e5ba}
+.pf-awards .sec-h{margin-bottom:14px}
+.pf-count{font-size:13px;color:#b9c7bb}
+.badges{list-style:none;margin:0;padding:0;display:flex;gap:12px 10px;flex-wrap:wrap}
+.bdg{display:grid;justify-items:center;gap:6px;width:88px;text-align:center;font-size:12px;color:#c5d1c6;line-height:1.2}
+.bdg>span:first-child{display:grid;place-items:center;width:60px;height:68px;clip-path:polygon(50% 0,100% 22%,100% 78%,50% 100%,0 78%,0 22%);background:linear-gradient(160deg,#f7e2a0,#b8892f);color:#3a2600;font-size:26px;font-weight:800}
+.bdg.lock{color:#8fa594}
+.bdg.lock>span:first-child{background:#253a2f;color:#8fa594}
+@media(max-width:1600px){.pf-banner{grid-template-columns:auto minmax(0,1fr)}.pf-meds-wrap{grid-column:1/-1;justify-items:stretch}.pf-meds{grid-template-columns:repeat(3,1fr)}.pf-edit{justify-self:end}}
+@media(max-width:600px){
+  .pf-banner{grid-template-columns:1fr;justify-items:center;text-align:center;padding:24px 16px 18px;gap:14px}
+  .pf-av{width:108px;height:108px}
+  .pf-name{justify-content:center}
+  .pf-banner h1{font-size:30px}
+  .pf-banner .profile-actions{justify-content:center}
+  .pf-banner .profile-counts{justify-content:center}
+  .pf-meds-wrap{width:100%}
+  .pf-meds{gap:8px}
+  .med{padding:10px 4px}
+  .med b{font-size:20px}
+}
