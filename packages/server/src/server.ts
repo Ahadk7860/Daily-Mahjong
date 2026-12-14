@@ -43,6 +43,8 @@ export interface ServerOptions {
   resumeDelayMs?: number;                  // after a rebuild, wait this long for players before the clocks restart
   roomLeaveMs?: number;                    // rooms with friends: a player gone this long is covered by a bot
   maxLobbies?: number;
+  maxSockets?: number;                     // connections open at once, across everyone; further ones are turned away. 0 = no limit
+  maxSocketsPerAddress?: number;           // connections open at once from one address. 0 = no limit (the default: only a host's proxy tells us real addresses)
   guests?: boolean;                        // rooms with friends need no account: visitors play on a guest pass (default on)
   guestSecret?: string;                    // signs guest passes; without it one is made and kept in the store
   unusedRoomMs?: number;                   // a room nobody ever opened is closed after this long
@@ -110,12 +112,13 @@ export class GameServer {
   private timers: (ReturnType<typeof setInterval> | ReturnType<typeof setTimeout>)[] = [];
   private flushing: Promise<void> = Promise.resolve();
   private saving = new Set<Promise<void>>();
-  private stats = { handsRecorded: 0, writeFailures: 0, rejected: 0 };
+  private stats = { handsRecorded: 0, writeFailures: 0, rejected: 0, refused: 0 };
+  private perAddress = new Map<string, number>();    // address fingerprint -> connections open now
   private tableChat = new ChatLimiter();    // quick phrases at tournament tables, per player
 
   constructor(opts: ServerOptions) {
     this.opts = { helloMs: 5000, maxMessagesPerSecond: 20, maxMessageBytes: 2048, outboxRetryMs: 30000, idleCloseMs: 30 * 60000,
-      finishedKeepMs: 10 * 60000, leaseMs: 30000, resumeDelayMs: 5000, roomLeaveMs: 60000, maxLobbies: 500, guests: true, unusedRoomMs: 2 * 60000, tournamentPollMs: 30000, houseChatMs: 30000, tournamentStartMs: 15000, quickTickMs: 1000, quickFillMs: FILL_MS, houseHistoryNights: 56, settleRetryMs: 2000, pingMs: 25000, ...opts };
+      finishedKeepMs: 10 * 60000, leaseMs: 30000, resumeDelayMs: 5000, roomLeaveMs: 60000, maxLobbies: 500, maxSockets: 6000, maxSocketsPerAddress: 0, guests: true, unusedRoomMs: 2 * 60000, tournamentPollMs: 30000, houseChatMs: 30000, tournamentStartMs: 15000, quickTickMs: 1000, quickFillMs: FILL_MS, houseHistoryNights: 56, settleRetryMs: 2000, pingMs: 25000, ...opts };
     this.http = createServer((req, res) => this.handleHttp(req, res));
     this.wss = new WebSocketServer({ noServer: true, maxPayload: this.opts.maxMessageBytes });
     this.http.on('upgrade', (req, socket, head) => {
@@ -126,6 +129,15 @@ export class GameServer {
         return;
       }
       const address = this.addressOf(req);
+      // A flood of connections is turned away before it costs a WebSocket: everyone together, and from one address.
+      const { maxSockets, maxSocketsPerAddress } = this.opts;
+      if ((maxSockets && this.sockets.size >= maxSockets) || (maxSocketsPerAddress && (this.perAddress.get(address) ?? 0) >= maxSocketsPerAddress)) {
+        this.stats.refused++;
+        if (this.stats.refused % 100 === 1) this.log('warn', 'connection refused: too many', { sockets: this.sockets.size, fromAddress: this.perAddress.get(address) ?? 0, refused: this.stats.refused });
+        socket.write('HTTP/1.1 429 Too Many Requests\r\nRetry-After: 10\r\nConnection: close\r\n\r\n');
+        socket.destroy();
+        return;
+      }
       this.wss.handleUpgrade(req, socket, head, ws => this.accept(ws, address));
     });
   }
@@ -872,6 +884,7 @@ export class GameServer {
       close: (code: number, reason: string) => { try { ws.close(code, reason); } catch { ws.terminate(); } },
     };
     this.sockets.add(s);
+    this.perAddress.set(address, (this.perAddress.get(address) ?? 0) + 1);
     const helloTimer = setTimeout(() => { if (!s.room && !s.lobby && !s.tour && !s.queued) this.reject(s, 4401, 'no_hello', 'No sign-in received'); }, this.opts.helloMs);
     let busy: Promise<void> = Promise.resolve();
     ws.on('pong', () => { s.alive = true; });
@@ -890,6 +903,8 @@ export class GameServer {
     ws.on('close', () => {
       clearTimeout(helloTimer);
       this.sockets.delete(s);
+      const left = (this.perAddress.get(address) ?? 1) - 1;
+      if (left > 0) this.perAddress.set(address, left); else this.perAddress.delete(address);
       s.room?.detach(s.seat, s);
       s.lobby?.leave(s);
       s.tour?.leave(s);

@@ -6,8 +6,10 @@
 # Anything not listed keeps the host default (revalidate on every use): the pages and the
 # unhashed scripts and styles, so a deploy shows up at once and module files never mix versions.
 
+# No other site may show these pages inside a frame (clickjacking).
 /*
   X-Content-Type-Options: nosniff
+  Content-Security-Policy: frame-ancestors 'self'
   Speculation-Rules: "/speculation-rules.json"
 # Chrome reads this list of links to open in the background when the pointer rests on one
 # (or a finger presses it), so the next page is already drawn when the click lands.

@@ -10,6 +10,8 @@
 //   GUEST_ROOMS=0               rooms with friends need an account (by default a visitor plays on a guest pass)
 //   GUEST_SECRET                signs guest passes; without it one is made and kept in Redis
 //   DEV_AUTH=1                  local play without Supabase: tokens are "dev:<id>:<name>"
+//   MAX_SOCKETS                 connections open at once across everyone (default 6000)
+//   MAX_SOCKETS_PER_ADDRESS     connections open at once from one address (default 100 behind a proxy, else no limit; 0 = no limit)
 import { GameServer } from './server.ts';
 import './american.ts';                 // this server also runs American tables
 import { MemoryBackend, SupabaseBackend } from './backend.ts';
@@ -38,10 +40,28 @@ if (!origins.length) {
 const store = env.REDIS_URL ? new RedisStore(env.REDIS_URL) : new MemoryStore();
 // On Railway the caller's address arrives in a header set by its proxy.
 const trustProxy = env.TRUST_PROXY === '1' || (env.TRUST_PROXY !== '0' && !!env.RAILWAY_ENVIRONMENT);
-const server = new GameServer({ backend, store, origins, trustProxy, guests: env.GUEST_ROOMS !== '0', guestSecret: env.GUEST_SECRET || undefined });
+const limit = (value: string | undefined, fallback: number) => { const n = Number(value); return value !== undefined && value !== '' && Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback; };
+const server = new GameServer({ backend, store, origins, trustProxy, guests: env.GUEST_ROOMS !== '0', guestSecret: env.GUEST_SECRET || undefined,
+  maxSockets: limit(env.MAX_SOCKETS, 6000),
+  // Only a proxy tells us who is calling; without one every caller looks alike, so there is no per-address limit.
+  maxSocketsPerAddress: limit(env.MAX_SOCKETS_PER_ADDRESS, trustProxy ? 100 : 0) });
 const port = await server.listen(Number(env.PORT) || 8787);
 server.log('info', 'listening', { port, redis: !!env.REDIS_URL, supabase: backend instanceof SupabaseBackend, dev });
 if (!env.REDIS_URL) server.log('warn', 'no REDIS_URL: tables will not survive a restart');
+
+// A fault nobody caught. Say so in the log (the alerts read it) before anything else happens.
+// A rejected promise is logged and the server carries on: one failed write must not end every table.
+// A thrown error leaves the process in an unknown state, so the tables are saved and the host restarts it.
+process.on('unhandledRejection', reason => {
+  server.log('error', 'unhandled rejection', { error: reason instanceof Error ? (reason.stack ?? reason.message) : String(reason) });
+});
+process.on('uncaughtException', err => {
+  server.log('error', 'uncaught exception, restarting', { error: err.stack ?? err.message });
+  if (stopping) return;
+  stopping = true;
+  const force = setTimeout(() => process.exit(1), 10000);
+  server.drain().then(() => store.close()).catch(() => undefined).then(() => { clearTimeout(force); process.exit(1); });
+});
 
 let stopping = false;
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {

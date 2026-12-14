@@ -37,6 +37,8 @@ node packages/server/src/main.ts
 | `GUEST_ROOMS=0` | Rooms with friends need an account. By default a visitor plays on a guest pass |
 | `GUEST_SECRET` | Signs guest passes. Without it the server makes one and keeps it in Redis |
 | `DEV_AUTH=1` | Local play without Supabase |
+| `MAX_SOCKETS` | Connections open at once across everyone (default 6000). Further ones get `429` |
+| `MAX_SOCKETS_PER_ADDRESS` | Connections open at once from one address (default 100 behind a proxy, otherwise no limit; `0` = no limit) |
 
 `GET /healthz` reports rooms, sockets, hands waiting in the outbox and failed writes. Use it as the Railway health check.
 
@@ -44,7 +46,8 @@ node packages/server/src/main.ts
 
 - **Sign-in:** the token travels in the first `hello` message, never the URL. No valid hello within 5 s, a wrong
   origin, or no seat at that table: the socket is closed. An out-of-date client is told to reload.
-- **Limits:** 20 messages a second and 2 KB a message per connection. A connection that stops reading is dropped once
+- **Limits:** 20 messages a second and 2 KB a message per connection. At most 6000 connections in all and 100 from one
+  address (`MAX_SOCKETS`, `MAX_SOCKETS_PER_ADDRESS`); `/healthz` counts the ones turned away as `refused`. A connection that stops reading is dropped once
   1 MB is waiting for it.
 - **Dead connections:** every 25 s each connection is sent a WebSocket ping, which browsers answer by themselves. One
   that has not answered by the next check is dropped, so a phone that lost its signal shows as disconnected within
