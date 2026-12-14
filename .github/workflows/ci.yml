@@ -33,6 +33,26 @@ jobs:
       - run: npm test
       - name: 10,000 simulated hands replay from their logs
         run: npm run simulate -- 10000 3 1
+  database:
+    # Every migration applied in order to an empty Postgres, then the permission and feature tests.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Migrations apply cleanly and the database tests pass
+        run: bash supabase/tests/run-local-pg.sh
   bot-ladder:
     runs-on: ubuntu-latest
     timeout-minutes: 15

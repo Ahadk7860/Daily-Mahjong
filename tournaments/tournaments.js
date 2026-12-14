@@ -161,16 +161,28 @@ async function load() {
   // Player counts for what is coming up or on now; results for the last few that finished.
   const now = Date.now();
   const counts = {};
-  await Promise.all(events.filter((e) => e.id && phase(e, now) !== 'finished').slice(0, 12).map(async (e) => {
-    // players = real entries plus house players (our bots), where the database has them.
-    try {
-      const [f] = await rest('rpc/tournament_field', { p_tournament_id: e.id });
-      e.players = f?.players ?? f?.registered ?? 0;
-      e.house = f?.house ?? 0;
-      counts[e.id] = e.players;
-      counts[`${e.id}:house`] = e.house;
-    } catch { /* stays as it was */ }
-  }));
+  const open = events.filter((e) => e.id && phase(e, now) !== 'finished').slice(0, 12);
+  const take = (e, f) => {
+    e.players = f?.players ?? f?.registered ?? 0;
+    e.house = f?.house ?? 0;
+    counts[e.id] = e.players;
+    counts[`${e.id}:house`] = e.house;
+  };
+  // players = real entries plus house players (our bots), where the database has them. One call for
+  // every event; a database without tournament_fields yet is asked event by event, as before.
+  let fields = null;
+  if (open.length && batch.fields !== false) {
+    try { fields = await rest('rpc/tournament_fields', { p_ids: open.map((e) => e.id) }); batch.fields = true; }
+    catch (err) { if (batch.fields !== true && /^404 /.test(err.message)) batch.fields = false; }
+  }
+  if (fields) {
+    const by = new Map(fields.map((f) => [f.tournament_id, f]));
+    for (const e of open) if (by.has(e.id)) take(e, by.get(e.id));
+  } else if (batch.fields === false) {
+    await Promise.all(open.map(async (e) => {
+      try { take(e, (await rest('rpc/tournament_field', { p_tournament_id: e.id }))[0]); } catch { /* stays as it was */ }
+    }));
+  }
   if (fresh) writeCache('tournaments', { rows, counts }, { shared: true });
   render();
   loadBoard();
@@ -193,6 +205,22 @@ async function autoJoin() {
 async function getResults(id) {
   if (!results.has(id)) results.set(id, await rest('rpc/tournament_results', { p_tournament_id: id }).catch(() => []));
   return results.get(id);
+}
+
+// Results for several finished events in one call (event by event where the database has no
+// tournament_results_many yet). Events already loaded are not asked for again.
+const batch = { fields: null, results: null };   // null = not tried, true = there, false = not in this database
+async function getResultsFor(ids) {
+  const need = ids.filter((id) => !results.has(id));
+  if (need.length > 1 && batch.results !== false) {
+    try {
+      const rows = await rest('rpc/tournament_results_many', { p_ids: need });
+      batch.results = true;
+      for (const id of need) results.set(id, []);
+      for (const r of rows) results.get(r.tournament_id)?.push(r);
+    } catch (err) { if (batch.results !== true && /^404 /.test(err.message)) batch.results = false; }
+  }
+  return Promise.all(ids.map((id) => (results.has(id) ? results.get(id) : batch.results === false || need.length <= 1 ? getResults(id) : [])));
 }
 
 // ---- Weekly leaderboard ----
@@ -238,7 +266,7 @@ async function loadBoard() {
   const { nights } = shownWeek();
   const done = events.filter((e) => e.id && /nightly/i.test(e.name) && nights.some((n) => Math.abs(e.startAt - n) < 2 * HOUR));
   if (!done.length) { boardReal = []; renderBoard(); return; }
-  const all = await Promise.all(done.map((e) => getResults(e.id)));
+  const all = await getResultsFor(done.map((e) => e.id));
   const totals = new Map();
   for (const rowsOf of all) for (const r of rowsOf) {
     const t = totals.get(r.user_id) ?? { name: r.display_name, points: 0, wins: 0 };
@@ -621,4 +649,8 @@ load();
 // The clock ticks every second; the schedule refreshes every minute so counts and states stay current.
 setInterval(() => renderFeatured(Date.now()), 1000);
 setInterval(render, 30e3);
-setInterval(() => { load(); if (account) loadMine(); }, 60e3);
+// A tab nobody is looking at asks for nothing; it catches up the moment it is looked at again.
+let loadedAt = Date.now();
+const refresh = () => { loadedAt = Date.now(); load(); if (account) loadMine(); };
+setInterval(() => { if (!document.hidden) refresh(); }, 60e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - loadedAt >= 60e3) refresh(); });

@@ -130,6 +130,25 @@ test('connections are refused without a valid sign-in, seat, origin or version',
   await server.drain();
 });
 
+test('a flood of connections is turned away: too many from one address, or too many in all', async () => {
+  for (const limits of [{ maxSocketsPerAddress: 2 }, { maxSockets: 2 }]) {
+    const { server, url } = await boot({ helloMs: 60000, ...limits });
+    await server.createRoom({ id: 'FLOOD1', kind: 'room', seats: seatsFor(3), startAfterMs: 0 });
+    const a = new Player(url, 'FLOOD1', users[0]).connect(null);
+    const b = new Player(url, 'FLOOD1', users[1]).connect(null);
+    await until('two open', () => a.opened && b.opened);
+    const c = new Player(url, 'FLOOD1', users[2]).connect(null);
+    await c.gone();
+    assert.equal(c.opened, false, 'the third is refused before a socket opens');
+    // One leaves: there is room again.
+    a.ws.close();
+    await a.gone();
+    const d = new Player(url, 'FLOOD1', users[2]).connect(null);
+    await until('room again', () => d.opened);
+    await server.drain();
+  }
+});
+
 test('closing a browser mid-turn and reopening it resumes the same seat', async () => {
   const { server, url } = await boot();
   const room = await server.createRoom({ id: 'DROP01', kind: 'room', seats: seatsFor(4), config: { maxHands: 2, turnMs: 60000, claimMs: 60000 } });
