@@ -85,6 +85,7 @@ function showLogin(message = '') {
   const error = el('p', { class: 'error', role: 'alert' }, message);
   const go = el('button', { class: 'button', type: 'submit' }, 'Log in');
   const form = el('form', { class: 'login' },
+    el('img', { class: 'login-logo', src: LOGO, alt: '', width: '64', height: '64' }),
     el('h1', {}, 'Cloud Mahjong Dashboard'),
     el('p', { class: 'quiet small' }, 'Team only. Enter the dashboard password.'),
     pass, go, error);
@@ -394,6 +395,8 @@ const ICONS = {
   expand: '<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M9 4v16M13 9.5l2.5 2.5-2.5 2.5"/>',
 };
 // The side bar shows labels unless the person collapsed it (remembered on this device).
+// The site's own icon (same file the site header uses).
+const LOGO = '/assets/branding/c2/logo-160.d35c7ce938.png';
 const NAV_KEY = 'cm:dash:nav';
 const navOpen = () => { try { return localStorage.getItem(NAV_KEY) !== 'closed'; } catch { return true; } };
 function toggleNav() {
@@ -481,7 +484,7 @@ function rangeArgs() { const [from, to] = rangeBounds(); return { p_from: from, 
 // ---------- layout ----------
 function rail() {
   const nav = el('nav', { class: 'rail', 'aria-label': 'Dashboard sections' });
-  const top = el('div', { class: 'rail-top' }, el('a', { class: 'rail-logo', href: '#overview', 'aria-label': 'Cloud Mahjong dashboard' }, 'CM'));
+  const top = el('div', { class: 'rail-top' }, el('a', { class: 'rail-logo', href: '#overview', 'aria-label': 'Cloud Mahjong dashboard' }, el('img', { src: LOGO, alt: '', width: '32', height: '32' }), el('span', { class: 'rail-label' }, 'Cloud Mahjong')));
   for (const [key, label] of SECTIONS) {
     const current = state.section === key || (key === 'players' && state.section === 'player') || (key === 'sessions' && state.section === 'session');
     top.append(el('a', { href: `#${key}`, class: `rail-item${PHONE_BAR.includes(key) ? ' phone' : ''}`, 'aria-current': current ? 'page' : null, 'aria-label': label, 'data-label': label }, icon(key), el('span', { class: 'rail-label' }, label)));

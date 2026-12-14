@@ -20,6 +20,7 @@ select, input[type=date], input[type=password] { background: var(--panel); borde
 /* Login */
 .login { max-width: 340px; margin: 18vh auto 0; display: grid; gap: 12px; }
 .login input { padding: 12px; }
+.login-logo { width: 64px; height: 64px; border-radius: 14px; }
 .error { color: var(--down); min-height: 1.4em; margin: 0; }
 
 /* Header and filters */
@@ -92,7 +93,8 @@ input[type=search] { background: var(--panel); border: 1px solid var(--line); bo
 .rail { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; justify-content: space-between;
   background: #0c1211; border-right: 1px solid var(--line); padding: 12px 0; z-index: 5; }
 .rail-top, .rail-bottom { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.rail-logo { font-weight: 800; color: var(--jade); text-decoration: none; letter-spacing: .5px; margin-bottom: 14px; font-size: 15px; }
+.rail-logo { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); text-decoration: none; margin-bottom: 14px; font-size: 15px; }
+.rail-logo img { width: 32px; height: 32px; border-radius: 8px; display: block; }
 .rail-item { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px;
   color: var(--quiet); text-decoration: none; background: none; border: 0; cursor: pointer; }
 .rail-item:hover, .rail-item:focus-visible { color: var(--ink); background: rgba(255, 255, 255, .05); }
