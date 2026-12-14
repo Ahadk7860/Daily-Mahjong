@@ -1,5 +1,6 @@
 // Bundles the TypeScript packages into the single files the static pages import:
 //   rules/engine.js   the rules engine, for the table
+//   rules/review.js   the coach's hand review (uses rules/engine.js)
 //   play/host.js      a room run in the host's browser (lobby + table), for rooms with no game server
 //   admin/money.js    prize and settlement sums, for the admin console
 //   american/rules/engine.js, american/play/host.js   the same two for the American test site
@@ -16,6 +17,9 @@ const bundles = [
   { out: 'play/host.js', entry: 'packages/server/src/host-bundle.ts', from: 'packages/server/src (peer.ts, lobby.ts, room.ts) and packages/engine/src', target: 'es2020',
     // The table page already has the engine: share it rather than carry a second copy.
     alias: { '@daily-mahjong/engine': '../rules/engine.js' }, external: ['../rules/engine.js'] },
+  // The coach's hand review: loaded only when a player opens a review, on top of the engine the page already has.
+  { out: 'rules/review.js', entry: 'packages/engine/src/review.ts', from: 'packages/engine/src/review.ts', target: 'es2020',
+    alias: { '@daily-mahjong/engine': './engine.js' }, external: ['./engine.js'] },
   // The American test site (/american/): its own engine file, so the Hong Kong pages carry none of it.
   { out: 'american/rules/engine.js', entry: 'packages/engine/src/american/bundle.ts', from: 'packages/engine/src and packages/engine/src/american', target: 'es2020' },
   { out: 'american/play/host.js', entry: 'packages/server/src/american-host-bundle.ts', from: 'packages/server/src (american.ts, peer.ts, lobby.ts, room.ts)', target: 'es2020',

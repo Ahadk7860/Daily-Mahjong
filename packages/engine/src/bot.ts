@@ -26,8 +26,8 @@ export const PLAYABLE_BOT_LEVELS: readonly BotLevel[] = [0, 1, 2];
 // The database stores bot levels 1-5 (game_seats.bot_level): Beginner is 1.
 export const botLevelForDb = (skill: number): number => Math.min(5, Math.max(1, Math.round(skill) + 1));
 
-type Goal = 'any' | 'pungs' | number;
-interface MeldShape { type: string; kind: number; concealed?: boolean }
+export type Goal = 'any' | 'pungs' | number;
+export interface MeldShape { type: string; kind: number; concealed?: boolean }
 
 // ---- Shanten (how many tiles away from a complete hand) ----
 const memo = new Map<number, Int8Array[]>();
@@ -126,7 +126,7 @@ function goalsFor(game: Game, p: number, counts: number[], melds: MeldShape[], s
   return goals;
 }
 
-function planValue(game: Game, p: number, counts: number[], melds: MeldShape[], skill: number): number {
+export function planValue(game: Game, p: number, counts: number[], melds: MeldShape[], skill: number): number {
   let best = Infinity;
   for (const [goal, penalty] of goalsFor(game, p, counts, melds, skill)) {
     best = Math.min(best, goalShanten(goal, counts, melds.length) + penalty);
@@ -325,6 +325,57 @@ function masterKind(game: Game, p: number, counts: number[], kinds: number[], sk
     if (score < low) { low = score; pick = r; }
   }
   return pick.k;
+}
+
+// ---- For the coach: every discard on offer, with the numbers Master weighs ----
+
+export interface DiscardOption {
+  kind: number;
+  goal: Goal;        // the plan the hand follows after this discard: fastest hand, all pungs, or a flush in suit 0-2
+  away: number;      // tiles from ready on that plan (0 = ready, one tile from winning)
+  value: number;     // away plus the plan's distance from the faan minimum
+  useful: number;    // unseen tiles that would bring the hand a step closer
+  danger: number;    // how likely the tile is to hand someone the win (see dangerOf)
+  wait: number;      // what a ready hand's waits are worth (see waitValue); 0 when not ready or the win would be too small
+  score: number;     // lower is better; differences are in tiles-from-ready
+}
+
+// The same reading masterKind makes, kept for every tile instead of only the pick.
+// `minded` says whether an opponent looks close enough for danger to count.
+export function discardOptions(game: Game, p: number, skill = MASTER): { options: DiscardOption[]; minded: boolean } {
+  const t = MASTER_TUNING;
+  const counts = countKinds(game.hands[p]);
+  const kinds = [...new Set(game.hands[p].map(kindOf))];
+  const m = game.melds[p].length;
+  const seen = game.seenCounts(p);
+  const plans = plansByKind(game, p, counts, kinds, skill);
+  const minded = maxThreat(game, p) >= t.minThreat;
+  const rows = kinds.map(k => {
+    const { value, goal, sh } = plans.get(k)!;
+    counts[k]--;
+    let useful = 0;
+    for (let x = 0; x < 34; x++) {
+      if (seen[x] >= 4 || (typeof goal === 'number' && x < 27 && Math.floor(x / 9) !== goal)) continue;
+      counts[x]++;
+      if (goalShanten(goal, counts, m) < sh) useful += 4 - seen[x];
+      counts[x]--;
+    }
+    const wait = shanten(counts, m) === 0 ? waitValue(game, p, counts, seen) : 0;
+    counts[k]++;
+    const offGoal = typeof goal === 'number' && k < 27 && Math.floor(k / 9) !== goal;
+    return { kind: k, goal, away: sh, value, useful, wait, offGoal, keep: keepScore(game, p, counts, k), danger: dangerOf(game, p, k, seen) };
+  });
+  const best = Math.min(...rows.map(r => r.value));
+  const most = Math.max(1, ...rows.map(r => r.useful));
+  const bestWait = Math.max(0, ...rows.map(r => r.wait));
+  const weight = !minded ? 0 : best <= 1e-9 ? t.ready : best <= 1 ? t.near : t.far;
+  const options = rows.map(({ offGoal, keep, ...r }) => {
+    const attack = r.value + (offGoal ? 0.5 : 0) - 0.45 * r.useful / most + 0.004 * keep;
+    // With a paying ready hand on offer, Master takes the wait that pays most; anything else breaks the hand.
+    const score = bestWait > 0 ? (r.wait > 0 ? 0.6 * (1 - r.wait / bestWait) : 1.2 + 0.3 * Math.max(0, r.value)) : attack + weight * r.danger;
+    return { ...r, score };
+  });
+  return { options, minded };
 }
 
 // Returns the uid to discard. `rand` only matters for Beginner bots.
