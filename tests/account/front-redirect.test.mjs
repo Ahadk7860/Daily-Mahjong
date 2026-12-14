@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { authReturnUrl } from '../../lib/account/config.js';
-import { landingUrl } from '../../home/home-model.js';
+import { landingUrl } from '../../lib/tonight-model.js';
 
 const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((s) => s.includes('cmToHome'));
@@ -67,14 +67,14 @@ test('the check is exposed so the menu can re-run it once sign-in is confirmed',
   assert.match(site, /signedIn && !state\.cached\) globalThis\.cmToHome\?\.\(\)/);
 });
 
-test('sign-in links come back to Home, except from the table and tournaments', () => {
+test('sign-in links come back to the Play page, except from the table and tournaments', () => {
   const at = (pathname) => authReturnUrl({ origin: 'https://cloudmahjong.com', pathname });
-  assert.equal(at('/'), 'https://cloudmahjong.com/home/');
-  assert.equal(at('/account/'), 'https://cloudmahjong.com/home/');
-  assert.equal(at('/learn/hong-kong/'), 'https://cloudmahjong.com/home/');
+  assert.equal(at('/'), 'https://cloudmahjong.com/lobby/');
+  assert.equal(at('/account/'), 'https://cloudmahjong.com/lobby/');
+  assert.equal(at('/learn/hong-kong/'), 'https://cloudmahjong.com/lobby/');
   assert.equal(at('/play/'), 'https://cloudmahjong.com/play/');
   assert.equal(at('/tournaments/'), 'https://cloudmahjong.com/tournaments/');
-  assert.equal(at('/players/'), 'https://cloudmahjong.com/home/');
+  assert.equal(at('/players/'), 'https://cloudmahjong.com/lobby/');
 });
 
 test('Home sends signed-out visitors to the front page, keeping a link error to show', () => {
@@ -83,4 +83,18 @@ test('Home sends signed-out visitors to the front page, keeping a link error to 
     '/?landing&error=access_denied&error_code=otp_expired&error_description=gone');
   // The front page never sends a ?landing visit back, so a stale session cannot loop.
   assert.equal(open(landingUrl({ search: '', hash: '' }), member).went, null);
+});
+
+test('Home is gone: /home/ (where the front page and old links send players) redirects to the Play page', () => {
+  const vercel = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'));
+  for (const source of ['/home', '/home/', '/home/:path*']) {
+    const r = vercel.redirects.find((x) => x.source === source);
+    assert.ok(r, source);
+    assert.equal(r.destination, '/lobby/');
+  }
+  const flat = readFileSync(new URL('../../_redirects', import.meta.url), 'utf8');
+  assert.match(flat, /^\/home\/\s+\/lobby\/\s+301$/m);
+  assert.match(flat, /^\/home\/\*\s+\/lobby\/\s+301$/m);
+  const nav = readFileSync(new URL('../../site-nav.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(nav, /'\/home\/'/, 'the rail and menu no longer link to Home');
 });

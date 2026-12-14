@@ -12,8 +12,6 @@
 .lobby-options .go{font-size:22px;color:#b9c7bb}
 .lobby-options .is-main a{border-color:#4BE65377;background:linear-gradient(135deg,#1f3d2c,#1b2b23)}
 .lobby-options .is-main a:hover{border-color:#4BE653}
-.lobby-pick>.lobby-tonight{margin:18px 0 0;font-size:var(--fs-15,15px);color:#c5d1c6}
-.lobby-tonight a{color:#a2e5ba;border-bottom:1px solid #81c79c5c}
 @media(prefers-reduced-motion:no-preference){.lobby-options a:hover{transform:translateY(-2px)}}
 
 /* ---- The table: a screenshot of the real 3D table (/play/?view=3d), AVIF with WebP fallback ---- */
@@ -27,18 +25,31 @@
 }
 @media(max-width:520px){.lobby-options a{grid-template-columns:52px 1fr auto;min-height:88px;padding:14px 16px;gap:14px}.lobby-options img{width:52px;height:52px}}
 /* Hong Kong / American: two big halves, both always visible, the chosen one filled. */
-.game-switch{border:0;margin:0 0 10px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.game-switch legend{font:700 13px/1 var(--font-ui,system-ui,sans-serif);letter-spacing:.08em;text-transform:uppercase;color:#9fd8ae;margin-bottom:10px;padding:0}
-.game-switch label{position:relative;display:block;cursor:pointer}
+
+/* Hong Kong / American: two tiles. The chosen one lifts with a green ring; the other is dimmed. */
+.game-switch{border:0;margin:4px 0 22px;padding:0;display:flex;gap:18px}
+.game-switch legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.game-switch label{position:relative;display:flex;flex-direction:column;align-items:center;gap:9px;cursor:pointer;min-width:72px}
 .game-switch input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.game-switch span{display:block;min-height:76px;padding:14px 16px;border-radius:14px;background:#0e1b15;border:2px solid #cfe8d633;transition:background .15s,border-color .15s}
-.game-switch b{display:block;font:700 20px/1.2 var(--font-ui,system-ui,sans-serif);color:#f1ebd8}
-.game-switch small{display:block;font-size:14px;line-height:1.35;color:#b9c7bb;margin-top:4px}
-.game-switch label:hover span{border-color:#cfe8d666}
-.game-switch input:checked+span{background:#1d3a28;border-color:#4BE653;box-shadow:inset 0 0 0 1px #4BE65355}
-.game-switch input:checked+span b:after{content:" ✓";color:#4BE653}
-.game-switch input:focus-visible+span{outline:3px solid #4BE653;outline-offset:2px}
-.game-which{margin:0 0 14px;color:#c5d1c6;font-size:15px}
-.game-which summary{cursor:pointer;color:#9fd8ae;font-weight:600;min-height:32px;display:flex;align-items:center}
-.game-which p{margin:6px 0 0;line-height:1.5}
-@media(max-width:520px){.game-switch b{font-size:18px}.game-switch small{font-size:13px}}
+.game-tile{display:grid;place-items:center;width:56px;height:72px;border-radius:9px;background:linear-gradient(#fbf6e6,#e6dbbd);box-shadow:0 4px 0 #2c7a46,0 8px 16px #0009;color:#c0392b;font:700 34px/1 "Noto Serif TC","Songti TC",serif;opacity:.5;filter:saturate(.6);transition:transform .15s,opacity .15s,filter .15s}
+.game-tile-joker{color:#1d5fb8;font:800 11px/1 var(--font-ui,system-ui,sans-serif);letter-spacing:.02em;background:radial-gradient(circle at 50% 38%,#ffe28a 0 9px,transparent 10px),linear-gradient(#fbf6e6,#e6dbbd);padding-top:26px}
+.game-switch b{font:600 13px/1 var(--font-ui,system-ui,sans-serif);color:#b9c7bb}
+.game-switch label:hover .game-tile{opacity:.8}
+.game-switch input:checked~.game-tile{opacity:1;filter:none;transform:translateY(-3px);outline:3px solid #4BE653;outline-offset:4px}
+.game-switch input:checked~b{color:#f1ebd8}
+.game-switch input:focus-visible~.game-tile{outline:3px solid #f1ebd8;outline-offset:4px}
+/* Tonight's Nightly 7, at the top of the Play page (it used to live on Home). */
+.lobby-tonight-card{position:relative;overflow:hidden;isolation:isolate;display:grid;gap:16px;background:linear-gradient(135deg,#1f3d2c,#172a21);border:1px solid #cfe8d647;border-radius:14px;padding:22px 24px;margin:4px 0 22px}
+.lobby-tonight-card[data-state=live],.lobby-tonight-card[data-state=soon]{border-color:#4BE65388;box-shadow:0 10px 50px #4be6531a}
+.lobby-tonight-card img{position:absolute;z-index:-1;right:0;top:0;height:100%;width:52%;object-fit:cover;object-position:75% 50%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 45%);mask-image:linear-gradient(90deg,transparent,#000 45%);opacity:.9}
+.lobby-tonight-card:after{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#172a21 42%,#172a21b3 60%,transparent 92%)}
+.lobby-tonight-card .eyebrow{margin:0 0 6px}
+.lobby-tonight-card h2{font-size:clamp(24px,2.4vw,30px);margin:0 0 6px}
+.lobby-tonight-card p{margin:0;max-width:360px;color:#dfe6d6;font-size:15px}
+.lobby-tonight-card .lobby-tonight-when{margin-top:4px;color:#b9c7bb;font-size:13px}
+.lobby-tonight-card .lobby-tonight-last{margin-top:4px;color:#bfeccd;font-size:13px}
+.lobby-tonight-actions{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
+.lobby-tonight-actions .button{padding:12px 26px}
+.lobby-tonight-actions .text-link{font-size:14px;padding:6px 0}
+.lobby-tonight-card[hidden],.lobby-tonight-card [hidden]{display:none}
+@media(max-width:520px){.lobby-tonight-card img{width:100%;opacity:.4}.lobby-tonight-card:after{background:linear-gradient(90deg,#172a21 10%,#172a21aa)}.lobby-tonight-actions .button{flex:1 1 100%}}

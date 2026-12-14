@@ -145,7 +145,7 @@ if (header) {
   // while the panel arrives underneath them.
   const panel = el('div', { class: 'site-menu-panel' },
     el('div', { class: 'site-menu-top' },
-      el('a', { class: 'site-menu-brand', href: '/', 'aria-label': 'Cloud Mahjong home' },
+      el('a', { class: 'site-menu-brand', href: '/lobby/', 'aria-label': 'Cloud Mahjong: Play' },
         el('span', {}, 'Cloud Mahjong'))),
     el('div', { class: 'site-menu-scroll' },
       el('section', { class: 'site-menu-event', 'aria-label': 'Tonight’s tournament' },
@@ -297,7 +297,7 @@ function buildRail() {
     el('i', { 'aria-hidden': 'true' }), el('span', {}, tonightText, tonightDetail));
   const foot = el('div', { class: 'rail-foot' });
   const aside = el('aside', { class: 'site-rail', 'aria-label': 'Site' },
-    el('a', { class: 'rail-brand', href: signedIn ? '/home/' : '/', 'aria-label': 'Cloud Mahjong home' },
+    el('a', { class: 'rail-brand', href: '/lobby/', 'aria-label': 'Cloud Mahjong: Play' },
       el('img', { src: '/assets/branding/c2/logo-160.d35c7ce938.png', alt: '', width: '160', height: '160' }),
       el('span', {}, 'Cloud Mahjong')),
     el('nav', { 'aria-label': 'Main' }, nav),
@@ -320,14 +320,12 @@ function buildRail() {
     if (key === drawn) return;
     drawn = key;
     const pages = [
-      ...(signedIn ? [['/home/', 'Home', 'home']] : []),
       ['/lobby/', 'Play', 'play'],
       ['/tournaments/', 'Tournaments', 'tournaments'],
       ['/learn/', 'Learn', 'learn'],
     ];
     nav.replaceChildren(...pages.map(([href, label, name]) => row(href, label, name)));
     addPlayMenu(nav.querySelector('a[href="/lobby/"]'));
-    aside.querySelector('.rail-brand').setAttribute('href', signedIn ? '/home/' : '/');
     const account = globalThis.dailyMahjongAccount;
     if (signedIn) {
       const named = profile && !isGuestName(profile.displayName);
