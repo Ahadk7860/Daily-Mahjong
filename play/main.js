@@ -614,7 +614,8 @@ async function play(ev) {
       ui.reveal = true;
       refresh();
       audit.hands++;
-      if (driver instanceof LocalDriver && !AUTO) soloPlay.handEnd();
+      if (driver instanceof LocalDriver && !AUTO) { soloPlay.handEnd(); coachHand = coachAfter(driver.table.game.handLog()); }
+      else coachHand = null;
       audit.results.push(r.type === 'win' ? `${NAMES[r.winner]} ${r.faan}f${r.selfDraw ? ' self' : ''}` : 'draw');
       sound.play(r.type === 'win' ? 'win' : 'reveal', { seat: r.type === 'win' ? rel(r.winner) : 0 });
       if (r.type === 'win') { callout(r.winner === HUMAN ? '食糊!' : '食糊', `${name(r.winner)} win${s(r.winner)} with ${r.faan} faan`); }
@@ -699,6 +700,16 @@ async function pump() {
 }
 
 const tileImg = (uid, cls) => faceEl(game.kindOf(uid), cls);
+
+// The coach grades each hand played against the house and offers its review in the result dialog.
+// Its code (coach/after-hand.js, rules/review.js) is fetched when the first hand ends, not before.
+let coachHand = null;
+function coachAfter(log) {
+  const hand = { log, seat: HUMAN, names: NAMES.slice(), level: settings.skill };
+  return import('../coach/after-hand.js')
+    .then(async m => ({ m, hand: await m.reviewFinishedHand(hand) }))
+    .catch(e => { console.warn('[coach]', e); return null; });
+}
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 function showResult() {
@@ -742,6 +753,12 @@ function showResult() {
     s.insertAdjacentHTML('beforeend', `<tr><td>${WIND_CHARS[game.seatWind(p)]} ${esc(NAMES[p])}</td><td><span class="${d > 0 ? 'plus' : d < 0 ? 'minus' : ''}">${d > 0 ? '+' : ''}${d}</span> &nbsp; ${game.scores[p]}</td></tr>`);
   }
   body.append(h3, s);
+  if (coachHand) {
+    // "Would you like to learn more?": the coach's strip arrives once the hand is graded.
+    const slot = document.createElement('div'), mine = coachHand;
+    body.append(slot);
+    mine.then(c => { if (c?.hand && mine === coachHand) slot.replaceWith(c.m.coachTeaser(c.hand, () => c.m.openCoach(c.hand, { beforeLeave: saveSolo }))); });
+  }
   if (game.commit) {
     // Online hands: the server showed this hash before dealing and the seed now, so the deal could not have been changed.
     const fair = document.createElement('details'); fair.className = 'fair';

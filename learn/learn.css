@@ -28,6 +28,8 @@
 .learn-practice div{flex:1}
 .learn-practice b{display:block;font-size:17px}
 .learn-practice small{color:#b9c7bb;font-size:14px}
+.learn-coach img{border-radius:50%;object-fit:cover;border:2px solid #e9b378}
+.learn-coach+.learn-practice{margin-top:14px}
 .learn-sec-btn{background:#253a2f;color:#f1ebd8;border:1px solid #cfe8d640}
 .learn-sec-btn:hover{background:#2c4537}
 @media(max-width:1100px){.learn-topics{grid-template-columns:repeat(2,1fr)}}

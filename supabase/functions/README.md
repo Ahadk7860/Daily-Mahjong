@@ -47,6 +47,31 @@ One-time setup:
 Limits: 30 questions an hour per login, 6 query rounds per question, 500 rows and 5 seconds per
 query, and the monthly cap above. Each question and its cost is logged in `app.dashboard_ask_log`.
 
+## coach
+
+The AI coach's voice (Ask the coach on `/coach/` and in the review after a practice hand). The page
+sends the player's question with fact sheets the game engine wrote about their recent hands; Claude
+explains those facts and is told never to work out tiles itself. Reviews themselves need no
+function: they are worked out in the browser by `rules/review.js`.
+
+Migration `20261215020000_coach.sql` adds `public.coach_hands` (practice hands, per player) and
+`app.coach_usage` (questions and their cost).
+
+One-time setup, after the migration is applied:
+
+```sh
+supabase secrets set ANTHROPIC_API_KEY=...     # the same key dashboard-ask uses; set once for both
+supabase functions deploy coach --no-verify-jwt
+```
+
+(The player's own token is checked inside the function. Or paste `coach/index.ts` into the dashboard
+editor as a function named `coach`, with "Verify JWT" off.)
+
+Limits: sign-in required; membership required only while `app.config.membership_required` is on;
+40 questions a day per player (`COACH_DAILY_QUESTIONS`); a monthly spend cap of $100
+(`COACH_MONTHLY_CAP_USD`). The model is `claude-opus-5-5` unless `COACH_MODEL` names another
+(`claude-sonnet-5-5` is about half the cost, `claude-haiku-5-5` about a fortieth).
+
 ## billing
 
 The Cloud Mahjong membership (AI coach + tournaments, first week free, then monthly or yearly) on
