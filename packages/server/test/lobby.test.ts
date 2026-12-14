@@ -127,7 +127,7 @@ test('a friend who drops mid-hand is covered by a bot and takes the seat back', 
   ben.drop();
   await until('ann to see ben disconnected', () => ann.msgs.some(m => m.t === 'seats' && !m.seats[1].connected));
   await until('a bot to cover the seat', () => room.table.seats[1].kind === 'bot');
-  assert.equal(room.table.seats[1].name, 'Ben (bot)');
+  assert.equal(room.table.seats[1].name, 'Ben (away)');
   assert.equal(ann.lobby!.seats[1].connected, false);
   ann.go();
   await until('play to move on without ben', () => room.table.game.discardCount >= 8 || room.table.handsPlayed >= 1);

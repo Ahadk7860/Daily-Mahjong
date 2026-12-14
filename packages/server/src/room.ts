@@ -101,7 +101,7 @@ export class TableRoom {
 
   static create(opts: { id: string; gameId: string; kind: RoomKind; seats: SeatSpec[]; config?: Partial<TableConfig>; startAfterMs?: number; leaveMs?: number; botSkill?: number }, hooks: RoomHooks): TableRoom {
     const room = new TableRoom({ id: opts.id, gameId: opts.gameId, kind: opts.kind, users: opts.seats.map(s => s.user?.id ?? null), createdAt: hooks.now() }, hooks);
-    const seats: SeatSetup[] = opts.seats.map((s, i) => s.user ? { name: s.user.name, kind: 'human' } : { name: s.name ? `${s.name} (bot)` : BOT_NAMES[i], kind: 'bot', skill: s.skill ?? 1 });
+    const seats: SeatSetup[] = opts.seats.map((s, i) => s.user ? { name: s.user.name, kind: 'human' } : { name: s.name ? s.name : BOT_NAMES[i], kind: 'bot', skill: s.skill ?? 1 });
     // Tournament seats that lose their player never decide a hand; in a friendly room a gentle bot keeps the game moving.
     room.table = engineFor(opts.config?.variant).create(seats, { awayPolicy: opts.kind === 'tournament' ? 'default' : 'bot', ...opts.config }, room.io());
     room.leaveMs = opts.leaveMs ?? 0;
@@ -262,7 +262,7 @@ export class TableRoom {
       if (this.closed || this.conns[seat] || this.table.over || this.table.seats[seat].kind !== 'human') return;
       const name = this.table.seats[seat].name;
       this.subs[seat] = name;
-      this.table.setSeat(seat, { name: `${name} (bot)`, kind: 'bot', skill: this.botSkill });
+      this.table.setSeat(seat, { name: `${name} (away)`, kind: 'bot', skill: this.botSkill });
       this.save();
     }, this.leaveMs);
   }
@@ -293,7 +293,7 @@ export class TableRoom {
 
   rename(seat: number, name: string): void {
     if (this.closed || this.users[seat] === null) return;
-    if (this.subs[seat] !== null) { this.subs[seat] = name; this.table.seats[seat].name = `${name} (bot)`; }
+    if (this.subs[seat] !== null) { this.subs[seat] = name; this.table.seats[seat].name = `${name} (away)`; }
     else this.table.seats[seat].name = name;
     this.table.setConnected(seat, !!this.conns[seat]);        // tells every seat the new name
     this.save();

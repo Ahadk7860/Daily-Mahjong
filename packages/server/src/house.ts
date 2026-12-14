@@ -42,6 +42,16 @@ export const HOUSE_NAMES = [
   'rubyredtile', 'zed_zen', 'laukaming', 'gwen.green',
 ];
 
+// Fills the empty names at a tournament table with house usernames not already there, fixed per table code.
+export function fillerNames(code: string, names: (string | null)[]): string[] {
+  let h = 2166136261;
+  for (let i = 0; i < code.length; i++) { h ^= code.charCodeAt(i); h = Math.imul(h, 16777619); }
+  const rand = mulberry32(h >>> 0);
+  const taken = new Set(names.filter((n): n is string => !!n));
+  const pool = HOUSE_NAMES.filter(n => !taken.has(n));
+  return names.map(n => n ?? pool.splice(Math.floor(rand() * pool.length), 1)[0] ?? 'player');
+}
+
 export interface HousePlayer { id: string; name: string; level: number }
 
 // The first `count` house players of an event, in the order they entered. Levels: 30% Beginner, 45% Medium, 25% Master.

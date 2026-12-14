@@ -184,7 +184,6 @@ export default {
   "Points from this week’s Nightly 7s. Resets every Monday.": "本周 Nightly 7 的积分。每周一重置。",
   "Points from this week’s Nightly 7s (week of {0}). Resets every Monday.": "本周 Nightly 7 的积分（{0} 起的一周）。每周一重置。",
   "Final standings, week of {0}. This week’s starts after Monday’s Nightly 7.": "{0} 起那一周的最终排名。本周排行榜在周一的 Nightly 7 结束后开始。",
-  "bot": "机器人",
   "Points from the last 10 Nightly 7s.": "最近 10 场 Nightly 7 的积分。",
   "The first Nightly 7 is coming up. Your name could be first here.": "第一场 Nightly 7 即将举行。榜首可能就是你。",
   "More": "更多",
