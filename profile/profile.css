@@ -92,6 +92,7 @@
 .pf-banner h1{font:800 38px/1.05 var(--font-ui);letter-spacing:-.6px;margin:0;overflow-wrap:anywhere}
 .pf-name .rpill{font-size:15px;padding:3px 10px 3px 4px}
 .pf-name .rpill .mini-tile{width:18px;height:23px;font-size:12px;border-radius:4px}
+.pf-name .rpill.is-locked{font-size:13px;font-weight:650;border-style:dashed;border-color:#2dab7899;color:#a7dab8;white-space:nowrap}
 .pf-banner .profile-id>p{margin:6px 0 0;color:#c5d1c6;font-size:15px}
 .pf-banner .profile-actions{margin-top:16px}
 .pf-banner .profile-actions .button{min-height:44px;padding:8px 20px;font-size:15px}

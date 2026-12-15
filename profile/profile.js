@@ -17,6 +17,8 @@ import { artIcon } from '/lib/icons.js';
 import { HOUSE_RATINGS, HOUSE_PICTURES } from '/lib/tournaments/house-names.js';
 import { awards as allAwards } from '/profile/model.js';
 import { isMember, memberBadge } from '/lib/member-badge.js';
+import { gamesToUnlock, unlockText, newlyUnlocked, celebrate } from '/lib/rating-unlock.js';
+import { ratingsToShow, houseVariant } from '/lib/rating-display.js';
 
 const root = document.querySelector('#profile-root');
 const wanted = wantedName(location.search);
@@ -50,7 +52,7 @@ async function findPlayer(name) {
   const row = (await res.json())[0];
   return row && !row.is_guest ? { id: row.id, displayName: row.display_name, avatar: row.avatar, createdAt: row.created_at,
     showcase: cleanShowcase(row.showcase), statsVisibility: row.stats_visibility ?? 'everyone', showRating: row.show_rating ?? true,
-    gamesVisibility: row.games_visibility ?? 'friends', banner: row.banner ?? 'gold' } : null;
+    gamesVisibility: row.games_visibility ?? 'friends', banner: row.banner ?? 'gold', ratingDisplay: row.rating_display ?? 'auto' } : null;
 }
 
 // A visitor who is not signed in reads another player's figures and games with the public key.
@@ -76,7 +78,8 @@ async function loadHouse() {
   const data = await publicRpc('house_profile', { p_name: name, p_limit: 10 }).catch(() => null);
   if (player?.displayName !== name) return;
   const matches = Number(data?.matches ?? 0);
-  ratings = [{ variant: 'hk', rating, rd: 60, matches, provisional: false, shown: true, recent: [] }];
+  // Most house players show a Hong Kong rating, about one in five an American one (lib/rating-display.js).
+  ratings = [{ variant: houseVariant(name), rating, rd: 60, matches, provisional: false, shown: true, recent: [] }];
   if (data?.since) player = { ...player, createdAt: data.since };
   theirStats = data?.stats ? deriveStats(data.stats) : deriveStats({});
   const kind = { quick: 'Quick match', tournament: 'Tournament' };
@@ -219,24 +222,37 @@ function render() {
 }
 
 // The rating: a small pill beside the name with a mini tile for the game (東 Hong Kong, a joker for
-// American). "?" while provisional. Nothing when the player hides it or has no rated matches.
+// American). Nothing when the player hides it from others. While it is provisional, others see "992?";
+// the player sees how many more rated games it takes to unlock instead (lib/rating-unlock.js).
 const VARIANT_TILE = { hk: ['東', ''], american: ['J', ' joker'] };
 function ratingPill(r) {
   if (r.shown === false && viewer !== player.id) return null;
   const [face, cls] = VARIANT_TILE[r.variant] ?? VARIANT_TILE.hk;
   const name = VARIANT_NAME[r.variant] ?? r.variant;
+  const tile = el('span', { class: `mini-tile${cls}`, 'aria-hidden': 'true' }, face);
+  if (r.provisional && viewer === player.id && !player.house) {
+    const n = gamesToUnlock(r);
+    return el('span', { class: 'rpill is-provisional is-locked',
+      title: `${name} rating: unlocks after ${n} more rated game${n === 1 ? '' : 's'} (Play online or tournaments)${r.shown === false ? ' · hidden from others' : ''}` },
+      tile, el('span', { class: 'visually-hidden' }, `${name} rating: `), `${unlockText(n, (r.matches ?? 0) > 0)}`);
+  }
   const matches = r.matches != null ? ` · ${r.matches} rated match${r.matches === 1 ? '' : 'es'}` : '';
   return el('span', { class: `rpill${r.provisional ? ' is-provisional' : ''}`,
     title: `${name} rating${matches}${r.provisional ? ' · provisional, settles after a few more rated matches' : ''}${r.shown === false ? ' · hidden from others' : ''}` },
-    el('span', { class: `mini-tile${cls}`, 'aria-hidden': 'true' }, face),
+    tile,
     el('span', { class: 'visually-hidden' }, `${name} rating `),
     `${Number(r.rating).toLocaleString('en-US')}${r.provisional ? '?' : ''}`);
 }
-// One pill for each game the player is rated in: Hong Kong first, then American.
+// The pills for the games the player shows (their choice in Edit profile, lib/rating-display.js): by
+// default the game they have a settled rating in, or play more. On your own page a game you chose but have
+// not played rated yet shows still to unlock.
 function ratingPills() {
-  if (!Array.isArray(ratings) || !ratings.length) return null;
-  const order = ['hk', 'american'];
-  return ratings.slice().sort((a, b) => order.indexOf(a.variant) - order.indexOf(b.variant)).map(ratingPill).filter(Boolean);
+  const own = viewer === player.id && !player.house;
+  if (!Array.isArray(ratings) || (!ratings.length && !own)) return null;
+  if (player.house) return ratings.map(ratingPill).filter(Boolean);
+  const choice = ratings.find((r) => r.display)?.display ?? player.ratingDisplay ?? 'auto';
+  const rows = ratingsToShow(ratings, choice, { own });
+  return rows.length ? rows.map(ratingPill).filter(Boolean) : null;
 }
 
 // The showcase as three medallions on the banner: an icon, the big number, what it is.
@@ -447,6 +463,8 @@ async function showViewer(next) {
     if (stats && viewer === player.id) writeCache('stats', stats, { user: viewer });
     entries = viewer === player.id && account.tournaments?.myEntries ? await account.tournaments.myEntries().catch(() => null) : null;
     if (viewer === player.id) ratings = account.stats.getProfileRating ? await account.stats.getProfileRating(viewer).catch(() => null) : null;
+    // A rating that settled since the last visit and was not celebrated at the table (tab closed, other device).
+    if (viewer === player.id) setTimeout(async () => { for (const r of newlyUnlocked(viewer, ratings)) await celebrate(r); }, 600);
   } catch (error) {
     console.error('[profile]', error);       // the public card still shows; actions fall back to Add friend
   }

@@ -66,6 +66,7 @@ select ts.claims(null);
 do $$ declare r record; begin
   select * into r from public.profile_rating('00000000-0000-0000-0000-0000000000b1');
   assert r.rating = 1230 and r.provisional and r.matches = 2 and jsonb_array_length(r.recent) = 2;
+  assert r.to_unlock is null, 'only the player sees how many games are left';
   assert not exists (select 1 from public.profile_rating('00000000-0000-0000-0000-0000000000b2')), 'hidden ratings stay hidden';
   begin perform * from app.ratings; assert false, 'the table is private';
   exception when insufficient_privilege then null; end;
@@ -74,6 +75,13 @@ set local role authenticated;
 select ts.claims('00000000-0000-0000-0000-0000000000b2');
 do $$ begin
   assert (select rating from public.profile_rating('00000000-0000-0000-0000-0000000000b2')) = 950, 'you always see your own';
+  assert (select to_unlock from public.profile_rating('00000000-0000-0000-0000-0000000000b2')) = 6, 'rd 230: six more matches';
+  assert (select display from public.profile_rating('00000000-0000-0000-0000-0000000000b2')) = 'auto';
+  perform public.set_rating_prefs(null, null, 'american');
+  assert (select display from public.profile_rating('00000000-0000-0000-0000-0000000000b2')) = 'american';
+  assert (select settled_at from public.profile_rating('00000000-0000-0000-0000-0000000000b2')) is null, 'not settled yet';
+  begin perform public.set_rating_prefs(null, null, 'riichi'); assert false, 'unknown display refused';
+  exception when raise_exception then null; end;
   begin perform public.set_rating_prefs(null, 'new'); assert false, 'start level is fixed once rated';
   exception when raise_exception then null; end;
 end $$;

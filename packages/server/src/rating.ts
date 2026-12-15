@@ -4,7 +4,7 @@
 // three separate games would be (W was picked by simulation: scripts/ratings-sim.mjs).
 //
 // rating: the number shown. rd: how unsure we are (350 for a new player, never below 60). A rating is
-// provisional, shown with "?", until rd drops under 110, which takes about 5 matches.
+// provisional, shown with "?", until rd drops under 110, which takes about 7 matches against settled players.
 // Ratings are kept per game type (Hong Kong and American apart). Tournaments and quick match are rated;
 // friend rooms, practice with bots and guests are not.
 const Q = Math.LN10 / 400;
