@@ -8,6 +8,7 @@
 <meta name="mahjong8:game-server" content="wss://daily-mahjong-production.up.railway.app/ws">
 <title>Play American Mahjong · Cloud Mahjong</title>
 <link rel="stylesheet" href="./table.css">
+<link rel="stylesheet" href="/play/phone.css">
 
 <header class="bar">
  <a class="brand" href="../"><img src="/assets/branding/c2/logo-160.d35c7ce938.png" alt="" width="32" height="32"><span>American Mahjong</span></a>
@@ -36,7 +37,7 @@
 </main>
 
 <div id="callout" aria-live="polite"></div>
-<footer class="dock"><button id="hint" type="button" hidden></button><p id="status" role="status">Setting the table…</p><div id="actions"></div></footer>
+<footer class="dock"><div id="ptools"></div><button id="hint" type="button" hidden></button><p id="status" role="status">Setting the table…</p><span id="pclock" aria-hidden="true"></span><div id="actions"></div><div id="tray" aria-label="Tiles you picked"></div></footer>
 <div id="timer"><i></i></div>
 <div id="error" role="alert"></div>
 

@@ -2,7 +2,7 @@
 .account-wide{width:100%}
 .site-dialog .account-wide{margin-top:12px}
 .account-form{display:flex;flex-direction:column;gap:0}
-.account-input{width:100%;min-height:48px;border-radius:999px;border:1px solid #6e9e77;background:#06110e;color:#f1ebd8;padding:10px 20px;font-size:15px}
+.account-input{width:100%;min-height:48px;border-radius:999px;border:1px solid #6e9e77;background:#06110e;color:#f1ebd8;padding:10px 20px;font-size:16px}
 .account-input::placeholder{color:#7d927f}
 .account-input:focus-visible{outline:3px solid #edc47b;outline-offset:3px}
 .site-dialog .account-or{text-align:center;margin:16px 0 4px;font-size:13px;color:#7f9884}

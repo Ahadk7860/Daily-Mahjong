@@ -78,8 +78,19 @@ scratch folder before packing, as long as the table's geometry is unchanged.
 
 Large tiles (your own hand), a gold outline on the newest discard that pulses when you can claim it,
 point at or tap any face-up tile to see it large, keyboard play (arrows, Enter, Escape), and a button
-for every tile in your hand that screen readers can name. Phones play in landscape; upright shows a
-rotate prompt.
+for every tile in your hand that screen readers can name. Upright phones get the phone table.
+
+## The phone table
+
+On an upright phone (portrait, up to 700px wide) `phone.js` sets `html.phone` and `phone.css` turns the
+page into one column: a slim bar (help and one menu button), the three other players as plates with
+their tile counts and sets, every discard in one pool (in order, by tile or by player), a small tools
+row, one status line, one big action button with a tray showing the tile picked, then your sets and
+your hand in two rows of large tiles. A tap lifts a tile and a second tap puts it back; only the
+button throws it. The American table (`/american/play/`) uses the same two files. The 2.5D picture
+is hidden there, not removed, so turning the phone sideways shows the same game on the landscape
+table. `?phone=1` forces the layout on any screen. `node tests/e2e/phone-table.mjs` plays both games
+by taps at 360, 390 and 430px.
 
 ## Sound
 

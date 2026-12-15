@@ -6,6 +6,7 @@
 // Test switches: ?auto=1 (a bot plays your seat) ?speed=0 (no pauses) ?seed=7 ?hands=5 ?charleston=0
 // Online: ?room=CODE (&server=wss://host/ws), ?new makes a room at once, ?relay=local keeps a hosted room in this browser
 import { quickWait } from '/play/quick-wait.js';
+import { phone, onPhoneChange, haptic, setTools, setTray, rackCols, myTurn, clock, clockStop } from '/play/phone.js';
 import { AmClientTable, AmLocalDriver, NetDriver, CARD, SECTIONS, showHand, variants, tilesAway, faceOf, amKindName, amBotAction, JOKER, JOKER_KIND, readDiscards, readCalls, readPass, readSwap, readVote, faceName } from '../rules/engine.js';
 
 const $ = id => document.getElementById(id);
@@ -123,7 +124,7 @@ function setActions(buttons) {
   }
 }
 let timerId = 0;
-function stopTimer() { clearTimeout(timerId); $('timer').style.visibility = 'hidden'; }
+function stopTimer() { clearTimeout(timerId); $('timer').style.visibility = 'hidden'; clockStop(); }
 function startTimer(ms) {
   stopTimer();
   if (!ms) return;
@@ -132,6 +133,7 @@ function startTimer(ms) {
   bar.style.transition = 'none'; bar.style.transform = 'scaleX(1)'; void bar.offsetWidth;
   bar.style.transition = `transform ${ms}ms linear`; bar.style.transform = 'scaleX(0)';
   timerId = setTimeout(stopTimer, ms);
+  clock(ms);
 }
 
 // ---- Drawing the table ----
@@ -145,6 +147,8 @@ function plate(el, p) {
   add('span', p === HUMAN ? 'You' : s.name || WIND_NAME[wind], 'name');
   add('span', String(game.scores[p]), 'score');
   if (wind === 0) add('em', 'East');
+  // The phone table shows how many tiles a player holds as a number, not a row of backs.
+  if (p !== HUMAN && game.phase !== 'over') add('span', String(game.seats[p].count), 'count').title = 'Tiles in hand';
   if (s.away) add('span', 'away', 'tag');
   else if (ROOM && s.connected === false && p !== HUMAN) add('span', 'offline', 'tag');
   if (game.charleston && game.charleston.waiting.includes(p) && p !== HUMAN) add('small', 'choosing…');
@@ -205,6 +209,7 @@ function render() {
   }
   $('floorNote').textContent = game.phase === 'charleston' ? charlestonTitle() : all.length ? `${all.length} thrown` : game.phase === 'over' ? '' : 'Nothing thrown yet';
   renderRack();
+  renderPhone();
   if (!$('card').hidden) renderClosest();
 }
 const order = new Map();       // public id -> when it was thrown, so the pile keeps its order
@@ -213,6 +218,10 @@ function noteDiscards() {
   order.clear(); thrown = 0;
   // After a snapshot the true order is not known: seat by seat is close enough.
   for (let p = 0; p < 4; p++) for (const t of game.seats[p].discards) order.set(t[0], thrown++);
+}
+// The short line the phone shows: "First Charleston · pass 3 right".
+function charlestonShort(c) {
+  return `${c.step < 3 ? 'First' : 'Second'} Charleston · pass ${c.blind ? 'up to 3' : '3'} ${c.dir}`;
 }
 function charlestonTitle() {
   const c = game.charleston;
@@ -241,6 +250,26 @@ function renderRack() {
     rack.append(el);
   }
 }
+
+// ---- The phone table (play/phone.js): tools row, the tray of picked tiles, the gold status line ----
+function renderPhone() {
+  if (!phone.on) return;
+  const o = pending?.options, mine = game.seats[HUMAN].tiles;
+  rackCols(mine.length);
+  setTools([
+    { label: 'Card', onClick: () => toggleCard() },
+    { label: sortDiscards ? 'Sorted by tile' : 'Sort discards', pressed: sortDiscards, onClick: () => $('sortBtn').click() },
+    !ROOM && { label: settings.hints !== false ? 'Tips on' : 'Tips off', pressed: settings.hints !== false, onClick: () => { $('hintsBtn').click(); render(); } },
+  ]);
+  const picked = selected.map(pid => mine.find(t => t[0] === pid)).filter(Boolean);
+  if (o?.charleston) setTray(picked.map(t => tileEl(t)), 3, `c${selected.join()}`);
+  else if (o?.discard) setTray(picked.map(t => tileEl(t)), 1, `d${selected.join()}`);
+  else if (o && game.claim?.tile) setTray([tileEl(game.claim.tile)], 1, `k${game.claim.tile[0]}`);
+  else setTray([], 0, '');
+  myTurn(!!o, !!o && !o.discard && !o.charleston && !o.vote);
+  if (!sortDiscards) { const f = $('floor'); f.scrollTop = f.scrollHeight; }
+}
+onPhoneChange(() => { if (game) { if (pending) showPrompt(pending, true); else render(); } });
 
 // ---- The card ----
 const SUIT_CLASS = { a: 'sa', b: 'sb', c: 'sc' };
@@ -375,6 +404,7 @@ function answer(action) {
   const o = pending.options;
   // A joker trade leaves the turn open: the table sends the options again.
   clearPrompt();
+  haptic('act');
   if (action.type === 'pass3') setStatus(`Waiting for the others to choose…`);
   driver.act(action);
   render();
@@ -388,14 +418,15 @@ function tileClicked(pid) {
     if (selected.includes(pid)) selected = selected.filter(x => x !== pid);
     else if (selected.length < o.charleston.max) selected.push(pid);
     else { selected.shift(); selected.push(pid); }
-    sound.play('select');
+    sound.play('select'); haptic('tap');
     showPrompt(pending, true);
     return;
   }
   if (o.discard) {
-    if (selected[0] === pid) { answer({ type: 'discard', tile: pid }); return; }
-    selected = [pid];
-    sound.play('select');
+    // On a phone a second tap puts the tile back; only the Discard button throws it.
+    if (selected[0] === pid) { if (!phone.on) { answer({ type: 'discard', tile: pid }); return; } selected = []; }
+    else selected = [pid];
+    sound.play('select'); haptic('tap');
     showPrompt(pending, true);
   }
 }
@@ -413,13 +444,14 @@ function showPrompt(msg, again = false) {
   } else if (o.charleston) {
     const c = o.charleston, n = selected.length;
     const courtesy = c.step === 6;
-    setStatus(courtesy ? 'Courtesy pass: offer up to three tiles to the player across. You trade as many as you both offer.'
+    if (phone.on) setStatus(courtesy ? `Courtesy pass · offer up to 3 across · ${n} picked` : `${charlestonShort(c)} · ${n} picked`);
+    else setStatus(courtesy ? 'Courtesy pass: offer up to three tiles to the player across. You trade as many as you both offer.'
       : c.blind ? `Choose up to three tiles to pass ${DIR_TEXT[c.dir]}. Blind pass: for any you leave out, tiles you are handed are passed on unseen.`
       : `Choose three tiles to pass ${DIR_TEXT[c.dir]}.`);
     const label = courtesy ? (n ? `Offer ${n}` : 'Offer none') : c.blind && n < 3 ? `Pass ${n} + ${3 - n} blind` : `Pass ${n} ${c.dir}`;
     buttons.push({ label, primary: true, id: 'passBtn', disabled: n < c.min || n > c.max, run: () => answer({ type: 'pass3', tiles: selected.slice() }) });
   } else if (o.discard) {
-    setStatus(o.win !== undefined ? 'You have Mahjong!' : 'Your turn: click a tile to lift it, click again to throw it.');
+    setStatus(o.win !== undefined ? 'You have Mahjong!' : phone.on ? (selected.length ? 'Your turn · tap Discard to throw it' : 'Your turn · pick 1 tile to discard') : matchMedia('(pointer: coarse)').matches ? 'Your turn: tap a tile to lift it, tap again to throw it.' : 'Your turn: click a tile to lift it, click again to throw it.');
     if (o.win !== undefined) buttons.push({ label: `Mahjong! (${o.win})`, primary: true, id: 'winBtn', run: () => answer({ type: 'win' }) });
     for (const s of o.swaps ?? []) {
       const t = game.seats[HUMAN].tiles.find(x => x[0] === s.tile);

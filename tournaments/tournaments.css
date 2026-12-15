@@ -145,7 +145,7 @@ html[data-season=christmas] .tour-featured-art img.season-hat{left:52px;top:-34p
 .tchat-status:empty{display:none}
 .tchat-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #cfe8d622}
 .tchat-form[hidden]{display:none}
-.tchat-input{flex:1;min-width:0;min-height:40px;background:#1b2b23;border:1px solid #c9c0a342;border-radius:8px;color:#f1ebd8;padding:8px 12px;font-size:15px}
+.tchat-input{flex:1;min-width:0;min-height:40px;background:#1b2b23;border:1px solid #c9c0a342;border-radius:8px;color:#f1ebd8;padding:8px 12px;font-size:16px}
 .tchat-input:focus{outline:2px solid #83e4aa66;outline-offset:1px}
 .tchat-send{min-height:40px;padding:0 14px;border:0;border-radius:8px;background:#83e4aa;color:#0b1f15;font-weight:700;cursor:pointer}
 .tchat-send:disabled{opacity:.6}
