@@ -511,8 +511,7 @@ function rulesHtml(ev) {
     ? [`Entry $${(ev.entryCents / 100).toFixed(0)}. Prizes by place are shown on the event before it starts.`]
     : ['Free to enter. Final places go on your profile and the leaderboard.'];
   const who = [
-    'Other players. House players fill empty seats, so you never wait long for a table.',
-    'House players play at a level that suits your experience. They never take a prize.',
+    'Other players. A table starts as soon as it\'s ready.',
   ];
   return `<h3>How it works</h3>${li(how)}<h3>How points work</h3>${li(points)}<h3>Prizes</h3>${li(prizes)}<h3>Who you'll play</h3>${li(who)}`;
 }
