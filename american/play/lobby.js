@@ -342,7 +342,7 @@ export function createTournamentUI() {
   const WINDS = ['East', 'South', 'West', 'North'];
 
   function headline(t) {
-    if (t.state === 'cancelled') return 'This event was cancelled: too few players checked in. Paid entries are refunded.';
+    if (t.state === 'cancelled') return 'This event was cancelled: too few players checked in.';
     if (t.state === 'done') return t.you ? `Finished. You placed ${t.you.place} of ${t.players}.` : 'Finished.';
     if (t.state === 'arena') {
       const a = t.arena ?? {};

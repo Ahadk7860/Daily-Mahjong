@@ -30,6 +30,7 @@ export const PAGES = [terms, privacy, cookies, community, fairPlay, subscription
 export const FOOTER_LINKS = [
   ['Terms', '/terms/'], ['Privacy', '/privacy/'], ['Cookies', '/cookies/'], ['Community', '/community/'],
   ['Fair play', '/fair-play/'], ['Subscriptions', '/subscription-terms/'], ['Refunds', '/refunds/'], ['Contact', '/contact/'],
+  ['About', '/about/'], ['Answers', '/answers/'],
 ];
 const FOOT_START = '<!-- legal:links (written by `npm run build`, do not edit) -->';
 const FOOT_END = '<!-- /legal:links -->';

@@ -33,10 +33,15 @@ export function inviteLink(username, game = 'hong-kong') {
   return `${SITE}/tournaments/${q ? `?${q}` : ''}`;
 }
 
-/** The message friends get, e.g. "I'm playing in a free online mahjong tournament Monday at 7 PM Pacific. ..." */
+/**
+ * The message friends get: about Cloud Mahjong in general, never a dated event, so it stays true
+ * whenever it is opened. e.g. "Join my table at Cloud Mahjong! Hong Kong and American Mahjong
+ * online, free to play. Need 3 more, you in? https://cloudmahjong.com/tournaments/?ref=..."
+ * (start and now are kept in the signature for callers; the text no longer uses them.)
+ */
 export function inviteMessage(start, username, now = new Date(), game = 'hong-kong') {
-  const when = `${dayWord(start, now)} at ${laTime(start)} Pacific`;
-  return `I'm playing in a free online ${game === 'american' ? 'American Mahjong' : 'mahjong'} tournament ${when}. Need 3 more for our table, you in? ${inviteLink(username, game)}`;
+  const what = game === 'american' ? 'American Mahjong' : 'Hong Kong and American Mahjong';
+  return `Join my table at Cloud Mahjong! ${what} online, free to play. Need 3 more, you in? ${inviteLink(username, game)}`;
 }
 
 /** The panel's heading: "You're in for Monday 7 PM PT." */

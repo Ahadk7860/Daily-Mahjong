@@ -10,7 +10,9 @@
 # Database migrations, tests, art tools and notes.
 /supabase
 /tests
-/tools
+# Art tools (the public /tools/faan-calculator/ page in the same folder is deployed).
+/tools/*.py
+/tools/*.cjs
 /docs
 /.github
 /packages/server/src/house-players.ts

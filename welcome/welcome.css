@@ -68,8 +68,8 @@
 
 /* Offer */
 .wel-perks{list-style:none;padding:0;margin:0 auto 26px;width:fit-content}
-.wel-perks li{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:700;color:#8fd3ff;margin:0 0 14px}
-.wel-perks li::before{content:"✓";display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#3a8fd6;color:#fff;font-size:15px;flex:none}
+.wel-perks li{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:700;color:#f3eedc;margin:0 0 14px}
+.wel-perks li::before{content:"✓";display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#2dab78;color:#06110e;font-size:15px;flex:none}
 .wel-art{display:flex;justify-content:center;gap:8px;margin:4px 0 30px;height:96px}
 .wel-art img{width:68px;height:90px;border-radius:8px;box-shadow:0 12px 24px #0008;animation:wel-deal .7s cubic-bezier(.2,1.2,.3,1) both;animation-delay:calc(var(--i) * 90ms)}
 @keyframes wel-deal{from{opacity:0;transform:translateY(-36px) rotate(-18deg) scale(.6)}to{opacity:1;transform:translateY(calc((var(--i) - 2) * (var(--i) - 2) * 4px)) rotate(calc((var(--i) - 2) * 7deg))}}
@@ -78,8 +78,9 @@
 .wel-plan[aria-pressed=true]{background:#24402f;color:#fff}
 .wel-plan small{display:block;font-size:11px;font-weight:700;color:#9fe0b4;margin-top:4px;letter-spacing:.4px}
 .wel-terms{text-align:center;color:#acbda9;font-size:18px;margin:18px 0 0}
-.wel-pay{background:linear-gradient(#4aa3e6,#2f7fc4);box-shadow:0 5px 0 #215b8f}
-.wel-pay:active{box-shadow:0 2px 0 #215b8f}
+.wel-pay{background:#4be653;color:#14291e;text-shadow:none;box-shadow:0 5px 0 #2dab78,0 0 28px #39ff3533}
+.wel-pay:hover{background:#70f276}
+.wel-pay:active{box-shadow:0 2px 0 #2dab78}
 
 /* Done */
 .wel-done{text-align:center}
@@ -98,3 +99,19 @@
 .wel-sound:hover{background:#ffffff12;color:#f1ebd8}
 .wel-sound[aria-pressed=false]{color:#6f8370}
 .wel-top-end{display:flex;justify-content:flex-end}
+
+/* Offer step: dark neon mahjong tiles in sparse diagonal rows (Higgsfield art from the C2 logo).
+   Fixed behind the page, centre kept clear for the plan picker. Only shown on the offer step. */
+.wel-neon-bg{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .6s}
+.wel-neon .wel-neon-bg{opacity:1}
+.wel-neon-bg i{position:absolute;width:clamp(56px,6.4vw,96px);aspect-ratio:244/256;background:center/contain no-repeat;opacity:.5;transform:rotate(var(--r));filter:drop-shadow(0 0 14px #39ff3522)}
+.wel-neon-bg::after{content:"";position:absolute;left:50%;top:50%;width:min(900px,100vw);height:min(900px,100vh);transform:translate(-50%,-50%);background:radial-gradient(closest-side,#06110ef2,#06110e00)}
+.wel-neon .wel-top,.wel-neon .wel-progress,.wel-neon .wel-main{position:relative;z-index:1}
+.wel-body.wel-neon{background:#06110e}
+.wel-neon-bg .t-cloud{background-image:url(/assets/checkout/neon/tile-cloud.webp)}
+.wel-neon-bg .t-bamboo{background-image:url(/assets/checkout/neon/tile-bamboo.webp)}
+.wel-neon-bg .t-east{background-image:url(/assets/checkout/neon/tile-east.webp)}
+.wel-neon-bg .t-dots{background-image:url(/assets/checkout/neon/tile-dots.webp)}
+.wel-neon-bg .t-fa{background-image:url(/assets/checkout/neon/tile-fa.webp)}
+@media(max-width:760px){.wel-neon-bg i{width:52px;opacity:.18}.wel-neon-bg i:nth-child(even){display:none}}
+@media(prefers-reduced-motion:reduce){.wel-neon-bg{transition:none}}
