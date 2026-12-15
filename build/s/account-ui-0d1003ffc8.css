@@ -15,3 +15,7 @@
 .account-nav .button{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .site-dialog .account-links{display:flex;gap:28px;margin:18px 0 0}
 .account-links .text-link{font-size:14px;padding:4px 0}
+/* What signing in agrees to, under the sign-in sheet. */
+.account-legal{margin:16px 0 0;font-size:12px!important;line-height:1.5;color:#8fa694!important}
+.account-legal span{display:flex;gap:14px;margin-top:2px}
+.account-legal a{color:#b2e7c1;text-decoration:underline;text-underline-offset:2px}

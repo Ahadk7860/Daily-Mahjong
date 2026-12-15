@@ -6,24 +6,24 @@
 <meta name="robots" content="noindex">
 <meta name="description" content="Cloud Mahjong settings: tiles, table view, practice games, sound, sign-in, prize details and logging out.">
 <title>Settings — Cloud Mahjong</title>
-<link rel="stylesheet" href="/build/s/marketing-7091f157be.css" data-src="/marketing.css"><link rel="stylesheet" href="/build/s/storefront-15be2c6281.css" data-src="/storefront.css"><link rel="stylesheet" href="/build/s/ui-1de9c0bb38.css" data-src="/ui.css"><link rel="stylesheet" href="/build/s/account-ui-45ae1d4060.css" data-src="/account-ui.css"><link rel="stylesheet" href="/build/s/account/pages-84a7cc99a2.css" data-src="/account/pages.css">
+<link rel="stylesheet" href="/build/s/marketing-7091f157be.css" data-src="/marketing.css"><link rel="stylesheet" href="/build/s/storefront-15be2c6281.css" data-src="/storefront.css"><link rel="stylesheet" href="/build/s/ui-1de9c0bb38.css" data-src="/ui.css"><link rel="stylesheet" href="/build/s/account-ui-0d1003ffc8.css" data-src="/account-ui.css"><link rel="stylesheet" href="/build/s/account/pages-84a7cc99a2.css" data-src="/account/pages.css">
 <script src="/build/s/brand.config-d9863a2290.js" data-src="/brand.config.js" defer></script><script src="/build/s/marketing-7e84828d87.js" data-src="/marketing.js" defer></script>
 <link rel="preconnect" href="https://jmrtabokpufywnqryojw.supabase.co" crossorigin>
 <!-- build:modules (written by `npm run build`, do not edit) -->
-<link rel="modulepreload" href="/build/chunks/account-KKGIKSLT.js">
+<link rel="modulepreload" href="/build/chunks/account-WPXRZXNQ.js">
 <link rel="modulepreload" href="/build/chunks/chunk-4WQUT7YH.js">
 <link rel="modulepreload" href="/build/chunks/chunk-7BE5TDGE.js">
 <link rel="modulepreload" href="/build/chunks/chunk-BNZBBL3Y.js">
 <link rel="modulepreload" href="/build/chunks/chunk-DLJSZ2NS.js">
-<link rel="modulepreload" href="/build/chunks/chunk-EK5TFRW5.js">
 <link rel="modulepreload" href="/build/chunks/chunk-FEMH6KSB.js">
 <link rel="modulepreload" href="/build/chunks/chunk-FQHQKSLW.js">
 <link rel="modulepreload" href="/build/chunks/chunk-GHOQPHRN.js">
+<link rel="modulepreload" href="/build/chunks/chunk-IVCXSNTJ.js">
+<link rel="modulepreload" href="/build/chunks/chunk-J5RYGZVL.js">
 <link rel="modulepreload" href="/build/chunks/chunk-J7GNHM6A.js">
 <link rel="modulepreload" href="/build/chunks/chunk-JIARMQYQ.js">
 <link rel="modulepreload" href="/build/chunks/chunk-JKBTQEGF.js">
 <link rel="modulepreload" href="/build/chunks/chunk-UWJBCPIF.js">
-<link rel="modulepreload" href="/build/chunks/chunk-ZJGHO7ZI.js">
 <link rel="modulepreload" href="/build/chunks/dist-VOPCLKUQ.js">
 <link rel="modulepreload" href="/build/chunks/page-cache-CAACNUW6.js">
 <link rel="prefetch" href="/build/account/account-CSYLNZPV.js" as="script" crossorigin>
@@ -33,19 +33,19 @@
 <link rel="prefetch" href="/build/chunks/chunk-QTCBJ226.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-SP2VPCPU.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-UU34UMJN.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/coach/coach-4YS7NZJT.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/coach/coach-HVE2X3AE.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/friends/friends-MBWXUCIC.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/inbox/inbox-LFJWZ65G.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/lobby/lobby-QF3O6WIM.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/profile/profile-HL7FBSD3.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/tournaments/tournaments-P46O5LIP.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/welcome/welcome-Y7E2CV5G.js" as="script" crossorigin>
-<script type="module" src="/build/account-ui-Y4LFQTLK.js"></script>
-<script type="module" src="/build/settings/settings-HTZHTUDQ.js"></script>
-<script type="module" src="/build/site-nav-ZQFUR5M6.js" blocking="render"></script>
+<link rel="prefetch" href="/build/welcome/welcome-ISSGWEEM.js" as="script" crossorigin>
+<script type="module" src="/build/account-ui-NP6MI5BH.js"></script>
+<script type="module" src="/build/settings/settings-TVUPHCGY.js"></script>
+<script type="module" src="/build/site-nav-55M6ROBA.js" blocking="render"></script>
 <!-- /build:modules -->
 <link rel="stylesheet" href="/build/s/page-kit-80663a8ec6.css" data-src="/page-kit.css">
-<link rel="stylesheet" href="/build/s/site-nav-b61b8e7012.css" data-src="/site-nav.css">
+<link rel="stylesheet" href="/build/s/site-nav-efcc5c0db5.css" data-src="/site-nav.css">
 </head>
 <body>
 <header class="site-header guide-header">
@@ -60,11 +60,16 @@
 <form id="settings-form" novalidate></form>
 <div class="settings-foot"><button class="button button-quiet" type="button" id="settings-reset">Reset to defaults</button><p class="acct-status" id="settings-status" role="status"></p></div>
 <div id="account" class="settings-account" hidden></div>
+<section class="acct-card" id="set-privacy" aria-labelledby="card-privacy"><h2 id="card-privacy">Privacy and policies</h2>
+<div data-analytics-choice><p class="acct-card-note" data-choice-status role="status"></p><div class="acct-actions"><button class="button button-quiet" type="button" data-choice hidden></button></div></div>
+<p class="field-hint">We measure how the site is used with our own analytics only. <a class="text-link" href="/cookies/">Cookies and tracking</a></p>
+<p class="field-hint"><a class="text-link" href="/terms/">Terms of Service</a> · <a class="text-link" href="/privacy/">Privacy Policy</a> · <a class="text-link" href="/legal/">All policies</a></p>
+</section><script src="/build/s/legal/choice-87323cf6b7.js" data-src="/legal/choice.js" defer></script>
 </div></div>
 <noscript><p class="acct-intro">This page needs JavaScript to change settings.</p></noscript>
 </main>
 <div class="save-bar" id="save-bar" hidden><div class="save-bar-inner"><p>You have unsaved changes.</p><div class="acct-actions"><button class="button button-quiet" type="button" id="settings-discard">Discard</button><button class="button button-jade" type="submit" form="settings-form" id="settings-save">Save changes</button></div></div></div>
-<footer class="site-footer section-shell"><a class="brand" href="/lobby/"><img class="footer-logo" src="/assets/branding/c2/logo-160.d35c7ce938.png" alt="" width="44" height="44" loading="lazy" decoding="async"><span data-brand-name>Cloud Mahjong</span></a><p>A little Hong Kong. Every day.</p><a href="/tournaments/rules/">Tournament rules ↗</a></footer>
+<footer class="site-footer section-shell"><a class="brand" href="/lobby/"><img class="footer-logo" src="/assets/branding/c2/logo-160.d35c7ce938.png" alt="" width="44" height="44" loading="lazy" decoding="async"><span data-brand-name>Cloud Mahjong</span></a><p>A little Hong Kong. Every day.</p><a href="/tournaments/rules/">Tournament rules ↗</a><!-- legal:links (written by `npm run build`, do not edit) --><nav class="footer-legal" aria-label="Policies"><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/cookies/">Cookies</a><a href="/community/">Community</a><a href="/fair-play/">Fair play</a><a href="/subscription-terms/">Subscriptions</a><a href="/refunds/">Refunds</a><a href="/contact/">Contact</a></nav><!-- /legal:links --></footer>
 <dialog id="account-dialog" class="site-dialog" aria-labelledby="account-title"><button class="dialog-close" aria-label="Close">×</button><h2 id="account-title">Welcome back.</h2></dialog>
 </body>
 </html>

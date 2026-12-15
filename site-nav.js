@@ -151,7 +151,11 @@ if (header) {
       el('section', { class: 'site-menu-event', 'aria-label': 'Tonight’s tournament' },
         eventLabel, el('p', { class: 'site-menu-event-text' }, eventText, eventDetail), eventButton),
       el('nav', { 'aria-label': 'Menu' }, rows),
-      el('div', { class: 'site-menu-lang' }, languageSwitch({ full: true }))),
+      el('div', { class: 'site-menu-lang' }, languageSwitch({ full: true })),
+      el('p', { class: 'site-menu-legal' },
+        el('a', { href: '/terms/' }, 'Terms'), el('a', { href: '/privacy/' }, 'Privacy'),
+        el('a', { href: '/fair-play/' }, 'Fair play'), el('a', { href: '/contact/' }, 'Contact'),
+        el('a', { href: '/legal/' }, 'All policies'))),
     foot);
   const menu = el('dialog', { class: 'site-menu', id: 'site-menu', 'aria-label': 'Menu' }, closeButton, panel);
   document.body.append(menu);
