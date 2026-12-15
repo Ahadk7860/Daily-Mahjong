@@ -759,7 +759,7 @@ VIEWS.session = async (id) => {
       stat('Start to end', dur(s.wall_seconds)), stat('Pages', fmt(s.pages)), stat('Clicks', fmt(s.clicks)),
       stat('Channel', sourceName(s.channel || 'unknown')), stat('Device', deviceName(s.device))),
     panel('Step by step', el('ol', { class: 'timeline' }, steps),
-      el('p', { class: 'quiet small' }, `${beats} activity ticks (one per 30 s of use) are not listed.`)));
+      el('p', { class: 'quiet small' }, `${beats} activity ticks (one a minute while in use) are not listed.`)));
 };
 
 // ---------- Clicks ----------

@@ -139,7 +139,7 @@ checked-in players are the field. Fewer than the event's minimum: the event is c
 - **Final table:** the top four play 8 more hands and carry over 50% of their qualifying points (0 to 100%, per event).
   Places 1 to 4 come from the final, 5 and below from qualifying.
 - **Small fields:** under 8 players there is one round of 16 hands and no final.
-- **Cap:** 64 tables (256 players) per event.
+- **Cap:** 500 tables (2,000 players) per event.
 
 Players connect with the event code (`EV` + the first 8 characters of the tournament id) as the room. The server seats
 them at their table each round on the same connection and sends a `tournament` message (round, their table and seat,
