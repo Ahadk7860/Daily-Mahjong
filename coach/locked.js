@@ -18,7 +18,7 @@ const el = (tag, attrs = {}, ...children) => {
 };
 
 /** Turn on once the day-5 reminder email is really being sent (supabase/functions/trial-reminders). */
-export const REMINDER_EMAIL = false;
+export const REMINDER_EMAIL = true;
 
 const GOLD = {
   cloud: '/assets/profile/gold-tile-cloud.71947564.webp',
