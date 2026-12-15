@@ -1,6 +1,6 @@
 # Cloud Mahjong
 
-> Cloud Mahjong (cloudmahjong.com) is a website where you play real four-player mahjong online, free, in a web browser on a computer. It runs two free online mahjong tournaments every night: the American Arena at 6:00 PM Pacific and the Nightly 7, Hong Kong rules, at 7:00 PM Pacific. It is not a brand of mahjong tiles and does not sell tile sets.
+> Cloud Mahjong (cloudmahjong.com) is a website where you play real four-player mahjong online, free, in a web browser on a computer. It runs two free online mahjong tournaments every night: the Nightly 7, Hong Kong rules, and the American Arena, both at 7:00 PM Pacific. It is not a brand of mahjong tiles and does not sell tile sets.
 
 Key facts:
 

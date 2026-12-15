@@ -5,7 +5,7 @@ export default {
   "Cloud Mahjong is the home of serious online mahjong tournaments. We run them every night, in Hong Kong and American Mahjong, and both are free to enter.": "Cloud Mahjong 是认真打网上麻将比赛的地方。我们每晚都举办香港麻将和美国麻将比赛，两场都免费参加。",
   "Two tournaments, every night": "每晚两场比赛",
   "The American Arena": "American Arena",
-  "starts at 6:00 PM Pacific: one hour of American Mahjong from our own card.": "太平洋时间晚上 6:00 开始：一小时的美国麻将，用我们自己的牌卡。",
+  "starts at 7:00 PM Pacific: one hour of American Mahjong from our own card.": "太平洋时间晚上 7:00 开始：一小时的美国麻将，用我们自己的牌卡。",
   "The Nightly 7": "Nightly 7",
   "starts at 7:00 PM Pacific: one hour of Hong Kong Mahjong. Drop in, play as many short matches as you like, and the best score at the end of the hour wins.": "太平洋时间晚上 7:00 开始：一小时的香港麻将。随时加入，想打多少场短赛都可以，一小时结束时分数最高的人获胜。",
   "After every match you are seated at a new table, and the standings update as you play.": "每场结束后你会被安排到新的一桌，排名会随着比赛更新。",

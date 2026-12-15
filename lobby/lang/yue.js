@@ -11,7 +11,7 @@ export default {
   "Play with friends.": "同朋友玩。",
   "Open a private room and share the link.": "開個私人房，將連結傳畀朋友。",
   "Tournaments.": "比賽。",
-  "Two free tournaments every night: the American Arena at 6 PM Pacific and the Nightly 7, Hong Kong rules, at 7 PM Pacific.": "晚晚兩場免費比賽：太平洋時間夜晚 6 點嘅 American Arena，同夜晚 7 點用香港規則嘅 Nightly 7。",
+  "Two free tournaments every night: the Nightly 7, Hong Kong rules, and the American Arena, both at 7 PM Pacific.": "晚晚兩場免費比賽，都喺太平洋時間夜晚 7 點：用香港規則嘅 Nightly 7 同 American Arena。",
   "See tonight’s tournaments": "睇吓今晚嘅比賽",
   "New to the game?": "啱啱學？",
   "Learn Hong Kong Mahjong": "學香港麻雀",

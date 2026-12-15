@@ -2,7 +2,7 @@
 // Loaded only by /tournaments/, on top of /lang/yue.js (see `cm:lang-extra` in i18n.js).
 export default {
   "Free online mahjong tournaments, every night": "晚晚都有嘅免費網上麻雀比賽",
-  "Cloud Mahjong runs two free online mahjong tournaments every night: the American Arena at 6:00 PM Pacific and the Nightly 7, Hong Kong rules, at 7:00 PM Pacific. Each lasts one hour, and the schedule above shows both in your own time zone.": "Cloud Mahjong 晚晚都有兩場免費網上麻雀比賽：太平洋時間夜晚 6:00 嘅 American Arena，同夜晚 7:00 用香港規則嘅 Nightly 7。每場一個鐘，上面嘅賽程會用你嘅時區顯示。",
+  "Cloud Mahjong runs two free online mahjong tournaments every night: the Nightly 7, Hong Kong rules, and the American Arena, both at 7:00 PM Pacific. Each lasts one hour, and the schedule above shows both in your own time zone.": "Cloud Mahjong 晚晚都有兩場免費網上麻雀比賽：都喺太平洋時間夜晚 7:00 開始：用香港規則嘅 Nightly 7 同 American Arena。每場一個鐘，上面嘅賽程會用你嘅時區顯示。",
   "How the Nightly 7 works": "Nightly 7 點玩",
   "Join any time before 7:40 PM Pacific.": "太平洋時間夜晚 7:40 之前隨時都可以加入。",
   "Play 4-hand matches back to back. After each match you are seated at a new table.": "一場接一場咁打，每場 4 鋪。每場打完你會坐去新嘅一枱。",
@@ -13,7 +13,7 @@ export default {
   "Are the tournaments free?": "比賽使唔使錢？",
   "Yes. Both nightly tournaments are free to enter. You need a free Cloud Mahjong account and must be 18 or older.": "唔使。晚晚兩場比賽都係免費參加。你要有個免費嘅 Cloud Mahjong 戶口，仲要年滿 18 歲。",
   "What time are they?": "幾點開始？",
-  "Every night: the American Arena at 6:00 PM Pacific and the Nightly 7 at 7:00 PM Pacific. That is 9 and 10 PM Eastern, or 10 and 11 the next morning in Hong Kong in winter. The schedule shows both in your own time zone.": "晚晚：American Arena 喺太平洋時間夜晚 6:00，Nightly 7 喺夜晚 7:00。即係美國東岸夜晚 9 點同 10 點；冬天就係香港第二朝 10 點同 11 點。賽程會用你嘅時區顯示。",
+  "Every night at 7:00 PM Pacific, for both the Nightly 7 and the American Arena. That is 10 PM Eastern, or 11 the next morning in Hong Kong in winter. The schedule shows both in your own time zone.": "晚晚太平洋時間夜晚 7:00，Nightly 7 同 American Arena 一齊開始。即係美國東岸夜晚 10 點；冬天就係香港第二朝 11 點。賽程會用你嘅時區顯示。",
   "Can I join late?": "可唔可以遲啲先入？",
   "Yes. You can join the Nightly 7 until 7:40 PM Pacific. You start on 0 points and play as many matches as fit.": "可以。太平洋時間夜晚 7:40 之前都可以加入 Nightly 7。你由 0 分開始，打得幾多場就打幾多場。",
   "Which game do they use?": "比賽打邊種麻雀？",
