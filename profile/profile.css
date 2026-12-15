@@ -78,7 +78,14 @@
 .pf-banner{position:relative;overflow:hidden;border-radius:18px;border:1px solid #4BE65344;padding:28px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:28px;align-items:center;margin:0 0 24px;
   background:linear-gradient(135deg,#1f3d2ccc,#122219ee),repeating-linear-gradient(45deg,#ffffff07 0 2px,transparent 2px 34px),repeating-linear-gradient(-45deg,#ffffff07 0 2px,transparent 2px 34px),#172a21}
 .pf-banner:before{content:'';position:absolute;right:-80px;top:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(#4BE65322,transparent 65%);pointer-events:none}
-.pf-av{position:relative;width:128px;height:128px;border-radius:22px;padding:5px;background:linear-gradient(145deg,#f3d27a,#b8892f 45%,#f7e2a0 70%,#9c7020);box-shadow:0 12px 30px #000a}
+.pf-av{position:relative;width:128px;height:128px;border-radius:22px;padding:5px;background:linear-gradient(145deg,#2f4a3b,#1b2b23);box-shadow:0 12px 30px #000a}
+/* Members only: the gold frame, with the same slow glint as their account button (lib/member-badge.js). */
+.pf-av.is-member{background:linear-gradient(145deg,#f3d27a,#b8892f 45%,#f7e2a0 70%,#9c7020)}
+.pf-av.is-member:after{content:'';position:absolute;inset:0;border-radius:inherit;padding:5px;pointer-events:none;
+  background:conic-gradient(from var(--cm-glint),transparent 0deg 300deg,#fff6d000 318deg,#fffbeacc 336deg,#ffffff 340deg,#fffbeacc 344deg,#fff6d000 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:cm-glint 7s cubic-bezier(.45,.05,.55,.95) infinite}
+@media(prefers-reduced-motion:reduce){.pf-av.is-member:after{animation:none;opacity:0}}
 .pf-av img{width:100%!important;height:100%!important;object-fit:cover;border-radius:18px;display:block;box-shadow:none!important}
 .pf-banner .profile-id{align-self:center}
 .pf-name{display:flex;align-items:center;gap:12px;flex-wrap:wrap}

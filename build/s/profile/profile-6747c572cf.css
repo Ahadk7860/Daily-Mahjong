@@ -1,0 +1,124 @@
+/* The public profile page (/profile/?u=name). Builds on account/pages.css and friends.css. */
+.profile-card{display:grid;grid-template-columns:auto 1fr;gap:16px 28px;align-items:center}
+.profile-card>img{height:128px;width:auto;grid-row:1/3;box-shadow:0 10px 24px #0006}
+.profile-id{align-self:end;min-width:0}
+.profile-card h1{font:700 clamp(28px,4vw,36px)/1.15 var(--font-ui,Arial,Helvetica,sans-serif);letter-spacing:-.5px;margin:0;overflow-wrap:anywhere}
+.profile-card p{margin:2px 0 0;color:#c5d1c6;font-size:15px}
+.profile-counts{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px;color:#c5d1c6}
+.profile-counts b{color:#f1ebd8;font-weight:700;font-size:17px}
+.profile-actions{grid-column:2;align-self:start;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.profile-actions .button{min-height:48px}
+.profile-actions .acct-status{flex-basis:100%}
+.profile-note{color:#bfeccd;font-size:15px;margin:0 6px 0 0}
+.stat-tiles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.stat-tiles li{background:#06110e;border:1px solid #cfe8d633;border-radius:10px;padding:16px 14px}
+.stat-tiles b{display:block;font:700 30px/1.1 var(--font-ui,Arial,Helvetica,sans-serif)}
+.stat-tiles span{display:block;font-size:13px;color:#b9c7bb;margin-top:4px}
+@media(max-width:760px){
+.profile-card{grid-template-columns:auto 1fr;gap:6px 16px}
+.profile-card>img{height:84px;grid-row:1}
+.profile-actions{grid-column:1/-1}
+.profile-actions .button{flex:1 1 0;min-width:0;padding-inline:12px}
+.stat-tiles{grid-template-columns:repeat(2,1fr)}
+}
+/* Your own profile: Overview, Stats and Games tabs, like a chess site's profile. */
+.profile-tabs{display:flex;gap:4px;border-bottom:1px solid #cfe8d62b;margin:0 0 22px;overflow-x:auto}
+.profile-tabs button{appearance:none;background:none;border:0;border-bottom:3px solid transparent;color:#b9c7bb;font:600 17px/1 var(--font-ui,Arial,Helvetica,sans-serif);padding:14px 18px 13px;min-height:48px;cursor:pointer;white-space:nowrap}
+.profile-tabs button:hover{color:#f1ebd8}
+.profile-tabs button[aria-selected=true]{color:#f1ebd8;border-bottom-color:#4BE653}
+.profile-tabs button:focus-visible{outline:3px solid #4BE653;outline-offset:-3px;border-radius:6px}
+.profile-panel:focus{outline:none}
+.profile-panel .history{margin-top:0}
+.profile-panel .history-head .text-link,.profile-panel .history-head button.text-link{appearance:none;background:none;border:0;cursor:pointer;font:600 15px/1.2 var(--font-ui,Arial,Helvetica,sans-serif);min-height:44px}
+.profile-panel .acct-card .history-head{margin-bottom:4px}
+.stat-tiles small{display:block;font-size:12px;color:#8fa394;margin-top:4px;line-height:1.35}
+.stat-group+.stat-group{margin-top:24px}
+.stat-group h3{font:600 15px/1.2 var(--font-ui,Arial,Helvetica,sans-serif);color:#c5d1c6;margin:0 0 10px}
+.profile-stats .stat-tiles{grid-template-columns:repeat(4,1fr)}
+@media(max-width:760px){.profile-tabs button{flex:1 1 0;padding:14px 8px 13px}.profile-stats .stat-tiles{grid-template-columns:repeat(2,1fr)}}
+.profile-actions .acct-status:empty{display:none}
+/* Showcase: up to three picked cards, big numbers, like pinned posts on a social profile. */
+.showcase .history-head{margin-bottom:4px}
+.showcase .history-head .text-link{margin-left:auto;font:600 15px/1.2 var(--font-ui,Arial,Helvetica,sans-serif)}
+.showcase-cards{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.showcase-card{background:linear-gradient(160deg,#21382c,#0b1a14);border:1px solid #4be65333;border-radius:12px;padding:18px 16px;min-height:118px;display:flex;flex-direction:column;gap:6px}
+.showcase-label{font:600 13px/1.2 var(--font-ui,Arial,Helvetica,sans-serif);letter-spacing:.04em;text-transform:uppercase;color:#9fd8ae}
+.showcase-card b{font:700 34px/1.05 var(--font-ui,Arial,Helvetica,sans-serif);color:#f1ebd8}
+.showcase-card small{font-size:13px;color:#b9c7bb;line-height:1.35}
+.showcase-awards{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;font-size:13px;color:#b9c7bb}
+.award-chip{background:#4be6531f;border:1px solid #4be65366;color:#d7f7dc;border-radius:999px;padding:3px 10px;font:600 12px/1.4 var(--font-ui,Arial,Helvetica,sans-serif)}
+@media(max-width:760px){.showcase-cards{grid-template-columns:1fr}.showcase-card{min-height:0;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 12px}.showcase-label{flex-basis:100%}.showcase-card b{font-size:28px}}
+
+/* Nightly 7 streak and results (moved here from Home). */
+.profile-nightly h3{margin:18px 0 4px;font-size:17px}
+.profile-week{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;max-width:420px}
+.profile-week li{display:grid;justify-items:center;gap:6px;font-size:13px;color:#b9c7bb}
+.profile-week i{display:block;width:100%;max-width:40px;aspect-ratio:1;border-radius:8px;border:2px solid #cfe8d63d;background:#0e1b15}
+.profile-week .is-today i{border-color:#4BE653aa}
+.profile-week .is-played i{background:linear-gradient(135deg,#ff9a3c,#4BE653);border-color:transparent;box-shadow:0 0 14px #4be65355}
+.profile-week .is-today span{color:#4BE653;font-weight:700}
+.profile-results{list-style:none;margin:4px 0 0;padding:0}
+.profile-results li{display:grid;grid-template-columns:1fr auto auto;gap:16px;align-items:baseline;padding:12px 0;border-top:1px solid #cfe8d62b;font-size:15px}
+.profile-results li:first-child{border-top:0}
+.profile-results small{display:block;color:#b9c7bb;font-size:13px}
+.profile-results b{font:700 22px/1.1 var(--font-ui,Arial,Helvetica,sans-serif)}
+.profile-points{color:#c5d1c6;font-variant-numeric:tabular-nums;min-width:64px;text-align:right}
+
+/* Rating card: one line per game type. */
+.rating-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rating-list li{display:grid;grid-template-columns:1fr auto;grid-template-areas:"v b" "s s";align-items:baseline;gap:2px 12px;padding:10px 12px;border-radius:10px;background:#ffffff0a}
+.rating-variant{grid-area:v;color:#c5d1c6}
+.rating-list b{grid-area:b;font-size:24px;font-variant-numeric:tabular-nums}
+.rating-list small{grid-area:s;color:#b9c7bb}
+
+/* ---- 14 Dec redesign: a player card like a game's profile screen ----
+   Gold-framed picture, the rating as a small pill beside the name, the showcase as three
+   medallions, awards as badges (your own page shows the locked ones too). */
+.acct-main:has(.pf-banner){padding-top:36px}
+.pf-banner{position:relative;overflow:hidden;border-radius:18px;border:1px solid #4BE65344;padding:28px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:28px;align-items:center;margin:0 0 24px;
+  background:linear-gradient(135deg,#1f3d2ccc,#122219ee),repeating-linear-gradient(45deg,#ffffff07 0 2px,transparent 2px 34px),repeating-linear-gradient(-45deg,#ffffff07 0 2px,transparent 2px 34px),#172a21}
+.pf-banner:before{content:'';position:absolute;right:-80px;top:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(#4BE65322,transparent 65%);pointer-events:none}
+.pf-av{position:relative;width:128px;height:128px;border-radius:22px;padding:5px;background:linear-gradient(145deg,#2f4a3b,#1b2b23);box-shadow:0 12px 30px #000a}
+/* Members only: the gold frame, with the same slow glint as their account button (lib/member-badge.js). */
+.pf-av.is-member{background:linear-gradient(145deg,#f3d27a,#b8892f 45%,#f7e2a0 70%,#9c7020)}
+.pf-av.is-member:after{content:'';position:absolute;inset:0;border-radius:inherit;padding:5px;pointer-events:none;
+  background:conic-gradient(from var(--cm-glint),transparent 0deg 300deg,#fff6d000 318deg,#fffbeacc 336deg,#ffffff 340deg,#fffbeacc 344deg,#fff6d000 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:cm-glint 7s cubic-bezier(.45,.05,.55,.95) infinite}
+@media(prefers-reduced-motion:reduce){.pf-av.is-member:after{animation:none;opacity:0}}
+.pf-av img{width:100%!important;height:100%!important;object-fit:cover;border-radius:18px;display:block;box-shadow:none!important}
+.pf-banner .profile-id{align-self:center}
+.pf-name{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pf-banner h1{font:800 38px/1.05 var(--font-ui);letter-spacing:-.6px;margin:0;overflow-wrap:anywhere}
+.pf-name .rpill{font-size:15px;padding:3px 10px 3px 4px}
+.pf-name .rpill .mini-tile{width:18px;height:23px;font-size:12px;border-radius:4px}
+.pf-banner .profile-id>p{margin:6px 0 0;color:#c5d1c6;font-size:15px}
+.pf-banner .profile-actions{margin-top:16px}
+.pf-banner .profile-actions .button{min-height:44px;padding:8px 20px;font-size:15px}
+.pf-meds-wrap{position:relative;display:grid;gap:8px;justify-items:end}
+.pf-meds{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,128px);gap:12px}
+.med{display:grid;justify-items:center;align-content:start;text-align:center;gap:4px;padding:14px 8px 12px;border-radius:14px;background:#0e1b15cc;border:1px solid #cfe8d630}
+.med img{width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 4px 5px #0009)}
+.med b{font:800 24px/1.05 var(--font-ui);font-variant-numeric:tabular-nums;color:#fbe7b0}
+.med small{font-size:12px;color:#b9c7bb;line-height:1.25}
+.pf-edit{font-size:13px;font-weight:600;color:#a2e5ba}
+.pf-awards .sec-h{margin-bottom:14px}
+.pf-count{font-size:13px;color:#b9c7bb}
+.badges{list-style:none;margin:0;padding:0;display:flex;gap:12px 10px;flex-wrap:wrap}
+.bdg{display:grid;justify-items:center;gap:6px;width:88px;text-align:center;font-size:12px;color:#c5d1c6;line-height:1.2}
+.bdg>span:first-child{display:grid;place-items:center;width:60px;height:68px;clip-path:polygon(50% 0,100% 22%,100% 78%,50% 100%,0 78%,0 22%);background:linear-gradient(160deg,#f7e2a0,#b8892f);color:#3a2600;font-size:26px;font-weight:800}
+.bdg.lock{color:#8fa594}
+.bdg.lock>span:first-child{background:#253a2f;color:#8fa594}
+@media(max-width:1600px){.pf-banner{grid-template-columns:auto minmax(0,1fr)}.pf-meds-wrap{grid-column:1/-1;justify-items:stretch}.pf-meds{grid-template-columns:repeat(3,1fr)}.pf-edit{justify-self:end}}
+@media(max-width:600px){
+  .pf-banner{grid-template-columns:1fr;justify-items:center;text-align:center;padding:24px 16px 18px;gap:14px}
+  .pf-av{width:108px;height:108px}
+  .pf-name{justify-content:center}
+  .pf-banner h1{font-size:30px}
+  .pf-banner .profile-actions{justify-content:center}
+  .pf-banner .profile-counts{justify-content:center}
+  .pf-meds-wrap{width:100%}
+  .pf-meds{gap:8px}
+  .med{padding:10px 4px}
+  .med b{font-size:20px}
+}

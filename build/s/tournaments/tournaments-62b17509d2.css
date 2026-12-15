@@ -1,0 +1,180 @@
+/* Tournaments list (/tournaments/). Builds on marketing.css: same colours, Instrument headlines, pink buttons. */
+.main-nav a[aria-current=page]{color:#83e4aa;box-shadow:0 1px 0 #83e4aa}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tour-main{padding-top:36px;padding-bottom:80px}
+.tour-title{margin:0}
+.tour-grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:start}
+.tour-col{min-width:0}
+
+/* ---- Tonight: one card with the tiles (a Santa hat in December), the clock and Join ---- */
+.tour-featured{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:24px;align-items:center;padding:24px 28px;border-radius:16px;border:1px solid #4BE65355;background:linear-gradient(135deg,#1f3d2c,#172a21);position:relative}
+.tour-featured[data-state=live]{border-color:#4BE653;box-shadow:0 10px 50px #4be6531f}
+.tour-featured-art{position:relative;height:96px}
+.tour-featured-art img{position:absolute;width:60px;height:auto;filter:drop-shadow(6px 10px 8px #0008)}
+.tour-featured-art img:nth-child(1){left:0;top:16px;transform:rotate(-10deg)}
+.tour-featured-art img:nth-child(2){left:50px;top:2px;transform:rotate(8deg)}
+html[data-season=christmas] .tour-featured-art img.season-hat{left:52px;top:-34px;width:58px;transform:rotate(4deg)}
+.tour-featured .eyebrow{margin:0}
+.tour-featured h2{font:700 30px/1.1 var(--font-ui);margin:2px 0 8px;letter-spacing:-.4px}
+.tour-featured-meta{margin:0 0 10px;color:#b9c7bb;font-size:15px}
+.tour-featured-meta b{color:#f1ebd8;font-weight:700}
+.tour-clock{font-variant-numeric:tabular-nums}
+.tour-chips{display:flex;flex-wrap:wrap;gap:8px}
+.tour-featured-when{margin:10px 0 0;font-size:13px;color:#b9c7bb}
+.tour-featured-action{display:grid;gap:6px;justify-items:center;min-width:200px}
+.tour-featured-action .button{width:100%}
+.button.is-in{background:transparent;color:#83e4aa;border-color:#83e4aa}
+.button:disabled{opacity:.55;transform:none}
+.tour-leave{font-size:14px;padding:4px 0;border:0}
+.tour-in{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:10px 14px;border-radius:10px;background:#10281a;border:1px solid #4BE65344;font-size:14px;color:#d8e8d6}
+.tour-in>span:first-child{color:#4BE653;font-weight:800}
+.tour-in b{color:#f1ebd8}
+.tour-in .tour-leave{margin-left:auto;color:#a2e5ba}
+.tour-in[hidden]{display:none}
+.tour-notice{margin:12px 0 0;padding:12px 16px;border-radius:10px;font-size:14px;background:#10281a;border:1px solid #6e9e7755;color:#d8e8d6}
+.tour-notice.is-error{background:#2a1714;border-color:#f28c8255;color:#f6d3cd}
+
+/* ---- Schedule: date first, four rows, then Show more ---- */
+.tour-sched{margin-top:28px}
+.tour-sched .sec-h{align-items:center;flex-wrap:wrap}
+.tour-filters{display:flex;gap:8px;align-items:center}
+.tour-search{width:200px;min-height:40px;background:#1b2b23;border:1px solid #cfe8d633;border-radius:10px;color:#f1ebd8;padding:7px 12px;font-size:15px}
+.tour-search::placeholder{color:#7d927f}
+.tour-filter{position:relative}
+.tour-filter-btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:7px 14px;border-radius:10px;border:1px solid #cfe8d633;background:#1b2b23;color:#f1ebd8;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}
+.tour-filter-btn:hover{background:#253a2f;border-color:#cfe8d666}
+.tour-filter-btn svg{color:#83e4aa}
+.tour-filter-btn.is-filtered{border-color:#4BE653;box-shadow:0 0 0 1px #4BE65355}
+.tour-filter-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;min-width:190px;padding:6px;display:grid;gap:2px;background:#132219;border:1px solid #cfe8d640;border-radius:12px;box-shadow:0 18px 50px #000b}
+.tour-filter-menu[hidden]{display:none}
+.tour-filter-menu button{display:flex;align-items:center;gap:10px;min-height:40px;padding:8px 12px;border:0;border-radius:8px;background:transparent;color:#dfe6d6;font-size:14px;text-align:left;cursor:pointer}
+.tour-filter-menu button:hover,.tour-filter-menu button:focus-visible{background:#ffffff10;outline:none}
+.tour-filter-menu button[aria-selected=true]{background:#1f3d2c;color:#f1ebd8;font-weight:600}
+.tour-filter-menu button[aria-selected=true]::after{content:'✓';margin-left:auto;color:#4BE653}
+.tour-filter-menu i{width:8px;height:8px;border-radius:50%;background:#83e4aa}
+.tour-filter-menu [data-tab=live] i{background:#ff5a4e}
+.tour-filter-menu [data-tab=finished] i{background:#7d927f}
+.tour-search:focus-visible,.tour-filter-btn:focus-visible{outline:3px solid #4BE653;outline-offset:2px}
+.tour-rows{list-style:none;margin:0;padding:0;border:1px solid #cfe8d633;border-radius:14px;background:#1b2b23;overflow:hidden}
+.tour-row{display:grid;grid-template-columns:130px minmax(0,1fr) 110px 130px;gap:16px;align-items:center;padding:14px 18px;border-bottom:1px solid #cfe8d61f}
+.tour-row:last-child,.tour-results:last-child{border-bottom:0}
+.tour-row.is-live{background:#1f3d2c}
+.tour-d b,.tour-n b{display:block;font-size:16px;color:#f1ebd8}
+.tour-d small,.tour-n small{display:block;font-size:13px;color:#b9c7bb;margin-top:2px}
+.tour-p{font-size:14px;color:#c5d1c6;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tour-a{text-align:right}
+.tour-act{display:inline-flex;align-items:center;justify-content:center;min-height:40px;min-width:96px;padding:0 16px;border-radius:10px;border:1px solid #cfe8d640;background:#253a2f;color:#f1ebd8;font-size:15px;font-weight:700;white-space:nowrap;cursor:pointer}
+.tour-act:hover{background:#2c4537}
+.tour-act.is-primary{background:var(--brand-accent,#4BE653);border-color:var(--brand-accent,#4BE653);color:var(--brand-ink,#0b1f15)}
+.tour-act.is-primary:hover{background:var(--brand-hover,#6cef73)}
+.tour-act.is-in{background:transparent;color:#83e4aa;border-color:#83e4aa88}
+.tour-act.is-quiet{background:none;border:0;min-width:0;padding:0;font-weight:500;color:#8fa594;cursor:default}
+.tour-act:focus-visible{outline:3px solid #4BE653;outline-offset:2px}
+.tour-live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4BE653;box-shadow:0 0 10px #4BE653;margin-right:7px;vertical-align:middle}
+.tour-results{padding:4px 18px 12px;border-bottom:1px solid #cfe8d61f;background:#16251e}
+.tour-empty{padding:40px 16px;text-align:center;color:#c5d1c6}
+.tour-more{display:block;width:100%;margin-top:10px;min-height:44px;border:1px dashed #cfe8d640;border-radius:12px;background:#0f1d16;color:#a2e5ba;font-size:15px;font-weight:600;cursor:pointer}
+.tour-more:hover{background:#1b2b23}
+.tour-more[hidden]{display:none}
+.tour-tz{font-size:12px;color:#7f9a86;margin:12px 0 0}
+
+/* ---- Side: your tournaments, then one sticky panel with Chat / Leaderboard tabs ---- */
+.tour-side{display:grid;gap:16px;position:sticky;top:20px}
+.tour-card{border:1px solid #cfe8d633;border-radius:14px;padding:20px 22px;background:#1b2b23}
+.tour-card h3{font:700 20px/1.2 var(--font-ui);margin:0 0 8px}
+.tour-card-note{font-size:12px;color:#8fa594;margin:0 0 8px}
+.tour-panel{padding:0;overflow:hidden;display:flex;flex-direction:column}
+.tour-tabs{display:flex;gap:4px;padding:6px;border-bottom:1px solid #cfe8d622;background:#16251e}
+.tour-tabs button{flex:1;min-height:40px;border:0;border-radius:9px;background:transparent;color:#b9c7bb;font:600 14px var(--font-ui);cursor:pointer}
+.tour-tabs button[aria-selected=true]{background:#253a2f;color:#f1ebd8}
+.tour-tabs button:focus-visible{outline:3px solid #4BE653;outline-offset:-3px}
+.tour-pane{padding:12px 16px 16px}
+.tour-pane[hidden]{display:none}
+.tour-pane-title{font:700 17px/1.2 var(--font-ui)!important;margin:4px 0 4px!important}
+.tour-list{list-style:none;margin:0;padding:0}
+.tour-list li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #9ab48d22;font-size:15px}
+.tour-list li:last-child{border-bottom:0}
+.tour-list li span:last-child{color:#c5d1c6;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tour-dim{color:#c5d1c6}
+.tour-empty-line{color:#c5d1c6;font-size:14px;display:block!important}
+@media(max-width:1100px){.tour-grid{grid-template-columns:minmax(0,1fr) 320px}.tour-row{grid-template-columns:110px minmax(0,1fr) auto}.tour-p{display:none}}
+@media(max-width:900px){
+  .tour-grid{grid-template-columns:minmax(0,1fr)}
+  .tour-side{position:static}
+  .tour-featured{grid-template-columns:1fr;padding:20px}
+  .tour-featured-art{display:none}
+  .tour-featured h2{font-size:26px}
+  .tour-featured-action{min-width:0;justify-items:stretch;text-align:center}
+}
+@media(max-width:600px){
+  .tour-search{width:auto;flex:1}
+  .tour-filters{width:100%}
+  .tour-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px}
+  .tour-d{grid-column:1/-1;display:flex;gap:8px;align-items:baseline}
+  .tour-d small{margin:0}
+  .tour-n{grid-column:1}
+  .tour-a{grid-column:2;grid-row:2}
+}
+.tour-leave[hidden],.tour-notice[hidden],.tour-card[hidden]{display:none!important}
+
+/* Rules sheet shown on Join */
+.tour-rules{max-width:520px}
+.tour-rules h3{font:600 15px/1.3 var(--font-ui,Arial,Helvetica,sans-serif);margin:18px 0 6px;color:#f1ebd8}
+.tour-rules ul{margin:0;padding-left:20px;font-size:14px;line-height:1.5;color:#d8e2d6}
+.tour-rules li+li{margin-top:3px}
+.tour-rules-actions{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:20px}
+
+/* Tonight's tournament chat: a panel at the bottom right; on phones a button that opens a sheet. */
+.tour-chat{padding-bottom:0;overflow:hidden}
+.tchat-panel{height:min(60vh,520px);display:flex;flex-direction:column;margin:8px -16px -16px;border-top:1px solid #cfe8d622;background:#0e1b15}
+.tchat-panel[hidden]{display:none}
+.tchat-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #cfe8d622}
+.tchat-head h2{margin:0;font:600 15px/1.2 var(--font-ui,Arial,Helvetica,sans-serif);color:#f1ebd8}
+.tchat-close{width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#b9c7bb;font-size:22px;line-height:1;cursor:pointer}
+.tchat-close:hover{background:#ffffff12;color:#f1ebd8}
+.tchat-scroll{flex:1;overflow-y:auto;padding:10px 14px;overscroll-behavior:contain}
+.tchat-empty{margin:20px 0;text-align:center;color:#b9c7bb;font-size:13px}
+.tchat-empty[hidden]{display:none}
+.tchat-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tchat-line{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:baseline}
+.tchat-name{font-weight:700;font-size:13px;text-decoration:none}
+.tchat-name:hover{text-decoration:underline}
+.tchat-line time{font-size:11px;color:#7d927f;font-variant-numeric:tabular-nums}
+.tchat-line p{grid-column:1/-1;margin:1px 0 0;font-size:14px;line-height:1.4;color:#e4ead9;overflow-wrap:anywhere}
+.tchat-status{margin:0;padding:0 14px;font-size:12px;color:#f6c2b9;min-height:0}
+.tchat-status:empty{display:none}
+.tchat-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #cfe8d622}
+.tchat-form[hidden]{display:none}
+.tchat-input{flex:1;min-width:0;min-height:40px;background:#1b2b23;border:1px solid #c9c0a342;border-radius:8px;color:#f1ebd8;padding:8px 12px;font-size:16px}
+.tchat-input:focus{outline:2px solid #83e4aa66;outline-offset:1px}
+.tchat-send{min-height:40px;padding:0 14px;border:0;border-radius:8px;background:#83e4aa;color:#0b1f15;font-weight:700;cursor:pointer}
+.tchat-send:disabled{opacity:.6}
+.tchat-signin{margin:0;padding:12px;border-top:1px solid #cfe8d622;text-align:center;font-size:14px}
+.tchat-signin[hidden]{display:none}
+.tchat-panel{} @media (max-width:899px){.tchat-panel{height:min(60vh,420px)}}
+
+/* Bring your table: the share panel after a join (invite.js) and the line a friend's link shows. */
+.tour-invited{margin:0 0 16px;padding:12px 16px;border-radius:6px;font-size:15px;background:#10281a;border:1px solid #83e4aa55;color:#d8e8d6}
+.tour-invited b{color:#83e4aa}
+.tour-invited[hidden]{display:none!important}
+.tour-invite-open{color:#83e4aa;font-weight:600}
+.tour-invite{max-width:480px}
+.site-dialog.tour-invite h2{font-size:clamp(30px,4vw,38px);line-height:1.1;margin:0 0 14px}
+.tour-invite-ask{display:block;color:#83e4aa}
+.site-dialog .tour-invite-lede{margin:0 0 14px;font-size:15px}
+.site-dialog .tour-invite-msg{margin:0 0 18px;padding:12px 14px;border-radius:8px;background:#06110e;border:1px solid #cfe8d62a;color:#e3e5d4;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.tour-invite-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tour-invite-btn{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:10px 14px;border-radius:999px;border:1px solid #cfe8d63d;background:#1b2b23;color:#f1ebd8;font-size:15px;font-weight:600;text-decoration:none;transition:background .2s,border-color .2s}
+.tour-invite-btn:hover{background:#24392d;border-color:#83e4aa88}
+.tour-invite-btn.is-main{grid-column:1/-1;background:var(--brand-accent);color:var(--brand-ink);border-color:var(--brand-accent)}
+.site-dialog .tour-invite-link{margin:14px 0 0;text-align:center;font-size:12px;color:#8ea795}
+.site-dialog .tour-invite-done{margin:6px 0 0;min-height:22px;text-align:center;font-size:14px;color:#83e4aa}
+@media(max-width:760px){.site-dialog.tour-invite{padding:34px 22px 24px}}
+.tour-d small{white-space:nowrap}
+.tour-row{grid-template-columns:150px minmax(0,1fr) 110px 130px}
+@media(max-width:1100px){.tour-row{grid-template-columns:130px minmax(0,1fr) auto}}
+@media(max-width:600px){.tour-row{grid-template-columns:minmax(0,1fr) auto}.tour-search{min-width:0}}
+.tour-filters .tour-filter-btn{border:1px solid #cfe8d633;background:#1b2b23;color:#f1ebd8}
+.tour-panel .tchat-signin{padding:14px 12px 16px;display:block;width:100%}
+.tour-panel .tchat-signin[hidden]{display:none}
+.tour-filters .tour-filter-btn{padding:7px 14px;min-height:40px;border-radius:10px;font-size:14px}

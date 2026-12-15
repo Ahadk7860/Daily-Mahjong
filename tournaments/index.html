@@ -6,54 +6,55 @@
 <meta name="description" content="Cloud Mahjong tournaments. The Nightly 7: free Hong Kong Mahjong, every night at 7 PM Pacific, one hour, house prizes.">
 <title>Nightly 7: Free Online Mahjong Tournament Every Night — Cloud Mahjong</title>
 <link rel="canonical" href="https://cloudmahjong.com/tournaments/">
-<script>/* Event structured data for search: tonight's Nightly 7 (7 PM Pacific, one hour, free). Dates are worked out on load so they never go stale. */
-(function(d){try{var now=new Date(),f=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'}),p={};f.formatToParts(now).forEach(function(x){p[x.type]=x.value});
+<script>/* Event structured data for search: tonight's American Arena (6 PM Pacific) and Nightly 7 (7 PM Pacific), one hour each, free. Dates are worked out on load so they never go stale. */
+(function(d){try{var f=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'}),p={};f.formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});
 var off=(p.timeZoneName||'GMT-8').replace('GMT','')||'-8',sign=off[0]==='+'?'+':'-',h=Math.abs(parseInt(off,10)),tz=sign+(h<10?'0':'')+h+':00';
-var day=new Date(Date.UTC(+p.year,+p.month-1,+p.day+(+p.hour>=20?1:0))),ymd=day.toISOString().slice(0,10);
-var ev={"@context":"https://schema.org","@type":"Event","name":"Nightly 7: Hong Kong Mahjong tournament","description":"One hour of Hong Kong Mahjong online, every night at 7 PM Pacific. Free to enter, house prizes, 18+.","startDate":ymd+'T19:00:00'+tz,"endDate":ymd+'T20:00:00'+tz,"eventStatus":"https://schema.org/EventScheduled","eventAttendanceMode":"https://schema.org/OnlineEventAttendanceMode","location":{"@type":"VirtualLocation","url":"https://cloudmahjong.com/tournaments/"},"image":["https://cloudmahjong.com/assets/social/cloud-mahjong-preview.jpg"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","availability":"https://schema.org/InStock","url":"https://cloudmahjong.com/tournaments/","validFrom":ymd+'T00:00:00'+tz},"organizer":{"@type":"Organization","name":"Cloud Mahjong","url":"https://cloudmahjong.com/"}};
-var s=d.createElement('script');s.type='application/ld+json';s.text=JSON.stringify(ev);d.head.appendChild(s)}catch(e){}})(document)</script>
+var ymd=new Date(Date.UTC(+p.year,+p.month-1,+p.day+(+p.hour>=20?1:0))).toISOString().slice(0,10),org={"@type":"Organization","name":"Cloud Mahjong","url":"https://cloudmahjong.com/"};
+var ev=function(name,desc,start,end,url){return {"@type":"Event","name":name,"description":desc,"startDate":ymd+'T'+start+':00'+tz,"endDate":ymd+'T'+end+':00'+tz,"eventStatus":"https://schema.org/EventScheduled","eventAttendanceMode":"https://schema.org/OnlineEventAttendanceMode","location":{"@type":"VirtualLocation","url":url},"image":["https://cloudmahjong.com/assets/social/cloud-mahjong-preview.jpg"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","availability":"https://schema.org/InStock","url":url,"validFrom":ymd+'T00:00:00'+tz},"organizer":org,"performer":org}};
+var s=d.createElement('script');s.type='application/ld+json';s.text=JSON.stringify({"@context":"https://schema.org","@graph":[ev("American Arena: American Mahjong tournament","One hour of American Mahjong online, every night at 6 PM Pacific. Free to enter, 18+.","18:00","19:00","https://cloudmahjong.com/american/tournaments/"),ev("Nightly 7: Hong Kong Mahjong tournament","One hour of Hong Kong Mahjong online, every night at 7 PM Pacific. Free to enter, house prizes, 18+.","19:00","20:00","https://cloudmahjong.com/tournaments/")]});d.head.appendChild(s)}catch(e){}})(document)</script>
 <meta property="og:type" content="website"><meta property="og:site_name" content="Cloud Mahjong"><meta property="og:url" content="https://cloudmahjong.com/tournaments/">
 <meta property="og:title" content="Nightly 7: a free online mahjong tournament at 7 PM Pacific">
 <meta property="og:description" content="Hong Kong Mahjong, one hour, every night. Free to join. Bring your table.">
 <meta property="og:image" content="https://cloudmahjong.com/assets/social/cloud-mahjong-preview.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/build/s/marketing-7091f157be.css" data-src="/marketing.css"><link rel="stylesheet" href="/build/s/storefront-15be2c6281.css" data-src="/storefront.css"><link rel="stylesheet" href="/build/s/ui-1de9c0bb38.css" data-src="/ui.css"><link rel="stylesheet" href="/build/s/account-ui-45ae1d4060.css" data-src="/account-ui.css"><link rel="stylesheet" href="/build/s/page-kit-80663a8ec6.css" data-src="/page-kit.css"><link rel="stylesheet" href="/build/s/tournaments/tournaments-3b471dfd54.css" data-src="/tournaments/tournaments.css">
+<link rel="stylesheet" href="/build/s/marketing-7091f157be.css" data-src="/marketing.css"><link rel="stylesheet" href="/build/s/storefront-15be2c6281.css" data-src="/storefront.css"><link rel="stylesheet" href="/build/s/ui-1de9c0bb38.css" data-src="/ui.css"><link rel="stylesheet" href="/build/s/account-ui-0d1003ffc8.css" data-src="/account-ui.css"><link rel="stylesheet" href="/build/s/page-kit-80663a8ec6.css" data-src="/page-kit.css"><link rel="stylesheet" href="/build/s/tournaments/tournaments-62b17509d2.css" data-src="/tournaments/tournaments.css">
 <script src="/build/s/brand.config-d9863a2290.js" data-src="/brand.config.js" defer></script><script src="/build/s/marketing-7e84828d87.js" data-src="/marketing.js" defer></script>
 <!-- build:modules (written by `npm run build`, do not edit) -->
 <link rel="modulepreload" href="/build/chunks/chunk-4WQUT7YH.js">
 <link rel="modulepreload" href="/build/chunks/chunk-DLJSZ2NS.js">
-<link rel="modulepreload" href="/build/chunks/chunk-EK5TFRW5.js">
 <link rel="modulepreload" href="/build/chunks/chunk-FEMH6KSB.js">
 <link rel="modulepreload" href="/build/chunks/chunk-FQHQKSLW.js">
 <link rel="modulepreload" href="/build/chunks/chunk-GHOQPHRN.js">
+<link rel="modulepreload" href="/build/chunks/chunk-J5RYGZVL.js">
 <link rel="modulepreload" href="/build/chunks/chunk-J7GNHM6A.js">
 <link rel="modulepreload" href="/build/chunks/chunk-JIARMQYQ.js">
 <link rel="modulepreload" href="/build/chunks/chunk-JKBTQEGF.js">
 <link rel="modulepreload" href="/build/chunks/chunk-MJ67445W.js">
-<link rel="prefetch" href="/build/account/account-CSYLNZPV.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/chunks/chunk-7BE5TDGE.js" as="script" crossorigin>
+<link rel="modulepreload" href="/build/chunks/chunk-YJ6XJPVM.js">
+<link rel="prefetch" href="/build/account/account-6ETM63SK.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-BNZBBL3Y.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-BPZIWEDU.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/chunks/chunk-IVCXSNTJ.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/chunks/chunk-KSBUM3CE.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-QDCEJBIU.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-QTCBJ226.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-SP2VPCPU.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-UU34UMJN.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-UWJBCPIF.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/chunks/chunk-ZJGHO7ZI.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/coach/coach-4YS7NZJT.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/friends/friends-MBWXUCIC.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/coach/coach-HVE2X3AE.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/friends/friends-X2DVTHY4.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/inbox/inbox-LFJWZ65G.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/lobby/lobby-2NCQMCLA.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/profile/profile-HL7FBSD3.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/settings/settings-HTZHTUDQ.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/welcome/welcome-Y7E2CV5G.js" as="script" crossorigin>
-<script type="module" src="/build/account-ui-Y4LFQTLK.js"></script>
-<script type="module" src="/build/tournaments/tournaments-2F2NANYA.js"></script>
-<script type="module" src="/build/site-nav-ZQFUR5M6.js" blocking="render"></script>
+<link rel="prefetch" href="/build/profile/profile-7S2HR27Z.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/settings/settings-FW7T27U2.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/welcome/welcome-ISSGWEEM.js" as="script" crossorigin>
+<script type="module" src="/build/account-ui-QRH3DVQ3.js"></script>
+<script type="module" src="/build/tournaments/tournaments-AQELGDQ4.js"></script>
+<script type="module" src="/build/site-nav-U6A6OTMS.js" blocking="render"></script>
 <!-- /build:modules -->
-<link rel="stylesheet" href="/build/s/site-nav-b61b8e7012.css" data-src="/site-nav.css">
+<link rel="stylesheet" href="/build/s/site-nav-efcc5c0db5.css" data-src="/site-nav.css">
 </head>
-<body>
+<body class="xmas-bg">
 <header class="site-header guide-header">
 <a class="brand navbar-brand" href="/lobby/" aria-label="Cloud Mahjong: Play"><img class="navbar-icon" src="/assets/branding/c2/logo-160.d35c7ce938.png" data-asset="navbarIcon" alt="" width="160" height="160"></a>
 <nav class="main-nav" aria-label="Main navigation"><a href="/#play">Play</a><a href="/tournaments/" aria-current="page">Tournaments</a><a href="/learn/">Learn</a><a href="/#about">Our house</a></nav>
@@ -135,7 +136,7 @@ var s=d.createElement('script');s.type='application/ld+json';s.text=JSON.stringi
 </aside>
 </div>
 </main>
-<footer class="site-footer section-shell"><a class="brand" href="/lobby/"><img class="footer-logo" src="/assets/branding/c2/logo-160.d35c7ce938.png" alt="" width="44" height="44" loading="lazy" decoding="async"><span data-brand-name>Cloud Mahjong</span></a><p>A little Hong Kong. Every day.</p><a href="/tournaments/rules/">Tournament rules ↗</a></footer>
+<footer class="site-footer section-shell"><a class="brand" href="/lobby/"><img class="footer-logo" src="/assets/branding/c2/logo-160.d35c7ce938.png" alt="" width="44" height="44" loading="lazy" decoding="async"><span data-brand-name>Cloud Mahjong</span></a><p>A little Hong Kong. Every day.</p><a href="/tournaments/rules/">Tournament rules ↗</a><!-- legal:links (written by `npm run build`, do not edit) --><nav class="footer-legal" aria-label="Policies"><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/cookies/">Cookies</a><a href="/community/">Community</a><a href="/fair-play/">Fair play</a><a href="/subscription-terms/">Subscriptions</a><a href="/refunds/">Refunds</a><a href="/contact/">Contact</a></nav><!-- /legal:links --></footer>
 
 <dialog id="account-dialog" class="site-dialog" aria-labelledby="account-title"><button class="dialog-close" aria-label="Close">×</button><h2 id="account-title">Welcome back.</h2></dialog>
 <dialog id="birth-dialog" class="site-dialog" aria-labelledby="birth-title">

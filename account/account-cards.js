@@ -4,6 +4,7 @@
 
 import { el, field, setStatus } from './dom.js';
 import { checkEmail, checkPrizeDetails, differs, accountMessage } from './form-model.js';
+import { showsBadge, memberBadge } from '/lib/member-badge.js';
 
 const CONTACT = 'team@cloudmahjong.com';
 
@@ -223,12 +224,15 @@ export function membershipCard({ account }) {
   const body = el('div', {}, el('p', { class: 'acct-card-note' }, 'Loading…'));
   const day = (iso) => (iso ? new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(iso)) : '');
   const PLAN = { monthly: 'Monthly', yearly: 'Yearly' };
+  const title = el('h2', { id: 'card-membership' }, 'Membership');
   account.membership.get().then((m) => {
+    if (showsBadge(m)) title.append(' ', el('span', { class: 'member-chip' }, memberBadge(), m.status === 'trialing' ? 'Free week' : 'Active'));
     const lines = [];
     if (m.status === 'trialing') lines.push(`Free week${m.plan ? ` (${PLAN[m.plan]} plan)` : ''}. ${m.cancelAtPeriodEnd ? 'Ends' : 'Your first charge is on'} ${day(m.trialEnd ?? m.periodEnd)}.`);
     else if (m.isMember) lines.push(`${PLAN[m.plan] ?? 'Active'} membership. ${m.cancelAtPeriodEnd ? 'Ends' : 'Renews'} on ${day(m.periodEnd)}.`);
     else if (m.status === 'past_due') lines.push('Your last payment did not go through. Update your card to keep your membership.');
     else lines.push(m.trialAvailable ? 'AI coach and every tournament. Your first week is free.' : 'AI coach and every tournament.');
+    if (showsBadge(m)) lines.push(' Your gold check shows beside your name in chat, at tables and on the leaderboard.');
     const manage = el('button', { class: 'button button-outline', type: 'button' }, 'Manage billing');
     manage.addEventListener('click', async () => {
       manage.disabled = true; manage.textContent = 'Opening…';
@@ -239,5 +243,5 @@ export function membershipCard({ account }) {
     body.replaceChildren(el('p', { class: 'acct-card-note' }, ...lines),
       el('div', { class: 'acct-actions' }, m.isMember || m.status === 'past_due' ? null : join, m.hasBilling ? manage : null, status));
   }).catch(() => body.replaceChildren(el('p', { class: 'acct-card-note' }, 'Membership details did not load. Refresh to try again.')));
-  return el('section', { class: 'acct-card', 'aria-labelledby': 'card-membership' }, el('h2', { id: 'card-membership' }, 'Membership'), body);
+  return el('section', { class: 'acct-card', 'aria-labelledby': 'card-membership' }, title, body);
 }

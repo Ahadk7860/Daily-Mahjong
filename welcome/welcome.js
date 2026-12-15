@@ -197,8 +197,10 @@ function renderOffer() {
       el('button', { class: 'wel-go wel-pay', type: 'button', id: 'wel-pay', onclick: startCheckout }, trial ? 'Try for $0.00' : `Join for ${price(p.cents)}`),
       el('button', { class: 'wel-skip', type: 'button', onclick: async () => { await save({ doneAt: new Date().toISOString() }); location.assign(next); } }, 'No, thank you'),
       el('p', { class: 'wel-fine' }, trial
-        ? `Checkout is by Stripe. Nothing is charged today; ${price(p.cents)} is charged when your free week ends unless you cancel before then. `
-        : 'Checkout is by Stripe. ', el('a', { href: '/terms/' }, 'Terms')),
+        ? `Checkout is by Stripe. Nothing is charged today; ${price(p.cents)} is charged when your free week ends unless you cancel before then. It then renews every ${p.per} at that price until you cancel in Settings. `
+        : `Checkout is by Stripe. Renews every ${p.per} at ${price(p.cents)} until you cancel in Settings. `,
+      el('a', { href: '/subscription-terms/', target: '_blank', rel: 'noopener' }, 'Subscription Terms'), ' · ',
+      el('a', { href: '/refunds/', target: '_blank', rel: 'noopener' }, 'Refund Policy')),
       out);
   };
   async function startCheckout() {

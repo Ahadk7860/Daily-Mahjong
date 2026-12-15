@@ -6,6 +6,7 @@
 // Test switches: ?auto=1 (a bot plays your seat) ?speed=0 (no pauses) ?seed=7 ?hands=5 ?charleston=0
 // Online: ?room=CODE (&server=wss://host/ws), ?new makes a room at once, ?relay=local keeps a hosted room in this browser
 import { quickWait } from '/play/quick-wait.js';
+import { isMember, memberBadge } from '/lib/member-badge.js';
 import { phone, onPhoneChange, haptic, setTools, setTray, rackCols, myTurn, clock, clockStop } from '/play/phone.js';
 import { AmClientTable, AmLocalDriver, NetDriver, CARD, SECTIONS, showHand, variants, tilesAway, faceOf, amKindName, amBotAction, JOKER, JOKER_KIND, readDiscards, readCalls, readPass, readSwap, readVote, faceName } from '../rules/engine.js';
 
@@ -144,7 +145,8 @@ function plate(el, p) {
   el.replaceChildren();
   const add = (tag, text, cls) => { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; el.append(n); return n; };
   add('b', WIND[wind]).title = WIND_NAME[wind];
-  add('span', p === HUMAN ? 'You' : s.name || WIND_NAME[wind], 'name');
+  const nameEl = add('span', p === HUMAN ? 'You' : s.name || WIND_NAME[wind], 'name');
+  if (p !== HUMAN && s.kind === 'human' && s.name && memberSeats.get(s.name)) nameEl.append(memberBadge());
   add('span', String(game.scores[p]), 'score');
   if (wind === 0) add('em', 'East');
   // The phone table shows how many tiles a player holds as a number, not a row of backs.
@@ -495,7 +497,17 @@ function autoAnswer() {
 void amBotAction; void JOKER;
 
 // ---- Playing back what the table sends ----
-function setSeats(list) { seats = list; if (game) render(); }
+// Members among the real players at the table get a gold check beside their name (house seats never do).
+const memberSeats = new Map();
+function setSeats(list) {
+  seats = list;
+  if (game) render();
+  for (const s of list) {
+    if (s?.kind !== 'human' || !s.name || memberSeats.has(s.name)) continue;
+    memberSeats.set(s.name, false);
+    isMember(s.name).then(on => { memberSeats.set(s.name, on); if (on && game) render(); });
+  }
+}
 
 async function play(ev) {
   switch (ev.e) {

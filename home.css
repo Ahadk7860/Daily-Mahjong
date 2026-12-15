@@ -86,7 +86,6 @@ html[data-hero=empty] .scene-photo:before,html[data-hero=empty] .scene-photo:aft
 .game-pair span{font-size:13px;letter-spacing:.3px;color:#a9c3b0}
 .route-actions{margin-top:auto;display:flex;flex-wrap:wrap;gap:10px}
 .route-actions .route-action{margin-top:0}
-.route-tiles img[src*="/american/"]{width:16.5%}
 .status-am{margin-left:14px}
 .status-am:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#7d9a82;margin-right:9px;vertical-align:middle;position:relative;top:-1px}
 @media(max-width:760px){.status-am{margin-left:6px}.game-pair li{flex:1 1 150px;min-width:0;padding:10px 14px}}

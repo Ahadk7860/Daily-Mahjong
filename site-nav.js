@@ -13,6 +13,7 @@ import { isGuestName } from '/account/form-model.js';
 import { avatarImg } from '/account/avatar.js';
 import { languageSwitch } from '/i18n.js';
 import { ICON_ART, artIcon } from '/lib/icons.js';
+import { isSelfMember, memberBadge, rimAvatar } from '/lib/member-badge.js';
 
 const header = document.querySelector('.site-header');
 
@@ -151,7 +152,11 @@ if (header) {
       el('section', { class: 'site-menu-event', 'aria-label': 'Tonight’s tournament' },
         eventLabel, el('p', { class: 'site-menu-event-text' }, eventText, eventDetail), eventButton),
       el('nav', { 'aria-label': 'Menu' }, rows),
-      el('div', { class: 'site-menu-lang' }, languageSwitch({ full: true }))),
+      el('div', { class: 'site-menu-lang' }, languageSwitch({ full: true })),
+      el('p', { class: 'site-menu-legal' },
+        el('a', { href: '/terms/' }, 'Terms'), el('a', { href: '/privacy/' }, 'Privacy'),
+        el('a', { href: '/fair-play/' }, 'Fair play'), el('a', { href: '/contact/' }, 'Contact'),
+        el('a', { href: '/legal/' }, 'All policies'))),
     foot);
   const menu = el('dialog', { class: 'site-menu', id: 'site-menu', 'aria-label': 'Menu' }, closeButton, panel);
   document.body.append(menu);
@@ -231,10 +236,15 @@ if (header) {
     const openSheet = (kind) => () => { close({ instant: true }); account?.open(kind); };
     if (signedIn) {
       const named = profile && !isGuestName(profile.displayName);
-      foot.replaceChildren(el('a', { class: 'site-menu-account', href: named ? `/profile/?u=${encodeURIComponent(profile.displayName)}` : '/account/' },
-        avatarImg(profile?.avatar, { size: 44, user: profile?.id }),
-        el('span', {}, el('b', {}, named ? profile.displayName : 'Pick your username'), el('small', {}, named ? 'Your profile' : 'Account')),
-        el('span', { 'aria-hidden': 'true' }, '›')));
+      const member = isSelfMember(profile?.id);
+      const pic = avatarImg(profile?.avatar, { size: 44, user: profile?.id });
+      const link = el('a', { class: 'site-menu-account', href: named ? `/profile/?u=${encodeURIComponent(profile.displayName)}` : '/account/' },
+        pic,
+        el('span', {}, el('b', {}, named ? profile.displayName : 'Pick your username', member && named ? memberBadge() : null),
+          el('small', {}, member ? 'Your profile · Member' : named ? 'Your profile' : 'Account')),
+        el('span', { 'aria-hidden': 'true' }, '›'));
+      rimAvatar(pic, member);
+      foot.replaceChildren(link);
     } else {
       // Pages without the sign-in sheet (the guides) send the visitor to the Account page.
       if (!account) {
@@ -262,6 +272,8 @@ if (header) {
     rail?.render();
     countMail();
   });
+  // Your membership came in (or changed): the gold rim and the badge follow.
+  document.addEventListener('account:member', () => { renderFoot(); rail?.render(); });
   document.addEventListener('account:profile', (event) => {
     if (event.detail?.profile) { profile = event.detail.profile; renderFoot(); rail?.render(); }
   });
@@ -316,7 +328,8 @@ function buildRail() {
   // when something it shows has changed (sign-in reports the same player several times).
   let drawn = null;
   function render() {
-    const key = JSON.stringify([signedIn, profile?.displayName, profile?.avatar, unread, Boolean(globalThis.dailyMahjongAccount)]);
+    const member = signedIn && isSelfMember(profile?.id);
+    const key = JSON.stringify([signedIn, profile?.displayName, profile?.avatar, unread, Boolean(globalThis.dailyMahjongAccount), member]);
     if (key === drawn) return;
     drawn = key;
     const pages = [
@@ -332,10 +345,14 @@ function buildRail() {
       const count = unread ? el('b', { class: 'rail-count' }, unread > 99 ? '99+' : String(unread)) : null;
       const tool = (href, label, name, extra) => el('a', { class: 'rail-tool', href, title: label, 'aria-label': label,
         'aria-current': here.startsWith(href) ? 'page' : null }, icon(name), extra ?? null);
+      const pic = avatarImg(profile?.avatar, { size: 34, user: profile?.id });
+      const me = el('a', { class: member ? 'rail-me is-member' : 'rail-me', href: named ? `/profile/?u=${encodeURIComponent(profile.displayName)}` : '/account/',
+        title: member ? 'Your profile · Cloud Mahjong member' : 'Your profile' },
+        pic,
+        el('span', { class: 'rail-label' }, named ? profile.displayName : 'Pick your username', member && named ? memberBadge() : null));
+      rimAvatar(pic, member);
       foot.replaceChildren(
-        el('a', { class: 'rail-me', href: named ? `/profile/?u=${encodeURIComponent(profile.displayName)}` : '/account/', title: 'Your profile' },
-          avatarImg(profile?.avatar, { size: 34, user: profile?.id }),
-          el('span', { class: 'rail-label' }, named ? profile.displayName : 'Pick your username')),
+        me,
         el('div', { class: 'rail-tools' },
           tool('/friends/', 'Friends', 'friends'),
           tool('/inbox/', unread ? `Messages and alerts, ${unread} unread` : 'Messages and alerts', 'bell', count),
