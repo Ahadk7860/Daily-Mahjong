@@ -178,10 +178,12 @@ function actions() {
 }
 
 // "Member" under the name, with the gold check, for anyone with a Cloud Mahjong membership.
-function memberSlot(name) {
+// Members also get the gold frame on their picture.
+function memberSlot(name, pic) {
   const slot = el('p', { class: 'pf-member', hidden: true });
   isMember(name).then((on) => {
     if (!on) return;
+    pic.classList.add('is-member');
     slot.replaceChildren(el('span', { class: 'member-chip' }, memberBadge(), 'Member'));
     slot.hidden = false;
   });
@@ -195,11 +197,13 @@ function render() {
   const own = viewer === player.id;
   const figures = own ? stats : theirStats;
   const meds = figures ? medallions(player.showcase ?? cleanShowcase(), figures) : null;
+  // A plain frame; members' turns gold once the check comes back.
+  const pic = el('div', { class: 'pf-av' }, avatarImg(player.avatar, { size: 120, user: player.id }));
   const card = el('section', { class: 'profile-card pf-banner', 'aria-label': 'Player' },
-    el('div', { class: 'pf-av' }, avatarImg(player.avatar, { size: 120, user: player.id })),
+    pic,
     el('div', { class: 'profile-id' },
       el('div', { class: 'pf-name' }, el('h1', {}, player.displayName), ratingPills()),
-      player.house ? null : memberSlot(player.displayName),
+      player.house ? null : memberSlot(player.displayName, pic),
       el('p', {}, sinceText(player.createdAt)),
       own && stats ? el('ul', { class: 'profile-counts' },
         headerCounts(stats).map((c) => el('li', {}, el('b', {}, c.value), ' ', el('span', {}, c.label)))) : null,
