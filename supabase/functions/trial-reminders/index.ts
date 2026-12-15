@@ -6,7 +6,7 @@
 //
 // Secrets (Supabase > Edge Functions > Secrets):
 //   RESEND_API_KEY  required to send (cloudmahjong.com must be a verified domain in Resend)
-//   TRIAL_FROM      optional; default "Cloud Mahjong <hello@cloudmahjong.com>"
+//   TRIAL_FROM      optional; default "Cloud Mahjong <team@cloudmahjong.com>"
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 //
 // Body options (POST JSON): {"preview": true} returns who is due and the first email without
@@ -73,7 +73,7 @@ async function send(to: string, mail: { subject: string; html: string; text: str
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${env('RESEND_API_KEY')}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: env('TRIAL_FROM') || 'Cloud Mahjong <hello@cloudmahjong.com>', to: [to], ...mail }),
+    body: JSON.stringify({ from: env('TRIAL_FROM') || 'Cloud Mahjong <team@cloudmahjong.com>', to: [to], ...mail }),
   });
   const body = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`Resend ${r.status}: ${body?.message ?? 'unknown error'}`);
