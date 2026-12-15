@@ -49,3 +49,29 @@ test('suggested names are valid usernames and experience ids match the database'
   for (const n of suggestNames(rnd, 20)) validateDisplayName(n);
   assert.deepEqual(EXPERIENCE.map((e) => e.id), ['new', 'casual', 'experienced', 'expert']);
 });
+
+// ---- Coach screen sounds (welcome/coach-sound.js) ----
+test('every coach has its own sound cue, short and quiet', async () => {
+  const { CUES } = await import('../../welcome/coach-sound.js');
+  const { COACHES: list } = await import('../../welcome/welcome-model.js');
+  const seen = new Set();
+  for (const c of list) {
+    const cue = CUES[c.id];
+    assert.ok(cue && cue.length, `no cue for ${c.id}`);
+    for (const [, freq, start, level] of cue) {
+      assert.ok(freq > 50 && freq < 5000);
+      assert.ok(start >= 0 && start < 0.5, 'cue notes start within half a second');
+      assert.ok(level > 0 && level <= 1);
+    }
+    const key = JSON.stringify(cue);
+    assert.ok(!seen.has(key), `${c.id} sounds like another coach`);
+    seen.add(key);
+  }
+});
+
+test('coach sounds share the table mute switch and do nothing without a browser', async () => {
+  const mod = await import('../../welcome/coach-sound.js');
+  assert.equal(mod.MUTED_KEY, 'mahjong-muted');
+  assert.equal(mod.isMuted(), false);
+  assert.doesNotThrow(() => mod.play('pick', 'mei'));
+});

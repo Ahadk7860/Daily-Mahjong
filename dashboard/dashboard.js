@@ -18,7 +18,7 @@ const STAGES = [
 const SOURCES = [['all', 'All sources'], ['meta_ads', 'Meta ads'], ['google_ads', 'Google ads'], ['instagram', 'Instagram'],
   ['facebook', 'Facebook'], ['tiktok', 'TikTok'], ['youtube', 'YouTube'], ['x', 'X'], ['reddit', 'Reddit'],
   ['linkedin', 'LinkedIn'], ['whatsapp', 'WhatsApp'], ['discord', 'Discord'], ['email', 'Email'], ['qr', 'QR / print'],
-  ['google_search', 'Google search'], ['other_search', 'Other search engines'], ['direct', 'Direct'],
+  ['ai_assistant', 'AI assistants (ChatGPT, Gemini…)'], ['google_search', 'Google search'], ['other_search', 'Other search engines'], ['direct', 'Direct'],
   ['referral', 'Other websites'], ['other', 'Other tagged links']];
 const RANGES = [['today', 'Today'], ['7d', '7 days'], ['30d', '30 days'], ['custom', 'Custom']];
 const KIND = { solo: 'Solo vs bots (per sitting)', room: 'Rooms with friends', tournament: 'Tournament tables' };

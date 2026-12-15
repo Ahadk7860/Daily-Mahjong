@@ -122,3 +122,26 @@
   .med{padding:10px 4px}
   .med b{font-size:20px}
 }
+
+/* ---- Members' gold tile header (15 Dec) ----
+   Gold tiles in a sparse diagonal parade on the right of the header, fading out towards the name so
+   the text stays easy to read. Shown only for members who keep it on (Edit profile). */
+.pf-banner.pf-gold{border-color:#d9aa4566;
+  background:
+    linear-gradient(100deg,#132219 0%,#132219f0 34%,#13221999 52%,#13221900 72%),
+    url(/assets/profile/gold-tile-cloud.71947564.webp) 92% 8%/112px auto no-repeat,
+    url(/assets/profile/gold-tile-east.5f92456e.webp) 78% 120%/96px auto no-repeat,
+    url(/assets/profile/gold-tile-fa.87501ca0.webp) 103% 115%/84px auto no-repeat,
+    url(/assets/profile/gold-tile-dots.d932ea10.webp) 67% 14%/58px auto no-repeat,
+    url(/assets/profile/gold-tile-fa.87501ca0.webp) 58% 96%/50px auto no-repeat,
+    radial-gradient(ellipse at 85% 40%,#d9aa4526,transparent 60%),
+    linear-gradient(135deg,#1f3d2c,#122219 70%),#172a21}
+.pf-banner.pf-gold:before{background:radial-gradient(#f3d27a1f,transparent 65%)}
+@media(max-width:600px){
+  .pf-banner.pf-gold{background:
+    linear-gradient(180deg,#132219f2 0%,#132219cc 60%,#13221966 100%),
+    url(/assets/profile/gold-tile-cloud.71947564.webp) 104% -6%/84px auto no-repeat,
+    url(/assets/profile/gold-tile-east.5f92456e.webp) -6% 108%/72px auto no-repeat,
+    url(/assets/profile/gold-tile-dots.d932ea10.webp) 100% 104%/64px auto no-repeat,
+    linear-gradient(135deg,#1f3d2c,#122219 70%),#172a21}
+}

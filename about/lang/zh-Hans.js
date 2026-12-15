@@ -31,4 +31,6 @@ export default {
   "Find us": "找到我们",
   "Cloud Mahjong on Instagram": "Instagram 上的 Cloud Mahjong",
   "Contact and support": "联系与支持",
+  "Cloud Mahjong is a website where you play mahjong online. We are not a brand of mahjong tiles, and we don’t sell tile sets.": "Cloud Mahjong 是一个在线打麻将的网站。我们不是麻将牌品牌，也不卖麻将牌。",
+  "Answers to common questions": "常见问题解答"
 };
