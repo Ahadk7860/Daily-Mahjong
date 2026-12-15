@@ -114,7 +114,17 @@ async function render() {
 
 (async function boot() {
   const access = await requireCoach();
-  if (!access) return;
+  if (!access) {
+    // Not a member: the members page, with the coach this player picked.
+    const { lockedView } = await import('./locked.js');
+    document.querySelector('.pg-head')?.remove();
+    const o = overview(loadHands());   // hands already reviewed in this browser, for the "waiting for you" line
+    const show = () => root.replaceChildren(lockedView({ coach: coachById(me.coach), next: '/coach/' + location.hash, stats: { hands: o.hands, slips: o.slips } }));
+    show();
+    const mine = await coachMe();
+    if (mine.coach !== me.coach) { me = mine; show(); }
+    return;
+  }
   signedIn = access.signedIn;
   hands = loadHands();
   await render();

@@ -131,6 +131,12 @@ html.has-rail .site-rail{position:fixed;z-index:20;inset:0 auto 0 0;width:170px;
 .rail-icon svg{width:24px;height:24px}
 .rail-icon.is-art{width:28px;height:28px}
 .rail-icon.is-art img{width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 2px 3px #0007)}
+.rail-trial{display:flex;align-items:center;gap:12px;min-height:44px;margin-top:10px;padding:6px 10px;border-radius:10px;font-size:15px;font-weight:800;text-decoration:none;border:1px solid #e9b37866;background:linear-gradient(135deg,#3a2c10,#1d1708 60%)}
+.rail-trial[hidden]{display:none}
+.rail-trial img{width:32px;height:32px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 6px #f7e2a055)}
+.rail-trial .rail-label{background:linear-gradient(180deg,#fbeab0,#d9a441);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rail-trial:hover{border-color:#f7e2a0;box-shadow:0 0 18px #e9b37844}
+.rail-trial:focus-visible{outline:3px solid #f7e2a0;outline-offset:-3px}
 .rail-tonight{margin-top:10px;border:1px solid #cfe8d633;align-items:flex-start}
 .rail-tonight i{width:8px;height:8px;margin:7px 8px 0 8px;border-radius:50%;background:#7d9a82;flex:none}
 .rail-tonight.is-live i{background:#4BE653;box-shadow:0 0 10px #4BE653}
@@ -155,7 +161,8 @@ body:has(.site-header){padding-left:64px}
 body:has(.site-header):before{width:64px}
 html.has-rail .site-rail{width:64px;padding-inline:8px;align-items:center}
 .site-rail .rail-label,.rail-brand span,.rail-tonight span,.rail-lang{display:none}
-.rail-rows>li>a,.rail-me,.rail-tonight{justify-content:center;padding:8px}
+.rail-rows>li>a,.rail-me,.rail-tonight,.rail-trial{justify-content:center;padding:8px}
+.rail-trial{border:0;background:none}
 .rail-tonight{border:0;align-items:center}
 .rail-tonight i{margin:0}
 .rail-tools{flex-direction:column;padding:0}

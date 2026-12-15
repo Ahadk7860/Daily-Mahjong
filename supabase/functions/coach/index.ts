@@ -1,5 +1,5 @@
 // coach: the AI coach's voice. A signed-in player asks a question about their own game and gets an
-// answer written by Claude from facts the game engine has already worked out.
+// answer written by a language model (DeepSeek through OpenRouter, or Claude) from facts the game engine has already worked out.
 //
 //   POST /functions/v1/coach   (Authorization: Bearer <the player's token>)
 //        { question, history?: [{ q, a }], context: { focus, hands, overall }, coach?: 'mei', me?: { experience, goal } }
@@ -14,9 +14,11 @@
 // player's daily question limit, and the monthly spend cap. Each question and its cost is logged
 // in app.coach_usage; answers are not stored.
 //
-// Secrets (Supabase dashboard > Edge Functions > Secrets, or `supabase secrets set`):
-//   ANTHROPIC_API_KEY       required (the same key the dashboard's Ask uses)
-//   COACH_MODEL             optional, default claude-opus-5-5 (claude-sonnet-5-5 and claude-haiku-5-5 cost less)
+// Secrets (Supabase dashboard > Edge Functions > Secrets, or `supabase secrets set`). One key is required:
+//   OPENROUTER_API_KEY      the coach answers through OpenRouter (openrouter.ai), by default with DeepSeek V4 Pro
+//   ANTHROPIC_API_KEY       used when there is no OpenRouter key: the coach answers with Claude
+//   COACH_MODEL             optional. OpenRouter: a model id from openrouter.ai/models, default deepseek/deepseek-v4-pro.
+//                           Claude: default claude-opus-5-5 (claude-sonnet-5-5 and claude-haiku-5-5 cost less)
 //   COACH_MONTHLY_CAP_USD   optional, default 100
 //   COACH_DAILY_QUESTIONS   optional, default 40 per player
 // SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_DB_URL are provided by Supabase.
@@ -27,7 +29,8 @@ import postgres from 'npm:postgres@^3.4';
 declare const Deno: { env: { get(name: string): string | undefined }; serve(h: (r: Request) => Response | Promise<Response>): void };
 
 const env = (name: string) => Deno.env.get(name) ?? '';
-const MODEL = env('COACH_MODEL') || 'claude-opus-5-5';
+const OPENROUTER = !!env('OPENROUTER_API_KEY');
+const MODEL = env('COACH_MODEL') || (OPENROUTER ? 'deepseek/deepseek-v4-pro' : 'claude-opus-5-5');
 const MONTHLY_CAP = Number(env('COACH_MONTHLY_CAP_USD') || '100');
 const PER_DAY = Number(env('COACH_DAILY_QUESTIONS') || '40');
 const MAX_CONTEXT = 60_000;     // characters of fact sheets accepted from the page
@@ -38,6 +41,8 @@ const PRICES: Record<string, { input: number; output: number; cacheRead: number;
   'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
 };
 const PRICE = PRICES[MODEL] ?? PRICES['claude-opus-5-5'];
+// OpenRouter reports what each answer cost. If it does not, this estimate is used (US dollars per million tokens).
+const OPENROUTER_FALLBACK_PRICE = { input: 1.2, output: 3.5 };
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -106,10 +111,72 @@ async function playerOf(token: string): Promise<string | null> {
   return user?.id && !user.is_anonymous ? String(user.id) : null;
 }
 
+// `limit` says the provider turned the question away for a reason the player should hear about kindly:
+// 'credits' (the key's spending limit or balance is used up, or the key stopped working) or 'busy' (too many requests just now).
+interface Answer { answer: string; spent: number; inTok: number; outTok: number; error: string | null; limit?: 'credits' | 'busy' }
+const RESTING = 'Your coach is taking a short break and cannot chat right now. Your reviews, replays and saved hands all still work. Please try the chat again later.';
+const BUSY = 'Your coach is helping a lot of players right now. Give it a minute and ask again.';
+type Turn = { role: 'user' | 'assistant'; content: string };
+type Me = { experience?: string; goal?: string };
+
+async function askClaude(coach: string, me: Me, turns: Turn[]): Promise<Answer> {
+  const client = new Anthropic({ apiKey: env('ANTHROPIC_API_KEY') });
+  try {
+    const res = await client.beta.messages.create({
+      model: MODEL,
+      max_tokens: 8000,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      output_config: { effort: 'low' },
+      system: system(coach, me),
+      messages: turns,
+    });
+    const answer = res.stop_reason === 'refusal' ? 'I can only talk about mahjong and your game. Ask me about one of your hands.'
+      : res.content.filter((b): b is Anthropic.Beta.Messages.BetaTextBlock => b.type === 'text').map((b) => b.text).join('\n').trim();
+    return { answer, spent: cost(res.usage), outTok: res.usage.output_tokens ?? 0,
+      inTok: (res.usage.input_tokens ?? 0) + (res.usage.cache_read_input_tokens ?? 0) + (res.usage.cache_creation_input_tokens ?? 0),
+      error: answer ? null : `empty answer (${res.stop_reason})` };
+  } catch (e) {
+    const status = e instanceof Anthropic.APIError ? Number(e.status) : 0;
+    return { answer: '', spent: 0, inTok: 0, outTok: 0,
+      limit: e instanceof Anthropic.RateLimitError ? 'busy' : status === 401 || status === 402 || status === 403 ? 'credits' : undefined,
+      error: e instanceof Anthropic.RateLimitError ? 'Claude API rate limit'
+        : e instanceof Anthropic.APIError ? `Claude API error ${e.status}` : String((e as Error).message ?? e) };
+  }
+}
+
+// OpenRouter speaks the chat-completions format. The same rules and persona go in as the system message.
+async function askOpenRouter(coach: string, me: Me, turns: Turn[]): Promise<Answer> {
+  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${env('OPENROUTER_API_KEY')}`, 'content-type': 'application/json', 'X-Title': 'Mahjong coach' },
+    body: JSON.stringify({
+      model: MODEL,
+      max_tokens: 4000,
+      temperature: 0.5,
+      usage: { include: true },
+      messages: [{ role: 'system', content: system(coach, me).map((b) => b.text).join('\n\n') }, ...turns],
+    }),
+    signal: AbortSignal.timeout(90_000),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data || data.error) {
+    // OpenRouter: 402 = out of credits or over the key's limit, 401/403 = the key is not accepted, 429 = too many requests.
+    const code = Number(data?.error?.code ?? res.status);
+    const limit = code === 402 || code === 401 || code === 403 ? 'credits' as const : code === 429 ? 'busy' as const : undefined;
+    return { answer: '', spent: 0, inTok: 0, outTok: 0, limit, error: `OpenRouter error ${code}: ${String(data?.error?.message ?? '').slice(0, 200)}` };
+  }
+  const answer = String(data.choices?.[0]?.message?.content ?? '').trim();
+  const inTok = Number(data.usage?.prompt_tokens ?? 0), outTok = Number(data.usage?.completion_tokens ?? 0);
+  const spent = typeof data.usage?.cost === 'number' ? data.usage.cost
+    : (inTok * OPENROUTER_FALLBACK_PRICE.input + outTok * OPENROUTER_FALLBACK_PRICE.output) / 1e6;
+  return { answer, spent, inTok, outTok, error: answer ? null : `empty answer (${data.choices?.[0]?.finish_reason ?? 'unknown'})` };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
-  if (!env('ANTHROPIC_API_KEY')) return json({ error: 'not_configured' }, 503);
+  if (!OPENROUTER && !env('ANTHROPIC_API_KEY')) return json({ error: 'not_configured' }, 503);
 
   let body: { question?: string; history?: { q: string; a: string }[]; context?: unknown; coach?: string; me?: { experience?: string; goal?: string } };
   try { body = await req.json(); } catch { return json({ error: 'bad_request' }, 400); }
@@ -129,39 +196,27 @@ Deno.serve(async (req) => {
   if (gate.today >= PER_DAY) return json({ error: 'rate', message: `That is ${PER_DAY} questions today. Your coach will be back tomorrow.` }, 429);
   if (gate.month >= MONTHLY_CAP) return json({ error: 'cap', message: 'Your coach is resting for the rest of this month. The reviews still work.' }, 429);
 
-  const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [];
+  const turns: { role: 'user' | 'assistant'; content: string }[] = [];
   for (const turn of (Array.isArray(body.history) ? body.history : []).slice(-6)) {
-    messages.push({ role: 'user', content: String(turn?.q ?? '').slice(0, 600) || '(no question)' });
-    messages.push({ role: 'assistant', content: String(turn?.a ?? '').slice(0, 3000) || '(no answer)' });
+    turns.push({ role: 'user', content: String(turn?.q ?? '').slice(0, 600) || '(no question)' });
+    turns.push({ role: 'assistant', content: String(turn?.a ?? '').slice(0, 3000) || '(no answer)' });
   }
-  messages.push({ role: 'user', content: `FACTS (from the game engine):\n${facts}\n\nMy question: ${question}` });
+  turns.push({ role: 'user', content: `FACTS (from the game engine):\n${facts}\n\nMy question: ${question}` });
 
-  const client = new Anthropic({ apiKey: env('ANTHROPIC_API_KEY') });
-  let spent = 0, inTok = 0, outTok = 0, answer = '', error: string | null = null;
+  let out: Answer;
   try {
-    const res = await client.beta.messages.create({
-      model: MODEL,
-      max_tokens: 8000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      output_config: { effort: 'low' },
-      system: system(String(body.coach ?? 'mei'), body.me ?? {}),
-      messages,
-    });
-    spent = cost(res.usage);
-    inTok = (res.usage.input_tokens ?? 0) + (res.usage.cache_read_input_tokens ?? 0) + (res.usage.cache_creation_input_tokens ?? 0);
-    outTok = res.usage.output_tokens ?? 0;
-    answer = res.stop_reason === 'refusal' ? 'I can only talk about mahjong and your game. Ask me about one of your hands.'
-      : res.content.filter((b): b is Anthropic.Beta.Messages.BetaTextBlock => b.type === 'text').map((b) => b.text).join('\n').trim();
-    if (!answer) error = `empty answer (${res.stop_reason})`;
+    out = OPENROUTER ? await askOpenRouter(String(body.coach ?? 'mei'), body.me ?? {}, turns) : await askClaude(String(body.coach ?? 'mei'), body.me ?? {}, turns);
   } catch (e) {
-    error = e instanceof Anthropic.RateLimitError ? 'Claude API rate limit'
-      : e instanceof Anthropic.APIError ? `Claude API error ${e.status}` : String((e as Error).message ?? e);
+    out = { answer: '', spent: 0, inTok: 0, outTok: 0, error: String((e as Error).message ?? e) };
   }
+  const { answer, spent, inTok, outTok, error } = out;
 
   await sql`
     insert into app.coach_usage (user_id, question, model, input_tokens, output_tokens, cost_usd, error)
     values (${uid}::uuid, ${question.slice(0, 500)}, ${MODEL}, ${inTok}, ${outTok}, ${Math.round(spent * 10000) / 10000}, ${error})`;
+  // The page shows `message` for 'cap' and 'rate', so a spent key reads as the coach resting, not as an error.
+  if (out.limit === 'credits') return json({ error: 'cap', message: RESTING }, 503);
+  if (out.limit === 'busy') return json({ error: 'rate', message: BUSY }, 429);
   if (error) return json({ error: 'failed' }, 502);
   return json({ answer });
 });
