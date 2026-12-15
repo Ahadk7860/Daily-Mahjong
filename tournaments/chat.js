@@ -2,6 +2,12 @@
 // sheet on phones). Anyone can read today's room; signed-in players can post. The room is the
 // Los Angeles date, so it starts fresh at midnight Pacific. New lines arrive over Supabase Realtime
 // when sign-in has loaded, and by polling otherwise. Names only, never pictures, each with the time sent.
+//
+// 15 Dec fix: a page the browser brings back (the Back button, a tab it had put to sleep, the
+// laptop waking) used to show the chat as it was when the page was left, with Realtime cut off, and
+// waited for the next poll (up to 30 s) to catch up, so a message you had just sent looked gone.
+// Now the chat asks for what it missed the moment the page is shown again, and never reads an old
+// copy of the list from the browser's cache.
 import { resolveConfig } from '/lib/account/config.js';
 import { markMembers } from '/lib/member-badge.js';
 
@@ -40,7 +46,7 @@ const el = (tag, props = {}, ...kids) => {
   return n;
 };
 
-export function mountTournamentChat({ getAccount, mount }) {
+export function mountTournamentChat({ getAccount, mount, win = globalThis, fetchImpl = (...a) => globalThis.fetch(...a) }) {
   const cfg = resolveConfig();
   if (!cfg?.supabaseUrl || !mount) return null;
   const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
@@ -88,8 +94,8 @@ export function mountTournamentChat({ getAccount, mount }) {
 
   async function fetchRows() {
     const q = lastId ? `&id=gt.${lastId}&order=id.asc&limit=100` : '&order=id.desc&limit=80';
-    const res = await fetch(`${cfg.supabaseUrl}/rest/v1/tournament_chat?select=id,name,body,created_at&room=eq.${room}${q}`,
-      { headers: { apikey: cfg.supabaseAnonKey, accept: 'application/json' } });
+    const res = await fetchImpl(`${cfg.supabaseUrl}/rest/v1/tournament_chat?select=id,name,body,created_at&room=eq.${room}${q}`,
+      { headers: { apikey: cfg.supabaseAnonKey, accept: 'application/json' }, cache: 'no-store' });
     if (!res.ok) throw new Error(`chat ${res.status}`);
     return res.json();
   }
@@ -100,8 +106,10 @@ export function mountTournamentChat({ getAccount, mount }) {
     try { add(await fetchRows()); } catch (error) { console.warn('[chat]', error); }
   }
 
+  let stopped = false;
   function schedule() {
     clearTimeout(timer);
+    if (stopped) return;
     timer = setTimeout(async () => { await load(); schedule(); }, channel && open ? POLL_CLOSED_MS : open ? POLL_OPEN_MS : POLL_CLOSED_MS);
   }
 
@@ -110,11 +118,31 @@ export function mountTournamentChat({ getAccount, mount }) {
     const sb = getAccount()?.supabase ?? globalThis.dailyMahjongAccount?.last?.()?.supabase;
     if (!sb?.channel) return;
     if (channel) sb.removeChannel(channel);
-    channel = sb.channel(`tchat:${room}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tournament_chat', filter: `room=eq.${room}` },
+    const mine = sb.channel(`tchat:${room}`);
+    channel = mine;
+    mine.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tournament_chat', filter: `room=eq.${room}` },
         (p) => { const r = p.new; if (r) add([{ id: r.id, name: r.name, body: r.body, created_at: r.created_at }]); })
-      .subscribe();
+      .subscribe((state) => {
+        // A dropped connection falls back to the quick poll until the page is shown again.
+        // Only this channel: an old one closing after it was replaced must not drop the new one.
+        if (channel === mine && (state === 'CHANNEL_ERROR' || state === 'TIMED_OUT' || state === 'CLOSED')) { channel = null; sb.removeChannel?.(mine); }
+      });
   }
+
+  // Back on screen (Back/Forward cache, a woken tab, the network returning): catch up at once and
+  // reopen Realtime, which the browser closes while the page is away.
+  let catchingUp = false;
+  async function catchUp() {
+    if (catchingUp) return;
+    catchingUp = true;
+    try {
+      if (getAccount()) listen();
+      await load();
+    } finally { catchingUp = false; schedule(); }
+  }
+  win.addEventListener?.('pageshow', (e) => { if (e?.persisted) catchUp(); });
+  win.addEventListener?.('online', () => catchUp());
+  win.document?.addEventListener?.('visibilitychange', () => { if (!win.document.hidden) catchUp(); });
 
   function refreshSignedIn() {
     const signedIn = !!getAccount();
@@ -152,5 +180,5 @@ export function mountTournamentChat({ getAccount, mount }) {
   refreshSignedIn();
   load().then(scrollDown);
   schedule();
-  return { refresh: refreshSignedIn };
+  return { refresh: refreshSignedIn, stop: () => { stopped = true; clearTimeout(timer); } };
 }
