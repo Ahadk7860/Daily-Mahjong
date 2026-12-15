@@ -105,3 +105,27 @@ One-time setup (per Stripe mode; the sandbox first, then live):
 
 Going live: repeat 2 to 4 with the live secret key in Stripe's live mode (copy the product and
 prices to live and give them the same lookup keys).
+
+## new-user-digest
+
+Emails Ahad and Skyler one list of the players who made an account in the last 4 hours (username,
+email, time, sign-in method, "how did you hear" answer, channel/UTM/referrer, invited by). Nothing
+is sent when nobody joined. House players and guest sessions are never listed.
+
+Migration `20261215600000_new_user_digest.sql` turns on pg_net, keeps the high-water mark in
+`app.new_user_digest_state` (and each sent digest in `app.new_user_digest_log`), stores a random
+key in Vault, and schedules the cron job `new-user-digest` at `0 */4 * * *` UTC. The mark only moves
+after an email is sent, so if Resend fails the same players come in the next digest.
+
+One-time setup:
+
+1. In Resend, add and verify the domain `cloudmahjong.com` (Resend can add the DNS records in
+   Cloudflare for you), then create an API key with "Sending access".
+2. Supabase > Edge Functions > Secrets: add `RESEND_API_KEY`. Optional: `DIGEST_TO` (comma-separated
+   addresses) and `DIGEST_FROM` (default `Cloud Mahjong <alerts@cloudmahjong.com>`).
+3. Deploy with Verify JWT off (the function checks the Vault key itself):
+   `supabase functions deploy new-user-digest --no-verify-jwt`
+
+Check it from the SQL editor: `select * from app.new_user_digest_log order by id desc;` and
+`select * from net._http_response order by id desc limit 5;`. To send a test copy without moving the
+mark, call it with body `{"test": true}` and the Vault key in `x-digest-key`.
