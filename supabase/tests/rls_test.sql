@@ -319,7 +319,7 @@ do $$
 declare n int; am int; made int; t0 public.tournaments;
 begin
   -- Seven of each, or six when tonight's start has already passed (this test runs at any hour).
-  -- The same call also schedules the American Arena, an hour earlier.
+  -- The same call also schedules the American Arena, at the same time.
   made := public.ensure_nightly_tournaments(7);
   assert public.ensure_nightly_tournaments(7) = 0, 'and only once';
   select count(*) into n from public.tournaments where name = 'Nightly 7'
@@ -327,9 +327,9 @@ begin
     and format->>'kind' = 'arena' and format->>'variant' is null and entry_cents = 0;
   assert n in (6, 7), 'a week of nightly events, each at 7 PM Pacific, free, as an arena';
   select count(*) into am from public.tournaments where name = 'American Arena' and kind = 'house' and house_fill
-    and to_char(start_at at time zone 'America/Los_Angeles', 'HH24:MI') = '18:00' and status = 'registration'
+    and to_char(start_at at time zone 'America/Los_Angeles', 'HH24:MI') = '19:00' and status = 'registration'
     and format->>'kind' = 'arena' and format->>'variant' = 'american' and entry_cents = 0;
-  assert am in (6, 7), 'a week of American Arena events at 6 PM Pacific, free, with house players';
+  assert am in (6, 7), 'a week of American Arena events at 7 PM Pacific, free, with house players';
   assert made = n + am, 'the call reports both';
   assert (select count(*) from public.tournaments where kind = 'nightly') = n, 'only the Nightly 7 is kind nightly';
   assert app.format_int('{"join_minutes": 25}', 'join_minutes', 40) = 25, 'format_int reads a number';

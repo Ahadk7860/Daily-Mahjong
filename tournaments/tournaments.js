@@ -29,7 +29,7 @@ const DEFAULT_ARENA = { minutes: 60, join_minutes: 40 };
 const GAMES = {
   'hong-kong': { id: 'hong-kong', label: 'Hong Kong', event: 'Nightly 7', hour: 19, clock: '7 PM', salt: 'nightly7', play: '/play/', rules: '/tournaments/rules/',
     own: (row) => !row?.format?.variant, nightly: (name) => /nightly/i.test(name), art: ['/tiles/dragons-red.webp', '/tiles/winds-east.webp'] },
-  american: { id: 'american', label: 'American', event: 'American Arena', hour: 18, clock: '6 PM', salt: 'american-arena', play: '/american/play/', rules: '/american/rules/#tournaments',
+  american: { id: 'american', label: 'American', event: 'American Arena', hour: 19, clock: '7 PM', salt: 'american-arena', play: '/american/play/', rules: '/american/rules/#tournaments',
     own: (row) => row?.format?.variant === 'american', nightly: (name) => /american arena/i.test(name), art: ['/american/tiles/joker.webp', '/american/tiles/flower-1.webp'] },
 };
 const storedGame = () => { try { return localStorage.getItem(GAME_KEY); } catch { return null; } };
