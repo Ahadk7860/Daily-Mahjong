@@ -43,15 +43,25 @@ export function coachTeaser({ entry }, onOpen) {
 
 /**
  * Opens replay mode over the table: the board at each of the player's mistakes with the coach's
- * feedback and the chat beside it. Members only once the switch is on: others go to the offer
+ * feedback and the chat beside it. Members only once the switch is on: others see the members page
  * (`beforeLeave` runs first, so the table can save the game).
  */
 export async function openCoach({ entry, review }, { beforeLeave } = {}) {
   styles();
   try { beforeLeave?.(); } catch { /* the review matters more */ }
-  if (!await requireCoach('/coach/')) return;
   const me = await coachMe();
   const coach = coachById(me.coach);
+  if (!await requireCoach()) {
+    // Not a member: the members page, over the table, with this hand's hook on top.
+    const { lockedView } = await import('./locked.js');
+    const lock = el('dialog', { class: 'cr cr-dialog cl-dialog', 'aria-label': 'The AI coach is part of the Cloud Mahjong membership' });
+    lock.append(el('button', { class: 'cr-close', type: 'button', 'aria-label': 'Close', onclick: () => lock.close() }, '×'),
+      lockedView({ coach, next: `/coach/#hand=${entry.id}`, hook: hookText(entry.sum).title }));
+    lock.addEventListener('close', () => lock.remove());
+    document.body.append(lock);
+    lock.showModal();
+    return;
+  }
   const dlg = el('dialog', { class: 'cr cr-dialog rp-dialog', 'aria-label': `${coach.name}'s review of your hand` });
   const [{ createChat, moveQuestion }, { createReplay, reviewHead }, { saveButton }] = await Promise.all([import('./chat.js'), coachGame(entry.log), import('./save.js')]);
   let replay = null;

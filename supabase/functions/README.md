@@ -60,7 +60,7 @@ Migration `20261215020000_coach.sql` adds `public.coach_hands` (practice hands, 
 One-time setup, after the migration is applied:
 
 ```sh
-supabase secrets set ANTHROPIC_API_KEY=...     # the same key dashboard-ask uses; set once for both
+supabase secrets set OPENROUTER_API_KEY=...    # the coach answers with DeepSeek V4 Pro through OpenRouter
 supabase functions deploy coach --no-verify-jwt
 ```
 
@@ -69,8 +69,10 @@ editor as a function named `coach`, with "Verify JWT" off.)
 
 Limits: sign-in required; membership required only while `app.config.membership_required` is on;
 40 questions a day per player (`COACH_DAILY_QUESTIONS`); a monthly spend cap of $100
-(`COACH_MONTHLY_CAP_USD`). The model is `claude-opus-5-5` unless `COACH_MODEL` names another
-(`claude-sonnet-5-5` is about half the cost, `claude-haiku-5-5` about a fortieth).
+(`COACH_MONTHLY_CAP_USD`). With `OPENROUTER_API_KEY` set the model is `deepseek/deepseek-v4-pro`
+unless `COACH_MODEL` names another id from openrouter.ai/models; the cost of each answer is read
+from OpenRouter's reply. Without an OpenRouter key the function uses `ANTHROPIC_API_KEY` and Claude
+(`claude-opus-5-5`, or `COACH_MODEL`).
 
 ## billing
 

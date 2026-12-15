@@ -77,12 +77,17 @@ export async function coachAccess({ fetchImpl = (...a) => fetch(...a), local = i
   }
 }
 
-/** Sends a visitor who must join to the offer. Resolves the access answer when the page may stay, else null. */
-export async function requireCoach(path = location.pathname + location.search) {
+/** For previewing the members page: `/coach/?locked` shows it to anyone. */
+const forcedLock = (loc = globalThis.location) => new URLSearchParams(loc?.search ?? '').has('locked');
+
+/**
+ * Resolves the access answer when the visitor may use the coach, else null: the caller then shows
+ * the members page (coach/locked.js) in place of the coach.
+ */
+export async function requireCoach() {
+  if (forcedLock()) return null;
   const access = await coachAccess();
-  if (access.ok) return access;
-  location.assign(offerUrl(path));
-  return null;
+  return access.ok ? access : null;
 }
 
 // ---- The player's own coach, level and goal (chosen in the welcome) ----
