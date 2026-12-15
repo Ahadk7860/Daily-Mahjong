@@ -87,3 +87,9 @@
   .wel-coach-say img{width:72px;height:72px}.wel-bubble{font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){.wel-step,.wel-art img{animation:none}}
+
+/* Sound on/off (coach screen). Fixed size in the header's right slot, so showing it moves nothing. */
+.wel-sound{grid-column:3;justify-self:end;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:0;background:transparent;color:#acbda9;cursor:pointer;padding:0}
+.wel-sound:hover{background:#ffffff12;color:#f1ebd8}
+.wel-sound[aria-pressed=false]{color:#6f8370}
+.wel-top-end{display:flex;justify-content:flex-end}
