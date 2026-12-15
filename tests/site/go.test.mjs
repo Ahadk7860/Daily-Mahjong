@@ -50,6 +50,9 @@ test('wording rules: no phone play, no "bot", no money or prize words, no "18+"'
   for (const banned of [/\bbots?\b/i, /\bcash\b/i, /\bmoney\b/i, /\bprizes?\b/i, /\$\d/, /\b18\s*\+/, /\b18 or older\b/i, /\bgambl/i, /\bbet(s|ting)?\b/i, /\bwager/i, /\bwin(nings)? (real|big)\b/i]) {
     assert.doesNotMatch(visible, banned);
   }
+  // Nothing may suggest that an empty seat is filled by someone the player did not invite.
+  assert.doesNotMatch(visible, /\bfill(s|ed|ing)?\b[^.]*\bseats?\b/i);
+  assert.doesNotMatch(visible, /short a player/i);
   // The phone is only ever where you make the account; play is "on your computer".
   assert.doesNotMatch(visible, /play(ing)? on (your|a|any) (phone|mobile|tablet)/i);
   assert.doesNotMatch(visible, /\b(mobile|iphone|android|app store)\b/i);

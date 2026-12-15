@@ -53,5 +53,5 @@ https://cloudmahjong.com/go/?ad=a3&utm_source=meta&utm_medium=paid&utm_campaign=
 
 `g=hk` or `g=am` gives the plain headline for one game; with neither, both games are named. A new
 ad needs one line in `ADS` in `go/index.html` and, for a photo ad, a 720 px wide picture in
-`assets/go/`. The emailed sign-in link returns to `/welcome/` carrying the same `utm_` tags, so the
+`assets/go/` (give a changed photo a new file name, since pictures are kept by browsers for a day). The emailed sign-in link returns to `/welcome/` carrying the same `utm_` tags, so the
 computer that opens it is credited to the ad too. Check the page with `node tests/e2e/go.mjs`.
