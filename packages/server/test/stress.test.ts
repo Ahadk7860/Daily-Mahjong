@@ -167,6 +167,30 @@ test('a 256-player tournament seats everyone and finishes its first round', asyn
   await server.drain();
 });
 
+test('a 600-player tournament, past the old 256 limit, seats everyone and finishes', async () => {
+  const { server, backend, url } = await boot({ tournamentPollMs: 0, tournamentStartMs: 5000 });
+  const errors = errorsOf(server);
+  const us = crowd(600, 'big');
+  const entrants: Entrant[] = us.map((u, i) => ({ userId: u.id, entryId: `entry-${u.id}`, name: u.name, registeredAt: 1000 + i }));
+  const spec: TournamentSpec = { id: 'bbbb3333-0000-4000-8000-000000000001', name: 'Six hundred', minPlayers: 4, maxPlayers: 2000,
+    format: { rounds: 1, handsPerRound: 1, finalHands: 1, roundCapMs: 0, breakMs: 50, minFaan: 0 } };
+  backend.tournaments.set(spec.id, { spec, startAt: Date.now(), status: 'check_in', entrants, results: [] });
+  const code = tournamentCode(spec.id);
+  const tour = await server.startTournament(spec, entrants);
+  tour.broadcastEveryMs = 500;
+  assert.equal(server.rooms.size, 150);
+  const players = us.map(u => new Player(url, code, u).connect());
+  await until('everyone to be seated', () => players.every(p => p.seq >= 0), 30000);
+  await until('the event to finish', () => tour.state === 'done', 180000);
+  await until('everyone to hear the result', () => players.every(p => p.tour?.state === 'done'), 20000);
+  await server.flushOutbox();
+  replays(backend);
+  assert.equal(backend.tournaments.get(spec.id)!.results.length, 600);
+  for (const p of players) assert.deepEqual(p.errors, []);
+  assert.deepEqual(errors, []);
+  await server.drain();
+});
+
 test('a backlog of finished hands is written game by game, each game in the order it was played', async () => {
   const { server, backend, store } = await boot({ outboxRetryMs: 3600000 });
   const order: string[] = [];

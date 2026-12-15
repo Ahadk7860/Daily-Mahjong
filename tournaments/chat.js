@@ -1,7 +1,7 @@
 // "Tonight's tournament chat": the panel at the bottom right of /tournaments/ (a button that opens a
 // sheet on phones). Anyone can read today's room; signed-in players can post. The room is the
 // Los Angeles date, so it starts fresh at midnight Pacific. New lines arrive over Supabase Realtime
-// when sign-in has loaded, and by polling otherwise. Names only, never pictures, each with the time sent.
+// (Broadcast, sent by the database) when sign-in has loaded, and by polling otherwise. Names only, never pictures, each with the time sent.
 //
 // 15 Dec fix: a page the browser brings back (the Back button, a tab it had put to sleep, the
 // laptop waking) used to show the chat as it was when the page was left, with Realtime cut off, and
@@ -118,10 +118,17 @@ export function mountTournamentChat({ getAccount, mount, win = globalThis, fetch
     const sb = getAccount()?.supabase ?? globalThis.dailyMahjongAccount?.last?.()?.supabase;
     if (!sb?.channel) return;
     if (channel) sb.removeChannel(channel);
-    const mine = sb.channel(`tchat:${room}`);
+    // A private Broadcast channel: the database sends each new line once (a trigger on the table),
+    // browsers may only listen. It replaced postgres_changes, which the database had to check
+    // line by line against every listener.
+    const mine = sb.channel(`tchat:${room}`, { config: { private: true } });
     channel = mine;
-    mine.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tournament_chat', filter: `room=eq.${room}` },
-        (p) => { const r = p.new; if (r) add([{ id: r.id, name: r.name, body: r.body, created_at: r.created_at }]); })
+    mine.on('broadcast', { event: 'msg' }, (m) => {
+        const r = m?.payload;
+        if (r && Number.isSafeInteger(r.id) && typeof r.name === 'string' && typeof r.body === 'string' && typeof r.created_at === 'string') {
+          add([{ id: r.id, name: r.name, body: r.body, created_at: r.created_at }]);
+        }
+      })
       .subscribe((state) => {
         // A dropped connection falls back to the quick poll until the page is shown again.
         // Only this channel: an old one closing after it was replaced must not drop the new one.

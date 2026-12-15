@@ -6,11 +6,14 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 db="${TEST_DB:-mahjong8_test}"
 psql_cmd=(psql -v ON_ERROR_STOP=1 -q -X)
+# The same search path the migrations get on Supabase, where extensions live in their own schema.
+export PGOPTIONS="${PGOPTIONS:-} -c search_path=\"\$user\",public,extensions"
 "${psql_cmd[@]}" -d postgres -c "drop database if exists $db" -c "create database $db"
 "${psql_cmd[@]}" -d "$db" -f "$here/supabase_stub.sql"
 for f in "$here"/../migrations/*.sql; do
   echo "migrate $(basename "$f")"
-  "${psql_cmd[@]}" -d "$db" -f "$f"
+  # pg_net is not in a plain Postgres: the stub stands in for it, so the line that installs it is left out.
+  sed '/^create extension if not exists pg_net;/d' "$f" | "${psql_cmd[@]}" -d "$db" -f -
 done
 "${psql_cmd[@]}" -d "$db" -f "$here/../seed.sql"
 "${psql_cmd[@]}" -d "$db" -f "$here/rls_test.sql"
@@ -28,3 +31,4 @@ done
 "${psql_cmd[@]}" -d "$db" -f "$here/memberships_test.sql"
 "${psql_cmd[@]}" -d "$db" -f "$here/coach_test.sql"
 "${psql_cmd[@]}" -d "$db" -f "$here/faan_stats_test.sql"
+"${psql_cmd[@]}" -d "$db" -f "$here/audit_hardening_test.sql"

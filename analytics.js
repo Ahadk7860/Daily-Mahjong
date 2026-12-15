@@ -16,7 +16,7 @@
 // Every click on a link or button is recorded by a stable name: the element's data-track, else
 // its id, else its label (trimmed). Typed text is never read. On the game table only the action
 // (Discard, Pung, Win...) is kept, never which tile. While the tab is visible and in use, a small
-// heartbeat every 30 seconds measures real time on the site. Page load time and uncaught
+// heartbeat every 60 seconds measures real time on the site. Page load time and uncaught
 // JavaScript errors (message only) are sent too, so a broken button shows up as an error.
 //
 // Nothing is sent from localhost (unless the page names its own Supabase project), from automated
@@ -227,15 +227,15 @@
     send('js_error', { message: String((r && r.message) || r || 'Unhandled rejection').slice(0, 200), file: 'promise' });
   });
 
-  // A heartbeat every 30 s while the page is visible and the player moved, typed or played in
-  // the last minute. Time on site is counted from these, so an idle open tab is not a long visit.
+  // A heartbeat every 60 s (props.s says so) while the page is visible and the player moved, typed
+  // or played in the last minute and a half. Time on site is counted from these, so an idle open tab is not a long visit.
   var lastActive = Date.now();
   ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart', 'wheel'].forEach(function (t) {
     w.addEventListener(t, function () { lastActive = Date.now(); }, { passive: true, capture: true });
   });
   setInterval(function () {
-    if (!d.hidden && Date.now() - lastActive < 60000) send('heartbeat', {});
-  }, 30000);
+    if (!d.hidden && Date.now() - lastActive < 90000) send('heartbeat', { s: 60 });
+  }, 60000);
 
   // Seconds the page was actually on screen, sent each time it is hidden.
   var shownAt = d.hidden ? 0 : Date.now(), shown = 0;

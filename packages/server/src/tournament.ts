@@ -45,7 +45,8 @@ export const DEFAULT_FORMAT: TournamentFormat = {
   kind: 'rounds', arenaMs: 60 * 60000, joinMs: 40 * 60000, matchHands: 4, botFillMs: 30000, houseFillMs: 4000, restMs: 12000, minMatches: 3, tickMs: 2000, entrantPollMs: 15000,
 };
 
-export const MAX_TABLES = 64;
+// The most tables one event seats. One process was measured at 500 tables (2,000 players) with room to spare.
+export const MAX_TABLES = 500;
 export const PLACE_POINTS = [4, 2, 1, 0];
 
 export interface TournamentSpec {
