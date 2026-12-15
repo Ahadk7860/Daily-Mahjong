@@ -72,6 +72,8 @@ const pause = ms => new Promise((resolve, reject) => {
 });
 
 // ---- Tiles ----
+// Ivory or white faces, picked on the Settings page (amTiles in the table settings, 'mahjong3d').
+const TILE_DIR = (() => { try { return JSON.parse(localStorage.getItem('mahjong3d') || '{}').amTiles === 'white' ? '../tiles/white/' : '../tiles/'; } catch { return '../tiles/'; } })();
 const SUIT_FILE = ['dot', 'bam', 'crak'];
 function tileFile(kind) {
   if (kind < 27) return `${SUIT_FILE[Math.floor(kind / 9)]}-${(kind % 9) + 1}`;
@@ -85,7 +87,7 @@ function tileEl(tile, { button = false, cls = '' } = {}) {
   el.className = 't ' + cls;
   if (button) el.type = 'button';
   if (tile) {
-    el.style.backgroundImage = `url(../tiles/${tileFile(tile[1])}.webp)`;
+    el.style.backgroundImage = `url(${TILE_DIR}${tileFile(tile[1])}.webp)`;
     el.dataset.pid = tile[0];
     el.dataset.kind = tile[1];
     el.title = amKindName(tile[1]);
@@ -94,7 +96,7 @@ function tileEl(tile, { button = false, cls = '' } = {}) {
   return el;
 }
 // Preload the faces so the first deal does not flicker.
-for (let k = 0; k <= JOKER_KIND; k++) { const i = new Image(); i.src = `../tiles/${tileFile(k)}.webp`; }
+for (let k = 0; k <= JOKER_KIND; k++) { const i = new Image(); i.src = `${TILE_DIR}${tileFile(k)}.webp`; }
 const byKind = (a, b) => a[1] - b[1] || a[0] - b[0];
 
 // ---- Small helpers ----

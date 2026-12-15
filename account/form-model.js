@@ -7,7 +7,7 @@ import { cleanTable } from '../play/account-settings.js';
 
 // What the table uses when a player has chosen nothing (the same values as play/main.js).
 export const SETTING_DEFAULTS = Object.freeze({
-  tiles: 'neon', layout: 'render', faan: 3, skill: 1, view: '2d', large: false, muted: false,
+  tiles: 'neon', amTiles: 'ivory', layout: 'render', faan: 3, skill: 1, view: '2d', large: false, muted: false,
 });
 
 // Every choice the page offers. The table ignores a value that is not listed here.
@@ -15,6 +15,10 @@ export const SETTING_CHOICES = Object.freeze({
   tiles: [
     { value: 'neon', label: 'Neon', note: 'Teal backs, neon edges' },
     { value: 'after-dark', label: 'After Dark', note: 'Red lacquer backs' },
+  ],
+  amTiles: [
+    { value: 'ivory', label: 'Ivory', note: 'Warm cream faces' },
+    { value: 'white', label: 'White', note: 'Bright white faces' },
   ],
   view: [
     { value: '2d', label: 'Standard', note: 'Fast on every device' },
