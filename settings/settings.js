@@ -51,11 +51,12 @@ let saving = false;
 // player sees what Neon or After Dark, or the 3D table, looks like before picking it.
 const PREVIEWS = {
   tiles: { neon: '/assets/settings/tiles-neon.8d5753bb.webp', 'after-dark': '/assets/settings/tiles-after-dark.e1790eae.webp' },
+  amTiles: { ivory: '/assets/settings/am-tiles-ivory.db6ca7a9.webp', white: '/assets/settings/am-tiles-white.994145d7.webp' },
   view: { '2d': '/assets/settings/view-2d.7f7cb858.webp', '3d': '/assets/settings/view-3d.22b9c28f.webp' },
   layout: { render: '/assets/settings/view-3d.22b9c28f.webp', classic: '/assets/settings/layout-classic.e201e3ab.webp' },
 };
 const preview = (name, value) => PREVIEWS[name]?.[value]
-  ? el('img', { class: 'choice-art', src: PREVIEWS[name][value], alt: '', width: '640', height: name === 'tiles' ? '295' : '438', loading: 'lazy', decoding: 'async' })
+  ? el('img', { class: 'choice-art', src: PREVIEWS[name][value], alt: '', width: '640', height: name === 'tiles' || name === 'amTiles' ? '295' : '438', loading: 'lazy', decoding: 'async' })
   : null;
 
 const choice = (name, legend, hint) => el('fieldset', { class: 'field' },
@@ -74,7 +75,8 @@ const card = (id, title, note, ...body) => el('section', { class: 'acct-card', '
 
 form.replaceChildren(
   card('set-table', 'Table', 'How the table looks on this device.',
-    choice('tiles', 'Tile set'),
+    choice('tiles', 'Tile set', 'Used at Hong Kong tables.'),
+    choice('amTiles', 'American tiles', 'Used at American Mahjong tables.'),
     choice('view', 'Table view', 'The 3D table needs a recent phone or computer. You can switch back at the table at any time.'),
     choice('layout', 'Layout'),
     toggle('large', 'Larger tiles', 'Bigger tiles in your own hand on the standard table.')),

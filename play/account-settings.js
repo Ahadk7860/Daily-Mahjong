@@ -20,6 +20,7 @@ export function cleanTable(value) {
   const v = value && typeof value === 'object' ? value : {};
   const out = {};
   if (typeof v.tiles === 'string' && /^[a-z0-9-]{1,20}$/.test(v.tiles)) out.tiles = v.tiles;
+  if (v.amTiles === 'ivory' || v.amTiles === 'white') out.amTiles = v.amTiles;
   if (typeof v.layout === 'string' && /^[a-z0-9-]{1,20}$/.test(v.layout)) out.layout = v.layout;
   if ([0, 1, 3].includes(v.faan)) out.faan = v.faan;
   if ([0, 1, 2].includes(v.skill)) out.skill = v.skill;
