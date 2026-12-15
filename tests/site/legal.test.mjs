@@ -4,7 +4,7 @@
 // disclosure) are there.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PAGES, FOOTER_PAGES, FOOTER_LINKS, SCRIPT_TEXT, render, withFooterLinks, footerNav } from '../../scripts/build-legal.mjs';
@@ -25,7 +25,8 @@ test('each policy page on disk is what its source builds', () => {
 test('the addresses other companies were given still exist', () => {
   const slugs = PAGES.map((p) => p.slug);
   for (const slug of ['terms', 'privacy']) assert.ok(slugs.includes(slug), slug);   // Google sign-in and Stripe point at these
-  for (const [, href] of FOOTER_LINKS) assert.ok(slugs.includes(href.replaceAll('/', '')), href);
+  // Every footer link is a policy page or another page that exists on disk (About, Answers).
+  for (const [, href] of FOOTER_LINKS) assert.ok(slugs.includes(href.replaceAll('/', '')) || existsSync(join(root, href, 'index.html')), href);
   const sitemap = read('sitemap.xml');
   for (const slug of slugs) assert.ok(sitemap.includes(`${LEGAL.site}/${slug}/`), `sitemap: ${slug}`);
 });

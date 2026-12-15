@@ -32,6 +32,15 @@ Key facts:
 - [Where can I play real four-player mahjong online, not solitaire?](https://cloudmahjong.com/answers/real-mahjong-not-solitaire/)
 - [Where can I play American Mahjong online for free?](https://cloudmahjong.com/answers/play-american-mahjong-online-free/)
 
+## Guides and tools
+
+- [Play mahjong online with friends](https://cloudmahjong.com/play-with-friends/): Open a free private room, send the link, and play together from your computers.
+- [Hong Kong Mahjong scoring: the faan table, explained](https://cloudmahjong.com/learn/hong-kong-mahjong-scoring/): Every faan pattern, the 13-faan limit and how faan become payments.
+- [Hong Kong vs American Mahjong: the differences](https://cloudmahjong.com/learn/hong-kong-vs-american-mahjong/): Tiles, jokers, the Charleston, the card and scoring, side by side.
+- [How online mahjong tournaments work](https://cloudmahjong.com/learn/how-online-mahjong-tournaments-work/): Bracket vs arena, and how our free one-hour nightly arenas are scored.
+- [Hong Kong Mahjong faan calculator](https://cloudmahjong.com/tools/faan-calculator/): Pick 14 tiles and see every faan pattern and the payment.
+- [Where to play mahjong online: an honest comparison](https://cloudmahjong.com/compare/): Cloud Mahjong, Mahjong 4 Friends, Real Mah Jongg and Mahjong Soul compared.
+
 ## About
 
 - [About Cloud Mahjong](https://cloudmahjong.com/about/)

@@ -1321,6 +1321,8 @@ export default {
   "Community": "社区",
   "Subscriptions": "订阅",
   "Refunds": "退款",
+  "About": "关于我们",
+  "Answers": "常见问题",
   "Contact": "联系",
   "Policies": "政策",
   "All policies": "全部政策",
