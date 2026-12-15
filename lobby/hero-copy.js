@@ -3,7 +3,7 @@
 /** The hero's words for one moment: eyebrow, headline, the "starts in" line and chips. */
 export function heroCopy(t) {
   const eyebrow = `${t.label} · NIGHTLY 7`;
-  const title = t.state === 'open' ? 'Free prize tournament' : t.title;
+  const title = t.state === 'open' ? 'Free online tournament' : t.title;
   // The model's detail is "Starts in 3 h 10 min. Free entry, one hour, house prizes." While the
   // tournament is open to join, the second sentence shows as chips instead.
   const [first, ...more] = t.detail.split('. ');

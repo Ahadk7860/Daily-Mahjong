@@ -24,7 +24,7 @@ export default {
   "Open a private room and share the link.": "開個私人房，將連結傳畀朋友。",
   "Find a table": "搵張枱",
   "Fair play": "公平競賽",
-  "Skill wins over time, and we check. Every event is checked for unusual patterns, and a person reviews flagged results before prizes are paid. One account per person, 18 and over.": "長遠嚟講靠實力贏，而且我哋會查。每場比賽都會檢查有冇異常，被標記嘅結果會喺派獎之前由真人覆核。每人一個戶口，要年滿 18 歲。",
+  "Skill wins over time, and we check. Every event is checked for unusual patterns, and a person reviews flagged results before prizes are awarded. One account per person, 18 and over.": "長遠嚟講靠實力贏，而且我哋會查。每場比賽都會檢查有冇異常，被標記嘅結果會喺派獎之前由真人覆核。每人一個戶口，要年滿 18 歲。",
   "Read our fair play rules": "睇吓公平競賽規則",
   "A little Hong Kong. Every day.": "日日一啖香港味。",
   "Cloud Mahjong grew out of family tables and Hong Kong mahjong parlours. The site is in English, 简体中文 and 廣東話, and you can switch language at any time.": "Cloud Mahjong 源自屋企嘅麻雀枱同香港嘅麻雀館。網站有英文、简体中文同廣東話，隨時都可以轉語言。",
