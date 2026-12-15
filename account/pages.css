@@ -173,3 +173,11 @@
 .settings-account{margin-top:34px}
 .settings-group-title{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#b9c7bb;margin:0 0 14px}
 @media(prefers-reduced-motion:reduce){.showcase-pick button,.pill-switch button{transition:none}}
+
+/* Edit profile: a small preview of the header. */
+.gold-preview{height:84px;border-radius:12px;margin:0 0 14px;border:1px solid #d9aa4566;
+  background:linear-gradient(100deg,#132219 0%,#132219cc 30%,#13221900 60%),
+    url(/assets/profile/gold-tile-cloud.71947564.webp) 88% 20%/64px auto no-repeat,
+    url(/assets/profile/gold-tile-east.5f92456e.webp) 70% 140%/54px auto no-repeat,
+    url(/assets/profile/gold-tile-dots.d932ea10.webp) 100% 160%/48px auto no-repeat,
+    linear-gradient(135deg,#1f3d2c,#122219 70%)}

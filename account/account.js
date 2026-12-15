@@ -219,6 +219,33 @@ const EXPERIENCE = [
   { id: 'experienced', label: 'I play often', note: 'Starts at 1,200' },
   { id: 'expert', label: 'I play seriously', note: 'Starts at 1,500' },
 ];
+// Members' gold tile header on their public profile: a switch for members, a short offer for others.
+function goldCard() {
+  const status = statusLine();
+  const toggle = el('input', { type: 'checkbox', name: 'goldBanner', role: 'switch', checked: profile.goldBanner !== false });
+  toggle.addEventListener('change', async () => {
+    toggle.disabled = true;
+    try {
+      profile = { ...profile, ...await account.profiles.updateProfile({ goldBanner: toggle.checked }), private: profile.private };
+      setStatus(status, 'ok', toggle.checked ? 'Saved. Gold tiles show behind your profile header.' : 'Saved. Your profile header is plain.');
+    } catch (error) {
+      console.error('[account]', error);
+      toggle.checked = !toggle.checked;
+      setStatus(status, 'error', 'That did not save. Try again in a moment.');
+    }
+    toggle.disabled = false;
+  });
+  const preview = el('div', { class: 'gold-preview', 'aria-hidden': 'true' });
+  const memberBody = el('div', {}, preview,
+    el('label', { class: 'switch' }, el('span', {}, el('b', {}, 'Gold tile header'),
+      el('small', {}, 'Gold mahjong tiles behind the top of your profile, for everyone who visits it.')), toggle), status);
+  const offerBody = el('p', { class: 'acct-card-note' }, 'Members can show gold tiles behind their profile header. ',
+    el('a', { class: 'text-link', href: '/welcome/?offer&next=%2Faccount%2F' }, 'Become a member'));
+  const node = el('section', { class: 'acct-card', id: 'gold-header', 'aria-labelledby': 'card-gold' },
+    el('h2', { id: 'card-gold' }, 'Member profile header'), offerBody, memberBody);
+  return { node, update(on) { memberBody.hidden = !on; offerBody.hidden = on; } };
+}
+
 function ratingCard(started) {
   const status = statusLine();
   const show = el('input', { type: 'checkbox', name: 'showRating', role: 'switch', checked: profile.showRating !== false });
@@ -270,12 +297,14 @@ function render() {
     },
   };
   identity.update();
+  const gold = goldCard();
   // Your membership: the gold rim on your picture and a "Member" chip by your name.
   const memberNode = el('span', { class: 'member-chip', hidden: true });
   const showMember = () => {
     const me = selfMember();
     const on = !!(me && me.id === user.id && me.on);
     rimAvatar(picture, on);
+    gold.update(on);
     memberNode.hidden = !on;
     if (on) memberNode.replaceChildren(memberBadge(), me.status === 'trialing' ? 'Member · free week' : 'Member');
   };
@@ -288,7 +317,7 @@ function render() {
   root.replaceChildren(
     el('div', { class: 'acct-identity' }, picture,
       el('div', {}, nameNode, ' ', memberNode, el('small', {}, [user.email, joined].filter(Boolean).join(' · ')), publicLink)),
-    pictureCard(identity), nameCard(identity), showcaseCard(), privacyCard(), ratingsReady ? ratingCard(ratingStarted) : null,
+    pictureCard(identity), nameCard(identity), showcaseCard(), gold.node, privacyCard(), ratingsReady ? ratingCard(ratingStarted) : null,
     el('p', { class: 'acct-moved' }, 'Sign-in, prize details and logging out are in ', el('a', { class: 'text-link', href: '/settings/#account' }, 'Settings'), '.'));
   showMember();
   const jump = { '#card-showcase': 'showcase', '#showcase': 'showcase', '#rating': 'rating', '#privacy': 'privacy' }[location.hash];
