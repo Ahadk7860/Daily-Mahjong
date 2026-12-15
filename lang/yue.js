@@ -1321,6 +1321,8 @@ export default {
   "Community": "社群",
   "Subscriptions": "訂閱",
   "Refunds": "退款",
+  "About": "關於我們",
+  "Answers": "常見問題",
   "Contact": "聯絡",
   "Policies": "政策",
   "All policies": "全部政策",

@@ -1,0 +1,18 @@
+.fc section { border-top: 1px solid rgba(255,255,255,.12); padding-top: 12px; }
+.fc-count { font-size: 15px; opacity: .7; margin-left: 8px; }
+.fc-hand { display: flex; flex-wrap: wrap; gap: 4px; min-height: 58px; }
+.fc-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.fc-tile { padding: 2px; border: 1px solid transparent; border-radius: 6px; background: rgba(255,255,255,.06); cursor: pointer; line-height: 0; }
+.fc-tile:hover:not(:disabled), .fc-tile:focus-visible { border-color: currentColor; }
+.fc-tile:disabled { opacity: .35; cursor: default; }
+.fc-tile img { width: 40px; height: 50px; display: block; }
+.fc-win { border-color: #d9b45a; }
+.fc-link { background: none; border: 0; padding: 0 4px; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
+.fc-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px 16px; }
+.fc-opts label { display: flex; align-items: center; gap: 8px; }
+.fc-parts { list-style: none; padding: 0; }
+.fc-parts li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.08); max-width: 420px; }
+.fc-total { font-size: 22px; }
+.fc-good { color: #7fd1a8; }
+.fc-bad { color: #f0a07a; }
+.fc-note, .fc-hint { opacity: .75; font-size: 14px; }
