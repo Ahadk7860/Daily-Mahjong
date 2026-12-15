@@ -56,6 +56,7 @@ function screen(...children) {
   progress.style.display = step === 'done' ? 'none' : '';
   backBtn.style.visibility = i <= 0 || step === 'done' ? 'hidden' : 'visible';
   soundBtn.style.visibility = step === 'coach' ? 'visible' : 'hidden';
+  document.body.classList.toggle('wel-neon', step === 'offer');
 }
 
 // ---- 1. Name ----
