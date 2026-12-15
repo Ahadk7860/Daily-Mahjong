@@ -1345,4 +1345,10 @@ export default {
   "Every Nightly 7 has house players in the field, so there is always a game: at least 10 on any night in the next three days, and between 10 and 30 once it starts. House players are computer-controlled players run by Cloud Mahjong. They play real matches, with each other and in empty seats at your table, so nobody waits more than a few seconds. They look like other players and are not labelled, and they never take a place or a prize: if you finish behind two house players and ahead of every other player, you're 1st.": "每晚的 Nightly 7 都有驻场玩家参赛，所以随时都有牌局：未来三天内的任何一晚至少有 10 位，比赛开始后有 10 到 30 位。驻场玩家是由 Cloud Mahjong 运行、电脑控制的玩家。他们会进行真实的对局，既彼此对局，也会坐进你牌桌的空位，所以没有人需要等超过几秒。他们看起来和其他玩家一样，没有标记，并且不占名次、不拿奖品：如果你排在两名驻场玩家之后、其他所有玩家之前，你就是第 1 名。",
   "House player strength.": "驻场玩家的强度。",
   "House players at your table play at a level that suits your experience: Beginner for your first 40 hands, Medium up to 400 hands, Master after that or once you've finished in the top 3 of an event. At a table with other players, they play at the level of the least experienced player there.": "你牌桌上的驻场玩家会按适合你经验的水平来打：前 40 手牌为新手，400 手牌以内为中级，之后或在你曾进入赛事前 3 名后为高手。在有其他玩家的牌桌上，他们按该桌经验最少的玩家的水平来打。",
+  "How did you hear about Cloud Mahjong?": "你是从哪里知道 Cloud Mahjong 的？",
+  "Optional": "选填",
+  "Google or another search engine": "Google 或其他搜索引擎",
+  "ChatGPT or another AI assistant": "ChatGPT 或其他 AI 助手",
+  "A friend or family member": "朋友或家人",
+  "Somewhere else": "其他地方",
 };
