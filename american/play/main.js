@@ -636,7 +636,7 @@ async function handle(msg) {
     else if (game.phase === 'over') showResult();
     return;
   }
-  if (msg.t === 'over') { audit.done = true; showOver(msg.standings); return; }
+  if (msg.t === 'over') { audit.done = true; showOver(msg.standings); afterRatedGame(); return; }
   if (msg.t === 'error') { setStatus(msg.message); driver.resync(); return; }
   if (msg.t === 'reload') { setStatus('This page is out of date. Reloading…'); setTimeout(() => location.reload(), 1200); }
 }
@@ -749,6 +749,19 @@ function hasAccount() {
   return false;
 }
 const needsAccount = () => /^EV[A-Z0-9]+$/.test(ROOM || '');
+// Quick match and tournament tables are rated. After one, a rating that has just settled gets its
+// one-time celebration (lib/rating-unlock.js); during a tournament, when the rating there loses its "?".
+const ratedTable = () => (QUICK || needsAccount()) && hasAccount() && !params.get('token');
+function afterRatedGame() {
+  if (!ratedTable()) return;
+  import('../../lib/rating-unlock.js').then(m => m.checkRatingUnlock(() => getAccount())).catch(e => console.warn('[rating]', e));
+}
+let tourRatingLabel = null;
+function tourRating(tour) {
+  const label = tour?.myRating?.label ?? null;
+  if (label && label !== tourRatingLabel && !label.endsWith('?') && tourRatingLabel?.endsWith('?')) afterRatedGame();
+  if (label) tourRatingLabel = label;
+}
 const guestMode = () => !window.mahjongToken && !givenToken() && !hasAccount() && !needsAccount();
 let account = null;
 const getAccount = () => (account ??= (async () => {
@@ -922,7 +935,7 @@ function session(resume) {
         // Play online needs an account: back to the Play page, which opens Sign up.
         if (msg.t === 'error' && msg.code === 'account_needed') { setStatus(msg.message); location.replace(QUICK ? '/lobby/?game=american&signup=play' : '/lobby/?game=american'); return; }
         if (msg.t === 'error' && msg.code === 'bad_token' && guest.token && guestMode()) { guest.token = ''; saveGuest(); return; }
-        if (msg.t === 'tournament') { lobbyShown = true; chatMode({ free: false, on: true }); (tournament ??= lobbyModule.createTournamentUI()).update(msg.tour); return; }
+        if (msg.t === 'tournament') { lobbyShown = true; chatMode({ free: false, on: true }); (tournament ??= lobbyModule.createTournamentUI()).update(msg.tour); tourRating(msg.tour); return; }
         if (msg.t === 'error' && msg.code === 'lobby') { lobby?.error(msg.message); return; }
         queue.push(msg); pump();
       };

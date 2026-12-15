@@ -213,6 +213,12 @@ function privacyCard() {
 
 // Rating: whether other players see it (saved at once), and, before the first rated match, how much
 // mahjong you have played, which sets where it starts. Matches in the Nightly 7 are rated.
+const RATING_DISPLAY = [
+  { id: 'auto', label: 'Automatic', note: 'The game you unlocked first, or play more' },
+  { id: 'hk', label: 'Hong Kong', note: 'Your Hong Kong rating' },
+  { id: 'american', label: 'American', note: 'Your American rating' },
+  { id: 'both', label: 'Both', note: 'Hong Kong and American side by side' },
+];
 const EXPERIENCE = [
   { id: 'new', label: 'New to mahjong', note: 'Starts at 800' },
   { id: 'casual', label: 'I play now and then', note: 'Starts at 1,000' },
@@ -291,7 +297,8 @@ function ratingCard(started) {
   const save = async (prefs, done) => {
     try {
       await account.profiles.setRatingPrefs(prefs);
-      profile = { ...profile, ...(prefs.show !== undefined ? { showRating: prefs.show } : {}), ...(prefs.experience ? { experience: prefs.experience } : {}) };
+      profile = { ...profile, ...(prefs.show !== undefined ? { showRating: prefs.show } : {}), ...(prefs.experience ? { experience: prefs.experience } : {}),
+        ...(prefs.display ? { ratingDisplay: prefs.display } : {}) };
       setStatus(status, 'ok', done);
     } catch (error) {
       console.error('[account]', error);
@@ -312,11 +319,18 @@ function ratingCard(started) {
         onchange: (e) => save({ experience: e.target.value }, 'Saved. Your first rated match starts from there.') }),
       el('span', {}, x.label, el('small', {}, x.note))))),
     el('span', { class: 'field-hint' }, 'Only until your first rated match. After that your results decide.'));
+  // Hong Kong and American ratings are separate: which one the profile shows (lib/rating-display.js).
+  const display = el('fieldset', { class: 'field rating-display' },
+    el('legend', {}, 'Rating on your profile'),
+    el('div', { class: 'pick choice-pick' }, RATING_DISPLAY.map((x) => el('label', {},
+      el('input', { type: 'radio', name: 'ratingDisplay', value: x.id, checked: (profile.ratingDisplay ?? 'auto') === x.id,
+        onchange: (e) => save({ display: e.target.value }, 'Saved. Your profile shows that rating now.') }),
+      el('span', {}, x.label, el('small', {}, x.note))))));
   return el('section', { class: 'acct-card', id: 'rating', 'aria-labelledby': 'card-rating' },
     el('h2', { id: 'card-rating' }, 'Rating'),
-    el('p', { class: 'acct-card-note' }, 'Your rating moves with every Nightly 7 match and quick match. It settles after about five matches.'),
+    el('p', { class: 'acct-card-note' }, 'Hong Kong and American each have their own rating. It moves with every Nightly 7 match and quick match, and unlocks after about seven rated games.'),
     el('label', { class: 'switch' }, el('span', {}, el('b', {}, 'Show my rating'), el('small', {}, 'On your profile, at tables and in tournament standings. You always see your own.')), show),
-    level, status);
+    display, level, status);
 }
 
 let memberListener = () => {};
