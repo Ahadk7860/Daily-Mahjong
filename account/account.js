@@ -5,6 +5,7 @@
 import { el, field, setStatus, guardUnsaved, hasSavedSession } from './dom.js';
 import { setAvatar, pictureOf, PHOTO_RE } from './avatar.js';
 import { cropToSquare } from './crop.js';
+import { selfMember, memberBadge, rimAvatar } from '/lib/member-badge.js';
 import { wireForm, actions, saveButton, statusLine } from './account-cards.js';
 import { SHOWCASE, SHOWCASE_MAX, VISIBILITY, cleanShowcase } from '/profile/model.js';
 import { CLOUDS, TILE_AVATARS, AVATARS, DEFAULT_AVATAR, isGuestName, nameChangeWindow, checkProfile, accountMessage } from './form-model.js';
@@ -252,6 +253,7 @@ function ratingCard(started) {
     level, status);
 }
 
+let memberListener = () => {};
 function render() {
   const user = account.auth.state().user;
   unsaved.clear();
@@ -268,14 +270,27 @@ function render() {
     },
   };
   identity.update();
+  // Your membership: the gold rim on your picture and a "Member" chip by your name.
+  const memberNode = el('span', { class: 'member-chip', hidden: true });
+  const showMember = () => {
+    const me = selfMember();
+    const on = !!(me && me.id === user.id && me.on);
+    rimAvatar(picture, on);
+    memberNode.hidden = !on;
+    if (on) memberNode.replaceChildren(memberBadge(), me.status === 'trialing' ? 'Member · free week' : 'Member');
+  };
+  document.removeEventListener('account:member', memberListener);
+  memberListener = showMember;
+  document.addEventListener('account:member', memberListener);
   const since = profile.createdAt ? new Date(profile.createdAt) : null;
   const joined = since && !Number.isNaN(since.getTime())
     ? `Playing since ${since.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}` : null;
   root.replaceChildren(
     el('div', { class: 'acct-identity' }, picture,
-      el('div', {}, nameNode, el('small', {}, [user.email, joined].filter(Boolean).join(' · ')), publicLink)),
+      el('div', {}, nameNode, ' ', memberNode, el('small', {}, [user.email, joined].filter(Boolean).join(' · ')), publicLink)),
     pictureCard(identity), nameCard(identity), showcaseCard(), privacyCard(), ratingsReady ? ratingCard(ratingStarted) : null,
     el('p', { class: 'acct-moved' }, 'Sign-in, prize details and logging out are in ', el('a', { class: 'text-link', href: '/settings/#account' }, 'Settings'), '.'));
+  showMember();
   const jump = { '#card-showcase': 'showcase', '#showcase': 'showcase', '#rating': 'rating', '#privacy': 'privacy' }[location.hash];
   if (jump) document.getElementById(jump)?.scrollIntoView({ block: 'start' });
   // Old links to the cards that moved to Settings.

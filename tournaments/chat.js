@@ -3,6 +3,7 @@
 // Los Angeles date, so it starts fresh at midnight Pacific. New lines arrive over Supabase Realtime
 // when sign-in has loaded, and by polling otherwise. Names only, never pictures, each with the time sent.
 import { resolveConfig } from '/lib/account/config.js';
+import { markMembers } from '/lib/member-badge.js';
 
 const POLL_OPEN_MS = 8000;
 const POLL_CLOSED_MS = 30000;
@@ -75,10 +76,11 @@ export function mountTournamentChat({ getAccount, mount }) {
       lastId = Math.max(lastId, r.id);
       const at = new Date(r.created_at);
       list.append(el('li', { class: 'tchat-line' },
-        el('a', { class: 'tchat-name', href: `/profile/?u=${encodeURIComponent(r.name)}`, style: `color:${nameColour(r.name)}` }, r.name),
+        el('a', { class: 'tchat-name', href: `/profile/?u=${encodeURIComponent(r.name)}`, style: `color:${nameColour(r.name)}`, 'data-member-name': r.name }, r.name),
         el('time', { datetime: r.created_at, title: at.toLocaleString() }, time.format(at)),
         el('p', {}, r.body)));
     }
+    markMembers(list);   // a gold check beside members' names
     while (list.children.length > 150) list.firstElementChild.remove();
     empty.hidden = list.children.length > 0;
     if (open && atBottom) scrollDown();
