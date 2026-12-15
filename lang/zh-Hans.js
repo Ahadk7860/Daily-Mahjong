@@ -1307,6 +1307,7 @@ export default {
   "point at (or tap) any face-up tile to see it large. The newest discard is outlined in gold.": "指向（或点）任何明牌就会放大。最新打出的牌有金边。",
   "or share your link": "或分享你的链接",
   "Real players, live tables.": "真人玩家，实时开桌。",
+  "Create a room, share the link": "创建房间，分享链接",
   "Practice, easy to master.": "练习模式，从简单到大师。",
   "Nightly Prize Tournament at 7PM PT": "每晚太平洋时间 7 点有奖比赛",
   "One-hour American arena, free.": "一小时美国麻将擂台，免费。",
