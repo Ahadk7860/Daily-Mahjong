@@ -1,0 +1,131 @@
+/* The phone table: one upright layout shared by the Hong Kong and American tables.
+   Everything here is scoped to html.phone, which play/phone.js sets on an upright phone
+   (portrait, up to 700px wide). Desktop, tablets and phones held sideways never match.
+   Top to bottom: slim bar, the three other players, the discards, a small tools row, one
+   status line, the big action button with a tray for the tiles picked, your sets, your hand. */
+#pmenuBtn,#ptools,#tray,#pclock,#pmenu,#ptable,.plate .count{display:none}
+
+html.phone,html.phone body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.phone body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto auto;height:100dvh;background:radial-gradient(ellipse at 50% 30%,#17332c 0,#0f211d 55%,#0a1312 100%);-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+html.phone #table,html.phone #me,html.phone #ptable{display:contents}
+html.phone #stage,html.phone #stage2d,html.phone .vignette,html.phone body>.seat,html.phone .dock>.seat,html.phone #rotate,html.phone #handTag,html.phone .flat-zoom{display:none!important}
+
+/* ---- Bar ---- */
+html.phone .bar{position:static;grid-area:1/1/2/-1;flex-wrap:nowrap;gap:8px;row-gap:0;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top));background:#0c1210;border-bottom:1px solid #ffffff14}
+html.phone .brand span,html.phone .brand em{display:none}
+html.phone .brand img{width:30px;height:30px}
+html.phone .meta{flex:1;min-width:0;overflow:hidden;font-size:12px;gap:5px;margin:0}
+html.phone .meta span{padding:3px 8px;overflow:hidden;text-overflow:ellipsis}
+html.phone .tools{flex:none;flex-wrap:nowrap;gap:6px}
+html.phone .tools>*{display:none}
+html.phone .tools>#help,html.phone .tools>#pmenuBtn{display:inline-grid;place-items:center;width:40px;height:40px;min-width:0;padding:0;border-radius:50%;font:700 18px/1 system-ui,sans-serif}
+
+/* ---- The other three players: three plates in a row, sitting where they sit (left, across, right) ---- */
+html.phone .opp{grid-row:2;min-width:0;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:3px;padding:5px 3px 0}
+html.phone .opp[data-rel="3"]{grid-column:1;padding-left:8px}html.phone .opp[data-rel="2"]{grid-column:2}html.phone .opp[data-rel="1"]{grid-column:3;padding-right:8px}
+html.phone .plate{position:static;min-width:0;max-width:none;font-size:12px;padding:4px 6px;gap:4px;border-radius:9px;background:#111c18e8;border:1px solid #ffffff30;display:flex;align-items:center;white-space:nowrap;transition:border-color .2s,box-shadow .2s}
+html.phone .plate b{color:#e9b378;font-size:14px;font-weight:700;width:1.1em;text-align:center;flex:none}
+html.phone .plate .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+html.phone .plate small,html.phone .opp .plate .rating{display:none}
+html.phone .plate .rating{color:#a9b9af;font-size:11px}
+html.phone .plate .score{color:#d8e3d6;font-size:11px;font-variant-numeric:tabular-nums}
+html.phone .plate em{font-style:normal;background:#e9b378;color:#201a13;border-radius:5px;padding:0 4px;font-size:10px;font-weight:700}
+html.phone .plate .tag{font-size:10px;border-radius:5px;padding:0 4px;background:#ffffff1c;color:#d8e3d6}
+html.phone .plate .count{display:inline-grid;place-items:center;flex:none;min-width:18px;height:22px;padding:0 2px;border-radius:4px;background:#1f6b5c;border:1px solid #7fd6c0;color:#eafff8;font:700 11px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+html.phone .plate.active{border-color:#efbe76;box-shadow:0 0 12px #ecb87088;background:#2a2412}
+html.phone .backs{display:none}
+html.phone .opp .melds{min-width:0;display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
+html.phone .opp .melds:empty{display:none}
+html.phone .meld{display:flex;gap:1px;background:#00000038;border-radius:5px;padding:2px 1px}
+html.phone .opp .meld .t,html.phone .opp .meld .face{--w:15px;width:15px}
+html.phone .face{height:auto;aspect-ratio:3/4;border-radius:12%}
+html.phone .face.back{background:linear-gradient(160deg,#2a8f7b,#16574b);border:1px solid #7fd6c0}
+html.phone #rack .face,html.phone #tray .face{box-shadow:0 3px 0 #8a6a3c,0 5px 6px #0008}
+html.phone #discards .face,html.phone .meld .face{box-shadow:0 1px 0 #8a6a3c}
+
+/* ---- Discards ---- */
+html.phone #floor{grid-area:3/1/4/-1;min-height:0;overflow:auto;margin:6px 8px 4px;padding:6px 6px 8px;border-radius:12px;background:#0d1d19a8;border:1px solid #ffffff12;display:flex;flex-direction:column;box-shadow:inset 0 0 40px #00000055}
+html.phone #floorNote{margin:0 0 5px;color:#9db4a8;font-size:12px;text-align:center;min-height:1.2em}
+html.phone #discards{display:flex;flex-wrap:wrap;gap:2px;align-content:flex-start;justify-content:flex-start;--dw:calc((100vw - 30px - 26px)/14)}
+html.phone #discards .t,html.phone #discards .face{--w:var(--dw);width:var(--dw)}
+html.phone #discards .grp{display:flex;flex-wrap:wrap;gap:1px;margin:0 5px 3px 0}
+html.phone #discards .who{flex:0 0 100%;margin:4px 0 1px;color:#9db4a8;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+html.phone #discards .who:first-child{margin-top:0}
+html.phone #discards .face.new,html.phone #discards .t.new{outline:2px solid #ffd27f;outline-offset:-1px;box-shadow:0 0 12px #ffc66dcc;z-index:1}
+html.phone.claiming #discards .new{animation:ph-claim .7s ease-in-out infinite alternate}
+@keyframes ph-claim{to{box-shadow:0 0 0 3px #fff3d0,0 0 16px 6px #ffc66d}}
+@keyframes ph-drop{from{transform:scale(1.6);opacity:0}to{transform:none;opacity:1}}
+html.phone #discards .pop{animation:ph-drop .22s ease-out}
+
+/* ---- Timer, tools, status, action ---- */
+html.phone #timer{position:static;grid-area:4/1/5/-1;height:4px;background:#ffffff10}
+html.phone #timer i{border-radius:0 3px 3px 0}
+html.phone .dock{grid-area:5/1/6/-1;position:static;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tools tools" "hint hint" "status status" "actions tray";align-items:center;gap:6px 8px;min-height:0;padding:6px 8px 8px;background:#0a0f0ef2;border-top:1px solid #ffffff14;pointer-events:auto}
+html.phone #ptools{grid-area:tools;display:flex;gap:6px}
+html.phone #ptools:empty{display:none}
+html.phone #ptools button{flex:1 1 0;min-width:0;min-height:38px;padding:0 6px;font-size:13px;font-weight:600;border-radius:10px;background:#16241d;border:1px solid #ffffff2e;overflow:hidden;text-overflow:ellipsis}
+html.phone #ptools button[aria-pressed=true]{border-color:#edbd79;color:#ffe2a6}
+html.phone #hint{grid-area:hint;position:static;transform:none;margin:0;max-width:none;width:100%;justify-content:flex-start;font-size:13px;line-height:1.3;padding:6px 10px;border-radius:10px;white-space:normal;text-align:left}
+html.phone #hint[hidden],html.phone.tips-off #hint{display:none}
+html.phone #status{grid-area:status;justify-self:center;max-width:100%;margin:0;padding:5px 14px;border-radius:14px;background:#13201a;border:1px solid #ffffff22;color:#f0e7d2;font-size:14px;line-height:1.3;text-align:center;text-shadow:none}
+html.phone.myturn #status{background:#2a2412;border-color:#edbd79;color:#ffe2a6;font-weight:600}
+html.phone #pclock{display:block;grid-area:status;justify-self:end;align-self:center;min-width:30px;text-align:center;padding:3px 6px;border-radius:8px;background:#0a0f0e;border:1px solid #edbd79;color:#ffe2a6;font:700 13px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;z-index:1}
+html.phone #pclock:empty{display:none}
+html.phone #pclock.low{border-color:#f0a090;color:#ffd0c6;animation:ph-low .5s ease-in-out infinite alternate}
+@keyframes ph-low{to{background:#5a1c14}}
+html.phone #actions{grid-area:actions;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start;min-height:54px;align-items:stretch}
+html.phone #actions button{flex:1 1 28%;min-width:0;min-height:54px;padding:4px 8px;font-size:16px;font-weight:700;border-radius:12px;white-space:normal;line-height:1.15;transition:transform .06s}
+html.phone #actions button.primary{flex:2 1 44%;font-size:19px;box-shadow:0 3px 0 #a87b3c}
+html.phone #actions button:active:not(:disabled),html.phone #ptools button:active,html.phone #rack button:active{transform:scale(.96)}
+html.phone #actions kbd{display:none}
+html.phone #tray{grid-area:tray;display:flex;gap:4px;align-items:center;padding:4px 5px;min-height:54px;border:1.5px dashed #ffffff45;border-radius:10px}
+html.phone #tray:empty{display:none}
+html.phone #tray .slot{width:32px;aspect-ratio:3/4;border-radius:5px;background:#ffffff10}
+html.phone #tray .t,html.phone #tray .face{--w:32px;width:32px;animation:ph-drop .16s ease-out}
+
+/* ---- Your sets and your hand ---- */
+html.phone #mymelds{grid-area:6/1/7/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;padding:5px 8px 0;min-height:0}
+html.phone #mymelds:empty{display:none}
+html.phone #mymelds .t,html.phone #mymelds .face{--w:24px;width:24px}
+html.phone #rack{grid-area:7/1/8/-1;position:static;width:auto;height:auto;overflow:visible;clip-path:none;display:grid;grid-template-columns:repeat(var(--cols,7),minmax(0,var(--tw)));--tw:clamp(40px,7.6dvh,58px);justify-content:center;gap:10px 3px;padding:14px 6px 2px;max-width:none}
+html.phone #rack button{flex:none;width:100%;margin:0;padding:0;border:0;background-color:transparent;border-radius:12%;transition:transform .1s}
+html.phone #rack button.t{--w:100%;background-size:100% 100%}
+html.phone #rack button .face{display:block;width:100%}
+html.phone #rack button:disabled{opacity:1}
+html.phone #rack button[aria-pressed=true]{transform:translateY(-9px);filter:drop-shadow(0 0 7px #ffc66d)}
+html.phone #rack button.drawn,html.phone #rack button.new{outline:2px solid #ffd27f;outline-offset:-1px}
+html.phone #rack button.dim{opacity:.38}
+html.phone #myplate{grid-area:8/1/9/-1;justify-self:center;width:auto;max-width:92%;margin:4px 0 max(6px,env(safe-area-inset-bottom));font-size:12px;padding:3px 10px}
+html.phone #myplate .count{display:none}
+
+html.phone #callout{font-size:36px;top:30%}
+html.phone #error{top:56px}
+
+/* ---- Menu sheet ---- */
+html.phone #pmenu{display:block;position:fixed;inset:0;z-index:30;background:#050806b3}
+html.phone #pmenu[hidden]{display:none}
+html.phone #pmenu .sheet{position:absolute;left:0;right:0;bottom:0;display:grid;gap:8px;padding:14px 14px max(16px,env(safe-area-inset-bottom));background:#15221c;border-top:1px solid #e9b378;border-radius:16px 16px 0 0;box-shadow:0 -20px 60px #000c;max-height:86dvh;overflow:auto;animation:ph-up .18s ease-out}
+@keyframes ph-up{from{transform:translateY(30px);opacity:0}}
+html.phone #pmenu h2{margin:0 0 2px;font:700 18px/1.2 system-ui,sans-serif}
+html.phone #pmenu button,html.phone #pmenu a{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 16px;font-size:16px;font-weight:600;border-radius:12px;background:#0f1a15;border:1px solid #ffffff2e;color:inherit;text-decoration:none;white-space:normal;text-align:left}
+html.phone #pmenu button small{color:#a9b9af;font-weight:400}
+html.phone #pmenu .close{justify-content:center;background:transparent}
+
+/* ---- Dialogs come up from the bottom ---- */
+html.phone dialog{width:100vw;max-width:100vw;margin:auto 0 0;max-height:90dvh;border-radius:16px 16px 0 0;border-width:1px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom))}
+html.phone dialog#guide{height:90dvh;max-height:90dvh;padding-top:0}
+html.phone dialog h2{font-size:24px}
+html.phone dialog .row button{flex:1;min-height:50px;font-size:17px}
+html.phone .choices label{flex:1 1 30%;padding:10px}
+html.phone .tilesrow .face,html.phone .tilesrow .t{--w:23px;width:23px;height:auto}
+html.phone #card{width:100vw;border-left:0;top:auto;height:88dvh;border-top:1px solid #e9b378;border-radius:16px 16px 0 0;z-index:25}
+
+/* ---- Chat: a round button in the bar, the panel as a sheet ---- */
+html.phone .chat-root{left:auto;right:102px;top:max(6px,env(safe-area-inset-top));z-index:6}
+html.phone:has(body>.chat-root) .meta{margin-right:48px}
+html.phone .chat-fab{width:40px;height:40px;min-width:40px;min-height:40px;padding:0;justify-content:center;font-size:0;gap:0;position:relative}
+html.phone .chat-fab b{position:absolute;top:-4px;right:-4px;font-size:11px;min-width:18px;height:18px;padding:0 4px}
+html.phone .chat-toast{left:auto;right:-90px;top:46px;border-radius:12px 2px 12px 12px}
+html.phone .chat-panel{left:8px;right:8px;width:auto;top:auto;bottom:max(8px,env(safe-area-inset-bottom));max-height:70dvh}
+
+@media(prefers-reduced-motion:reduce){html.phone *{animation-duration:.01s!important}}

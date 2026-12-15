@@ -15,8 +15,6 @@ html[data-view="3d"] #stage,html[data-view="2d"] #stage2d{display:block}
 html[data-view="2d"] .only3d,html[data-view="3d"] .only2d{display:none}
 .face{display:inline-block;width:44px;height:58px;border-radius:14%;background-size:700% 600%;flex:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#rotate{position:fixed;inset:0;z-index:8;display:none;place-items:center;text-align:center;background:#070504;font:700 22px system-ui,sans-serif;color:#e9b378;padding:24px}
-@media(orientation:portrait) and (max-width:700px){#rotate{display:grid}}
 .vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 62%,#00000073 100%)}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:#1e2b24e6;border:1px solid #ffffff35;border-radius:8px;padding:8px 13px;cursor:pointer;white-space:nowrap}
@@ -179,6 +177,8 @@ tr.total td{border:0;font-weight:700;color:#ffe2a6;padding-top:8px}
 }
 /* Phones held sideways: one slim top row so the far player and their discards stay in view. */
 @media(orientation:landscape) and (max-height:500px){
+ /* Big flat hand tiles on every phone held sideways, not only the narrow ones. */
+ #rack{width:auto;height:auto;overflow:visible;clip-path:none;bottom:40px}#rack button{flex:0 1 46px}
  .bar{flex-wrap:nowrap;gap:8px;padding:4px 10px;row-gap:0}.brand{font-size:18px}.brand span{display:none}
  .meta{font-size:11px;gap:4px}.meta span{padding:2px 7px;white-space:nowrap}
  .tools{flex-wrap:nowrap;gap:4px}.tools button{font-size:11px;padding:4px 7px}
@@ -193,6 +193,7 @@ tr.total td{border:0;font-weight:700;color:#ffe2a6;padding-top:8px}
 }
 @media(prefers-reduced-motion:reduce){#callout.show{animation-duration:.01s}}
 </style>
+<link rel="stylesheet" href="./phone.css">
 
 <canvas id="stage" aria-label="3D mahjong table"></canvas>
 <div id="stage2d" aria-label="Mahjong table"></div>
@@ -214,12 +215,20 @@ tr.total td{border:0;font-weight:700;color:#ffe2a6;padding-top:8px}
 <div class="seat" data-seat="2"></div>
 <div id="callout" aria-live="polite"></div>
 
+<!-- The phone table (upright phones only, see phone.css): the other players, the discards, your sets. -->
+<main id="ptable" aria-label="Mahjong table">
+ <section class="opp" data-rel="3"></section>
+ <section class="opp" data-rel="2"></section>
+ <section class="opp" data-rel="1"></section>
+ <section id="floor" aria-label="Discards"><p id="floorNote"></p><div id="discards"></div></section>
+ <div id="mymelds" class="melds"></div>
+ <div id="myplate" class="plate"></div>
+</main>
 <div id="rack" aria-label="Your tiles"></div>
-<footer class="dock"><div class="seat" data-seat="1"></div><button id="hint" type="button" hidden></button><p id="status" role="status">Setting the table…</p><div id="actions"></div></footer>
+<footer class="dock"><div class="seat" data-seat="1"></div><div id="ptools"></div><button id="hint" type="button" hidden></button><p id="status" role="status">Setting the table…</p><span id="pclock" aria-hidden="true"></span><div id="actions"></div><div id="tray" aria-label="Tile you picked"></div></footer>
 <div id="timer"><i></i></div>
 <div id="loading" role="status"><img src="/assets/branding/c2/logo-160.d35c7ce938.png" alt="" width="84" height="84"><span>Setting the table…</span><div class="track"><i id="loadbar"></i></div></div>
 <div id="error" role="alert"></div>
-<div id="rotate">Turn your phone sideways to play.</div>
 
 <dialog id="start">
  <nav class="game-pick" aria-label="Which game"><a href="/play/" aria-current="page">Hong Kong</a><a href="/american/play/" onclick="try{localStorage.setItem('cm:game','american')}catch(e){}">American</a></nav>

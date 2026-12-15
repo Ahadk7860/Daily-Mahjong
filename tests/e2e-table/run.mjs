@@ -403,13 +403,15 @@ def('viewports', async () => {
       await page.goto(`${srv.url}/play/?view=2d&auto=1&speed=0&seed=5&stopAt=44`);
       await page.waitForFunction(() => window.__audit.stopped || window.__audit.hands > 0, null, { timeout: 60000 });
       await L.sleep(500);
-      o.rotatePrompt = await page.locator('#rotate').isVisible();
+      o.rotatePrompt = await page.locator('#rotate').count() > 0 && await page.locator('#rotate').isVisible();
+      o.phoneTable = await page.evaluate(() => document.documentElement.classList.contains('phone'));
       o.midHand = await coveredTiles(page);
       o.midHandShot = await shot(page, `viewport-${vp.name}-2d-midhand`);
       await noErrors(page, log, vp.name);
     });
     if (portraitPhone) {
-      assert(o.rotatePrompt, `${vp.name}: no "turn your phone" prompt in the standard view`);
+      // Upright phones get the phone table (tests/e2e/phone-table.mjs plays it), not a rotate prompt.
+      assert(o.phoneTable && !o.rotatePrompt, `${vp.name}: an upright phone should get the phone table`);
     } else {
       assert(!o.rotatePrompt, `${vp.name}: the rotate prompt covers the table`);
       // (b) the player's turn: every hand tile on screen and tappable, then really play some tiles by touch.

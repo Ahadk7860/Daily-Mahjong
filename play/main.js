@@ -10,6 +10,7 @@ import { ClientTable, LocalDriver, NetDriver, kindName, WINDS, WIND_CHARS, PAY }
 import { FlatView, TILE_SETS, faceStyle } from './view2d.js';
 import { adviseDiscard, adviseClaim } from './hints.js';
 import { quickWait } from './quick-wait.js';
+import { phone, onPhoneChange, haptic, setTools, setTray, rackCols, myTurn, clock, clockStop } from './phone.js';
 import { LAYOUTS } from '../table3d/layout.js';
 
 const $ = id => document.getElementById(id);
@@ -295,7 +296,7 @@ function setActions(buttons) {
 }
 
 let timerEnd = 0, timerDone = null, timerLeft = 0, timerTotal = 0;
-function stopTimer() { clearTimeout(timerId); timerDone = null; timerLeft = 0; $('timer').style.visibility = 'hidden'; }
+function stopTimer() { clearTimeout(timerId); timerDone = null; timerLeft = 0; $('timer').style.visibility = 'hidden'; clockStop(); }
 function startTimer(ms, onDone) {
   stopTimer();
   const bar = $('timer').firstElementChild;
@@ -307,12 +308,14 @@ function runTimer(left, total, onDone) {
   const bar = $('timer').firstElementChild;
   bar.style.transition = `transform ${left}ms linear`; bar.style.transform = 'scaleX(0)';
   timerEnd = Date.now() + left; timerDone = onDone; timerTotal = total;
+  clock(left);
   timerId = setTimeout(() => { timerDone = null; onDone(); }, left);
 }
 // A paused game against bots also stops the claim countdown, and gives the rest back on resume.
 function holdTimer() {
   if (!timerDone) return;
   clearTimeout(timerId);
+  clockStop();
   timerLeft = Math.max(0, timerEnd - Date.now());
   const bar = $('timer').firstElementChild;
   bar.style.transition = 'none'; bar.style.transform = `scaleX(${timerTotal ? timerLeft / timerTotal : 0})`;
@@ -368,12 +371,92 @@ function hud() {
     b.onclick = () => tileClicked(uid);
     return b;
   }));
+  renderPhone();
 }
 
 function refresh(extra) {
   view.sync(game, extra ? { ...ui, ...extra } : ui);
   hud();
 }
+
+// ---- The phone table (upright phones, see phone.js and phone.css) ----
+// The same table as one column: the other players as three plates, every discard in one pool,
+// your sets, and the tray beside the action button. It is drawn from the same ClientTable.
+const thrownAt = new Map();    // tile -> when it was thrown, so the pool keeps the order of play
+let thrownN = 0;
+const DISCARD_VIEWS = [['order', 'Discards: in order'], ['tile', 'Discards: by tile'], ['player', 'Discards: by player']];
+let discardView = 0;
+function ptile(uid, cls) {
+  const k = game.kindOf(uid);
+  if (k < 0) return Object.assign(document.createElement('span'), { className: 'face back' });
+  return faceEl(k, cls);
+}
+function pplate(el, p) {
+  const w = game.seatWind(p), score = game.scores[p];
+  const playing = game.phase !== 'over' && game.phase !== 'deal' && game.phase !== 'flowers';
+  el.className = 'plate' + (playing && game.turn === p ? ' active' : '');
+  const add = (tag, text, cls) => { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; };
+  const wind = add('b', WIND_CHARS[w]); wind.title = WINDS[w];
+  const out = [wind, add('span', NAMES[p], 'name')];
+  if (seatRating[p]) out.push(add('span', `(${seatRating[p]})`, 'rating'));
+  if (p === HUMAN && p === game.dealer) out.push(add('em', 'Dealer'));
+  if (seatNote[p]) out.push(add('span', 'away', 'tag'));
+  out.push(add('span', `${score > 0 ? '+' : ''}${score}`, 'score'));
+  if (p !== HUMAN && game.phase !== 'over') { const c = add('span', String(game.hands[p].length), 'count'); c.title = 'Tiles in hand'; out.push(c); }
+  el.replaceChildren(...out);
+}
+function pmelds(box, p) {
+  const groups = game.melds[p].map(m => m.tiles);
+  if (game.flowers[p].length) groups.push(game.flowers[p]);
+  box.replaceChildren(...groups.map(tiles => {
+    const g = document.createElement('div'); g.className = 'meld';
+    g.append(...tiles.map(u => ptile(u)));
+    return g;
+  }));
+}
+function renderPhone() {
+  let total = 0;
+  for (let p = 0; p < 4; p++) total += game.discards[p].length;
+  if (!total) { thrownAt.clear(); thrownN = 0; }
+  for (let p = 0; p < 4; p++) for (const u of game.discards[p]) if (!thrownAt.has(u)) thrownAt.set(u, thrownN++);
+  if (!phone.on) return;
+  for (const sec of document.querySelectorAll('#ptable .opp')) {
+    const p = (HUMAN + Number(sec.dataset.rel)) % 4;
+    if (!sec.firstChild) sec.append(document.createElement('div'), Object.assign(document.createElement('div'), { className: 'melds' }));
+    pplate(sec.firstChild, p);
+    pmelds(sec.lastChild, p);
+  }
+  pplate($('myplate'), HUMAN);
+  pmelds($('mymelds'), HUMAN);
+  // The discards: in the order thrown, grouped by tile to count what is gone, or by who threw them.
+  const box = $('discards'), mode = DISCARD_VIEWS[discardView][0];
+  const last = game.lastDiscard && game.discards[game.lastDiscard.p].includes(game.lastDiscard.uid) ? game.lastDiscard.uid : null;
+  const all = game.discards.flat().sort((a, b) => thrownAt.get(a) - thrownAt.get(b));
+  const face = u => ptile(u, u === last ? 'new' : '');
+  if (mode === 'order') box.replaceChildren(...all.map(face));
+  else if (mode === 'tile') {
+    const by = new Map();
+    for (const u of all) { const k = game.kindOf(u); if (!by.has(k)) by.set(k, []); by.get(k).push(u); }
+    box.replaceChildren(...[...by.keys()].sort((a, b) => a - b).map(k => { const g = document.createElement('div'); g.className = 'grp'; g.append(...by.get(k).map(face)); return g; }));
+  } else {
+    box.replaceChildren(...[1, 2, 3, 0].flatMap(r => {
+      const p = (HUMAN + r) % 4;
+      return [Object.assign(document.createElement('div'), { className: 'who', textContent: p === HUMAN ? 'You' : NAMES[p] }), ...game.discards[p].map(face)];
+    }));
+  }
+  $('floorNote').textContent = all.length ? `${all.length} thrown · ${game.wall.length} left in the wall` : game.phase === 'over' ? '' : 'Nothing thrown yet';
+  if (mode === 'order') { const f = $('floor'); f.scrollTop = f.scrollHeight; }
+  rackCols(game.hands[HUMAN].length);
+  setTools([
+    { label: DISCARD_VIEWS[discardView][1], pressed: discardView > 0, onClick: () => { discardView = (discardView + 1) % DISCARD_VIEWS.length; hud(); } },
+    { label: 'Winning hands', onClick: () => openGuide('scoring') },
+  ]);
+  if (pending?.kind === 'turn') setTray(ui.selected !== null ? [ptile(ui.selected)] : [], 1, `d${ui.selected}`);
+  else if (pending?.kind === 'claim' && game.claim) setTray([ptile(game.claim.uid)], 1, `k${game.claim.uid}`);
+  else setTray([], 0, '');
+  myTurn(!!pending, pending?.kind === 'claim');
+}
+onPhoneChange(() => { if (game && game.wall) hud(); });
 
 // ---- Player input ----
 // A prompt stays up until the player answers or the table moves on without them.
@@ -390,6 +473,7 @@ function answer(action) {
   if (!pending) return;
   const wasTurn = pending.kind === 'turn';
   clearPrompt();
+  haptic('act');
   if (wasTurn && action.type === 'discard') {
     // Show the discard at once; the table's own event for it is then skipped.
     const uid = game.idOf(action.tile);
@@ -402,13 +486,24 @@ function answer(action) {
 
 function tileClicked(uid) {
   if (!pending || pending.kind !== 'turn' || !game.hands[HUMAN].includes(uid)) return;
-  if (ui.selected === uid) { answer({ type: 'discard', tile: game.pidOf(uid) }); return; }
+  haptic('tap');
+  if (ui.selected === uid) {
+    // On a phone a second tap puts the tile back; only the Discard button throws it.
+    if (!phone.on) { answer({ type: 'discard', tile: game.pidOf(uid) }); return; }
+    ui.selected = null;
+    refresh();
+    const b = $('discard');
+    if (b) { b.disabled = true; b.firstChild.textContent = 'Discard'; }
+    if (!$('actions').querySelector('button.primary:not(#discard)')) setStatus('Your turn · pick 1 tile to discard');
+    return;
+  }
   if (ui.glow && !ui.glow.includes(uid)) ui.glow = null;
   ui.selected = uid;
   sound.play('select');
   refresh();
   const btn = $('discard');
-  if (btn) { btn.disabled = false; btn.firstChild.textContent = `Discard ${kindName(game.kindOf(uid))}`; }
+  if (btn) { btn.disabled = false; btn.firstChild.textContent = phone.on ? 'Discard' : `Discard ${kindName(game.kindOf(uid))}`; }
+  if (phone.on && !$('actions').querySelector('button.primary:not(#discard)')) setStatus(`${kindName(game.kindOf(uid))} · tap Discard to throw it`);
 }
 function hovered(uid) { ui.hover = pending && pending.kind === 'turn' ? uid : null; showTag(uid, pointerAt); if (game && game.wall) view.sync(game, ui); }
 
@@ -462,7 +557,7 @@ function showPrompt(msg) {
     setActions(buttons);
     if (o.win !== undefined) setStatus('Your hand is complete. Declare the win, or keep playing.');
     else if (o.complete !== undefined) setStatus(`Your hand is complete but scores ${o.complete} faan; this table needs ${game.minFaan}. Discard to keep building.`);
-    else setStatus('Your turn. Pick a tile, then click it again to discard.');
+    else setStatus(phone.on ? 'Your turn · pick 1 tile to discard' : touchOnly ? 'Your turn. Tap a tile, then tap it again to discard.' : 'Your turn. Pick a tile, then click it again to discard.');
     if (hintsOn()) {
       if (o.win !== undefined) setHint('Tip: press Win now.', { button: 'Win' });
       else {

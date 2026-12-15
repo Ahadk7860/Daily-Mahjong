@@ -29,7 +29,7 @@ would notice that do not fail a scenario by themselves (for example tiles under 
 | `controls2d` | New game sheet with each setting (minimum faan 3/1/0, bot skill, tile set), Tiles button, Large tiles, Sound, Guide, tap a discard to see it large, New game mid-hand |
 | `controls3d` | Top view / Seat view, Layout, Tiles, dragging the felt; the hand must stay clickable in each |
 | `tile-hit-areas` | 2.5D: a click anywhere on a tile's visible face must pick that tile, not its neighbour (scans the face, then proves it with a real click) |
-| `viewports` | 390x844, 844x390, 932x430 (touch), 768x1024, 1440x900, 1920x1080: rotate prompt upright, every hand tile on screen and tappable, tap-target sizes, tiles hidden under bars and name plates in mid-hand, buttons off-screen, tiles really played by touch; 3D on the touch sizes |
+| `viewports` | 390x844, 844x390, 932x430 (touch), 768x1024, 1440x900, 1920x1080: phone table upright, every hand tile on screen and tappable, tap-target sizes, tiles hidden under bars and name plates in mid-hand, buttons off-screen, tiles really played by touch; 3D on the touch sizes |
 | `load` | Time until the loading screen is gone and until the player's first turn, requests and bytes, at 10 Mbps/120 ms (with and without gzip), unthrottled, and on a slow phone (1.6 Mbps, 150 ms, CPU 4x slower); counts the idle-time prefetch apart |
 | `late-art` | Every picture held back 4 s: the table must still work |
 | `repeat` | Second visit from the browser cache, the service worker (`?sw=1`, since the page skips it on localhost), offline open, and a reload in the middle of a solo hand |
