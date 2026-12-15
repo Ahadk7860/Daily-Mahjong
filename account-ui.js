@@ -281,6 +281,10 @@ function renderSignIn() {
       el('button', { class: 'text-link', type: 'button', onclick: () => { notice = null; open(signup ? 'login' : 'signup'); } },
         signup ? 'Log in' : 'Sign up')),
     el('a', { class: 'text-link dialog-dismiss', href: '/play/' }, 'Or play a practice game as a guest ↗'),
+    // What signing in agrees to. The version agreed to is kept with the account (lib/account/terms.js).
+    el('p', { class: 'account-legal' }, 'By continuing, you confirm you are 18 or older and agree to our terms:',
+      el('span', {}, el('a', { href: '/terms/', target: '_blank', rel: 'noopener' }, 'Terms of Service'),
+        el('a', { href: '/privacy/', target: '_blank', rel: 'noopener' }, 'Privacy Policy'))),
   ));
   if (typing) email.focus();
 }

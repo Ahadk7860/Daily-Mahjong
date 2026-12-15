@@ -177,8 +177,14 @@ function watch() {
 
 async function load(code) {
   if (code === 'en') return null;
-  const mod = await import(`/lang/${code}.js`);
-  return compile(mod.default, formats(code));
+  // A page with a lot of text of its own (the policy pages) names a folder holding one more
+  // dictionary per language, so that text is not downloaded by every other page.
+  const extra = inBrowser ? document.querySelector('meta[name="cm:lang-extra"]')?.content : null;
+  const [mod, more] = await Promise.all([
+    import(`/lang/${code}.js`),
+    extra && /^\/[\w/-]+$/.test(extra) ? import(`${extra}/${code}.js`).catch(() => null) : null,
+  ]);
+  return compile(more ? { ...mod.default, ...more.default } : mod.default, formats(code));
 }
 
 /** Show the page in `code`, and (unless told not to) remember the choice on this device. */
@@ -278,6 +284,9 @@ html.signed-in .lang-switch:not(.lang-keep){display:none!important}
 .lang-menu-list button:hover{background:#1f3d2c88}
 .lang-menu-list button[aria-pressed=true]{background:#1f3d2c;color:#f1ebd8;font-weight:700}
 .lang-menu-list button[aria-pressed=true]:after{content:'✓';color:#4BE653}
+.footer-legal{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 20px;font-size:13px}
+.footer-legal a{color:#a1b5a4;min-height:32px;display:inline-flex;align-items:center}
+.footer-legal a:hover{color:#e2f6e3;text-decoration:underline}
 :root:not([data-lang=en]) body{font-family:var(--font-ui,Arial,Helvetica,"PingFang SC","PingFang HK","Microsoft YaHei","Microsoft JhengHei","Noto Sans CJK SC","Noto Sans CJK TC",sans-serif)}
 `;
 
