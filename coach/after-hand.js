@@ -5,7 +5,8 @@
 import { coachById } from '/welcome/welcome-model.js';
 import { saveHand, summarize, hookText, newHandId } from './store.js';
 import { requireCoach, coachMe, cachedMe, uploadHand } from './access.js';
-import { reviewHead, el } from './review-view.js';
+import { el } from './review-view.js';
+import { coachGame } from './games.js';
 
 let styled = false;
 function styles() {
@@ -19,9 +20,9 @@ function styles() {
  * @param {{ log: object, seat: number, names: string[], level?: number }} hand
  */
 export async function reviewFinishedHand({ log, seat, names, level }) {
-  const { reviewHand } = await import('/rules/review.js');
+  const game = await coachGame(log);
   let review;
-  try { review = reviewHand(log, seat, names); } catch (err) { console.warn('[coach] hand did not replay', err); return null; }
+  try { review = game.review(log, seat, names); } catch (err) { console.warn('[coach] hand did not replay', err); return null; }
   const entry = { id: newHandId(), at: new Date().toISOString(), seat, names: names.slice(), level: level ?? null, log, sum: summarize(review) };
   saveHand(entry);
   uploadHand(entry);          // signed-in players only; best effort
@@ -52,7 +53,7 @@ export async function openCoach({ entry, review }, { beforeLeave } = {}) {
   const me = await coachMe();
   const coach = coachById(me.coach);
   const dlg = el('dialog', { class: 'cr cr-dialog rp-dialog', 'aria-label': `${coach.name}'s review of your hand` });
-  const [{ createChat, moveQuestion }, { createReplay }, { saveButton }] = await Promise.all([import('./chat.js'), import('./replay.js'), import('./save.js')]);
+  const [{ createChat, moveQuestion }, { createReplay, reviewHead }, { saveButton }] = await Promise.all([import('./chat.js'), coachGame(entry.log), import('./save.js')]);
   let replay = null;
   const chat = createChat({ coach, me, focus: () => entry, onMove: (n) => replay?.goMove(n),
     ideas: ['What was my biggest mistake this hand?', 'What should I practise next?'] });

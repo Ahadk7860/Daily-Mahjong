@@ -17,10 +17,10 @@ export const AM_BOT_LEVELS = ['Beginner', 'Medium', 'Master'] as const;
 
 const copies = (face: number): number => (face === FLOWER || face === JOKER ? 8 : 4);
 
-interface Target { v: Variant; away: number; weight: number }
+export interface Target { v: Variant; away: number; weight: number }
 
 // The hands worth playing for, nearest first, each with a weight that falls off quickly with distance.
-function targets(counts: number[], exposures: Exposure[], seen: number[] | null, skill: number): Target[] {
+export function targets(counts: number[], exposures: Exposure[], seen: number[] | null, skill: number): Target[] {
   const list: Target[] = [];
   let best = Infinity;
   for (const v of variants()) {
@@ -60,7 +60,7 @@ function targets(counts: number[], exposures: Exposure[], seen: number[] | null,
 }
 
 // How much each concealed face is worth keeping: [face] -> value of the least useful copy held.
-function keepValues(counts: number[], ts: Target[]): number[] {
+export function keepValues(counts: number[], ts: Target[]): number[] {
   const value = new Array<number>(36).fill(0);
   for (let f = 0; f < 35; f++) {
     if (!counts[f]) continue;

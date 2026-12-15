@@ -46,6 +46,7 @@ export interface AmResultView {
   selfDraw?: boolean;
   tile?: Tile | null;
   hand?: string;               // card hand id
+  scoring?: 'tournament';      // present when the hand was scored in tournament points
   value?: number;
   jokerless?: boolean;
   parts?: [string, number][];
@@ -99,5 +100,5 @@ export interface AmView {
   seed?: number | string;
 }
 
-export interface AmHandSetup { dealer: number; scores: number[]; handCount: number }
+export interface AmHandSetup { dealer: number; scores: number[]; handCount: number; charleston?: false; scoring?: 'tournament' }   // charleston: false when the hand was played without one
 export interface AmHandLog { v: string; variant: 'american'; seed: number | string; setup: AmHandSetup; actions: [p: number, action: AmAction][] }

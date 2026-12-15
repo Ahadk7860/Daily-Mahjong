@@ -130,6 +130,7 @@ test('an American arena event seats players match after match, fills with bots a
   await until('matches to start', () => tour.matchNo >= 2, 10000);
   const table = [...server.rooms.values()][0];
   assert.equal((table.table.game as unknown as AmericanGame).variant, 'american', 'tournament tables play the American game');
+  assert.equal((table.table.game as unknown as AmericanGame).scoring, 'tournament', 'and score in tournament points');
   await until('the arena to finish', () => tour.state === 'done', 90000);
   stop();
   await server.flushOutbox();
@@ -137,5 +138,24 @@ test('an American arena event seats players match after match, fills with bots a
   assert.equal(saved.status, 'completed');
   assert.ok(saved.results.length >= 4);
   assert.ok([...backend.hands.values()].every(h => h.p_engine_version === 'american-1.0.0'));
+  await server.drain();
+});
+
+test('Play online has a queue for each game: American players get an American table and an American rating', async () => {
+  const { server, backend, url } = await boot({ quickTickMs: 20, quickFillMs: 300 });
+  const ann = new Player(url, 'QUICKAM', users[0], false).connect();
+  const ben = new Player(url, 'QUICK', users[1]).connect();
+  await until('each is told about their own queue', () => ann.quick?.waiting === 1 && ben.quick?.waiting === 1);
+  const stop = play([ann]);
+  await until('both are seated', () => ann.quick?.room && ben.quick?.room);
+  assert.notEqual(ann.quick!.room, ben.quick!.room, 'never at the same table');
+  const table = server.rooms.get(ann.quick!.room!)!;
+  assert.equal((table.table.game as unknown as AmericanGame).variant, 'american');
+  assert.equal((table.table.game as unknown as AmericanGame).scoring, 'table', 'quick matches pay between players, as at any table');
+  await until('both matches to finish', () => ann.over && ben.over, 90000);
+  stop();
+  assert.ok(!ann.over!.some(s => /bot/i.test(s.name)), 'nobody is called a bot');
+  await until('ratings saved', () => backend.ratings.has('american:ann') && backend.ratings.has('hk:ben'));
+  assert.ok(!backend.ratings.has('hk:ann') && !backend.ratings.has('american:ben'), 'each game keeps its own rating');
   await server.drain();
 });

@@ -15,7 +15,7 @@ import { TableRoom } from './room.ts';
 import { Tournament, tournamentCode } from './tournament.ts';
 import { backHistory, fillerNames, houseCount, houseRating, houseRatingLabel, houseResults, houseRoster, newTally, tallyHand } from './house.ts';
 import type { SeatTally } from './house.ts';
-import { QUICK_HANDS, QUICK_ROOM, FILL_MS, fillPlan, houseFor, planTables, seatsShown, shownPlayers } from './quick.ts';
+import { QUICK_HANDS, QUICK_ROOM, QUICK_ROOM_AMERICAN, FILL_MS, fillPlan, houseFor, planTables, seatsShown, shownPlayers } from './quick.ts';
 import type { Waiting } from './quick.ts';
 import { rateMatch, ratingLabel } from './rating.ts';
 import { HouseChatter } from './house-chat.ts';
@@ -87,7 +87,7 @@ interface Socket extends Conn {
   refilled: number;
 }
 
-type Queued = Waiting<Socket> & { rd: number; lastAt: number | null; show: boolean; rated: boolean };
+type Queued = Waiting<Socket> & { rd: number; lastAt: number | null; show: boolean; rated: boolean; variant: 'hk' | 'american' };
 
 // The id to store in the database for this player: none for a bot, or for a guest playing on a pass.
 const accountId = (user: User | null | undefined): string | null => user && !user.id.startsWith('g_') ? user.id : null;
@@ -428,7 +428,8 @@ export class GameServer {
           id: slot.code, kind: 'tournament', startAfterMs: this.opts.tournamentStartMs, botSkill: bots?.skill ?? MASTER,
           // Each player's time to discard follows their rating (see turnMsForRating).
           seats: seats.map((user, i) => ({ ...(user ? { user, turnMs: bots?.turnMs?.[i] ?? turnMsForRating(ratingFromLabel(bots?.ratings?.[i])) } : { user: null, skill: bots?.skill ?? MASTER, name: names[i] }), ...(rating(i) ? { rating: rating(i)! } : {}) })),
-          config: { maxHands: hands, minFaan: t.format.minFaan, ...(t.format.variant ? { variant: t.format.variant } : {}) },
+          // American events are scored in tournament points (value, +10 self-picked, +20 no jokers, the thrower loses 10/20/25).
+          config: { maxHands: hands, minFaan: t.format.minFaan, ...(t.format.variant ? { variant: t.format.variant, scoring: 'tournament' } : {}) },
           tournament: { id: t.spec.id, round: t.round, tableNo: slot.no },
         });
         for (const s of this.sockets) {
@@ -509,18 +510,19 @@ export class GameServer {
   }
 
   // ---- Quick match ----
-  // One queue for "Play online" (Hong Kong). See quick.ts for who is seated with whom.
+  // "Play online": one queue per game (Hong Kong and American), each with its own rating. A player waits
+  // in one of them at a time. See quick.ts for who is seated with whom.
 
   private quick = new Map<string, Queued>();
   private quickCounts = new WeakMap<Socket, string>();
   private matching = false;
 
-  private async joinQuick(s: Socket, user: User): Promise<void> {
+  private async joinQuick(s: Socket, user: User, variant: 'hk' | 'american' = 'hk'): Promise<void> {
     if (this.draining) { this.reject(s, 1013, 'moving', 'The server is restarting. Reconnecting…'); return; }
     const rated = !!accountId(user);
     let r = { rating: 1000, rd: 350, lastAt: null as number | null, show: true };
     if (rated) {
-      try { const [row] = await this.opts.backend.ratingsFor([user.id], 'hk'); if (row) r = { rating: row.rating, rd: row.rd, lastAt: row.lastAt, show: row.show }; }
+      try { const [row] = await this.opts.backend.ratingsFor([user.id], variant); if (row) r = { rating: row.rating, rd: row.rd, lastAt: row.lastAt, show: row.show }; }
       catch (err) { this.log('error', 'ratings not read', { error: String(err) }); }
     }
     if (s.ws.readyState !== 1) return;
@@ -528,7 +530,7 @@ export class GameServer {
     const before = this.quick.get(user.id);
     if (before && before.ref !== s) { before.ref.queued = false; this.reject(before.ref, 4001, 'replaced', 'You joined from another window'); }
     s.queued = true;
-    this.quick.set(user.id, { id: user.id, rating: r.rating, rd: r.rd, lastAt: r.lastAt, show: r.show, rated, since: Date.now(), fill: fillPlan(Math.random, this.opts.quickFillMs), house: houseFor(r.rating, 3, Math.random), ref: s });
+    this.quick.set(user.id, { id: user.id, rating: r.rating, rd: r.rd, lastAt: r.lastAt, show: r.show, rated, since: Date.now(), fill: fillPlan(Math.random, this.opts.quickFillMs), house: houseFor(r.rating, 3, Math.random), ref: s, variant });
     this.tellQueue(true);
     void this.matchQuick();
   }
@@ -536,9 +538,10 @@ export class GameServer {
   // Everyone waiting hears how many are in the queue, how full their table looks and who has sat down so far
   // (only when it changes). House players show exactly as a real player would: a username and a rating.
   private tellQueue(force = false, now = Date.now()): void {
-    const waiting = this.quick.size;
-    const queue = [...this.quick.values()];
-    for (const w of queue) {
+    const everyone = [...this.quick.values()];
+    for (const w of everyone) {
+      const queue = everyone.filter(x => x.variant === w.variant);
+      const waiting = queue.length;
       const count = seatsShown(w, queue, now);
       const shown = shownPlayers(w, queue, now);
       const players = [
@@ -556,7 +559,9 @@ export class GameServer {
     if (this.matching || this.draining || !this.quick.size) return;
     this.matching = true;
     try {
-      for (const group of planTables<Socket, Queued>([...this.quick.values()], now, this.opts.quickFillMs)) {
+      const all = [...this.quick.values()];
+      const plans = (['hk', 'american'] as const).flatMap(v => planTables<Socket, Queued>(all.filter(w => w.variant === v), now, this.opts.quickFillMs));
+      for (const group of plans) {
         for (const w of group) this.quick.delete(w.id);
         await this.seatQuick(group).catch(err => {
           this.log('error', 'quick match table not made', { error: String(err) });
@@ -586,13 +591,14 @@ export class GameServer {
     const field = seats.map(x => 'w' in x
       ? { userId: x.w.rated ? x.w.id : null, rating: x.w.rating, rd: x.w.rd, lastAt: x.w.lastAt }
       : { userId: null, rating: x.h.rating, rd: 60, lastAt: null });
-    await this.opts.store.set(`quick:${code}`, JSON.stringify({ variant: 'hk', field }));
+    const variant = group[0].variant;
+    await this.opts.store.set(`quick:${code}`, JSON.stringify({ variant, field }));
     const room = await this.createRoom({
       id: code, kind: 'quick', startAfterMs: 0, botSkill: 1,
       seats: seats.map(x => 'w' in x
         ? { user: x.w.ref.user!, turnMs: turnMsForRating(x.w.rating), ...(x.w.rated && x.w.show ? { rating: ratingLabel({ rating: x.w.rating, rd: x.w.rd }) } : {}) }
         : { user: null, skill: x.h.skill, name: x.h.name, rating: houseRatingLabel(x.h.name) ?? undefined }),
-      config: { maxHands: QUICK_HANDS },
+      config: { maxHands: QUICK_HANDS, ...(variant === 'american' ? { variant } : {}) },
     });
     seats.forEach((x, seat) => {
       if (!('w' in x)) return;
@@ -605,7 +611,7 @@ export class GameServer {
       room.attach(seat, s, s.user!.name);
     });
     room.start();
-    this.log('info', 'quick match seated', { room: code, players: group.length, house: house.length, avg: Math.round(avg) });
+    this.log('info', 'quick match seated', { room: code, variant, players: group.length, house: house.length, avg: Math.round(avg) });
   }
 
   // A finished quick match: each rated player against the other three. House players count at their own
@@ -978,11 +984,11 @@ export class GameServer {
       if (s.ws.readyState !== 1) return;
       if (!user) { this.reject(s, 4401, 'bad_token', 'Please sign in again'); return; }
       s.user = user;
-      if (code === QUICK_ROOM) {
+      if (code === QUICK_ROOM || code === QUICK_ROOM_AMERICAN) {
         // Play online is rated and needs an account: a visitor on a guest pass (or an anonymous
         // session) is asked to sign up first. Rooms with friends still take guest passes.
         if (user.guest) { this.reject(s, 4403, 'account_needed', 'Sign up or log in to play online'); return; }
-        await this.joinQuick(s, user);
+        await this.joinQuick(s, user, code === QUICK_ROOM_AMERICAN ? 'american' : 'hk');
         return;
       }
       const tour = /^EV[A-Z0-9]{1,12}$/.test(code) ? await this.findTournament(code) : null;

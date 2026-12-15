@@ -16,7 +16,8 @@
   <button id="cardBtn" type="button" aria-expanded="false">Card</button>
   <button id="sortBtn" type="button" aria-pressed="false" title="Show the discards grouped by tile">Sort discards</button>
   <button id="sound" type="button" aria-pressed="true">Sound on</button>
-  <button id="help" type="button">Guide</button>
+  <button id="help" type="button" aria-label="How to play" title="How to play">?</button>
+  <button id="hintsBtn" type="button" role="switch" aria-checked="true" title="Tips on what to pass, throw and call. Games against bots only.">Hints on</button>
   <button id="friends" type="button" hidden>Play with friends</button>
   <button id="newgame" type="button">New game</button>
  </div>
@@ -35,7 +36,7 @@
 </main>
 
 <div id="callout" aria-live="polite"></div>
-<footer class="dock"><p id="status" role="status">Setting the table…</p><div id="actions"></div></footer>
+<footer class="dock"><button id="hint" type="button" hidden></button><p id="status" role="status">Setting the table…</p><div id="actions"></div></footer>
 <div id="timer"><i></i></div>
 <div id="error" role="alert"></div>
 
@@ -68,16 +69,150 @@
 
 <dialog id="result"><div id="resultBody"></div><div class="row"><button id="again" class="primary">Next hand</button></div></dialog>
 
-<dialog id="guide">
- <h2>Table guide</h2>
- <p><b>The goal:</b> make one of the hands on the card. Open the card with the Card button; it also shows which hands your tiles are closest to.</p>
- <p><b>The Charleston:</b> before play, everyone passes three tiles right, then across, then left. On the last pass you may pass fewer of your own and send on tiles you are handed without looking (a blind pass). If all four players agree, a second Charleston goes left, across, right. Then you may trade up to three tiles with the player across. Jokers are never passed.</p>
- <p><b>Your turn:</b> click a tile to lift it, click it again (or press Discard) to throw it. East starts with 14 tiles and throws first.</p>
- <p><b>Calling:</b> when anyone throws a tile you can use, call it for a pung (3), kong (4), quint (5) or sextet (6). The group is laid face up and you then throw a tile. A tile can be called for a pair or a single only when it gives you Mahjong. The table only offers calls that still fit a hand on the card.</p>
- <p><b>Jokers:</b> a joker stands for any tile in a group of three or more. On your turn you may trade the real tile from your hand for a joker in anyone's exposure. A thrown joker is dead: nobody may call it.</p>
- <p><b>Points:</b> the card gives each hand its value. On a thrown tile the thrower pays double and the others pay single. A self-picked Mahjong is paid double by everyone. A hand with no jokers doubles again (pairs-and-singles hands excepted).</p>
- <p><a href="../rules/" target="_blank" rel="noopener">The full rules</a> · <a href="../card/" target="_blank" rel="noopener">The card on its own page</a></p>
- <form method="dialog" class="row"><button>Close</button></form>
+<dialog id="guide" aria-labelledby="guideTitle">
+ <div class="g-head"><h2 id="guideTitle" tabindex="-1" autofocus>How to play</h2><form method="dialog"><button class="x" aria-label="Close">×</button></form></div>
+ <div class="tabs" role="tablist" aria-label="Help topics"><button type="button" role="tab" id="tab-basics" aria-controls="panel-basics" data-tab="basics">Basics</button><button type="button" role="tab" id="tab-card" aria-controls="panel-card" data-tab="card">The card</button><button type="button" role="tab" id="tab-charleston" aria-controls="panel-charleston" data-tab="charleston">Charleston</button><button type="button" role="tab" id="tab-jokers" aria-controls="panel-jokers" data-tab="jokers">Jokers and calls</button><button type="button" role="tab" id="tab-paying" aria-controls="panel-paying" data-tab="paying">Paying</button><button type="button" role="tab" id="tab-words" aria-controls="panel-words" data-tab="words">Words</button></div>
+ <section class="panel" role="tabpanel" id="panel-basics" aria-labelledby="tab-basics" tabindex="0" hidden>
+ <ol class="steps">
+  <li class="step">
+   <h3><span class="num">1</span>The goal</h3>
+   <p class="big">Make a hand from the card</p><p>Every winning hand is 14 tiles in a pattern printed on the card. Be the first to finish one and call Mahjong.</p>
+   <div class="tiles" data-tiles="F,F|1,1,1,1|10,10,10,10|19,19,19,19" aria-label="A winning hand: two flowers and a kong of twos in each suit"></div>
+   <p class="cap">Flowers · four 2 dots · four 2 bams · four 2 craks</p>
+   <p><button type="button" class="linkish" data-goto="card">How do I read the card?</button></p>
+  </li>
+  <li class="step">
+   <h3><span class="num">2</span>Before play: the Charleston</h3>
+   <p class="big">Pass three, get three</p><p>Everyone trades away tiles they do not want: right, across, then left. It is the best chance to shape your hand.</p>
+   <p><button type="button" class="linkish" data-goto="charleston">How the Charleston works</button></p>
+  </li>
+  <li class="step">
+   <h3><span class="num">3</span>On your turn</h3>
+   <p class="big">Pick one, throw one</p><p>You take a tile from the wall, then throw one away. East starts with 14 tiles and throws first.</p>
+   <div class="tiles" data-tiles="3,3|13,13,13|J|29" data-lift="6" aria-label="Your hand with one tile lifted, ready to throw away"></div>
+   <p class="cap">Tap once to lift, tap again to throw</p>
+  </li>
+  <li class="step">
+   <h3><span class="num">4</span>The groups</h3>
+   <dl class="sets">
+    <div><dt>Pair</dt><dd><span class="tiles" data-tiles="28,28"></span>Two the same. No jokers.</dd></div>
+    <div><dt>Pung</dt><dd><span class="tiles" data-tiles="5,5,5"></span>Three the same.</dd></div>
+    <div><dt>Kong</dt><dd><span class="tiles" data-tiles="32,32,32,J"></span>Four the same. A joker can fill in.</dd></div>
+    <div><dt>Quint</dt><dd><span class="tiles" data-tiles="22,22,22,J,J"></span>Five the same, so it always needs a joker.</dd></div>
+   </dl>
+   <p class="cap">There are no runs (chows) to call in American Mahjong.</p>
+  </li>
+  <li class="step">
+   <h3><span class="num">5</span>Call a thrown tile</h3>
+   <p>When anyone throws a tile that finishes a pung, kong or quint for your hand, buttons pop up. Calling lays that group face up, and then you throw a tile. Press Pass to let it go.</p>
+   <p><button type="button" class="linkish" data-goto="jokers">More on calls and jokers</button></p>
+  </li>
+  <li class="step">
+   <h3><span class="num">6</span>Mahjong</h3>
+   <p class="big">Press the gold Mahjong button</p><p>It lights up when your 14 tiles match a hand on the card, on your own pick or on anyone's thrown tile.</p>
+   <p><button type="button" class="linkish" data-goto="paying">What is a hand worth?</button></p>
+  </li>
+ </ol>
+ </section>
+ <section class="panel" role="tabpanel" id="panel-card" aria-labelledby="tab-card" tabindex="0" hidden>
+  <p class="big">The card is the list of every hand that wins.</p>
+  <p>Ours is the Cloud Mahjong Card: 43 hands in ten families, written for this site. Press <b>Card</b> at the top of the table to open it at any time.</p>
+  <h3>Reading a line</h3>
+  <div class="example"><p class="pat"><span class="sn">FF</span> <span class="sa">3333</span> <span class="sb">6666</span> <span class="sc">9999</span> <span class="val"><i>X</i> 30</span></p>
+   <div class="tiles" data-tiles="F,F|2,2,2,2|14,14,14,14|26,26,26,26"></div>
+   <p class="cap">Two flowers, then kongs of 3, 6 and 9 in three different suits. May be exposed. Worth 30.</p></div>
+  <dl class="words">
+   <div><dt><b class="sa">Blue</b> <b class="sb">green</b> <b class="sc">red</b></dt><dd>Three colors mean three different suits. Which suit takes which color is your choice. One color means one suit.</dd></div>
+   <div><dt>F</dt><dd>A flower. All eight flowers count the same.</dd></div>
+   <div><dt>D</dt><dd>A dragon. In a color, it is the dragon that belongs to that suit: soap with dots, green with bams, red with craks.</dd></div>
+   <div><dt>0</dt><dd>The soap (white dragon) used as a zero, as in 2026.</dd></div>
+   <div><dt>N E W S</dt><dd>The winds.</dd></div>
+   <div><dt>X or C</dt><dd>X: you may call tiles and expose groups. C: concealed. You may only call the tile that gives you Mahjong.</dd></div>
+   <div><dt>The number at the end</dt><dd>What the hand is worth.</dd></div>
+  </dl>
+  <h3>The ten families</h3>
+  <ul class="fams">
+   <li><b>2026</b>The year in tiles.</li><li><b>Evens</b>2, 4, 6, 8.</li><li><b>Odds</b>1, 3, 5, 7, 9.</li><li><b>Twins</b>One number in all three suits.</li><li><b>Ladders</b>Numbers in a row.</li>
+   <li><b>Threes</b>3, 6, 9.</li><li><b>Winds and Dragons</b>Honors only.</li><li><b>Fives</b>Hands with quints.</li><li><b>Tens</b>Pairs of numbers that add to ten.</li><li><b>Pairs and Singles</b>No groups of three, so no jokers.</li>
+  </ul>
+  <h3>Picking a hand</h3>
+  <p>After the deal, open the card. <b>Closest to your tiles</b> at the top lists the hands you are nearest to and how many tiles away each one is. Pick one or two that share tiles, and pass or throw what neither uses.</p>
+  <p><button type="button" class="primary" id="guideCard">Open the card</button></p>
+ </section>
+ <section class="panel" role="tabpanel" id="panel-charleston" aria-labelledby="tab-charleston" tabindex="0" hidden>
+  <p class="big">Three passes of three tiles, before anyone plays.</p>
+  <ol class="passes">
+   <li><b>1 · Right</b><span>Pass three tiles to the player on your right.</span></li>
+   <li><b>2 · Across</b><span>Pass three to the player opposite.</span></li>
+   <li><b>3 · Left</b><span>Pass three to the player on your left. This one may be a blind pass.</span></li>
+  </ol>
+  <h3>The blind pass</h3>
+  <p>On the last pass you may keep some or all of your own tiles. For each one you leave out, a tile you are being handed goes straight on, unseen. Use it when you like all your tiles.</p>
+  <h3>A second Charleston</h3>
+  <p>After the first, the table votes. If all four players say yes, three more passes go left, across, then right, again with a blind pass at the end. One no stops it.</p>
+  <h3>The courtesy pass</h3>
+  <p>Last, you and the player across may trade up to three tiles. You each offer a number, and the smaller number is traded.</p>
+  <h3>What to pass</h3>
+  <ul>
+   <li>Open the card first and find your nearest hands. Pass tiles none of them use.</li>
+   <li>Keep pairs. A pair is hard to make later, because jokers cannot help.</li>
+   <li>Lone winds and dragons are the usual first tiles to go, unless you are playing a winds hand.</li>
+   <li>Jokers are never passed. The table will not let you pick one.</li>
+  </ul>
+ </section>
+ <section class="panel" role="tabpanel" id="panel-jokers" aria-labelledby="tab-jokers" tabindex="0" hidden>
+  <p class="big">A joker stands for any tile, in a group of three or more.</p>
+  <div class="hcards">
+   <div class="hcard ok"><span class="tiles" data-tiles="14,14,J"></span><b>Yes</b><small>A pung, kong or quint may hold jokers. Even all jokers.</small></div>
+   <div class="hcard no"><span class="tiles" data-tiles="14,J"></span><b>No</b><small>Never in a pair, and never as a single tile.</small></div>
+  </div>
+  <h3>Trading for a joker</h3>
+  <p>If a joker sits in anyone's exposed group and you hold the real tile, you may trade on your turn: your tile goes into the group and the joker comes to you. Tap the joker with the dashed outline. You may make more than one trade in a turn.</p>
+  <h3>Throwing a joker</h3>
+  <p>A thrown joker is dead. Nobody may call it. Late in a hand it is the safest tile there is.</p>
+  <h3>Calling</h3>
+  <ul>
+   <li>Call any player's thrown tile for a pung (3), kong (4), quint (5) or sextet (6). You need the rest of the group in your hand, jokers allowed.</li>
+   <li>A tile for a pair or a single can only be called when it gives you Mahjong.</li>
+   <li>The group is laid face up and stays there. Everyone can now see part of your hand.</li>
+   <li>Hands marked <b>C</b> on the card must stay concealed: no calls except for Mahjong.</li>
+   <li>If two players want the same tile, Mahjong wins. Otherwise the player next in turn after the thrower gets it.</li>
+  </ul>
+  <h3>What this table does for you</h3>
+  <p>At a real table a wrong call or the wrong number of tiles kills your hand (a dead hand). Here the table only offers calls that still fit a hand on the card, so your hand can never be dead.</p>
+ </section>
+ <section class="panel" role="tabpanel" id="panel-paying" aria-labelledby="tab-paying" tabindex="0" hidden>
+  <p class="big">The card gives every hand a value, from 25 to 75.</p>
+  <div class="pays">
+   <div class="pay"><b>Mahjong on a thrown tile</b><small>The player who threw it pays double the value. The other two pay the value.</small><em>30 hand: 60 + 30 + 30 = 120</em></div>
+   <div class="pay"><b>Self-picked Mahjong</b><small>You drew the tile yourself. Everyone pays double.</small><em>30 hand: 60 + 60 + 60 = 180</em></div>
+   <div class="pay"><b>No jokers</b><small>A hand finished with no jokers at all pays double again. Pairs and Singles hands are the exception: they can never hold one.</small><em>30 hand, thrown, no jokers: 240</em></div>
+   <div class="pay"><b>Wall game</b><small>The wall runs out with no Mahjong. Nobody pays.</small><em>0</em></div>
+  </div>
+  <p class="cap">East moves one seat on after every hand, win or wall game. Points here are for the scoreboard only.</p>
+ </section>
+ <section class="panel" role="tabpanel" id="panel-words" aria-labelledby="tab-words" tabindex="0" hidden>
+  <dl class="words">
+   <div><dt>Bam, crak, dot</dt><dd>The three suits: bamboo, characters and circles.</dd></div>
+   <div><dt>Soap</dt><dd>The white dragon. It goes with dots, and doubles as a zero.</dd></div>
+   <div><dt>Flower</dt><dd>Eight tiles that all count the same. They stay in your hand and are part of many hands.</dd></div>
+   <div><dt>Joker</dt><dd>Eight wild tiles, for groups of three or more.</dd></div>
+   <div><dt>The card</dt><dd>The list of winning hands.</dd></div>
+   <div><dt>Charleston</dt><dd>The passing of tiles before play.</dd></div>
+   <div><dt>Blind pass</dt><dd>Passing on tiles you were handed without looking at them.</dd></div>
+   <div><dt>Courtesy pass</dt><dd>A last trade of up to three tiles with the player across.</dd></div>
+   <div><dt>Call</dt><dd>Taking a thrown tile to finish a group or to win.</dd></div>
+   <div><dt>Exposure</dt><dd>A called group, laid face up.</dd></div>
+   <div><dt>Pung, kong, quint, sextet</dt><dd>Three, four, five and six of the same tile.</dd></div>
+   <div><dt>Concealed (C)</dt><dd>A hand that must be made without calls, except the winning tile.</dd></div>
+   <div><dt>Self-picked</dt><dd>Winning on a tile you drew from the wall.</dd></div>
+   <div><dt>Jokerless</dt><dd>A winning hand with no jokers in it.</dd></div>
+   <div><dt>Wall game</dt><dd>A hand nobody wins.</dd></div>
+   <div><dt>East</dt><dd>The dealer for this hand. East gets 14 tiles and throws first.</dd></div>
+  </dl>
+  <p><a href="../rules/" target="_blank" rel="noopener">The full rules ↗</a> · <a href="../card/" target="_blank" rel="noopener">The card on its own page ↗</a></p>
+ </section>
+ <form method="dialog" class="row"><button class="primary" id="guideDone">Got it</button></form>
 </dialog>
 
 <script src="/play/sound.js" defer></script>

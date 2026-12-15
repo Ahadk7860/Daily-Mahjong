@@ -27,7 +27,7 @@ export interface AmMeld { face: number; tiles: number[]; from: number; claimed: 
 interface ClaimOption { win?: CardWin; calls?: { size: number; minJokers: number; maxJokers: number }[] }
 interface AmClaim { from: number; uid: number; options: (ClaimOption | null)[]; responses: (AmAction | null)[] }
 interface AmResult { type: 'win' | 'draw'; winner?: number; from?: number | null; selfDraw?: boolean; tile?: number | null;
-  hand?: string; value?: number; jokerless?: boolean; parts?: [string, number][]; faan?: number; unit?: number; deltas: number[] }
+  hand?: string; value?: number; jokerless?: boolean; parts?: [string, number][]; faan?: number; unit?: number; deltas: number[]; scoring?: 'tournament' }
 
 interface Charleston {
   stage: 'pass' | 'vote' | 'courtesy';
@@ -43,7 +43,8 @@ const STEPS: { dir: Direction; d: number; blind: boolean }[] = [
 ];
 const COURTESY = 6;
 
-export interface AmGameOptions { seed?: number | string; dealer?: number; charleston?: boolean }
+export type AmScoring = 'table' | 'tournament';
+export interface AmGameOptions { seed?: number | string; dealer?: number; charleston?: boolean; scoring?: AmScoring }
 
 export class AmericanGame {
   readonly variant = 'american';
@@ -52,6 +53,7 @@ export class AmericanGame {
   roundWind = 0;
   dealer: number;
   charlestonOn: boolean;
+  scoring: AmScoring;          // 'tournament': points for the event's standings instead of payments between players
   scores = [0, 0, 0, 0];
   phase: AmView['phase'] = 'idle';
   handCount = 0;
@@ -82,6 +84,7 @@ export class AmericanGame {
     this.rngState = (typeof opts.seed === 'number' ? opts.seed : Math.floor(Math.random() * 2 ** 32)) >>> 0;
     this.dealer = opts.dealer ?? 0;
     this.charlestonOn = opts.charleston ?? true;
+    this.scoring = opts.scoring ?? 'table';
   }
 
   private rand(): number {
@@ -118,7 +121,7 @@ export class AmericanGame {
       this.commit = null;
       rand = () => this.rand();
     }
-    this.setup = { dealer: this.dealer, scores: this.scores.slice(), handCount: this.handCount };
+    this.setup = { dealer: this.dealer, scores: this.scores.slice(), handCount: this.handCount, ...(this.charlestonOn ? {} : { charleston: false }), ...(this.scoring === 'tournament' ? { scoring: 'tournament' as const } : {}) };
     this.log = [];
     const shuffled = (): number[] => {
       const a = Array.from({ length: AM_TILES }, (_, i) => i);
@@ -297,7 +300,10 @@ export class AmericanGame {
 
   private finishDraw(): void {
     this.phase = 'over';
-    this.result = { type: 'draw', deltas: [0, 0, 0, 0] };
+    // Tournament scoring: a wall game gives every player 10 points.
+    const deltas = this.scoring === 'tournament' ? [10, 10, 10, 10] : [0, 0, 0, 0];
+    for (let q = 0; q < 4; q++) this.scores[q] += deltas[q];
+    this.result = { type: 'draw', deltas, ...(this.scoring === 'tournament' ? { scoring: 'tournament' as const } : {}) };
     this.next = { dealer: (this.dealer + 1) % 4 };
   }
 
@@ -308,16 +314,30 @@ export class AmericanGame {
     const jokerless = win.variant.jokerable && ![...this.hands[winner], ...this.melds[winner].flatMap(m => m.tiles)].some(u => this.face(u) === JOKER);
     const unit = win.hand.value * (jokerless ? 2 : 1);
     const deltas = [0, 0, 0, 0];
-    for (let q = 0; q < 4; q++) {
-      if (q === winner) continue;
-      const pay = unit * (from === null || q === from ? 2 : 1);
-      deltas[q] -= pay; deltas[winner] += pay;
+    const parts: [string, number][] = [[`${win.hand.section} ${win.hand.id}`, win.hand.value]];
+    if (this.scoring === 'tournament') {
+      // Tournament scoring, as American tournaments are run: the winner scores the hand's value,
+      // plus 10 for a self-picked hand and 20 for one with no jokers (pairs-and-singles hands aside).
+      // Nobody pays; the thrower alone loses points, more the more the winner had already shown:
+      // 10 against no or one exposure, 20 against two, 25 against three or more.
+      deltas[winner] = win.hand.value + (from === null ? 10 : 0) + (jokerless ? 20 : 0);
+      if (from === null) parts.push(['Self-picked', 10]);
+      if (jokerless) parts.push(['No jokers', 20]);
+      if (from !== null) {
+        const shown = this.melds[winner].length;
+        deltas[from] = -(shown >= 3 ? 25 : shown === 2 ? 20 : 10);
+      }
+    } else {
+      for (let q = 0; q < 4; q++) {
+        if (q === winner) continue;
+        const pay = unit * (from === null || q === from ? 2 : 1);
+        deltas[q] -= pay; deltas[winner] += pay;
+      }
+      if (jokerless) parts.push(['No jokers: doubled', win.hand.value]);
     }
     for (let q = 0; q < 4; q++) this.scores[q] += deltas[q];
-    const parts: [string, number][] = [[`${win.hand.section} ${win.hand.id}`, win.hand.value]];
-    if (jokerless) parts.push(['No jokers: doubled', win.hand.value]);
     this.phase = 'over';
-    this.result = { type: 'win', winner, from, selfDraw: from === null, tile: uid, hand: win.hand.id, value: win.hand.value, jokerless, parts, faan: unit, unit, deltas };
+    this.result = { type: 'win', winner, from, selfDraw: from === null, tile: uid, hand: win.hand.id, value: win.hand.value, jokerless, parts, faan: unit, unit, deltas, ...(this.scoring === 'tournament' ? { scoring: 'tournament' as const } : {}) };
     this.next = { dealer: (this.dealer + 1) % 4 };
   }
 
@@ -552,7 +572,7 @@ export class AmericanGame {
   }
 
   static fromLog(log: AmHandLog): AmericanGame {
-    const g = new AmericanGame({ seed: log.seed, dealer: log.setup.dealer });
+    const g = new AmericanGame({ seed: log.seed, dealer: log.setup.dealer, charleston: log.setup.charleston !== false, scoring: log.setup.scoring ?? 'table' });
     g.scores = log.setup.scores.slice();
     g.handCount = log.setup.handCount;
     g.startHand(log.seed);

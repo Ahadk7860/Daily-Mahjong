@@ -2,11 +2,11 @@
 // hand's full review, and a chat to ask about your game. Members only once the switch is on.
 
 import { coachById } from '/welcome/welcome-model.js';
-import { loadHands, mergeHands, overview, whenText, resultText, slipCount } from './store.js';
+import { loadHands, mergeHands, overview, whenText, resultText, slipCount, isAmerican } from './store.js';
 import { requireCoach, coachMe, cachedMe, fetchHands } from './access.js';
-import { renderReview, reviewHead, el } from './review-view.js';
+import { el } from './review-view.js';
+import { coachGame } from './games.js';
 import { createChat, moveQuestion } from './chat.js';
-import { createReplay } from './replay.js';
 import { saveButton } from './save.js';
 
 const root = document.querySelector('#coach-root');
@@ -16,6 +16,9 @@ let signedIn = false;
 let open = null;            // the hand whose review is showing
 let chat = null;
 let goMove = null;         // takes the open replay's board to a move
+
+// The practice table for the game this player last chose in the lobby.
+const playHref = () => { try { return localStorage.getItem('cm:game') === 'american' ? '/american/play/' : '/play/'; } catch { return '/play/'; } };
 
 const openId = () => new URLSearchParams(location.hash.slice(1)).get('hand');
 
@@ -49,13 +52,15 @@ function handList() {
   if (!hands.length) {
     return el('section', { class: 'co-card kit-card co-empty' }, el('h2', {}, 'No hands reviewed yet'),
       el('p', { class: 'co-soft' }, 'Play a practice game. When each hand ends, choose "Learn more" and it will be kept here.'),
-      el('a', { class: 'button button-jade', href: '/play/' }, 'Play a practice game'));
+      el('a', { class: 'button button-jade', href: playHref() }, 'Play a practice game'));
   }
+  const both = hands.some(isAmerican) && !hands.every(isAmerican);
   const row = (h) => {
     const slips = slipCount(h.sum);
     return el('li', {}, el('a', { href: `#hand=${h.id}` },
       el('span', { class: 'co-when' }, whenText(h.at)),
       el('b', {}, h.saved ? '★ ' : null, resultText(h)),
+      both ? el('span', { class: 'co-game' }, isAmerican(h) ? 'American' : 'Hong Kong') : null,
       el('span', { class: `co-slips ${slips ? 'has' : ''}` }, slips ? `${slips} to review` : 'Clean'),
       el('span', { class: 'co-acc' }, `${h.sum.accuracy}%`),
       el('span', { class: 'go', 'aria-hidden': 'true' }, '›')));
@@ -76,8 +81,8 @@ async function reviewSection(entry, coach) {
   const box = el('section', { class: 'co-card kit-card cr', id: 'coach-review' });
   const back = el('a', { class: 'co-back', href: '#' }, '‹ All hands');
   try {
-    const { reviewHand } = await import('/rules/review.js');
-    const review = reviewHand(entry.log, entry.seat, entry.names);
+    const { review: grade, createReplay, renderReview, reviewHead } = await coachGame(entry.log);
+    const review = grade(entry.log, entry.seat, entry.names);
     const replay = createReplay({ entry, review, coach, chat, onAsk: (d) => chat?.ask(moveQuestion(d)), endActions: () => [saveButton(entry)] });
     goMove = replay.goMove;
     const body = el('div', {});
@@ -100,7 +105,7 @@ async function render() {
   goMove = null;
   chat = createChat({ coach, me, focus: () => open, onMove: open ? (n) => goMove?.(n) : null,
     ideas: open ? ['What was my biggest mistake this hand?', 'What should I have been playing for?']
-      : o.hands ? ['What is my biggest weakness?', 'Why do I keep dealing in?', 'What should I practise next?'] : [] });
+      : o.hands ? ['What is my biggest weakness?', hands.every(isAmerican) ? 'How do I choose a hand from the card?' : 'Why do I keep dealing in?', 'What should I practise next?'] : [] });
   const parts = open ? [await reviewSection(open, coach)]
     : [hero(coach, o), habits(o), o.hands ? el('div', { class: 'cr' }, chat.node) : null, handList()].flat();
   root.replaceChildren(...parts.filter(Boolean));

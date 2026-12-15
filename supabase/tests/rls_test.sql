@@ -7,7 +7,7 @@
 begin;
 
 -- The nightly events the last migration put on the schedule get their own section at the end.
-delete from public.tournaments where name = 'Nightly 7';
+delete from public.tournaments where name in ('Nightly 7', 'American Arena');
 
 create schema t;
 grant usage on schema t to anon, authenticated, service_role;
@@ -316,16 +316,22 @@ end $$;
 -- ---------- the Nightly 7 arena ----------
 reset role;
 do $$
-declare n int; made int; t0 public.tournaments;
+declare n int; am int; made int; t0 public.tournaments;
 begin
-  -- Seven, or six when tonight's start has already passed (this test runs at any hour).
+  -- Seven of each, or six when tonight's start has already passed (this test runs at any hour).
+  -- The same call also schedules the American Arena, an hour earlier.
   made := public.ensure_nightly_tournaments(7);
-  assert made in (6, 7), 'a week of nightly events is created';
   assert public.ensure_nightly_tournaments(7) = 0, 'and only once';
   select count(*) into n from public.tournaments where name = 'Nightly 7'
     and to_char(start_at at time zone 'America/Los_Angeles', 'HH24:MI') = '19:00' and status = 'registration'
-    and format->>'kind' = 'arena' and entry_cents = 0;
-  assert n = made, 'each starts at 7 PM Pacific, free, as an arena';
+    and format->>'kind' = 'arena' and format->>'variant' is null and entry_cents = 0;
+  assert n in (6, 7), 'a week of nightly events, each at 7 PM Pacific, free, as an arena';
+  select count(*) into am from public.tournaments where name = 'American Arena' and kind = 'house' and house_fill
+    and to_char(start_at at time zone 'America/Los_Angeles', 'HH24:MI') = '18:00' and status = 'registration'
+    and format->>'kind' = 'arena' and format->>'variant' = 'american' and entry_cents = 0;
+  assert am in (6, 7), 'a week of American Arena events at 6 PM Pacific, free, with house players';
+  assert made = n + am, 'the call reports both';
+  assert (select count(*) from public.tournaments where kind = 'nightly') = n, 'only the Nightly 7 is kind nightly';
   assert app.format_int('{"join_minutes": 25}', 'join_minutes', 40) = 25, 'format_int reads a number';
   assert app.format_int('{"join_minutes": "x"}', 'join_minutes', 40) = 40, 'format_int falls back';
 end $$;

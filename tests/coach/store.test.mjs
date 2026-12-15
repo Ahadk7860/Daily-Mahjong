@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hookText, summarize, overview, saveHand, setSaved, loadHands, mergeHands, resultText, slipCount, MAX_HANDS, MAX_SAVED, HANDS_KEY } from '../../coach/store.js';
+import { TAGS, hookText, summarize, overview, saveHand, setSaved, loadHands, mergeHands, resultText, slipCount, MAX_HANDS, MAX_SAVED, HANDS_KEY } from '../../coach/store.js';
 import { mustJoin, savedSession, offerUrl } from '../../coach/access.js';
 
 const sum = (over = {}) => ({ accuracy: 80, n: 12, counts: { best: 8, good: 1, inaccuracy: 2, mistake: 1, blunder: 0 },
@@ -97,4 +97,24 @@ test('saved replays outlive newer hands, and there is a limit to how many', () =
   assert.equal(setSaved(hand(3000), true, storage), 'full');
   // The account's copy says a hand is saved: the mark carries over.
   assert.equal(mergeHands([hand(7)], [{ ...hand(7), saved: true }])[0].saved, true);
+});
+
+test('American hands: own tags, hook and result wording, no faan', async () => {
+  const { AmLocalDriver } = await import('../../packages/engine/src/american/index.ts');
+  const { reviewAmHand, amReviewFacts } = await import('../../packages/engine/src/american/review.ts');
+  const { isAmerican } = await import('../../coach/store.js');
+  const names = ['You', 'Rosa', 'Leon', 'May'];
+  for (const seed of [3, 11]) {
+    const driver = new AmLocalDriver({ seat: 0, skill: 0, auto: true, speed: 0, seed, maxHands: 1 });
+    await new Promise((done) => { driver.onMessage = (m) => { if (m.t === 'event' && m.ev.e === 'end') done(); }; driver.start?.(); });
+    const log = driver.table.game.handLog();
+    const review = reviewAmHand(log, 0, names);
+    for (const d of review.decisions) for (const t of d.tags) if (t !== 'dealt-in') assert.ok(TAGS[t], `tag ${t} has a label`);
+    const entry = { id: 'x', at: new Date().toISOString(), seat: 0, names, log, sum: summarize(review) };
+    assert.equal(entry.sum.variant, 'american');
+    assert.ok(isAmerican(entry));
+    const hook = hookText(entry.sum);
+    assert.doesNotMatch(`${hook.title} ${hook.line} ${resultText(entry)}`, /faan|undefined|null/);
+    assert.match(String(amReviewFacts(review, names).game), /American/);
+  }
 });

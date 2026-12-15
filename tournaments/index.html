@@ -21,6 +21,7 @@ var s=d.createElement('script');s.type='application/ld+json';s.text=JSON.stringi
 <script src="/build/s/brand.config-d9863a2290.js" data-src="/brand.config.js" defer></script><script src="/build/s/marketing-7e84828d87.js" data-src="/marketing.js" defer></script>
 <!-- build:modules (written by `npm run build`, do not edit) -->
 <link rel="modulepreload" href="/build/chunks/chunk-4WQUT7YH.js">
+<link rel="modulepreload" href="/build/chunks/chunk-7KAYZAEC.js">
 <link rel="modulepreload" href="/build/chunks/chunk-DLJSZ2NS.js">
 <link rel="modulepreload" href="/build/chunks/chunk-EK5TFRW5.js">
 <link rel="modulepreload" href="/build/chunks/chunk-FEMH6KSB.js">
@@ -29,7 +30,6 @@ var s=d.createElement('script');s.type='application/ld+json';s.text=JSON.stringi
 <link rel="modulepreload" href="/build/chunks/chunk-J7GNHM6A.js">
 <link rel="modulepreload" href="/build/chunks/chunk-JIARMQYQ.js">
 <link rel="modulepreload" href="/build/chunks/chunk-JKBTQEGF.js">
-<link rel="modulepreload" href="/build/chunks/chunk-RHR7C3LP.js">
 <link rel="prefetch" href="/build/account/account-CSYLNZPV.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-7BE5TDGE.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-BNZBBL3Y.js" as="script" crossorigin>
@@ -37,18 +37,19 @@ var s=d.createElement('script');s.type='application/ld+json';s.text=JSON.stringi
 <link rel="prefetch" href="/build/chunks/chunk-QDCEJBIU.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-QTCBJ226.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-SP2VPCPU.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/chunks/chunk-UU34UMJN.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-UWJBCPIF.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/chunks/chunk-ZJGHO7ZI.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/coach/coach-4W5DZBMH.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/coach/coach-4YS7NZJT.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/friends/friends-MBWXUCIC.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/inbox/inbox-LFJWZ65G.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/lobby/lobby-VHB7QAIW.js" as="script" crossorigin>
-<link rel="prefetch" href="/build/profile/profile-6MTPH3QB.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/lobby/lobby-QF3O6WIM.js" as="script" crossorigin>
+<link rel="prefetch" href="/build/profile/profile-HL7FBSD3.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/settings/settings-HTZHTUDQ.js" as="script" crossorigin>
 <link rel="prefetch" href="/build/welcome/welcome-Y7E2CV5G.js" as="script" crossorigin>
 <script type="module" src="/build/account-ui-Y4LFQTLK.js"></script>
-<script type="module" src="/build/tournaments/tournaments-2BC4BZ7B.js"></script>
-<script type="module" src="/build/site-nav-2MGDRQ4B.js" blocking="render"></script>
+<script type="module" src="/build/tournaments/tournaments-WYJJTOGE.js"></script>
+<script type="module" src="/build/site-nav-ZQFUR5M6.js" blocking="render"></script>
 <!-- /build:modules -->
 <link rel="stylesheet" href="/build/s/site-nav-b61b8e7012.css" data-src="/site-nav.css">
 </head>
@@ -63,11 +64,11 @@ var s=d.createElement('script');s.type='application/ld+json';s.text=JSON.stringi
 <div class="pg-head">
 <h1 class="tour-title">Tournaments</h1>
 <div class="pg-head-right">
-<nav class="pg-links" aria-label="About tournaments"><a href="/tournaments/rules/">Rules</a><a href="/tournaments/rules/#faq">FAQ</a></nav>
+<nav class="pg-links" aria-label="About tournaments"><a href="/tournaments/rules/" data-rules-link>Rules</a><a href="/tournaments/rules/#faq">FAQ</a></nav>
 <fieldset class="game-seg" data-game-links>
 <legend>Which game?</legend>
 <label title="Hong Kong Mahjong"><input type="radio" name="game" value="hong-kong" checked><span class="mini-tile" aria-hidden="true" lang="zh-HK">東</span>Hong Kong</label>
-<label title="American Mahjong"><input type="radio" name="game" value="american" data-href="/american/tournaments/"><span class="mini-tile joker" aria-hidden="true">JOKER</span>American</label>
+<label title="American Mahjong"><input type="radio" name="game" value="american"><span class="mini-tile joker" aria-hidden="true">JOKER</span>American</label>
 </fieldset>
 </div>
 </div>
@@ -151,7 +152,7 @@ var s=d.createElement('script');s.type='application/ld+json';s.text=JSON.stringi
 <p class="eyebrow" id="rules-when"></p>
 <h2 id="rules-title">How it works</h2>
 <div id="rules-body"></div>
-<div class="tour-rules-actions"><button class="button button-jade account-wide" type="button" id="rules-join">Join</button><a class="text-link" href="/tournaments/rules/">Full rules ↗</a></div>
+<div class="tour-rules-actions"><button class="button button-jade account-wide" type="button" id="rules-join">Join</button><a class="text-link" href="/tournaments/rules/" data-rules-link>Full rules ↗</a></div>
 </dialog>
 </body>
 </html>

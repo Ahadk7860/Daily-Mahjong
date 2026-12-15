@@ -5,7 +5,8 @@
 // sends back what the player chose.
 // Test switches: ?auto=1 (a bot plays your seat) ?speed=0 (no pauses) ?seed=7 ?hands=5 ?charleston=0
 // Online: ?room=CODE (&server=wss://host/ws), ?new makes a room at once, ?relay=local keeps a hosted room in this browser
-import { AmClientTable, AmLocalDriver, NetDriver, CARD, SECTIONS, showHand, variants, tilesAway, faceOf, amKindName, amBotAction, JOKER, JOKER_KIND } from '../rules/engine.js';
+import { quickWait } from '/play/quick-wait.js';
+import { AmClientTable, AmLocalDriver, NetDriver, CARD, SECTIONS, showHand, variants, tilesAway, faceOf, amKindName, amBotAction, JOKER, JOKER_KIND, readDiscards, readCalls, readPass, readSwap, readVote, faceName } from '../rules/engine.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -15,6 +16,10 @@ const MAX_HANDS = Number(params.get('hands') || 0);
 let ROOM = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '') || null;
 const SERVER = params.get('server') || window.MAHJONG8_CONFIG?.gameServer || document.querySelector('meta[name="mahjong8:game-server"]')?.content || '';
 const PEER = !SERVER || params.has('relay');
+// /american/play/?quick: Play online. The game server seats this player with others near their American
+// rating; house players make up the table when nobody near is waiting. 'QUICKAM' is the American queue.
+const QUICK = params.has('quick') && !ROOM && !PEER;
+if (QUICK) ROOM = 'QUICKAM';
 const RELAY_LOCAL = params.get('relay') === 'local';
 const WS_URL = SERVER || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
 const API_URL = WS_URL.replace(/^ws/, 'http').replace(/\/ws\/?$/, '');
@@ -46,7 +51,7 @@ function fail(e) {
 window.addEventListener('error', e => fail(e.error || e.message));
 window.addEventListener('unhandledrejection', e => { if (!(e.reason instanceof Cancelled)) fail(e.reason); });
 
-const settings = { skill: 1, charleston: true };
+const settings = { skill: 1, charleston: true, hints: true };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('mahjong-am') || '{}')); } catch { /* storage may be unavailable */ }
 if (params.has('skill')) settings.skill = Number(params.get('skill'));
 if (params.has('charleston')) settings.charleston = params.get('charleston') !== '0';
@@ -80,6 +85,7 @@ function tileEl(tile, { button = false, cls = '' } = {}) {
   if (tile) {
     el.style.backgroundImage = `url(../tiles/${tileFile(tile[1])}.webp)`;
     el.dataset.pid = tile[0];
+    el.dataset.kind = tile[1];
     el.title = amKindName(tile[1]);
     el.setAttribute('aria-label', amKindName(tile[1]));
   } else el.classList.add('back');
@@ -140,7 +146,7 @@ function plate(el, p) {
   add('span', String(game.scores[p]), 'score');
   if (wind === 0) add('em', 'East');
   if (s.away) add('span', 'away', 'tag');
-  else if (s.connected === false && p !== HUMAN) add('span', 'offline', 'tag');
+  else if (ROOM && s.connected === false && p !== HUMAN) add('span', 'offline', 'tag');
   if (game.charleston && game.charleston.waiting.includes(p) && p !== HUMAN) add('small', 'choosing…');
 }
 function meldsEl(box, p) {
@@ -226,6 +232,7 @@ function renderRack() {
     const el = tileEl(t, { button: true });
     if (selected.includes(t[0])) el.classList.add('sel');
     if (game.justDrew === t[0]) el.classList.add('new');
+    if (hintFaces.has(faceOf(t[1]))) el.classList.add('tip');
     if (game.phase === 'charleston' && fresh.has(t[0])) el.classList.add('new');
     if (passable && !passable.has(t[0])) el.classList.add('dim');
     if (game.result?.tile && game.result.tile[0] === t[0]) el.classList.add('win');
@@ -293,12 +300,75 @@ function toggleCard(open = $('card').hidden) {
   if (open) { renderCard(); renderClosest(); }
 }
 
+// ---- Hints ----
+// Tips against bots: what to pass, throw, call and trade. They read only what this seat can see
+// (advice.ts in the engine, the same reading the coach uses).
+const hintsOn = () => !ROOM && !AUTO && settings.hints !== false;
+function sight() {
+  const counts = new Array(36).fill(0), seen = new Array(36).fill(0);
+  for (const t of game.seats[HUMAN].tiles) { counts[faceOf(t[1])]++; seen[faceOf(t[1])]++; }
+  for (let p = 0; p < 4; p++) {
+    for (const t of game.seats[p].discards) seen[faceOf(t[1])]++;
+    for (const m of game.seats[p].melds) for (const t of m.tiles) seen[faceOf(t[1])]++;
+  }
+  const ex = p => game.seats[p].melds.map(m => ({ face: m.face, n: m.tiles.length }));
+  return { counts, exposures: ex(HUMAN), seen, others: [1, 2, 3].map(d => ex((HUMAN + d) % 4)) };
+}
+const handLabel = id => { const h = CARD.find(x => x.id === id); return h ? `${h.section} ${h.id}` : 'a hand'; };
+const awayText = n => n <= 0 ? 'Mahjong' : n === 1 ? 'one tile from Mahjong' : `${n} tiles from Mahjong`;
+let hintFaces = new Set();
+function setHint(text, faces = []) {
+  const el = $('hint');
+  hintFaces = new Set(faces);
+  el.hidden = !text;
+  el.textContent = text;
+  for (const t of $('rack').children) t.classList.toggle('tip', hintFaces.has(faceOf(Number(t.dataset.kind))));
+}
+function hintFor(o) {
+  if (!hintsOn() || !game) return setHint('');
+  try {
+    const s = sight();
+    if (o.vote) {
+      const v = readVote(s);
+      return setHint(v.go ? `Tip: say yes. Your hand is still ${v.away} tiles from anything, so three more passes can only help.` : `Tip: stop here. You are ${awayText(v.away)}, and more passing could cost you tiles you need.`);
+    }
+    if (o.charleston) {
+      const c = o.charleston, r = readPass(s, c.min, c.blind);
+      const names = r.best.map(faceName);
+      if (!r.best.length) return setHint(c.step === 6 ? 'Tip: offer none. Your nearest hands use every tile you hold.' : 'Tip: pass blind. Your nearest hands use every tile you hold, so send on what you are handed.');
+      const why = r.hand ? ` Your nearest hand is ${handLabel(r.hand)}, and it does not use them.` : '';
+      return setHint(`Tip: pass ${names.join(', ')}.${why}`, r.best);
+    }
+    if (o.discard) {
+      if (o.win !== undefined) return setHint('Tip: press Mahjong now.');
+      for (const sw of o.swaps ?? []) {
+        const t = game.seats[HUMAN].tiles.find(x => x[0] === sw.tile);
+        if (t && readSwap(s, faceOf(t[1])).take) return setHint(`Tip: trade your ${amKindName(t[1])} for the joker first. A joker fits any group of three or more.`, [faceOf(t[1])]);
+      }
+      const list = readDiscards(s);
+      const best = list[0];
+      if (!best) return setHint('');
+      const where = best.hand ? `${awayText(best.away)} (${handLabel(best.hand)})` : awayText(best.away);
+      return setHint(best.keep < 0.05 ? `Tip: throw ${faceName(best.face)}. None of your near hands use it. You stay ${where}.` : `Tip: throw ${faceName(best.face)}. It helps your hand the least. You stay ${where}.`, [best.face]);
+    }
+    if (o.calls?.length || o.win !== undefined) {
+      if (o.win !== undefined) return setHint('Tip: press Mahjong now.');
+      const face = faceOf(game.claim.tile[1]);
+      const r = readCalls(s, face, o.calls);
+      if (r.best) return setHint(`Tip: call it for a ${SIZE_NAME[r.best.size].toLowerCase()}. That puts you ${awayText(r.best.away)}${r.best.hand ? ` on ${handLabel(r.best.hand)}` : ''}.`);
+      return setHint('Tip: pass. Calling would not bring you closer, and it would show your tiles.');
+    }
+  } catch (e) { console.warn('[hint]', e); }
+  setHint('');
+}
+
 // ---- Player input ----
 function clearPrompt() {
   pending = null;
   selected = [];
   stopTimer();
   setActions([]);
+  if ($('hint')) setHint('');
 }
 function answer(action) {
   if (!pending) return;
@@ -368,6 +438,7 @@ function showPrompt(msg, again = false) {
   }
   setActions(buttons);
   render();
+  if (!again) hintFor(o); else setHint($('hint').textContent, [...hintFaces]);
   if (AUTO) autoAnswer();
 }
 // ?auto=1: a Medium bot answers for the player, for tests and demos. It sees what the page sees.
@@ -492,6 +563,7 @@ async function play(ev) {
       audit.results.push({ type: r.type, winner: r.winner ?? null, hand: r.hand ?? null, deltas: r.deltas });
       if (r.type === 'win') { callout('Mahjong!', `${name(r.winner)} ${r.winner === HUMAN ? 'win' : 'wins'}`); sound.play('win', { seat: rel(r.winner) }); }
       else { callout('Wall game', 'Nobody wins this hand'); sound.play('reveal'); }
+      coachHand = driver instanceof AmLocalDriver && !AUTO ? coachAfter(driver.table.game.handLog()) : null;
       await pause(1100);
       showResult();
       if (MAX_HANDS && audit.hands >= MAX_HANDS && !ROOM) audit.done = true;
@@ -551,6 +623,16 @@ async function pump() {
   }
 }
 
+// The coach grades each hand played against the house and offers its review in the result dialog.
+// Its code (coach/after-hand.js, american/rules/review.js) is fetched when the first hand ends, not before.
+let coachHand = null;
+function coachAfter(log) {
+  const hand = { log, seat: HUMAN, names: [0, 1, 2, 3].map(p => (p === HUMAN ? 'You' : name(p))), level: settings.skill };
+  return import('/coach/after-hand.js')
+    .then(async m => ({ m, hand: await m.reviewFinishedHand(hand) }))
+    .catch(e => { console.warn('[coach]', e); return null; });
+}
+
 // ---- The result of a hand ----
 function showResult() {
   const r = game.result;
@@ -561,11 +643,17 @@ function showResult() {
   if (r.type === 'win') {
     const h = CARD.find(x => x.id === r.hand);
     add('h2', `${name(r.winner)} ${r.winner === HUMAN ? 'win' : 'wins'} with Mahjong`);
-    add('p', r.selfDraw ? 'Self-picked: everyone pays double.' : `On ${name(r.from, true).toLowerCase()} tile: ${name(r.from) === 'You' ? 'you pay' : name(r.from) + ' pays'} double, the others single.`);
-    if (h) body.append(handEl(h, `${h.section}${r.jokerless ? ' · no jokers: doubled' : ''}`));
+    if (r.scoring === 'tournament') {
+      const lost = -r.deltas[r.from ?? 0];
+      add('p', r.selfDraw ? 'Self-picked: 10 extra points.' : `On ${name(r.from, true).toLowerCase()} tile: ${name(r.from) === 'You' ? 'you lose' : name(r.from) + ' loses'} ${lost} points.`);
+      if (h) body.append(handEl(h, `${h.section}${r.jokerless ? ' · no jokers: 20 extra points' : ''}`));
+    } else {
+      add('p', r.selfDraw ? 'Self-picked: everyone pays double.' : `On ${name(r.from, true).toLowerCase()} tile: ${name(r.from) === 'You' ? 'you pay' : name(r.from) + ' pays'} double, the others single.`);
+      if (h) body.append(handEl(h, `${h.section}${r.jokerless ? ' · no jokers: doubled' : ''}`));
+    }
   } else {
     add('h2', 'Wall game');
-    add('p', 'The wall ran out with no Mahjong. Nobody pays.');
+    add('p', r.scoring === 'tournament' ? 'The wall ran out with no Mahjong. Everyone scores 10 points.' : 'The wall ran out with no Mahjong. Nobody pays.');
   }
   for (let p = 0; p < 4; p++) {
     const s = game.seats[p];
@@ -583,6 +671,11 @@ function showResult() {
     const td = add('td', `${d > 0 ? '+' : ''}${d}  (${game.scores[p]})`, tr);
     td.className = d > 0 ? 'plus' : d < 0 ? 'minus' : '';
   }
+  if (coachHand) {
+    // "Would you like to learn more?": the coach's strip arrives once the hand is graded.
+    const slot = add('div'), mine = coachHand;
+    mine.then(c => { if (c?.hand && mine === coachHand) slot.replaceWith(c.m.coachTeaser(c.hand, () => c.m.openCoach(c.hand, { beforeLeave: saveSolo }))); });
+  }
   if (game.seed != null) {
     const fair = add('details');
     fair.className = 'fair';
@@ -594,7 +687,7 @@ function showResult() {
   $('again').textContent = ROOM ? 'Ready for the next hand' : 'Next hand';
   $('again').disabled = false;
   if (!$('result').open && !AUTO) $('result').showModal();
-  setStatus(r.type === 'win' ? `${name(r.winner)} ${r.winner === HUMAN ? 'win' : 'wins'} ${r.value}${r.jokerless ? ' x2' : ''}.` : 'Wall game.');
+  setStatus(r.type === 'win' ? `${name(r.winner)} ${r.winner === HUMAN ? 'win' : 'wins'} ${r.scoring === 'tournament' ? r.deltas[r.winner] : `${r.value}${r.jokerless ? ' x2' : ''}`}.` : 'Wall game.');
 }
 $('again').onclick = () => {
   if ($('result').open) $('result').close();
@@ -769,6 +862,21 @@ function session(resume) {
           chatMode({ free: true, on: msg.room.chat !== false }); lobby?.update(msg.room); return;
         }
         if (msg.t === 'guest') { guest.token = msg.token; saveGuest(); return; }
+        if (msg.t === 'quick') {
+          if (!msg.room) { quickWait.show(msg); return; }
+          // Seated: from now on this is an ordinary table, and a reconnect goes straight back to it.
+          ROOM = msg.room;
+          net.moveTo(msg.room);
+          history.replaceState(null, '', roomLink(msg.room));
+          quickWait.show({ count: 4 });
+          setTimeout(() => quickWait.hide(), 700);
+          lobbyShown = true;
+          chatMode({ free: false, on: true });
+          globalThis.cmTrack?.('quick_seated', { game: 'american', waited: Math.round((Date.now() - quickWait.since) / 1000) });
+          return;
+        }
+        // Play online needs an account: back to the Play page, which opens Sign up.
+        if (msg.t === 'error' && msg.code === 'account_needed') { setStatus(msg.message); location.replace(QUICK ? '/lobby/?game=american&signup=play' : '/lobby/?game=american'); return; }
         if (msg.t === 'error' && msg.code === 'bad_token' && guest.token && guestMode()) { guest.token = ''; saveGuest(); return; }
         if (msg.t === 'tournament') { lobbyShown = true; chatMode({ free: false, on: true }); (tournament ??= lobbyModule.createTournamentUI()).update(msg.tour); return; }
         if (msg.t === 'error' && msg.code === 'lobby') { lobby?.error(msg.message); return; }
@@ -801,7 +909,69 @@ function session(resume) {
 $('cardBtn').onclick = () => toggleCard();
 $('cardClose').onclick = () => toggleCard(false);
 $('sortBtn').onclick = () => { sortDiscards = !sortDiscards; $('sortBtn').setAttribute('aria-pressed', String(sortDiscards)); render(); };
-$('help').onclick = () => $('guide').showModal();
+// How to play: tabs with real tile pictures, drawn when the sheet opens. The Learn page ticks the
+// parts this device has read (cm:am-guide-done).
+const TABS = ['basics', 'card', 'charleston', 'jokers', 'paying', 'words'];
+const GUIDE_KIND = { F: 34, J: JOKER_KIND };
+function paintGuide() {
+  for (const box of $('guide').querySelectorAll('[data-tiles]')) {
+    if (box.childElementCount) continue;
+    const lift = box.dataset.lift === undefined ? -1 : Number(box.dataset.lift);
+    let i = 0;
+    box.append(...box.dataset.tiles.split('|').map(g => {
+      const grp = document.createElement('span');
+      grp.className = 'grp';
+      for (const k of g.split(',')) grp.append(tileEl([-1, GUIDE_KIND[k] ?? Number(k)], { cls: i++ === lift ? 'sel' : '' }));
+      return grp;
+    }));
+  }
+}
+function showTab(name, focus) {
+  if (!TABS.includes(name)) name = 'basics';
+  for (const k of TABS) {
+    const on = k === name;
+    const t = $(`tab-${k}`);
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+    $(`panel-${k}`).hidden = !on;
+  }
+  if (focus) $(`tab-${name}`).focus();
+  $('guide').scrollTop = 0;
+  try {
+    localStorage.setItem('cm:am-help-tab', name);
+    const done = new Set(JSON.parse(localStorage.getItem('cm:am-guide-done') ?? '[]'));
+    if (!done.has(name)) { done.add(name); localStorage.setItem('cm:am-guide-done', JSON.stringify([...done])); }
+  } catch { /* storage blocked */ }
+}
+for (const t of $('guide').querySelectorAll('[role=tab]')) {
+  t.onclick = () => showTab(t.dataset.tab);
+  t.onkeydown = e => {
+    const i = TABS.indexOf(t.dataset.tab);
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (step) { showTab(TABS[(i + step + TABS.length) % TABS.length], true); e.preventDefault(); }
+  };
+}
+for (const b of $('guide').querySelectorAll('[data-goto]')) b.onclick = () => showTab(b.dataset.goto, true);
+$('guideCard').onclick = () => { $('guide').close(); toggleCard(true); };
+function openGuide(tab) {
+  paintGuide();
+  let last = null;
+  try { last = localStorage.getItem('cm:am-help-tab'); } catch { /* storage blocked */ }
+  showTab(typeof tab === 'string' && tab ? tab : last || 'basics');
+  if (!$('guide').open) $('guide').showModal();
+  try { localStorage.setItem('cm:am-guide-seen', '1'); } catch { /* storage blocked */ }
+}
+$('help').onclick = () => openGuide();
+// The first game against bots opens How to play by itself.
+const firstGame = () => { try { return !localStorage.getItem('cm:am-guide-seen'); } catch { return false; } };
+function paintHints() {
+  const on = settings.hints !== false;
+  $('hintsBtn').setAttribute('aria-checked', String(on));
+  $('hintsBtn').textContent = on ? 'Hints on' : 'Hints off';
+  $('hintsBtn').hidden = !!ROOM;
+}
+$('hintsBtn').onclick = () => { settings.hints = settings.hints === false; save(); paintHints(); if (pending) hintFor(pending.options); else setHint(''); };
+paintHints();
 $('friends').onclick = $('friends2').onclick = openRoom;
 function openStart() {
   const d = $('start');
@@ -827,7 +997,9 @@ document.addEventListener('keydown', e => {
 
 // ---- Start ----
 if (!ROOM) $('friends').hidden = $('friends2').hidden = false;
-if (ROOM) { $('newgame').hidden = true; session(); }
-else if (params.has('new')) openRoom();
+if (ROOM) { $('newgame').hidden = true; session(); if (QUICK) quickWait.show({}); }
+else if (params.has('new') || params.has('quick')) openRoom();
 else if (AUTO || params.has('seed')) session();
 else { const saved = loadSolo(); if (saved) session(saved); else openStart(); }
+// /american/play/?guide (Learn to play) opens How to play over the table; so does a first visit.
+if (!ROOM && !AUTO && (params.has('guide') || (firstGame() && !params.has('new') && !params.has('seed')))) openGuide(params.get('guide') || 'basics');
