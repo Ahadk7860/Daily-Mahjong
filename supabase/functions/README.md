@@ -142,7 +142,7 @@ key in Vault and schedules the cron job `trial-reminders` every hour. A member i
 Resend accepts the email.
 
 Setup: `RESEND_API_KEY` as for new-user-digest (optional `TRIAL_FROM`, default
-`Cloud Mahjong <hello@cloudmahjong.com>`), then `supabase functions deploy trial-reminders --no-verify-jwt`.
+`Cloud Mahjong <team@cloudmahjong.com>`), then `supabase functions deploy trial-reminders --no-verify-jwt`.
 To see the email without sending, call it with body `{"preview": true}`; `{"test": "you@example.com"}`
 sends one sample. Once it is sending, set `REMINDER_EMAIL = true` in `coach/locked.js` so the members
 page mentions the reminder.
