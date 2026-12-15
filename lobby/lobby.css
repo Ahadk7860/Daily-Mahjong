@@ -47,8 +47,11 @@
 .lobby-options .is-main small{font-size:18px}
 .lobby-options .is-main .go{font-size:34px;color:#4BE653}
 .lobby-options .is-main .season-hat{width:64px;height:auto;left:26px;top:calc(50% - 92px);transform:rotate(-16deg)}
-/* Tournaments and Learn: two smaller tiles. */
+/* Play with friends as a slim full-width row, then Tournaments and Learn as two smaller tiles. */
 .lobby-mini{grid-template-columns:1fr 1fr}
+.lobby-mini .is-friends{grid-column:1/-1}
+.lobby-mini .is-friends a{grid-template-columns:56px 1fr auto;justify-items:stretch;min-height:110px;gap:18px}
+.lobby-mini .is-friends b{font-size:22px}
 .lobby-mini a{grid-template-columns:1fr;justify-items:start;align-content:center;min-height:150px;padding:18px 20px;gap:8px}
 .lobby-mini img{width:56px;height:56px}
 .lobby-mini b{font-size:19px}
@@ -81,5 +84,8 @@
   .lobby-options .is-main b{font-size:28px}
   .lobby-options .is-main small{font-size:16px}
   .lobby-options .is-main .season-hat{width:44px;left:18px;top:calc(50% - 60px)}
+  .lobby-mini .is-friends a{grid-template-columns:60px 1fr auto}
+  .lobby-mini .is-friends img{width:60px;height:60px}
+  .lobby-mini .is-friends b{font-size:22px}
   .lobby-mini a{min-height:120px;grid-template-columns:1fr}
 }
