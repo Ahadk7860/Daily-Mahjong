@@ -151,6 +151,8 @@ test('deriveStats', async () => {
   assert.equal(s.averageFaan, 5);
   assert.equal(s.points, 120);
   assert.equal(deriveStats(null).winRate, 0);
+  // Average faan divides by Hong Kong wins only: American wins score card points, not faan.
+  assert.equal(deriveStats({ wins: 3, total_faan: 7, faan_wins: 1 }).averageFaan, 7);
 
   const sb = fakeSupabase({ session: FULL, rpc: { my_recent_hands: { data: [{ hand_id: 1, game_id: 'g',
     game_kind: 'room', hand_no: 1, seat: 0, delta: 96, won: true, self_draw: true, faan: 5,
