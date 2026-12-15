@@ -73,8 +73,8 @@ html[data-season=christmas] .tour-featured-art img.season-hat{left:52px;top:-34p
 .tour-live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4BE653;box-shadow:0 0 10px #4BE653;margin-right:7px;vertical-align:middle}
 .tour-results{padding:4px 18px 12px;border-bottom:1px solid #cfe8d61f;background:#16251e}
 .tour-empty{padding:40px 16px;text-align:center;color:#c5d1c6}
-.tour-more{display:block;width:100%;margin-top:10px;min-height:44px;border:1px dashed #cfe8d640;border-radius:12px;background:none;color:#a2e5ba;font-size:15px;font-weight:600;cursor:pointer}
-.tour-more:hover{background:#1b2b2388}
+.tour-more{display:block;width:100%;margin-top:10px;min-height:44px;border:1px dashed #cfe8d640;border-radius:12px;background:#0f1d16;color:#a2e5ba;font-size:15px;font-weight:600;cursor:pointer}
+.tour-more:hover{background:#1b2b23}
 .tour-more[hidden]{display:none}
 .tour-tz{font-size:12px;color:#7f9a86;margin:12px 0 0}
 
