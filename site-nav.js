@@ -308,12 +308,17 @@ function buildRail() {
   const tonightDetail = el('small');
   const tonight = el('a', { class: 'rail-tonight', href: '/tournaments/' },
     el('i', { 'aria-hidden': 'true' }), el('span', {}, tonightText, tonightDetail));
+  // The membership's free trial, in gold, for anyone who is not a member yet.
+  const trial = el('a', { class: 'rail-trial', href: `/welcome/?offer&next=${encodeURIComponent(location.pathname + location.search)}`, title: 'Free trial: AI coach and every tournament, first week free' },
+    el('img', { src: '/assets/profile/gold-tile-fa.87501ca0.webp', alt: '', width: '32', height: '32' }),
+    el('span', { class: 'rail-label' }, 'Free trial'));
   const foot = el('div', { class: 'rail-foot' });
   const aside = el('aside', { class: 'site-rail', 'aria-label': 'Site' },
     el('a', { class: 'rail-brand', href: '/lobby/', 'aria-label': 'Cloud Mahjong: Play' },
       el('img', { src: '/assets/branding/c2/logo-160.d35c7ce938.png', alt: '', width: '160', height: '160' }),
       el('span', {}, 'Cloud Mahjong')),
     el('nav', { 'aria-label': 'Main' }, nav),
+    trial,
     tonight,
     foot);
   document.body.prepend(aside);
@@ -333,6 +338,7 @@ function buildRail() {
     const key = JSON.stringify([signedIn, profile?.displayName, profile?.avatar, unread, Boolean(globalThis.dailyMahjongAccount), member]);
     if (key === drawn) return;
     drawn = key;
+    trial.hidden = member || location.pathname.startsWith('/welcome/');
     const pages = [
       ['/lobby/', 'Play', 'play'],
       ['/tournaments/', 'Tournaments', 'tournaments'],
