@@ -10,6 +10,7 @@
 // first time the visitor reaches for Log in / Sign up.
 
 import { shouldWelcome } from '/welcome/welcome-model.js';
+import { setSelfMember } from '/lib/member-badge.js';
 
 const dialog = document.querySelector('#account-dialog');
 // Loaded when first needed, so the front page does not fetch it for visitors.
@@ -187,8 +188,20 @@ async function refresh() {
   }
   renderNav(state);
   if (dialog.open) render();
+  checkMember(state);
   // Other scripts on the page (the tournaments list) follow sign-in through this event.
   document.dispatchEvent(new CustomEvent('account:change', { detail: { account, state, profile } }));
+}
+
+// Your own membership, for the gold rim on your account button and the badge by your name. Read
+// after the page's own requests; a failure only leaves the last answer in place.
+function checkMember(state) {
+  if (!state?.signedIn || state.isGuest) { setSelfMember(null); return; }
+  if (!profile || !account?.membership) return;
+  const name = profile.displayName;
+  account.membership.get()
+    .then((m) => setSelfMember(state.user?.id, { ...m, displayName: name }))
+    .catch((error) => console.warn('[account] membership', error?.message ?? error));
 }
 
 function renderNav(state, shown = profile) {

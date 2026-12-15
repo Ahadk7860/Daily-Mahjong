@@ -27,9 +27,13 @@ function show(game, { save = true } = {}) {
   const sources = document.querySelectorAll('.lobby-stage source');
   if (img) {
     if (!img.dataset.hkSrc) { img.dataset.hkSrc = img.getAttribute('src'); img.dataset.hkSrcset = img.getAttribute('srcset') ?? ''; img.dataset.hkAlt = img.alt; }
-    if (am) { img.src = g.picture; img.srcset = ''; img.alt = g.alt; }
+    for (const s of sources) {
+      if (!s.dataset.hkSrcset) s.dataset.hkSrcset = s.getAttribute('srcset') ?? '';
+      s.srcset = am ? (g.pictureAvif ?? s.dataset.hkSrcset) : s.dataset.hkSrcset;
+      s.media = am && !g.pictureAvif ? 'not all' : '';
+    }
+    if (am) { img.src = g.picture; img.srcset = g.pictureSet ?? ''; img.alt = g.alt; }
     else { img.src = img.dataset.hkSrc; img.srcset = img.dataset.hkSrcset; img.alt = img.dataset.hkAlt; }
-    for (const s of sources) s.media = am ? 'not all' : '';
   }
   const url = new URL(location.href);
   if (url.searchParams.get('game') !== g.id && (url.searchParams.has('game') || am)) {
