@@ -18,6 +18,20 @@
   } catch (e) { /* storage blocked: English */ }
   var root = document.documentElement;
   root.dataset.lang = lang;
+  // A returning signed-in player (the same check site-nav.js makes for the rail): marked before the
+  // first paint so blocks meant only for visitors, such as the about text and FAQ on Play and
+  // Tournaments, never flash in. site-nav.js keeps the mark right once sign-in has loaded.
+  try {
+    if (localStorage.getItem('cm:home') === '1') {
+      var last = JSON.parse(localStorage.getItem('cm:last-profile'));
+      for (var k = 0; last && k < localStorage.length; k++) {
+        var key = localStorage.key(k);
+        if (!/^sb-.+-auth-token$/.test(key)) continue;
+        var saved = JSON.parse(localStorage.getItem(key));
+        if (saved && saved.user && saved.user.id === last.id && saved.user.is_anonymous !== true) { root.classList.add('cm-in'); break; }
+      }
+    }
+  } catch (e) { /* storage blocked: treat as a visitor */ }
   // Usage analytics (analytics.js): calls made before it loads wait in a queue. It loads after
   // the page has, so it never slows the first paint.
   window.cmTrack = window.cmTrack || function () { (window.cmTrack.q = window.cmTrack.q || []).push(arguments); };
