@@ -12,6 +12,7 @@ import { adviseDiscard, adviseClaim } from './hints.js';
 import { quickWait } from './quick-wait.js';
 import { phone, onPhoneChange, haptic, setTools, setTray, rackCols, myTurn, clock, clockStop } from './phone.js';
 import { LAYOUTS } from '../table3d/layout.js';
+import { isMember, memberBadge } from '../lib/member-badge.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -347,7 +348,9 @@ function hud() {
     el.replaceChildren();
     const b = document.createElement('b'); b.textContent = WIND_CHARS[w];
     const small = document.createElement('small'); small.textContent = WINDS[w];
-    el.append(b, ` ${NAMES[p]} `);
+    el.append(b, ` ${NAMES[p]}`);
+    if (seatMember[p]) el.append(memberBadge());
+    el.append(' ');
     if (seatRating[p]) { const r = document.createElement('span'); r.className = 'rating'; r.textContent = `(${seatRating[p]})`; r.title = 'Rating'; el.append(r, ' '); }
     el.append(small);
     if (p === game.dealer) { const em = document.createElement('em'); em.textContent = 'Dealer'; el.append(' ', em); }
@@ -398,6 +401,7 @@ function pplate(el, p) {
   const add = (tag, text, cls) => { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; };
   const wind = add('b', WIND_CHARS[w]); wind.title = WINDS[w];
   const out = [wind, add('span', NAMES[p], 'name')];
+  if (seatMember[p]) out[1].append(memberBadge());
   if (seatRating[p]) out.push(add('span', `(${seatRating[p]})`, 'rating'));
   if (p === HUMAN && p === game.dealer) out.push(add('em', 'Dealer'));
   if (seatNote[p]) out.push(add('span', 'away', 'tag'));
@@ -607,6 +611,7 @@ function showPrompt(msg) {
 const CLAIM_WORDS = { pung: ['碰', 'Pung'], kong: ['槓', 'Kong'], chow: ['上', 'Chow'] };
 let seatNote = ['', '', '', ''];
 let seatRating = ['', '', '', ''];   // rated tables: each player's rating beside their name
+let seatMember = [false, false, false, false];   // a gold check beside members' names
 let dealing = false;
 
 function setSeats(seats) {
@@ -614,6 +619,16 @@ function setSeats(seats) {
   seatNote = seats.map(s => (s.kind === 'human' && !s.connected ? 'Reconnecting' : ''));
   seatRating = seats.map(s => s.rating || '');
   hud();
+  // Real players only (house seats never are); the answer is cached, so this is one request a table.
+  seats.forEach((s, p) => {
+    if (s.kind !== 'human' || !s.name || NAMES[p] !== s.name) { seatMember[p] = false; return; }
+    isMember(s.name).then(on => {
+      if (NAMES[p] !== s.name || seatMember[p] === on) return;
+      seatMember[p] = on;
+      hud();
+      if (game?.wall && phone.on) renderPhone();
+    });
+  });
 }
 
 function showDiscard(ev) {

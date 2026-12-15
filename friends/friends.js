@@ -6,6 +6,7 @@ import { avatarImg } from '/account/avatar.js';
 import { friendMessage, requestOutcome, usernameFrom, friendLink } from '/friends/model.js';
 import { readCache, writeCache, friendsProfile } from '/account/page-cache.js';
 import { HOUSE_NAMES } from '/lib/tournaments/house-names.js';
+import { markMembers } from '/lib/member-badge.js';
 
 const root = document.querySelector('#friends-root');
 const wanted = usernameFrom(new URLSearchParams(location.search).get('add') ?? '');   // from a /u/name link
@@ -120,11 +121,11 @@ function requestsCard() {
   return el('section', { class: 'acct-card', 'aria-labelledby': 'card-requests' },
     el('h2', { id: 'card-requests' }, 'Requests', incoming.length ? el('span', { class: 'count-pill' }, String(incoming.length)) : null),
     el('ul', { class: 'people' },
-      incoming.map((r) => el('li', {}, tile(r), el('a', { class: 'person-link', href: `/profile/?u=${encodeURIComponent(r.displayName)}` }, el('b', {}, r.displayName), el('small', {}, 'Wants to be friends')),
+      incoming.map((r) => el('li', {}, tile(r), el('a', { class: 'person-link', href: `/profile/?u=${encodeURIComponent(r.displayName)}` }, el('b', { 'data-member-name': r.displayName }, r.displayName), el('small', {}, 'Wants to be friends')),
         el('span', { class: 'people-actions' },
           button('Accept', 'button-jade', () => account.friends.answer(r.requestId, true), `You and ${r.displayName} are now friends.`),
           button('Decline', 'button-quiet', () => account.friends.answer(r.requestId, false), 'Request declined. They are not told.')))),
-      outgoing.map((r) => el('li', {}, tile(r), el('a', { class: 'person-link', href: `/profile/?u=${encodeURIComponent(r.displayName)}` }, el('b', {}, r.displayName), el('small', {}, 'Request sent. Waiting for an answer.')),
+      outgoing.map((r) => el('li', {}, tile(r), el('a', { class: 'person-link', href: `/profile/?u=${encodeURIComponent(r.displayName)}` }, el('b', { 'data-member-name': r.displayName }, r.displayName), el('small', {}, 'Request sent. Waiting for an answer.')),
         el('span', { class: 'people-actions' },
           button('Cancel', 'button-quiet', () => account.friends.cancel(r.requestId), 'Request cancelled.'))))));
 }
@@ -142,7 +143,7 @@ function friendsCard() {
                 () => account.friends.remove(f.id), `${f.displayName} was removed from your friends.`),
               confirmButton(`Block ${f.displayName}`, `Block ${f.displayName}? They will not be able to send you requests or invites, and are not told.`,
                 () => account.friends.block(f.id), `${f.displayName} is blocked.`, 'danger')));
-          return el('li', {}, tile(f), el('a', { class: 'person-link', href: `/profile/?u=${encodeURIComponent(f.displayName)}` }, el('b', {}, f.displayName),
+          return el('li', {}, tile(f), el('a', { class: 'person-link', href: `/profile/?u=${encodeURIComponent(f.displayName)}` }, el('b', { 'data-member-name': f.displayName }, f.displayName),
             el('small', {}, `Friends since ${new Date(f.since).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}`)),
             el('span', { class: 'people-actions' },
               el('a', { class: 'button button-outline', href: `/play/?new&invite=${encodeURIComponent(f.id)}` }, 'Invite to a table'), more));
@@ -189,6 +190,7 @@ function render() {
   status = el('p', { class: 'acct-status', role: 'status' });
   root.replaceChildren(addCard(), status, ...[requestsCard(), friendsCard(), privacyCard()].filter(Boolean));
   status.style.margin = '0 0 22px';
+  markMembers(root);   // a gold check beside members' names
 }
 
 // Returns true when the lists differ from the copy saved last time.

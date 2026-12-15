@@ -16,6 +16,7 @@ import { historyTable, historyRow, historyEmpty } from '/account/game-history.js
 import { artIcon } from '/lib/icons.js';
 import { HOUSE_RATINGS, HOUSE_PICTURES } from '/lib/tournaments/house-names.js';
 import { awards as allAwards } from '/profile/model.js';
+import { isMember, memberBadge } from '/lib/member-badge.js';
 
 const root = document.querySelector('#profile-root');
 const wanted = wantedName(location.search);
@@ -176,6 +177,17 @@ function actions() {
   }
 }
 
+// "Member" under the name, with the gold check, for anyone with a Cloud Mahjong membership.
+function memberSlot(name) {
+  const slot = el('p', { class: 'pf-member', hidden: true });
+  isMember(name).then((on) => {
+    if (!on) return;
+    slot.replaceChildren(el('span', { class: 'member-chip' }, memberBadge(), 'Member'));
+    slot.hidden = false;
+  });
+  return slot;
+}
+
 function render() {
   drawn = drawnKey();
   document.title = `${player.displayName} — Cloud Mahjong`;
@@ -187,6 +199,7 @@ function render() {
     el('div', { class: 'pf-av' }, avatarImg(player.avatar, { size: 120, user: player.id })),
     el('div', { class: 'profile-id' },
       el('div', { class: 'pf-name' }, el('h1', {}, player.displayName), ratingPills()),
+      player.house ? null : memberSlot(player.displayName),
       el('p', {}, sinceText(player.createdAt)),
       own && stats ? el('ul', { class: 'profile-counts' },
         headerCounts(stats).map((c) => el('li', {}, el('b', {}, c.value), ' ', el('span', {}, c.label)))) : null,
