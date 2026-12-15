@@ -274,30 +274,82 @@ function renderPhone() {
 onPhoneChange(() => { if (game) { if (pending) showPrompt(pending, true); else render(); } });
 
 // ---- The card ----
+// Two ways to read it: tiles (one example of each hand, drawn as the real tiles) or the printed
+// shorthand. Tiles is the default; the choice is kept in settings.cardView.
 const SUIT_CLASS = { a: 'sa', b: 'sb', c: 'sc' };
-function handEl(h, extra) {
+const tileView = () => settings.cardView !== 'text';
+// One example of each hand: the first way the card lists it (dots, bams, craks in that order).
+let EXAMPLES = null;
+function examples() {
+  if (EXAMPLES) return EXAMPLES;
+  EXAMPLES = CARD.map(() => []);
+  for (const v of variants()) {
+    const ex = EXAMPLES[v.hand];
+    // One example per written line of the hand ("or" lines give a second one).
+    if (ex.length < CARD[v.hand].groups.length && !ex.some(e => sameShape(e, v.groups))) ex.push(v.groups);
+  }
+  return EXAMPLES;
+}
+const sameShape = (a, b) => a.length === b.length && a.every((g, i) => g[1] === b[i][1]);
+// The tiles of one example. With `have` (face counts of the player's tiles) the tiles they hold
+// show bright and the rest dim; jokers they hold fill gaps in groups of three or more.
+function tilesRow(groups, have) {
   const row = document.createElement('div');
-  row.className = 'hand';
-  h.groups.forEach((_, which) => {
-    const pat = document.createElement('div');
-    pat.className = 'pat' + (which ? ' alt' : '');
-    if (which) pat.append(Object.assign(document.createElement('span'), { className: 'sn', textContent: 'or' }));
-    for (const g of showHand(h, which)) pat.append(Object.assign(document.createElement('span'), { className: SUIT_CLASS[g.suit] || 'sn', textContent: g.text }));
-    row.append(pat);
-    if (!which) {
-      const val = document.createElement('div');
-      val.className = 'val';
-      val.append(Object.assign(document.createElement('i'), { textContent: h.concealed ? 'C' : 'X', title: h.concealed ? 'Concealed: no calls except the winning tile' : 'May be exposed' }), String(h.value));
-      row.append(val);
-    }
+  row.className = 'htiles';
+  const left = have && have.slice();
+  let jokers = left ? left[JOKER] : 0;
+  const plan = groups.map(([face, n]) => {
+    const got = left ? Math.min(left[face], n) : n;
+    if (left) left[face] -= got;
+    return got;
   });
+  groups.forEach(([face, n], gi) => {
+    const grp = document.createElement('span');
+    grp.className = 'grp';
+    const kind = face;            // faces 0-33 are tile kinds; 34 (flower) draws as the first flower
+    const got = plan[gi];
+    for (let k = 0; k < n; k++) {
+      if (!left || k < got) grp.append(tileEl([-1, kind]));
+      else if (n >= 3 && jokers > 0) { jokers--; grp.append(tileEl([-1, JOKER_KIND], { cls: 'joker' })); }
+      else grp.append(tileEl([-1, kind], { cls: 'need' }));
+    }
+    row.append(grp);
+  });
+  return row;
+}
+function handEl(h, extra, { groups, have } = {}) {
+  const row = document.createElement('div');
+  row.className = 'hand' + (tileView() ? ' tv' : '');
+  const val = document.createElement('div');
+  val.className = 'val';
+  val.append(Object.assign(document.createElement('i'), { textContent: h.concealed ? 'C' : 'X', title: h.concealed ? 'Concealed: no calls except the winning tile' : 'May be exposed' }), String(h.value));
+  if (tileView()) {
+    const shown = groups ? [groups] : examples()[CARD.indexOf(h)];
+    shown.forEach((g, which) => {
+      if (which) row.append(Object.assign(document.createElement('div'), { className: 'or', textContent: 'or' }));
+      row.append(tilesRow(g, have));
+      if (!which) row.append(val);
+    });
+  } else {
+    h.groups.forEach((_, which) => {
+      const pat = document.createElement('div');
+      pat.className = 'pat' + (which ? ' alt' : '');
+      if (which) pat.append(Object.assign(document.createElement('span'), { className: 'sn', textContent: 'or' }));
+      for (const g of showHand(h, which)) pat.append(Object.assign(document.createElement('span'), { className: SUIT_CLASS[g.suit] || 'sn', textContent: g.text }));
+      row.append(pat);
+      if (!which) row.append(val);
+    });
+  }
   const note = [extra, h.note].filter(Boolean).join(' · ');
   if (note) row.append(Object.assign(document.createElement('div'), { className: 'note', textContent: note }));
   return row;
 }
 function renderCard() {
   const body = $('cardBody');
-  if (body.childElementCount) return;
+  const view = tileView() ? 'tiles' : 'text';
+  if (body.dataset.view === view) return;
+  body.dataset.view = view;
+  body.replaceChildren();
   for (const sec of SECTIONS) {
     body.append(Object.assign(document.createElement('div'), { className: 'cardsec', textContent: sec }));
     for (const h of CARD.filter(x => x.section === sec)) body.append(handEl(h));
@@ -311,24 +363,36 @@ function renderClosest() {
   const counts = new Array(36).fill(0);
   for (const t of game.seats[HUMAN].tiles) counts[faceOf(t[1])]++;
   const exposures = game.seats[HUMAN].melds.map(m => ({ face: m.face, n: m.tiles.length }));
+  const have = counts.slice();     // everything the player holds, exposed groups included, for bright/faded tiles
+  for (const e of exposures) have[e.face] += e.n;
   const best = new Map();
   for (const v of variants()) {
     const away = tilesAway(v, counts, exposures);
-    if (away !== Infinity && (!best.has(v.hand) || away < best.get(v.hand))) best.set(v.hand, away);
+    if (away !== Infinity && (!best.has(v.hand) || away < best.get(v.hand).away)) best.set(v.hand, { away, v });
   }
-  const top = [...best.entries()].sort((a, b) => a[1] - b[1] || CARD[b[0]].value - CARD[a[0]].value).slice(0, 4);
+  const top = [...best.entries()].sort((a, b) => a[1].away - b[1].away || CARD[b[0]].value - CARD[a[0]].value).slice(0, 4);
   if (!top.length) return;
   box.append(Object.assign(document.createElement('h3'), { textContent: 'Closest to your tiles' }));
-  for (const [i, away] of top) {
-    const row = handEl(CARD[i], away === 0 ? 'Mahjong' : `${away} ${away === 1 ? 'tile' : 'tiles'} away`);
+  if (tileView()) box.append(Object.assign(document.createElement('p'), { className: 'key', textContent: 'Bright tiles are ones you hold. Faded tiles are the ones you still need.' }));
+  for (const [i, { away, v }] of top) {
+    const row = handEl(CARD[i], away === 0 ? 'Mahjong' : `${away} ${away === 1 ? 'tile' : 'tiles'} away`, { groups: v.groups, have });
     row.querySelector('.note')?.classList.add('away');
     box.append(row);
   }
 }
+function setCardView(view) {
+  settings.cardView = view;
+  save();
+  for (const b of document.querySelectorAll('#cardView button')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+  $('legendTiles').hidden = view === 'text';
+  $('legendText').hidden = view !== 'text';
+  renderCard();
+  renderClosest();
+}
 function toggleCard(open = $('card').hidden) {
   $('card').hidden = !open;
   $('cardBtn').setAttribute('aria-expanded', String(open));
-  if (open) { renderCard(); renderClosest(); }
+  if (open) setCardView(tileView() ? 'tiles' : 'text');
 }
 
 // ---- Hints ----
@@ -965,6 +1029,7 @@ function session(resume) {
 // ---- Top bar and dialogs ----
 $('cardBtn').onclick = () => toggleCard();
 $('cardClose').onclick = () => toggleCard(false);
+for (const b of document.querySelectorAll('#cardView button')) b.onclick = () => setCardView(b.dataset.view);
 $('sortBtn').onclick = () => { sortDiscards = !sortDiscards; $('sortBtn').setAttribute('aria-pressed', String(sortDiscards)); render(); };
 // How to play: tabs with real tile pictures, drawn when the sheet opens. The Learn page ticks the
 // parts this device has read (cm:am-guide-done).
