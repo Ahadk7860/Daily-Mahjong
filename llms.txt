@@ -41,6 +41,13 @@ Key facts:
 - [Hong Kong Mahjong faan calculator](https://cloudmahjong.com/tools/faan-calculator/): Pick 14 tiles and see every faan pattern and the payment.
 - [Where to play mahjong online: an honest comparison](https://cloudmahjong.com/compare/): Cloud Mahjong, Mahjong 4 Friends, Real Mah Jongg and Mahjong Soul compared.
 
+- [Mahjong tile names in English and Cantonese](https://cloudmahjong.com/learn/mahjong-tile-names/): Every tile and the table words, with Cantonese names.
+- [The Charleston, step by step](https://cloudmahjong.com/learn/american-mahjong-charleston/): Every pass in American Mahjong, blind passes and what to pass.
+- [Mahjong strategy: what to discard first](https://cloudmahjong.com/learn/mahjong-discard-strategy/): Shape early, pick your faan, play safe late.
+- [How many tiles are in a mahjong set?](https://cloudmahjong.com/answers/how-many-tiles-in-mahjong/): 144 in Hong Kong sets, 152 in American sets.
+- [What is faan in mahjong?](https://cloudmahjong.com/answers/what-is-faan-in-mahjong/): The points a winning Hong Kong hand scores.
+- [How long does a game of mahjong take?](https://cloudmahjong.com/answers/how-long-does-a-mahjong-game-take/): Minutes per hand, per match and per full game.
+
 ## About
 
 - [About Cloud Mahjong](https://cloudmahjong.com/about/)
