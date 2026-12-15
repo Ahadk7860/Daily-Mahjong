@@ -111,7 +111,11 @@ async function playerOf(token: string): Promise<string | null> {
   return user?.id && !user.is_anonymous ? String(user.id) : null;
 }
 
-interface Answer { answer: string; spent: number; inTok: number; outTok: number; error: string | null }
+// `limit` says the provider turned the question away for a reason the player should hear about kindly:
+// 'credits' (the key's spending limit or balance is used up, or the key stopped working) or 'busy' (too many requests just now).
+interface Answer { answer: string; spent: number; inTok: number; outTok: number; error: string | null; limit?: 'credits' | 'busy' }
+const RESTING = 'Your coach is taking a short break and cannot chat right now. Your reviews, replays and saved hands all still work. Please try the chat again later.';
+const BUSY = 'Your coach is helping a lot of players right now. Give it a minute and ask again.';
 type Turn = { role: 'user' | 'assistant'; content: string };
 type Me = { experience?: string; goal?: string };
 
@@ -133,8 +137,11 @@ async function askClaude(coach: string, me: Me, turns: Turn[]): Promise<Answer> 
       inTok: (res.usage.input_tokens ?? 0) + (res.usage.cache_read_input_tokens ?? 0) + (res.usage.cache_creation_input_tokens ?? 0),
       error: answer ? null : `empty answer (${res.stop_reason})` };
   } catch (e) {
-    return { answer: '', spent: 0, inTok: 0, outTok: 0, error: e instanceof Anthropic.RateLimitError ? 'Claude API rate limit'
-      : e instanceof Anthropic.APIError ? `Claude API error ${e.status}` : String((e as Error).message ?? e) };
+    const status = e instanceof Anthropic.APIError ? Number(e.status) : 0;
+    return { answer: '', spent: 0, inTok: 0, outTok: 0,
+      limit: e instanceof Anthropic.RateLimitError ? 'busy' : status === 401 || status === 402 || status === 403 ? 'credits' : undefined,
+      error: e instanceof Anthropic.RateLimitError ? 'Claude API rate limit'
+        : e instanceof Anthropic.APIError ? `Claude API error ${e.status}` : String((e as Error).message ?? e) };
   }
 }
 
@@ -154,7 +161,10 @@ async function askOpenRouter(coach: string, me: Me, turns: Turn[]): Promise<Answ
   });
   const data = await res.json().catch(() => null);
   if (!res.ok || !data || data.error) {
-    return { answer: '', spent: 0, inTok: 0, outTok: 0, error: `OpenRouter error ${res.status}: ${String(data?.error?.message ?? '').slice(0, 200)}` };
+    // OpenRouter: 402 = out of credits or over the key's limit, 401/403 = the key is not accepted, 429 = too many requests.
+    const code = Number(data?.error?.code ?? res.status);
+    const limit = code === 402 || code === 401 || code === 403 ? 'credits' as const : code === 429 ? 'busy' as const : undefined;
+    return { answer: '', spent: 0, inTok: 0, outTok: 0, limit, error: `OpenRouter error ${code}: ${String(data?.error?.message ?? '').slice(0, 200)}` };
   }
   const answer = String(data.choices?.[0]?.message?.content ?? '').trim();
   const inTok = Number(data.usage?.prompt_tokens ?? 0), outTok = Number(data.usage?.completion_tokens ?? 0);
@@ -204,6 +214,9 @@ Deno.serve(async (req) => {
   await sql`
     insert into app.coach_usage (user_id, question, model, input_tokens, output_tokens, cost_usd, error)
     values (${uid}::uuid, ${question.slice(0, 500)}, ${MODEL}, ${inTok}, ${outTok}, ${Math.round(spent * 10000) / 10000}, ${error})`;
+  // The page shows `message` for 'cap' and 'rate', so a spent key reads as the coach resting, not as an error.
+  if (out.limit === 'credits') return json({ error: 'cap', message: RESTING }, 503);
+  if (out.limit === 'busy') return json({ error: 'rate', message: BUSY }, 429);
   if (error) return json({ error: 'failed' }, 502);
   return json({ answer });
 });

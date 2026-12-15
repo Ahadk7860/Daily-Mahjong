@@ -55,7 +55,7 @@ const NOTES = {
   network: () => ['Could not reach your coach. Check your connection and try again.'],
   rate: (m) => [m ?? 'That is a lot of questions for one day. Your coach will be back tomorrow.'],
   cap: (m) => [m ?? 'The coach is resting for the rest of this month.'],
-  failed: () => ['Your coach could not answer just now. Try again in a moment.'],
+  failed: (m) => [m ?? 'Your coach could not answer just now. Try again in a moment.'],
 };
 
 /**
