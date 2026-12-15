@@ -1,0 +1,49 @@
+/* Visuals for the guide, answer and list pages (tiles, diagrams, banners). */
+.gv-hero{position:relative;margin:18px 0 26px;height:170px;border-radius:18px;overflow:hidden;
+  background:radial-gradient(120% 140% at 50% 0%,#1d5a3a 0%,#0f3322 55%,#0a2317 100%);
+  border:1px solid #9fd5af33;box-shadow:inset 0 0 0 6px #0a1e14,inset 0 0 60px #00000080}
+.gv-hero:before{content:"";position:absolute;inset:0;opacity:.18;
+  background:repeating-linear-gradient(45deg,#ffffff10 0 2px,transparent 2px 9px)}
+.gv-hero .gv-fan{position:absolute;left:50%;bottom:16px;display:flex;transform:translateX(-50%)}
+.gv-hero .gv-fan img{width:74px;height:93px;margin:0 -6px;border-radius:9px;
+  filter:drop-shadow(0 10px 14px #00000090);transform-origin:50% 120%;transition:transform .3s}
+.gv-hero:hover .gv-fan img{transform:translateY(-4px) rotate(var(--r))}
+.gv-hero .gv-tag{position:absolute;left:18px;top:14px;font:700 .72rem/1 var(--font-ui,Arial,sans-serif);
+  letter-spacing:.14em;text-transform:uppercase;color:#e9d9a6;background:#0a1e14cc;padding:7px 10px;border-radius:99px;border:1px solid #c7ab6455}
+.gv-fig{margin:18px 0 24px;padding:18px 20px;border:1px solid #9fd5af33;border-radius:14px;background:#0d2317}
+.gv-fig figcaption,.gv-cap{font-size:.88rem;color:#a9b9ab;margin-top:10px}
+.gv-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;margin:6px 0}
+.gv-set{display:flex;gap:2px;padding:4px;border-radius:8px;background:#0a1e14}
+.gv-t{width:38px;height:48px;border-radius:5px;display:block}
+.gv-t.big{width:48px;height:60px}
+.gv-joker{width:38px;height:48px;border-radius:5px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(#fbf7ea,#e9e0c6);color:#b0262b;font:800 .55rem/1 var(--font-ui,Arial,sans-serif);letter-spacing:.04em;box-shadow:inset 0 -3px 0 #c9bd98}
+.gv-label{font:700 .8rem/1.2 var(--font-ui,Arial,sans-serif);color:#f1ebd8;margin:14px 0 6px;display:flex;gap:8px;align-items:center}
+.gv-badge{display:inline-block;padding:3px 9px;border-radius:99px;background:#c7ab64;color:#10140f;font:800 .74rem/1.3 var(--font-ui,Arial,sans-serif)}
+.gv-badge.green{background:#89dfaa}
+.gv-pick{outline:3px solid #ff6b5e;outline-offset:1px;border-radius:6px;position:relative}
+.gv-keep{outline:3px solid #89dfaa;outline-offset:1px;border-radius:6px}
+.gv-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.86rem;color:#c9d4c6;margin-top:10px}
+.gv-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.gv-bar{display:flex;height:46px;border-radius:10px;overflow:hidden;margin:8px 0}
+.gv-bar>div{display:flex;align-items:center;justify-content:center;font:700 .85rem/1 var(--font-ui,Arial,sans-serif);color:#10140f;white-space:nowrap}
+.gv-chart{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:.88rem}
+.gv-chart .b{height:16px;border-radius:4px;background:linear-gradient(90deg,#89dfaa,#c7ab64);min-width:3px}
+.gv-chart span{color:#d5ddd0}
+.gv-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:18px 0}
+.gv-card{padding:18px;border:1px solid #9fd5af33;border-radius:14px;background:linear-gradient(180deg,#123222,#0d2317)}
+.gv-card h3{margin:8px 0 4px!important;font-size:1.05rem!important;color:#f1ebd8}
+.gv-card p{margin:0;font-size:.9rem;color:#a9b9ab}
+.gv-card .gv-big{font:800 2rem/1 var(--font-display,Georgia,serif);color:#f1ebd8}
+.gv-card .gv-row{margin-top:10px}
+.gv-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.gv-chips span{font-size:.75rem;padding:3px 8px;border-radius:99px;border:1px solid #9fd5af45;color:#cfe6d3}
+.gv-rank{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#c7ab64;color:#10140f;font-weight:800}
+.gv-us{border-color:#89dfaa88;box-shadow:0 0 0 1px #89dfaa44}
+.gv-svg{width:100%;height:auto;display:block}
+.gv-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0;counter-reset:s}
+.gv-steps div{position:relative;padding:16px 14px 14px;border-radius:12px;background:#0d2317;border:1px solid #9fd5af33;font-size:.9rem;color:#d5ddd0}
+.gv-steps div:before{counter-increment:s;content:counter(s);display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#89dfaa;color:#10140f;font-weight:800;margin-bottom:8px}
+.gv-steps b{display:block;color:#f1ebd8;margin-bottom:2px}
+.gv-link{display:inline-flex;gap:8px;align-items:center;margin-top:10px;padding:8px 12px;border-radius:99px;background:#0a1e14;border:1px dashed #89dfaa88;font:600 .85rem/1 ui-monospace,Menlo,monospace;color:#b2e7c1}
+@media(max-width:760px){.gv-hero{height:130px}.gv-hero .gv-fan img{width:52px;height:65px;margin:0 -5px}.gv-t{width:30px;height:38px}.gv-joker{width:30px;height:38px}}
