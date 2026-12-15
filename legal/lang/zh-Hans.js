@@ -541,4 +541,5 @@ export default {
   "Membership is optional, renews until cancelled, and can be cancelled online at any time.": "会员是可选的，在取消之前会一直续订，并且可以随时在线取消。",
   "Legal and policies": "法律与政策",
   "Everything that governs how Cloud Mahjong works and how we treat you, in one place. Each page starts with a short summary in plain words.": "关于 Cloud Mahjong 如何运作、我们如何对待你的一切规定，都集中在这里。每个页面开头都有一段简明易懂的概要。",
+  "About Cloud Mahjong": "关于 Cloud Mahjong",
 };

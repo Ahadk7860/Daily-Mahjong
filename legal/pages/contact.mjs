@@ -28,6 +28,7 @@ export default {
     { id: 'who', h: 'Who we are', body: [
       '{operator}',
       '{postal}',
+      { links: [['About Cloud Mahjong', '/about/']] },
     ] },
     { id: 'policies', h: 'Our policies', body: [
       { links: [['Terms of Service', '/terms/'], ['Privacy Policy', '/privacy/'], ['Cookies and tracking', '/cookies/'], ['Community Guidelines', '/community/'], ['Fair Play and Tournament Rules', '/fair-play/'], ['Subscription Terms', '/subscription-terms/'], ['Refund Policy', '/refunds/']] },
