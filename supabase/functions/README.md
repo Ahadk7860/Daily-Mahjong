@@ -131,3 +131,18 @@ One-time setup:
 Check it from the SQL editor: `select * from app.new_user_digest_log order by id desc;` and
 `select * from net._http_response order by id desc limit 5;`. To send a test copy without moving the
 mark, call it with body `{"test": true}` and the Vault key in `x-digest-key`.
+
+## trial-reminders
+
+Emails each member once, two days before their free week ends: when the plan starts, what it costs
+and how to cancel. Members who already cancelled are not written to.
+
+Migration `20261215800000_trial_reminders.sql` adds `memberships.trial_reminded_at`, stores a random
+key in Vault and schedules the cron job `trial-reminders` every hour. A member is marked only after
+Resend accepts the email.
+
+Setup: `RESEND_API_KEY` as for new-user-digest (optional `TRIAL_FROM`, default
+`Cloud Mahjong <hello@cloudmahjong.com>`), then `supabase functions deploy trial-reminders --no-verify-jwt`.
+To see the email without sending, call it with body `{"preview": true}`; `{"test": "you@example.com"}`
+sends one sample. Once it is sending, set `REMINDER_EMAIL = true` in `coach/locked.js` so the members
+page mentions the reminder.

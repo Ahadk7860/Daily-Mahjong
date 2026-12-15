@@ -56,7 +56,7 @@ export async function openCoach({ entry, review }, { beforeLeave } = {}) {
     const { lockedView } = await import('./locked.js');
     const lock = el('dialog', { class: 'cr cr-dialog cl-dialog', 'aria-label': 'The AI coach is part of the Cloud Mahjong membership' });
     lock.append(el('button', { class: 'cr-close', type: 'button', 'aria-label': 'Close', onclick: () => lock.close() }, '×'),
-      lockedView({ coach, next: `/coach/#hand=${entry.id}`, hook: hookText(entry.sum).title }));
+      lockedView({ coach, next: `/coach/#hand=${entry.id}`, hook: hookText(entry.sum).title, compact: true }));
     lock.addEventListener('close', () => lock.remove());
     document.body.append(lock);
     lock.showModal();
