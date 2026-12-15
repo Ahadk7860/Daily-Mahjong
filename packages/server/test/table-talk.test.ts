@@ -48,7 +48,11 @@ test('with every chance taken: hellos at the deal, nice hand and oops after a wi
   said.length = 0;
   talk.over([{ seat: 0, name: 'Ann', points: 10, place: 1 }, { seat: 1, name: 'x', points: 0, place: 2 }, { seat: 2, name: 'y', points: 0, place: 3 }, { seat: 3, name: 'z', points: 0, place: 4 }]);
   run();
-  assert.deepEqual(said.map(l => l.q), ['gg', 'gg', 'gg']);
+  const end = said.map(l => l.q);
+  assert.equal(end.length, 3, 'each says goodbye');
+  assert.equal(end[0], 'gg');
+  assert.ok(end.every(q => ['gg', 'thanks', 'nice'].includes(q)), end.join());
+  for (let i = 1; i < end.length; i++) assert.notEqual(end[i], end[i - 1], 'no two good games in a row');
 });
 
 test('only quick phrases, only from house seats, never two lines closer than the gap', () => {
@@ -63,7 +67,7 @@ test('only quick phrases, only from house seats, never two lines closer than the
     talk.heard(0, 'nice');
     run(20000);
   }
-  assert.ok(said.length > 20, `they talk (${said.length})`);
+  assert.ok(said.length > 10, `they talk (${said.length})`);
   for (const l of said) {
     assert.ok((CHAT_PHRASES as readonly string[]).includes(l.q), l.q);
     assert.notEqual(l.seat, 0);
@@ -102,4 +106,41 @@ test('a table with no house players says nothing', () => {
   talk.handStart(); talk.handEnd(win(1, 2)); talk.heard(0, 'hello'); talk.over([]);
   run();
   assert.deepEqual(said, []);
+});
+
+test('no repeats in a game: a house player never says the same phrase twice, and nobody echoes the line before', () => {
+  for (let seed = 1; seed <= 25; seed++) {
+    let x = seed / 29;
+    const rand = () => (x = (x * 9.17 + 0.31) % 1);
+    const { talk, said, run } = table(rand);
+    const all: { seat: number; q: string }[] = [];
+    // Collect lines from both people and house players in the order the table sees them.
+    const hear = (q: 'hello' | 'gl' | 'gg' | 'nice' | 'wow') => { run(0); all.push(...said.splice(0)); talk.heard(0, q); all.push({ seat: 0, q }); };
+    for (let h = 0; h < 30; h++) {
+      talk.handStart();
+      if (h === 0) hear('hello');
+      if (h % 3 === 0) talk.action(1 + (h % 3), { type: 'pung' });
+      talk.handEnd(h % 5 === 4 ? { result: { type: 'draw' } } as unknown as HandSummary : win(h % 4, h % 2 ? null : (h + 1) % 4, h % 10));
+      run(4000);
+      all.push(...said.splice(0));
+      if (h % 4 === 1) hear('nice');
+      if (h % 7 === 2) hear('wow');
+      run(20000);
+      all.push(...said.splice(0));
+    }
+    hear('gg');
+    talk.over([{ seat: 0, name: 'Ann', points: 10, place: 1 }, { seat: 1, name: 'x', points: 0, place: 2 }, { seat: 2, name: 'y', points: 0, place: 3 }, { seat: 3, name: 'z', points: 0, place: 4 }]);
+    run();
+    all.push(...said.splice(0));
+    const house = all.filter(l => l.seat > 0);
+    assert.ok(house.length >= 5, `seed ${seed}: they still talk (${house.length})`);
+    for (const seat of [1, 2, 3]) {
+      const mine = house.filter(l => l.seat === seat).map(l => l.q);
+      assert.equal(new Set(mine).size, mine.length, `seed ${seed}: seat ${seat} repeated itself: ${mine.join()}`);
+    }
+    for (let i = 1; i < all.length; i++) {
+      if (all[i].seat === 0) continue;            // what a person says is up to them
+      assert.notEqual(all[i].q, all[i - 1].q, `seed ${seed}: "${all[i].q}" twice in a row`);
+    }
+  }
 });

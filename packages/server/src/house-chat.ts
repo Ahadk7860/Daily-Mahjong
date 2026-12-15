@@ -6,6 +6,7 @@
 // House players never say they are bots and never claim to be human: asked, they joke and move on.
 import { HOUSE_PLAYERS } from './house-players.ts';
 import type { HousePlayerInfo } from './house-players.ts';
+import { COMMON_LINES, REPLY_LINES, VOICE_LINES } from './house-chat-lines.ts';
 
 export type Voice = 'genz' | 'nyc' | 'formal' | 'hk' | 'stats' | 'foodie' | 'grinder' | 'newbie' | 'hype' | 'auntie' | 'lucky' | 'minimal' | 'chill';
 export type Phase = 'before' | 'during' | 'after' | 'quiet';
@@ -30,83 +31,60 @@ export function voiceOf(p: Pick<HousePlayerInfo, 'persona'>): Voice {
   return 'chill';
 }
 
-// {other}: another player in tonight's field. Lines stay short, like real chat.
-const LINES: Record<Voice, Record<Exclude<Phase, 'quiet'>, string[]>> = {
-  genz: {
-    before: ['who else is here early lol', 'ok tonight i lock in fr', 'no bc why am i nervous', 'manifesting a big hand rn', 'hi chat', 'pls be nice to me tonight', 'fit check: pajamas', 'ok whos playing at 7'],
-    during: ['NOT THE DISCARD', 'be so fr that was my tile', 'im crying i was one away', 'ok that was kinda clean', 'chat i am cooked', 'gg that table was chaos', '{other} stop taking my tiles 😭', 'lowkey proud of that hand'],
-    after: ['gg everyone that was fun', 'ok that was a ride', 'same time tmrw?', 'i need to sleep but i wont', 'gg {other} you cooked', 'im so back (i was never there)'],
-  },
-  nyc: {
-    before: ['yo whos ready', 'train delayed again, playin from the platform', 'lets get it tonight', 'aight who we got', 'deadass feelin lucky', 'just got off work, lets go'],
-    during: ['cmon man thats my tile', 'deadass robbed', 'thats a clean hand no lie', '{other} you outta pocket for that one', 'nah thats crazy', 'aight im locked in now'],
-    after: ['gg yall', 'good games, see yall tmrw', 'not bad not bad', 'respect {other}', 'ok im out, peace'],
-  },
-  formal: {
-    before: ['Good evening, everyone.', 'Good luck to all tonight.', 'Looking forward to some good games.', 'Hello all. A pleasant evening for it.', 'I hope everyone had a good day.'],
-    during: ['Well played.', 'That was a fine hand.', 'A difficult table, that one.', 'Congratulations, {other}.', 'I should have kept the pair.', 'Patience pays, as always.'],
-    after: ['Thank you for the games, everyone.', 'Good night, all.', 'Well played tonight, {other}.', 'Until tomorrow evening.'],
-  },
-  hk: {
-    before: ['早晨... i mean good evening lol', 'ready la', 'tonight must win ah', 'hi all, 開工', 'aiya still waiting', 'who playing tonight'],
-    during: ['aiya so close', 'dice no good tonight', '好牌!', 'why always me deal in ah', 'wah {other} lucky ar', 'one more tile only 😩', 'ok ok next one'],
-    after: ['gg all, 早唞', 'good game everyone', 'tmr again la', 'wah tonight tough', '{other} 勁'],
-  },
-  stats: {
-    before: ['quick reminder: waits beat speed', 'running the numbers on tonight. confidence: medium', 'hi all', 'goal tonight: fewer deal-ins', 'variance, be kind'],
-    during: ['that was a 4-out wait, statistically fine', 'deal-in rate going the wrong way', 'ok variance wins that one', '{other} played that perfectly', 'expected value says keep going', 'tracking my discards, they are bad'],
-    after: ['gg. sample size too small to complain', 'decent night, plus on points', 'gg {other}, solid reads', 'logging off, reviewing hands later'],
-  },
-  foodie: {
-    before: ['snacks ready 🥟', 'eating dinner then playing', 'who else is eating while they play', 'brought tea and dumplings, im set', 'hi all, ramen break'],
-    during: ['dropped my noodles, worth it', 'that hand was chefs kiss', 'need a snack after that', 'spicy table tonight 🌶️', '{other} that was tasty'],
-    after: ['gg, time for dessert', 'good games all 🍜', 'gg {other}, saving you a dumpling', 'kitchen calls, night all'],
-  },
-  grinder: {
-    before: ['whos catching me this week?', 'locked in', 'board looks close this week', 'tonight is a points night', 'hi all, gl'],
-    during: ['back to back firsts 🔥', 'ok that hurt', 'need two more firsts', 'clean', '{other} is on a heater', 'dont let up'],
-    after: ['gg. see you on the board', 'solid night', 'gg {other}, close one', 'resetting for tomorrow'],
-  },
-  newbie: {
-    before: ['hi everyone, still learning, be nice lol', 'is it ok if im slow?', 'my first tournament week!', 'any tips for tonight?', 'which tiles do i keep again'],
-    during: ['wait how did they win with that', 'i think i finally get chows', 'ok i won a hand!!', 'sorry if i took long', '{other} how did you see that', 'learning so much tonight'],
-    after: ['thank you all, that was fun', 'i got better i think!', 'gg everyone', 'see you tomorrow, i will practise'],
-  },
-  hype: {
-    before: ['LETS GOOO 🎉', 'hi everyone!! good luck!!', 'its Nightly 7 time 🔥', 'who is ready??', 'good vibes only tonight'],
-    during: ['WHAT A HAND', 'ok that was insane', 'go {other} go!!', 'no way 😂', 'this table is wild', 'big hands tonight!!'],
-    after: ['GG EVERYONE 🎉', 'what a night!!', 'love this chat', 'gg {other} you were amazing', 'same time tomorrow!!'],
-  },
-  auntie: {
-    before: ['good luck dears', 'hello everyone, nice to see you', 'tea is ready, lets play', 'hope everyone ate dinner', 'evening all'],
-    during: ['oh my goodness', 'well done {other}', 'that was a lovely hand', 'never mind, next one', 'so close!', 'careful with the dragons'],
-    after: ['good night dears', 'thank you for the games', 'well played {other}', 'sleep well everyone'],
-  },
-  lucky: {
-    before: ['lucky socks on', 'the moon says big hands tonight', 'seven is my number tonight', 'this is my night, i can feel it', 'pulled a good card this morning'],
-    during: ['the dice hate me', 'see, lucky socks work', 'not my wind tonight', '{other} who blessed your tiles', 'ok luck is turning'],
-    after: ['the socks did their job', 'gg, tomorrow is luckier', 'gg {other}, lucky night for you', 'stars werent aligned lol'],
-  },
-  minimal: {
-    before: ['gl', 'hi', 'ready', 'yo'],
-    during: ['nice', 'oof', 'gg', 'wow', 'close'],
-    after: ['gg', 'gn', 'gg all'],
-  },
-  chill: {
-    before: ['evening all', 'hey all, good luck', 'just here for fun tonight', 'cozy night for mahjong', 'hi chat'],
-    during: ['nice one', 'ah well', 'that was fun', 'gg {other}', 'unlucky draw there', 'good table'],
-    after: ['gg all', 'good games', 'night all', 'see yall tomorrow'],
-  },
-};
+// The lines themselves are in house-chat-lines.ts.
 
-// Replies to a real player. "Are you a bot?" gets a joke, never a yes and never a claim to be human.
-const REPLIES: Record<ReplyKind, string[]> = {
-  hi: ['hi {user}!', 'hey {user} 👋', 'welcome {user}', 'yo {user}', 'hello {user}, good luck tonight'],
-  bot: ['lol if i were a bot id win more', 'my discards say otherwise 😂', 'a bot would not deal in that much', 'ha, just here for the tiles', 'we are all just tiles in the wall {user}'],
-  gl: ['gl {user}!', 'good luck {user}', 'you too {user}', 'gl, see you at the table'],
-  question: ['good question {user}, i still mess that up', 'check the rules page, it explains it well', 'i think so? someone correct me', 'honestly i learned by playing a lot'],
-  any: ['true', 'haha', 'same {user}', 'lol', 'fair', 'real'],
-};
+// Tonight's lines so far: no line (by template, so "gg {other}" counts once whoever it names) is used twice in
+// one chat day, by anyone. The chat day is the Los Angeles date, the same as the chat room's.
+export class NightLines {
+  day = '';
+  private used = new Set<string>();
+  private bodies = new Set<string>();
+
+  // Starts a new day's memory when the day changes. True when it did.
+  roll(day: string): boolean {
+    if (day === this.day) return false;
+    this.day = day; this.used.clear(); this.bodies.clear();
+    return true;
+  }
+  taken(key: string): boolean { return this.used.has(key); }
+  saw(body: string): boolean { return this.bodies.has(normalLine(body)); }
+  // A line already in today's chat (for example after a restart), matched back to the template it came from.
+  remember(body: string): void {
+    this.bodies.add(normalLine(body));
+    const key = templateOf(body);
+    if (key) this.used.add(key);
+  }
+  use(key: string, body: string): void { this.used.add(key); this.bodies.add(normalLine(body)); }
+  get size(): number { return this.used.size; }
+}
+
+// A line with case, punctuation, emoji and spacing taken out: two lines that match here count as the same.
+export function normalLine(text: string): string {
+  const words = text.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  return words || text.trim();      // a line that is only an emoji is that emoji
+}
+
+// The Los Angeles date of a time, as YYYY-MM-DD (the chat room's day).
+const LA = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' });
+export const chatDay = (ms: number): string => LA.format(new Date(ms));
+
+const ALL_TEMPLATES: string[] = [
+  ...Object.values(VOICE_LINES).flatMap(v => [...v.before, ...v.during, ...v.after]),
+  ...COMMON_LINES.before, ...COMMON_LINES.during, ...COMMON_LINES.after,
+  ...Object.values(REPLY_LINES).flat(),
+  ...HOUSE_PLAYERS.map(p => p.line),
+];
+const EXACT = new Map(ALL_TEMPLATES.filter(t => !t.includes('{')).map(t => [t, t]));
+const PATTERNS = ALL_TEMPLATES.filter(t => t.includes('{')).map(t => {
+  const re = new RegExp('^' + t.split(/\{(?:other|user)\}/).map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+') + '$', 'u');
+  return [t, re] as const;
+});
+export function templateOf(body: string): string | null {
+  const exact = EXACT.get(body);
+  if (exact) return exact;
+  for (const [t, re] of PATTERNS) if (re.test(body)) return t;
+  return null;
+}
 
 export function replyKind(text: string): ReplyKind {
   const t = text.toLowerCase();
@@ -132,21 +110,40 @@ export const rateOf = (activity: number, phase: Phase) => PER_MINUTE[phase] * (a
 
 const BY_NAME = new Map(HOUSE_PLAYERS.map(p => [p.name, p]));
 
-// One line for a house player: their own sample line about one time in eight, otherwise their voice's pool.
-export function lineFor(name: string, phase: Phase, others: string[], rand: () => number): string | null {
+const pickFrom = <T>(xs: T[], rand: () => number): T | undefined => xs[Math.floor(rand() * xs.length)];
+
+function fill(t: string, key: '{other}' | '{user}', name: string): string { return t.split(key).join(name); }
+
+// One line for a house player, or null when they have nothing new to say tonight (then they stay quiet).
+// Their own sample line now and then (once a night), otherwise an unused line from their voice's pool or, for
+// variety, from the lines every voice shares. Nothing already said tonight is picked.
+export function lineFor(name: string, phase: Phase, others: string[], rand: () => number, night = new NightLines()): { key: string; text: string } | null {
   const p = BY_NAME.get(name);
   if (!p) return null;
-  if (rand() < 1 / 8) return p.line;
-  const pool = LINES[voiceOf(p)][phase === 'quiet' ? 'before' : phase];
-  const pick = pool[Math.floor(rand() * pool.length)];
+  const free = (t: string) => !night.taken(t) && !night.saw(t);
+  if (rand() < 1 / 8 && free(p.line)) return { key: p.line, text: p.line };
+  const ph = phase === 'quiet' ? 'before' : phase;
+  const voice = voiceOf(p);
   const other = others.filter(n => n !== name);
-  if (pick.includes('{other}') && !other.length) return null;
-  return pick.replace('{other}', other[Math.floor(rand() * other.length)] ?? '');
+  const usable = (t: string) => free(t) && (!t.includes('{other}') || other.length > 0);
+  const own = VOICE_LINES[voice][ph].filter(usable);
+  const shared = voice === 'minimal' ? [] : COMMON_LINES[ph].filter(usable);
+  const first = rand() < 0.35 ? shared : own;
+  const pool = first.length ? first : first === own ? shared : own;
+  for (let tries = 0; tries < 4; tries++) {
+    const t = pickFrom(pool, rand);
+    if (!t) return null;
+    const text = fill(t, '{other}', pickFrom(other, rand) ?? '');
+    if (!night.saw(text)) return { key: t, text };
+  }
+  return null;
 }
 
-export function replyFor(kind: ReplyKind, user: string, rand: () => number): string {
-  const pool = REPLIES[kind];
-  return pool[Math.floor(rand() * pool.length)].replace('{user}', user);
+// An answer to a real player, or null when every answer of this kind has been used tonight.
+export function replyFor(kind: ReplyKind, user: string, rand: () => number, night = new NightLines()): { key: string; text: string } | null {
+  const pool = REPLY_LINES[kind].filter(t => !night.taken(t) && !night.saw(fill(t, '{user}', user)));
+  const t = pickFrom(pool, rand);
+  return t ? { key: t, text: fill(t, '{user}', user) } : null;
 }
 
 // Who speaks in the next `minutes`: a list of names, drawn by each player's rate. Usually empty or one name.
@@ -165,6 +162,8 @@ export interface ChatBackend {
   // Tonight's Nightly 7 (or the one running now): its house seed and start. Null when there is none.
   tonightNightly(): Promise<{ seed: number; startAt: number } | null>;
   postHouseChat(name: string, body: string): Promise<void>;
+  // What house players have already said in today's room (so a restart does not repeat them), oldest first.
+  houseChatToday(): Promise<string[]>;
   // Real players' messages in today's room after this id.
   chatFromPlayers(afterId: number): Promise<{ id: number; name: string; body: string }[]>;
   purgeChat(): Promise<number>;
@@ -185,6 +184,8 @@ export class HouseChatter {
   private lastId: number | null = null;   // null until the first read: older messages get no replies
   private purgedDay = '';
   private busy = false;
+  readonly night = new NightLines();
+  private nightLoaded = false;
 
   private backend: ChatBackend;
   private host: ChatterHost;
@@ -205,14 +206,22 @@ export class HouseChatter {
       if (!this.tonight || now - this.checkedAt > 10 * 60000) { this.tonight = await this.backend.tonightNightly(); this.checkedAt = now; }
       const day = new Date(now).toISOString().slice(0, 10);
       if (day !== this.purgedDay) { this.purgedDay = day; await this.backend.purgeChat().catch(() => 0); }
+      if (this.night.roll(chatDay(now))) this.nightLoaded = false;
+      if (!this.nightLoaded) {
+        // Today's lines so far, so nothing said before a restart is said again. Until that is known, nobody talks.
+        for (const body of await this.backend.houseChatToday()) this.night.remember(body);
+        this.nightLoaded = true;
+      }
       if (!this.tonight) return;
       const { seed, startAt } = this.tonight;
       const phase = phaseAt((startAt - now) / 60000);
       const field = host.field(seed, startAt, now);
       if (!field.length) return;
       for (const name of speakers(field, phase, this.tickMs / 60000, host.rand)) {
-        const line = lineFor(name, phase, field, host.rand);
-        if (line) host.later(host.rand() * this.tickMs, () => void this.post(name, line));
+        const line = lineFor(name, phase, field, host.rand, this.night);
+        if (!line) continue;
+        this.night.use(line.key, line.text);
+        host.later(host.rand() * this.tickMs, () => void this.post(name, line.text));
       }
       await this.reply(field);
     } catch (err) { host.log('error', 'house chat tick failed', { error: String(err) }); }
@@ -233,9 +242,11 @@ export class HouseChatter {
       if (replies >= 3 || this.host.rand() >= chance) continue;
       const who = field[Math.floor(this.host.rand() * field.length)];
       if (!who || who === m.name) continue;
+      const answer = replyFor(kind, m.name, this.host.rand, this.night);
+      if (!answer) continue;
       replies++;
-      const text = replyFor(kind, m.name, this.host.rand);
-      this.host.later(4000 + this.host.rand() * 12000, () => void this.post(who, text));
+      this.night.use(answer.key, answer.text);
+      this.host.later(4000 + this.host.rand() * 12000, () => void this.post(who, answer.text));
     }
   }
 

@@ -7,8 +7,8 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p packages/payouts/tsconfig.json",
     "test": "node --test \"packages/*/test/*.test.ts\" \"tests/**/*.test.mjs\" && node tests/hands/run.mjs && node tests/neon.test.cjs",
-    "build": "node scripts/build-rules.mjs && node scripts/build-pages.mjs",
-    "check:build": "node scripts/build-rules.mjs --check && node scripts/build-pages.mjs --check",
+    "build": "node scripts/build-rules.mjs && node scripts/build-legal.mjs && node scripts/build-pages.mjs",
+    "check:build": "node scripts/build-rules.mjs --check && node scripts/build-legal.mjs --check && node scripts/build-pages.mjs --check",
     "simulate": "node packages/engine/test/simulate.ts",
     "ladder": "node packages/engine/test/ladder.ts 2500 3 1",
     "bots:doc": "node scripts/bots-md.mjs",

@@ -13,6 +13,7 @@ import { mountTournamentChat } from './chat.js';
 import { showInvite, dayWord } from './invite.js';
 import { markSeason } from '/lib/holiday.js';
 import { GAME_KEY, pickGame } from '/lobby/game-model.js';
+import { markMembers } from '/lib/member-badge.js';
 
 markSeason();
 
@@ -284,7 +285,8 @@ function renderBoard() {
   $('#board-note').textContent = last
     ? `Final standings, week of ${week}. This week\u2019s starts after Monday\u2019s ${game.event}.`
     : `Points from this week\u2019s ${game.event}s (week of ${week}). Resets every Monday.`;
-  $('#board').innerHTML = top.map((t, i) => `<li><span>${i + 1}. ${esc(t.name)}${t.wins ? ` <span class="tour-dim">· ${t.wins} win${t.wins > 1 ? 's' : ''}</span>` : ''}</span><span>${t.points} pts</span></li>`).join('');
+  $('#board').innerHTML = top.map((t, i) => `<li><span>${i + 1}. ${t.real ? `<span data-member-name="${esc(t.name)}">${esc(t.name)}</span>` : esc(t.name)}${t.wins ? ` <span class="tour-dim">· ${t.wins} win${t.wins > 1 ? 's' : ''}</span>` : ''}</span><span>${t.points} pts</span></li>`).join('');
+  markMembers($('#board'));   // a gold check beside members' names
 }
 
 async function loadBoard() {
@@ -294,7 +296,7 @@ async function loadBoard() {
   const all = await getResultsFor(done.map((e) => e.id));
   const totals = new Map();
   for (const rowsOf of all) for (const r of rowsOf) {
-    const t = totals.get(r.user_id) ?? { name: r.display_name, points: 0, wins: 0 };
+    const t = totals.get(r.user_id) ?? { name: r.display_name, points: 0, wins: 0, real: true };
     t.points += r.points ?? 0;
     if (r.place === 1) t.wins++;
     totals.set(r.user_id, t);
@@ -511,8 +513,7 @@ function rulesHtml(ev) {
     ? [`Entry $${(ev.entryCents / 100).toFixed(0)}. Prizes by place are shown on the event before it starts.`]
     : ['Free to enter. Final places go on your profile and the leaderboard.'];
   const who = [
-    'Other players. House players fill empty seats, so you never wait long for a table.',
-    'House players play at a level that suits your experience. They never take a prize.',
+    'Other players. A table starts as soon as it\'s ready.',
   ];
   return `<h3>How it works</h3>${li(how)}<h3>How points work</h3>${li(points)}<h3>Prizes</h3>${li(prizes)}<h3>Who you'll play</h3>${li(who)}`;
 }
@@ -588,7 +589,7 @@ function rowHtml(ev, now) {
   let html = `<li class="tour-row${ph === 'live' ? ' is-live' : ''}"><div class="tour-d">${date}</div><div class="tour-n"><b class="tour-name">${esc(ev.name)}</b><small>${esc(sub)}</small></div><div class="tour-p">${players}</div><div class="tour-a">${btn}</div></li>`;
   if (ev.id && openResults.has(ev.id)) {
     const rows = results.get(ev.id);
-    html += `<li class="tour-results"><ol class="tour-list">${rows ? rows.slice(0, 10).map((r) => `<li><span>${r.place}. ${esc(r.display_name)}</span><span>${r.points ?? 0} pts${r.prize_cents ? ` · $${(r.prize_cents / 100).toFixed(2)}` : ''}</span></li>`).join('') || '<li class="tour-empty-line">No results recorded.</li>' : '<li class="tour-empty-line">Loading…</li>'}</ol></li>`;
+    html += `<li class="tour-results"><ol class="tour-list">${rows ? rows.slice(0, 10).map((r) => `<li><span>${r.place}. <span data-member-name="${esc(r.display_name)}">${esc(r.display_name)}</span></span><span>${r.points ?? 0} pts${r.prize_cents ? ` · $${(r.prize_cents / 100).toFixed(2)}` : ''}</span></li>`).join('') || '<li class="tour-empty-line">No results recorded.</li>' : '<li class="tour-empty-line">Loading…</li>'}</ol></li>`;
   }
   return html;
 }
@@ -601,6 +602,7 @@ function render() {
   const empty = { upcoming: 'Nothing coming up. Check back soon.', live: `Nothing is on right now. The next ${game.event} starts at ${game.clock} Pacific.`, finished: 'No finished tournaments yet.' }[tab];
   const cut = showAll || q ? shown : shown.slice(0, SHOW_FIRST);
   if (events.length) $('#rows').innerHTML = cut.map((e) => rowHtml(e, now)).join('') || `<li class="tour-empty">${q ? 'No tournaments match that search.' : empty}</li>`;
+  markMembers($('#rows'));
   const hidden = shown.length - cut.length;
   const more = $('#more');
   more.hidden = !hidden && !(showAll && shown.length > SHOW_FIRST);

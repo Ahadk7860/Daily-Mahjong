@@ -5,6 +5,8 @@
 // Nothing is kept: the list lives in this page and is gone when it closes. Messages are always put
 // on the page as plain text, never as markup.
 
+import { isMember, memberBadge } from '../lib/member-badge.js';
+
 export const PHRASES = Object.freeze({
   hello: 'Hello!', gl: 'Good luck', nice: 'Nice hand', thanks: 'Thanks', wow: 'Wow', oops: 'Oops', sorry: 'Sorry',
   think: 'Thinking…', hurry: 'Your turn', gg: 'Good game', sikwu: '食糊!', pung: '碰!', jimo: '自摸!', unlucky: 'Unlucky',
@@ -160,7 +162,10 @@ export function createChat({ send }) {
     const text = messageText(msg);
     if (!text) return;
     const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-    const who = el('small', { textContent: msg.you ? 'You' : `${msg.name || 'Player'} · ${seatLabel(msg.seat)}` });
+    const who = msg.you ? el('small', { textContent: 'You' })
+      : el('small', {}, document.createTextNode(msg.name || 'Player'), ` · ${seatLabel(msg.seat)}`);
+    // A gold check beside a member's name.
+    if (!msg.you && msg.name) isMember(msg.name).then(on => { if (on && who.isConnected) who.firstChild.after(memberBadge()); });
     // What a player typed is theirs: the language switch must not reword it. Quick phrases are ours.
     const said = el('span', { textContent: text });
     if (msg.text) said.dataset.noI18n = '';

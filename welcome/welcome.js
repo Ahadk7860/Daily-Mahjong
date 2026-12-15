@@ -5,7 +5,7 @@
 
 import { initAccount, validateDisplayName, PLANS, TRIAL_DAYS, price, yearlySaving } from '/lib/account/index.js';
 import * as coachSound from './coach-sound.js';
-import { STEPS, EXPERIENCE, COACHES, GOALS, suggestNames, nextPath, startStep, coachById, offerLine, longDate } from './welcome-model.js';
+import { STEPS, EXPERIENCE, HEARD, COACHES, GOALS, suggestNames, nextPath, startStep, coachById, offerLine, longDate } from './welcome-model.js';
 
 const root = document.querySelector('#wel');
 const backBtn = document.querySelector('#wel-back');
@@ -133,18 +133,25 @@ function choices(items, chosen, onPick, { cls = '', img } = {}) {
 
 function renderExperience() {
   let chosen = saved.experience ?? profile.experience ?? null;
+  let heard = saved.heard ?? null;
   const goBtn = el('button', { class: 'wel-go', type: 'button', disabled: !chosen, onclick: async () => {
     if (!chosen || busy) return;
     busy = true;
     // Sets where the rating starts; refused (and harmless) once rated games have been played.
     await account.profiles.setRatingPrefs({ experience: chosen }).catch(() => {});
-    await save({ experience: chosen });
+    await save({ experience: chosen, heard });
     busy = false;
     go('coach');
   } }, 'Continue');
   const draw = () => {
     screen(el('h1', { class: 'wel-h' }, 'What is your mahjong experience?'),
       choices(EXPERIENCE, chosen, (id) => { chosen = id; goBtn.disabled = false; draw(); }, { img: (it) => `/tiles/${it.tile}.webp` }),
+      el('h2', { class: 'wel-heard-h' }, 'How did you hear about Cloud Mahjong?'),
+      el('p', { class: 'wel-sub' }, 'Optional'),
+      el('div', { class: 'wel-chips', role: 'group', 'aria-label': 'How did you hear about Cloud Mahjong?' }, HEARD.map((h) => el('button', {
+        class: 'wel-chip', type: 'button', 'aria-pressed': String(h.id === heard),
+        onclick: () => { heard = heard === h.id ? null : h.id; draw(); },
+      }, h.label))),
       goBtn);
   };
   draw();
@@ -204,8 +211,10 @@ function renderOffer() {
       el('button', { class: 'wel-go wel-pay', type: 'button', id: 'wel-pay', onclick: startCheckout }, trial ? 'Try for $0.00' : `Join for ${price(p.cents)}`),
       el('button', { class: 'wel-skip', type: 'button', onclick: async () => { await save({ doneAt: new Date().toISOString() }); location.assign(next); } }, 'No, thank you'),
       el('p', { class: 'wel-fine' }, trial
-        ? `Checkout is by Stripe. Nothing is charged today; ${price(p.cents)} is charged when your free week ends unless you cancel before then. `
-        : 'Checkout is by Stripe. ', el('a', { href: '/terms/' }, 'Terms')),
+        ? `Checkout is by Stripe. Nothing is charged today; ${price(p.cents)} is charged when your free week ends unless you cancel before then. It then renews every ${p.per} at that price until you cancel in Settings. `
+        : `Checkout is by Stripe. Renews every ${p.per} at ${price(p.cents)} until you cancel in Settings. `,
+      el('a', { href: '/subscription-terms/', target: '_blank', rel: 'noopener' }, 'Subscription Terms'), ' · ',
+      el('a', { href: '/refunds/', target: '_blank', rel: 'noopener' }, 'Refund Policy')),
       out);
   };
   async function startCheckout() {

@@ -59,7 +59,7 @@ export function mountTonightCard(node) {
       calendar.href = `data:text/calendar;charset=utf-8,${encodeURIComponent(calendarFile(t))}`;
     }
     last.hidden = !t.last;
-    if (t.last) last.textContent = `Last night you finished ${ordinal(t.last.place)} with ${t.last.points} points.`;
+    if (t.last) last.textContent = `Last night you finished ${ordinal(t.last.place)} with ${t.last.points} ${t.last.points === 1 ? 'point' : 'points'}.`;
   }
   update();
   setInterval(() => { if (!document.hidden) update(); }, 15000);

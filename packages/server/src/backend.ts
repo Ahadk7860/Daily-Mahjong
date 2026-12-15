@@ -73,6 +73,7 @@ export interface Backend {
   // Tonight's tournament chat (house-chat.ts).
   tonightNightly(): Promise<{ seed: number; startAt: number } | null>;
   postHouseChat(name: string, body: string): Promise<void>;
+  houseChatToday(): Promise<string[]>;
   chatFromPlayers(afterId: number): Promise<{ id: number; name: string; body: string }[]>;
   purgeChat(): Promise<number>;
 }
@@ -204,6 +205,7 @@ export class MemoryBackend implements Backend {
   nightly: { seed: number; startAt: number } | null = null;
   async tonightNightly() { return this.nightly; }
   async postHouseChat(name: string, body: string): Promise<void> { this.chat.push({ id: this.chat.length + 1, name, body, player: false }); }
+  async houseChatToday(): Promise<string[]> { return this.chat.filter(m => !m.player).map(m => m.body); }
   async chatFromPlayers(afterId: number) { return this.chat.filter(m => m.player && m.id > afterId).map(({ id, name, body }) => ({ id, name, body })); }
   async purgeChat(): Promise<number> { return 0; }
 
@@ -449,6 +451,12 @@ export class SupabaseBackend implements Backend {
 
   async postHouseChat(name: string, body: string): Promise<void> {
     await this.rest('POST', 'rpc/post_house_chat', { p_name: name, p_body: body });
+  }
+
+  async houseChatToday(): Promise<string[]> {
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const rows = await this.rest('GET', `tournament_chat?select=body&room=eq.${day}&user_id=is.null&order=id&limit=5000`) as { body: string }[];
+    return rows.map(r => r.body);
   }
 
   async chatFromPlayers(afterId: number): Promise<{ id: number; name: string; body: string }[]> {

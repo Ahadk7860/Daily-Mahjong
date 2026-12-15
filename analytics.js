@@ -20,7 +20,10 @@
 // JavaScript errors (message only) are sent too, so a broken button shows up as an error.
 //
 // Nothing is sent from localhost (unless the page names its own Supabase project), from automated
-// browsers, or when the browser sends Global Privacy Control.
+// browsers, when the browser sends Global Privacy Control, or when the visitor turned analytics
+// off (/cookies/ and Settings keep that choice in 'cm:analytics'). In Europe and the UK (told by
+// the browser's time zone) nothing is sent, and no visitor id is made, until the visitor says yes
+// to the small prompt at the foot of the page.
 (function () {
   var w = window, d = document, nav = navigator, loc = location;
   var queued = (w.cmTrack && w.cmTrack.q) || [];
@@ -37,9 +40,60 @@
     if (local) url = null;
     else { url = 'https://jmrtabokpufywnqryojw.supabase.co'; key = 'sb_publishable_lYGCnU7awNXT1zk8YaFncA_H5m2YBaj'; }
   }
-  var off = !url || !key || nav.webdriver || nav.globalPrivacyControl === true || /[?&]notrack\b/.test(loc.search);
-
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+
+  // The visitor's own choice, and whether the law where they seem to be wants a yes first.
+  var choice = store('cm:analytics');
+  var zone = '';
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { zone = ''; }
+  var askFirst = /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|Arctic\/)/.test(zone);
+  var blocked = !url || !key || nav.webdriver || nav.globalPrivacyControl === true || /[?&]notrack\b/.test(loc.search);
+  var waiting = !blocked && askFirst && choice !== 'on' && choice !== 'off';
+  var off = blocked || choice === 'off' || waiting;
+  if (off && !waiting) return;
+  if (waiting) { consentPrompt(); return; }
+  run();
+
+  // Asks once, at the foot of the page. "Allow" starts recording from this page on.
+  function consentPrompt() {
+    var show = function () {
+      if (d.getElementById('cm-consent') || !d.body) return;
+      var bar = d.createElement('div');
+      bar.id = 'cm-consent';
+      bar.setAttribute('role', 'region');
+      bar.setAttribute('aria-label', 'Usage analytics');
+      bar.style.cssText = 'position:fixed;z-index:2147483000;left:12px;right:12px;bottom:12px;max-width:560px;margin:0 auto;padding:14px 16px;'
+        + 'display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;border:1px solid #9fd5af66;border-radius:14px;background:#0b1c13;'
+        + 'color:#f1ebd8;font:14px/1.45 Arial,Helvetica,sans-serif;box-shadow:0 18px 50px #000b';
+      var text = d.createElement('p');
+      text.style.cssText = 'margin:0;flex:1 1 260px';
+      text.appendChild(d.createTextNode('May we measure how this site is used? Our own analytics only: no ads, no other companies.'));
+      var more = d.createElement('a');
+      more.href = '/cookies/'; more.textContent = 'Cookies and tracking';
+      more.style.cssText = 'display:block;color:#b2e7c1;text-decoration:underline';
+      text.appendChild(more);
+      var btn = function (label, value, solid) {
+        var b = d.createElement('button');
+        b.type = 'button'; b.textContent = label;
+        b.style.cssText = 'min-height:40px;padding:0 18px;border-radius:99px;font:600 14px Arial,Helvetica,sans-serif;cursor:pointer;'
+          + (solid ? 'border:1px solid #f3eedc;background:#f3eedc;color:#14291e' : 'border:1px solid #9fd5af66;background:transparent;color:#f1ebd8');
+        b.addEventListener('click', function () {
+          store('cm:analytics', value);
+          bar.remove();
+          if (w.cmAnalyticsChoice) w.cmAnalyticsChoice();
+          if (value === 'on') { off = false; run(); }
+        });
+        return b;
+      };
+      // The two answers weigh the same: neither is hidden or made harder to press.
+      bar.appendChild(text); bar.appendChild(btn('No thanks', 'off', false)); bar.appendChild(btn('Allow', 'on', false));
+      d.body.appendChild(bar);
+    };
+    if (d.body) show(); else d.addEventListener('DOMContentLoaded', show);
+  }
+
+  function run() {
+
   function uuid() {
     if (w.crypto && crypto.randomUUID) return crypto.randomUUID();
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
@@ -283,5 +337,6 @@
     if (u.origin !== loc.origin) return;
     var tab = tabOf(u);
     if (tab) send('nav_click', { tab: tab, place: placeOf(el) });
+  }
   }
 })();

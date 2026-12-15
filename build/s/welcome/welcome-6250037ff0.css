@@ -1,0 +1,100 @@
+/* The new-player welcome. One question per screen, big choices, one big button (chess.com style). */
+.wel-body{min-height:100vh;margin:0;background:radial-gradient(1200px 600px at 50% -10%,#123524 0,#0a1d14 45%,#06110e 100%);color:#f1ebd8}
+.wel-top{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;max-width:760px;margin:0 auto;padding:22px 20px 6px}
+.wel-back{width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:#acbda9;font-size:26px;cursor:pointer}
+.wel-back:hover{background:#ffffff12;color:#f1ebd8}
+.wel-brand{grid-column:2;justify-self:center;white-space:nowrap;display:flex;align-items:center;gap:10px;color:#f1ebd8;text-decoration:none;font:700 24px/1 var(--font-ui,system-ui,sans-serif);letter-spacing:-.4px}
+.wel-brand img{width:44px;height:44px}
+.wel-progress{list-style:none;display:flex;gap:6px;justify-content:center;margin:10px auto 0;padding:0;max-width:300px}
+.wel-progress li{flex:1;height:4px;border-radius:4px;background:#1d3a29;transition:background .35s}
+.wel-progress li.done{background:#3c8f60}.wel-progress li.now{background:var(--brand-accent,#87dca8)}
+.wel-main{max-width:640px;margin:0 auto;padding:28px 20px 80px}
+.wel-loading{text-align:center;color:#acbda9;padding:80px 20px}
+.wel-step{animation:wel-in .42s cubic-bezier(.2,.8,.2,1) both}
+@keyframes wel-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.wel-h{font:800 clamp(30px,5vw,46px)/1.12 var(--font-ui,system-ui,sans-serif);letter-spacing:-.8px;text-align:center;margin:18px 0 10px}
+.wel-sub{text-align:center;color:#c9d6c4;font-size:19px;font-weight:600;margin:0 0 28px}
+.wel-email{display:flex;align-items:center;gap:12px;justify-content:center;width:fit-content;max-width:100%;margin:6px auto 22px;padding:12px 22px;border:2px solid #5fae73;border-radius:14px;font-size:17px;word-break:break-all}
+.wel-email::before{content:"✓";color:#7fd28f;font-weight:800;font-size:20px}
+
+/* Name */
+.wel-field{position:relative}
+.wel-input{width:100%;box-sizing:border-box;height:62px;border-radius:12px;border:1px solid #6e9e7780;background:#0c1f15;color:#f1ebd8;font-size:20px;padding:0 52px 0 18px}
+.wel-input:focus{outline:none;border-color:var(--brand-accent,#87dca8);box-shadow:0 0 0 3px #87dca833}
+.wel-field-mark{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:22px}
+.wel-hint{min-height:22px;margin:10px 2px 0;font-size:16px;font-weight:600;color:#acbda9}
+.wel-hint.is-ok{color:#9fe0b4}.wel-hint.is-bad{color:#f3c2b8}
+.wel-try{color:#acbda9;font-weight:600;font-size:16px;margin:26px 0 10px}
+.wel-chips{display:flex;flex-wrap:wrap;gap:10px}
+.wel-chip{border:0;background:#1a3525;color:#e8efe3;border-radius:10px;padding:12px 16px;font-size:16px;font-weight:700;cursor:pointer;transition:background .15s,transform .15s}
+.wel-chip:hover{background:#24462f;transform:translateY(-1px)}
+.wel-chip[aria-pressed=true]{background:#2c6b45;box-shadow:inset 0 0 0 2px #4BE653}
+.wel-heard-h{font-size:18px;margin:28px 0 2px;text-align:center}
+.wel-heard-h + .wel-sub{margin:0 0 12px;font-size:15px}
+.wel-heard-h ~ .wel-chips{justify-content:center;margin-bottom:24px}
+.wel-heard-h ~ .wel-chips .wel-chip{font-size:14px;padding:9px 13px}
+
+/* Big choices */
+.wel-options{display:grid;gap:12px}
+.wel-option{display:flex;align-items:center;gap:18px;width:100%;min-height:78px;padding:12px 22px;border-radius:14px;border:2px solid transparent;background:#14281c;color:#f1ebd8;font:800 clamp(17px,2.6vw,21px)/1.2 var(--font-ui,system-ui,sans-serif);text-align:left;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.wel-option:hover{background:#1b3526;transform:translateY(-1px)}
+.wel-option[aria-pressed=true]{border-color:var(--brand-accent,#87dca8);background:#173a28}
+.wel-option img{width:34px;height:46px;object-fit:contain;border-radius:5px;flex:none}
+.wel-goals{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.wel-goals .wel-option{min-height:66px;font-size:17px}
+.wel-goals .wel-option img{width:34px;height:34px}
+
+/* Coaches */
+.wel-coach-say{display:flex;align-items:flex-end;gap:14px;justify-content:center;margin:0 0 18px;min-height:120px}
+.wel-coach-say img{width:96px;height:96px;border-radius:18px;background:#14281c;flex:none}
+.wel-bubble{position:relative;background:#fff;color:#1d2a22;border-radius:16px;padding:14px 18px;font-size:17px;line-height:1.4;max-width:380px;margin-bottom:18px}
+.wel-bubble::before{content:"";position:absolute;left:-9px;bottom:16px;border:10px solid transparent;border-right-color:#fff;border-left:0}
+.wel-coaches{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.wel-coach{border:0;background:none;color:#d9e7d4;cursor:pointer;padding:0;font:700 17px/1.2 var(--font-ui,system-ui,sans-serif)}
+.wel-coach img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;background:#14281c;border:3px solid transparent;box-sizing:border-box;margin-bottom:8px;transition:border-color .15s,transform .15s}
+.wel-coach:hover img{transform:translateY(-2px)}
+.wel-coach[aria-pressed=true]{color:#9fe0b4}.wel-coach[aria-pressed=true] img{border-color:#7fd28f}
+
+/* Buttons */
+.wel-go{display:block;width:100%;min-height:72px;margin:34px 0 0;border:0;border-radius:14px;background:linear-gradient(#8fbf5a,#6f9f45);box-shadow:0 5px 0 #4f7a2f;color:#fff;font:800 28px/1 var(--font-ui,system-ui,sans-serif);letter-spacing:-.3px;cursor:pointer;text-shadow:0 1px 0 #0003;transition:filter .15s,transform .1s,box-shadow .1s}
+.wel-go:hover{filter:brightness(1.06)}
+.wel-go:active{transform:translateY(3px);box-shadow:0 2px 0 #4f7a2f}
+.wel-go[disabled]{opacity:.5;cursor:default;filter:saturate(.5)}
+.wel-skip{display:block;margin:18px auto 0;border:0;background:none;color:#c9d6c4;font-size:17px;font-weight:700;cursor:pointer;text-decoration:none}
+.wel-skip:hover{color:#fff;text-decoration:underline}
+.wel-fine{text-align:center;color:#8fa593;font-size:14px;margin:22px 0 0}
+.wel-fine a{color:inherit;text-decoration:underline}
+.wel-error{background:#3a1715;color:#f3c2b8;border-radius:10px;padding:12px 16px;margin:18px 0 0;font-size:15px}
+
+/* Offer */
+.wel-perks{list-style:none;padding:0;margin:0 auto 26px;width:fit-content}
+.wel-perks li{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:700;color:#8fd3ff;margin:0 0 14px}
+.wel-perks li::before{content:"✓";display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#3a8fd6;color:#fff;font-size:15px;flex:none}
+.wel-art{display:flex;justify-content:center;gap:8px;margin:4px 0 30px;height:96px}
+.wel-art img{width:68px;height:90px;border-radius:8px;box-shadow:0 12px 24px #0008;animation:wel-deal .7s cubic-bezier(.2,1.2,.3,1) both;animation-delay:calc(var(--i) * 90ms)}
+@keyframes wel-deal{from{opacity:0;transform:translateY(-36px) rotate(-18deg) scale(.6)}to{opacity:1;transform:translateY(calc((var(--i) - 2) * (var(--i) - 2) * 4px)) rotate(calc((var(--i) - 2) * 7deg))}}
+.wel-plans{display:flex;width:fit-content;margin:0 auto;padding:5px;border-radius:12px;border:1px solid #6e9e7755;background:#0c1f15}
+.wel-plan{border:0;background:none;color:#c9d6c4;font:700 18px/1 var(--font-ui,system-ui,sans-serif);padding:12px 22px;border-radius:9px;cursor:pointer}
+.wel-plan[aria-pressed=true]{background:#24402f;color:#fff}
+.wel-plan small{display:block;font-size:11px;font-weight:700;color:#9fe0b4;margin-top:4px;letter-spacing:.4px}
+.wel-terms{text-align:center;color:#acbda9;font-size:18px;margin:18px 0 0}
+.wel-pay{background:linear-gradient(#4aa3e6,#2f7fc4);box-shadow:0 5px 0 #215b8f}
+.wel-pay:active{box-shadow:0 2px 0 #215b8f}
+
+/* Done */
+.wel-done{text-align:center}
+.wel-done .wel-coach-say{justify-content:center}
+
+@media(max-width:560px){
+  .wel-main{padding-top:14px}.wel-option{min-height:66px;padding:10px 16px}
+  .wel-coaches{gap:10px}.wel-go{min-height:64px;font-size:24px}
+  .wel-perks li{font-size:17px}.wel-plan{padding:11px 16px;font-size:16px}
+  .wel-coach-say img{width:72px;height:72px}.wel-bubble{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){.wel-step,.wel-art img{animation:none}}
+
+/* Sound on/off (coach screen). Fixed size in the header's right slot, so showing it moves nothing. */
+.wel-sound{grid-column:3;justify-self:end;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:0;background:transparent;color:#acbda9;cursor:pointer;padding:0}
+.wel-sound:hover{background:#ffffff12;color:#f1ebd8}
+.wel-sound[aria-pressed=false]{color:#6f8370}
+.wel-top-end{display:flex;justify-content:flex-end}
