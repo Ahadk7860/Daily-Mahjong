@@ -22,7 +22,9 @@ function tileFile(kind) {
 }
 // A face (what a tile means to the card) as a tile picture.
 const kindOfFace = (face) => (face === JOKER ? JOKER_KIND : face === FLOWER ? 34 : face);
-const tile = (kind, cls = 'cr-tile') => el('img', { class: cls, src: `/american/tiles/${tileFile(kind)}.webp`, alt: amKindName(kind), title: amKindName(kind), width: 52, height: 68, decoding: 'async' });
+// Ivory or white faces, as picked on the Settings page.
+const AM_TILES = (() => { try { return JSON.parse(localStorage.getItem('mahjong3d') || '{}').amTiles === 'white' ? '/american/tiles/white/' : '/american/tiles/'; } catch { return '/american/tiles/'; } })();
+const tile = (kind, cls = 'cr-tile') => el('img', { class: cls, src: `${AM_TILES}${tileFile(kind)}.webp`, alt: amKindName(kind), title: amKindName(kind), width: 52, height: 68, decoding: 'async' });
 const back = () => el('span', { class: 'rp-tile rp-back', 'aria-hidden': 'true' });
 const awayWord = (n) => (n <= 0 ? 'Mahjong' : `${n} away`);
 
