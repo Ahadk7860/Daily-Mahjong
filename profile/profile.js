@@ -50,7 +50,7 @@ async function findPlayer(name) {
   const row = (await res.json())[0];
   return row && !row.is_guest ? { id: row.id, displayName: row.display_name, avatar: row.avatar, createdAt: row.created_at,
     showcase: cleanShowcase(row.showcase), statsVisibility: row.stats_visibility ?? 'everyone', showRating: row.show_rating ?? true,
-    gamesVisibility: row.games_visibility ?? 'friends', goldBanner: row.gold_banner ?? true } : null;
+    gamesVisibility: row.games_visibility ?? 'friends', banner: row.banner ?? 'gold' } : null;
 }
 
 // A visitor who is not signed in reads another player's figures and games with the public key.
@@ -178,14 +178,14 @@ function actions() {
 }
 
 // "Member" under the name, with the gold check, for anyone with a Cloud Mahjong membership.
-// Members also get the gold frame on their picture, and the gold tile header if they keep it on.
-function memberSlot(name, pic, goldBanner) {
+// Members also get the gold frame on their picture, and the gold tile header unless they picked plain.
+function memberSlot(name, pic, gold) {
   const slot = el('p', { class: 'pf-member', hidden: true });
   isMember(name).then((on) => {
     if (!on) return;
     pic.classList.add('is-member');
-    // Their gold tile header, unless they turned it off in Edit profile.
-    if (goldBanner) pic.closest('.pf-banner')?.classList.add('pf-gold');
+    // Their gold tile header, unless they picked the plain one in Edit profile.
+    if (gold) pic.closest('.pf-banner')?.classList.add('pf-gold');
     slot.replaceChildren(el('span', { class: 'member-chip' }, memberBadge(), 'Member'));
     slot.hidden = false;
   });
@@ -205,7 +205,7 @@ function render() {
     pic,
     el('div', { class: 'profile-id' },
       el('div', { class: 'pf-name' }, el('h1', {}, player.displayName), ratingPills()),
-      player.house ? null : memberSlot(player.displayName, pic, player.goldBanner !== false),
+      player.house ? null : memberSlot(player.displayName, pic, player.banner !== 'plain'),
       el('p', {}, sinceText(player.createdAt)),
       own && stats ? el('ul', { class: 'profile-counts' },
         headerCounts(stats).map((c) => el('li', {}, el('b', {}, c.value), ' ', el('span', {}, c.label)))) : null,

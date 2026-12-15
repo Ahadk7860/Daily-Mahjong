@@ -219,31 +219,70 @@ const EXPERIENCE = [
   { id: 'experienced', label: 'I play often', note: 'Starts at 1,200' },
   { id: 'expert', label: 'I play seriously', note: 'Starts at 1,500' },
 ];
-// Members' gold tile header on their public profile: a switch for members, a short offer for others.
-function goldCard() {
+// Profile header picker, laid out like the picture picker: each header is a small preview of the
+// top of their public profile. Everyone has Plain; Gold tiles is for members (locked for others).
+const BANNER_OPTIONS = [
+  { id: 'plain', label: 'Plain' },
+  { id: 'gold', label: 'Gold tiles', member: true },
+];
+let bannerAvatar = null;
+function bannerCard() {
   const status = statusLine();
-  const toggle = el('input', { type: 'checkbox', name: 'goldBanner', role: 'switch', checked: profile.goldBanner !== false });
-  toggle.addEventListener('change', async () => {
-    toggle.disabled = true;
-    try {
-      profile = { ...profile, ...await account.profiles.updateProfile({ goldBanner: toggle.checked }), private: profile.private };
-      setStatus(status, 'ok', toggle.checked ? 'Saved. Gold tiles show behind your profile header.' : 'Saved. Your profile header is plain.');
-    } catch (error) {
-      console.error('[account]', error);
-      toggle.checked = !toggle.checked;
-      setStatus(status, 'error', 'That did not save. Try again in a moment.');
-    }
-    toggle.disabled = false;
+  const save = autosave(status);
+  let member = false;
+  let current = profile.banner === 'plain' ? 'plain' : 'gold';
+  const inputs = new Map();
+  const options = BANNER_OPTIONS.map((b) => {
+    const input = el('input', { type: 'radio', name: 'banner', value: b.id, 'aria-label': b.label });
+    inputs.set(b.id, input);
+    const lock = b.member ? el('i', { class: 'banner-lock' }, memberBadge(), 'Members') : null;
+    return el('label', { class: `banner-option banner-${b.id}`, title: b.label },
+      input,
+      el('span', { class: 'banner-preview', 'aria-hidden': 'true' },
+        el('span', { class: 'banner-av' }), el('span', { class: 'banner-lines' }, el('i'), el('i')), lock),
+      el('small', {}, b.label));
   });
-  const preview = el('div', { class: 'gold-preview', 'aria-hidden': 'true' });
-  const memberBody = el('div', {}, preview,
-    el('label', { class: 'switch' }, el('span', {}, el('b', {}, 'Gold tile header'),
-      el('small', {}, 'Gold mahjong tiles behind the top of your profile, for everyone who visits it.')), toggle), status);
-  const offerBody = el('p', { class: 'acct-card-note' }, 'Members can show gold tiles behind their profile header. ',
+  const pick = el('div', { class: 'pick banner-pick', role: 'radiogroup', 'aria-labelledby': 'card-banner' }, options);
+  const offer = el('p', { class: 'acct-card-note banner-offer' }, 'Gold tiles is a member header. ',
     el('a', { class: 'text-link', href: '/welcome/?offer&next=%2Faccount%2F' }, 'Become a member'));
-  const node = el('section', { class: 'acct-card', id: 'gold-header', 'aria-labelledby': 'card-gold' },
-    el('h2', { id: 'card-gold' }, 'Member profile header'), offerBody, memberBody);
-  return { node, update(on) { memberBody.hidden = !on; offerBody.hidden = on; } };
+  const sync = () => {
+    // What visitors actually see: a non-member always shows Plain.
+    const shown = member ? current : 'plain';
+    for (const [id, input] of inputs) {
+      const locked = !member && !!BANNER_OPTIONS.find((b) => b.id === id).member;
+      input.disabled = locked;
+      input.checked = id === shown;
+      input.closest('label').classList.toggle('is-locked', locked);
+    }
+    offer.hidden = member;
+  };
+  pick.addEventListener('change', (event) => {
+    const input = event.target;
+    if (input.name !== 'banner' || input.value === current) return;
+    const before = current;
+    current = input.value;
+    save(async () => {
+      profile = { ...profile, ...(await account.profiles.updateProfile({ banner: current })), private: profile.private };
+    }, current === 'gold' ? 'Saved. Gold tiles show behind your profile header.' : 'Saved. Your profile header is plain.', () => {
+      current = before; sync();
+    });
+  });
+  const avatar = () => {
+    const art = pictureOf(profile.avatar, profile.id);
+    for (const slot of pick.querySelectorAll('.banner-av')) {
+      slot.replaceChildren(el('img', { src: art.src, alt: '', width: '28', height: '28', class: art.tile ? 'avatar avatar-tile' : 'avatar' }));
+    }
+  };
+  avatar();
+  if (bannerAvatar) document.removeEventListener('account:profile', bannerAvatar);
+  bannerAvatar = avatar;
+  document.addEventListener('account:profile', avatar);
+  sync();
+  const node = el('section', { class: 'acct-card', id: 'profile-header', 'aria-labelledby': 'card-banner' },
+    el('h2', { id: 'card-banner' }, 'Profile header'),
+    el('p', { class: 'acct-card-note' }, 'The picture behind the top of your profile, for everyone who visits it.'),
+    pick, offer, status);
+  return { node, update(on) { member = on; sync(); } };
 }
 
 function ratingCard(started) {
@@ -297,14 +336,14 @@ function render() {
     },
   };
   identity.update();
-  const gold = goldCard();
+  const banner = bannerCard();
   // Your membership: the gold rim on your picture and a "Member" chip by your name.
   const memberNode = el('span', { class: 'member-chip', hidden: true });
   const showMember = () => {
     const me = selfMember();
     const on = !!(me && me.id === user.id && me.on);
     rimAvatar(picture, on);
-    gold.update(on);
+    banner.update(on);
     memberNode.hidden = !on;
     if (on) memberNode.replaceChildren(memberBadge(), me.status === 'trialing' ? 'Member · free week' : 'Member');
   };
@@ -317,7 +356,7 @@ function render() {
   root.replaceChildren(
     el('div', { class: 'acct-identity' }, picture,
       el('div', {}, nameNode, ' ', memberNode, el('small', {}, [user.email, joined].filter(Boolean).join(' · ')), publicLink)),
-    pictureCard(identity), nameCard(identity), showcaseCard(), gold.node, privacyCard(), ratingsReady ? ratingCard(ratingStarted) : null,
+    pictureCard(identity), banner.node, nameCard(identity), showcaseCard(), privacyCard(), ratingsReady ? ratingCard(ratingStarted) : null,
     el('p', { class: 'acct-moved' }, 'Sign-in, prize details and logging out are in ', el('a', { class: 'text-link', href: '/settings/#account' }, 'Settings'), '.'));
   showMember();
   const jump = { '#card-showcase': 'showcase', '#showcase': 'showcase', '#rating': 'rating', '#privacy': 'privacy' }[location.hash];
