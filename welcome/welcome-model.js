@@ -11,6 +11,20 @@ export const EXPERIENCE = [
   { id: 'expert', label: "I'm a tournament player", tile: 'dragons-red' },
 ];
 
+// "How did you hear about Cloud Mahjong?": optional, kept with the other answers as onboarding.heard.
+// "ai" catches AI-assistant visits that arrive with no referrer, which the analytics can't see.
+export const HEARD = [
+  { id: 'search', label: 'Google or another search engine' },
+  { id: 'ai', label: 'ChatGPT or another AI assistant' },
+  { id: 'instagram', label: 'Instagram' },
+  { id: 'facebook', label: 'Facebook' },
+  { id: 'tiktok', label: 'TikTok' },
+  { id: 'youtube', label: 'YouTube' },
+  { id: 'reddit', label: 'Reddit' },
+  { id: 'friend', label: 'A friend or family member' },
+  { id: 'other', label: 'Somewhere else' },
+];
+
 // The AI coach's personalities. Pictures: assets/coaches/ (illustrated, made in Higgsfield).
 export const COACHES = [
   { id: 'mei', name: 'Auntie Mei', img: '/assets/coaches/mei.90b8a8a8.webp', line: 'Forty years at the table in Mong Kok. I will tell you the truth about your discards, kindly.' },

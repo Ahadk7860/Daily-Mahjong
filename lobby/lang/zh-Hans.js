@@ -1,0 +1,33 @@
+// The Play page's own text (the "Play mahjong online, free" section) in 简体中文.
+// Loaded only by /lobby/, on top of /lang/zh-Hans.js (see `cm:lang-extra` in i18n.js).
+export default {
+  "Play mahjong online, free": "免费在线打麻将",
+  "Cloud Mahjong is a free online mahjong site for real four-player mahjong, not tile-matching solitaire. Play Hong Kong Mahjong or American Mahjong in your web browser on a computer, with nothing to download.": "Cloud Mahjong 是一个免费的在线麻将网站，玩的是真正的四人麻将，不是单人配对的麻将连连看。在电脑浏览器里就能玩香港麻将或美国麻将，无需下载。",
+  "Ways to play": "玩法",
+  "Play online.": "在线对局。",
+  "Sit down at a live table with other players.": "和其他玩家同桌开打。",
+  "Play with bots.": "和电脑练习。",
+  "A free practice hand in either game, with no account needed.": "两种玩法都可以免费练一局，不用注册。",
+  "Play with friends.": "和朋友玩。",
+  "Open a private room and share the link.": "开一个私人房间，把链接发给朋友。",
+  "Tournaments.": "比赛。",
+  "Two free tournaments every night: the Nightly 7, Hong Kong rules, and the American Arena, both at 7 PM Pacific.": "每晚两场免费比赛，都在太平洋时间晚上 7 点：按香港规则进行的 Nightly 7 和 American Arena。",
+  "See tonight’s tournaments": "查看今晚的比赛",
+  "New to the game?": "刚开始学？",
+  "Learn Hong Kong Mahjong": "学香港麻将",
+  "or": "或",
+  "learn American Mahjong": "学美国麻将",
+  "Questions": "常见问题",
+  "Is this real mahjong or mahjong solitaire?": "这是真正的麻将，还是麻将连连看？",
+  "Real mahjong: four players, a wall, discards, claims and scoring. Mahjong solitaire is a different game, where one player matches pairs of tiles.": "是真正的麻将：四个人、牌墙、打牌、吃碰和计分。麻将连连看是另一种游戏，一个人把相同的牌两两配对。",
+  "Is Cloud Mahjong free?": "Cloud Mahjong 免费吗？",
+  "Yes. Playing is free, and so is entering both nightly tournaments.": "免费。打牌免费，每晚两场比赛也免费参加。",
+  "Do I need an account?": "需要注册账号吗？",
+  "Not for a practice hand. You need a free account to enter tournaments, which are for players 18 and over.": "练习不需要。参加比赛需要一个免费账号，并且年满 18 岁。",
+  "Which rules do you play?": "用什么规则？",
+  "Hong Kong Mahjong with 144 tiles and faan scoring, and American Mahjong with 152 tiles, jokers, the Charleston and our own card of hands.": "香港麻将用 144 张牌和番数计分；美国麻将用 152 张牌、百搭、Charleston 换牌和我们自己的牌型卡。",
+  "Can I play with friends who live far away?": "朋友住得很远也能一起玩吗？",
+  "Yes. Open a private room, send the link, and everyone joins from their own computer, wherever they live.": "可以。开一个私人房间，把链接发出去，大家在哪里都能用自己的电脑加入。",
+  "Can I play in Chinese?": "可以用中文玩吗？",
+  "Yes. The site is in English, 简体中文 and 廣東話, and you can switch language at any time.": "可以。网站有英文、简体中文和廣東話，随时可以切换。"
+};

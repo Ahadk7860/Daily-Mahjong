@@ -1,0 +1,39 @@
+# Cloud Mahjong
+
+> Cloud Mahjong (cloudmahjong.com) is a website where you play real four-player mahjong online, free, in a web browser on a computer. It runs two free online mahjong tournaments every night: the Nightly 7, Hong Kong rules, and the American Arena, both at 7:00 PM Pacific. It is not a brand of mahjong tiles and does not sell tile sets.
+
+Key facts:
+
+- Games: Hong Kong Mahjong (144 tiles, faan scoring) and American Mahjong (152 tiles, jokers, the Charleston, Cloud Mahjong's own card of hands; not the National Mah Jongg League card).
+- Ways to play: live tables with other players, private rooms shared by link, a free practice hand with bots (no account needed), and the nightly tournaments.
+- House players: on live tables and in tournaments, computer-controlled house players run by Cloud Mahjong can fill empty seats so nobody waits (see the Nightly 7 rules). In a private room, the host chooses who sits down.
+- Tournaments: free to enter; need a free account; players must be 18 or older; one account per person.
+- Languages: English, Simplified Chinese (简体中文) and Cantonese (廣東話).
+- Contact: team@cloudmahjong.com
+
+## Play
+
+- [Play mahjong online](https://cloudmahjong.com/lobby/): live tables, private rooms, practice and tournaments
+- [Tournaments](https://cloudmahjong.com/tournaments/): tonight's schedule in your time zone
+- [Nightly 7 rules](https://cloudmahjong.com/tournaments/rules/): format, scoring, prizes and fair play
+- [American Mahjong](https://cloudmahjong.com/american/): play, the card and the rules
+
+## Learn
+
+- [Learn Hong Kong Mahjong](https://cloudmahjong.com/learn/hong-kong/)
+- [Learn American Mahjong](https://cloudmahjong.com/learn/american/)
+- [American Mahjong card](https://cloudmahjong.com/american/card/)
+
+## Answers
+
+- [Where can I play Hong Kong Mahjong online with real people?](https://cloudmahjong.com/answers/play-hong-kong-mahjong-online/)
+- [Is there a free online mahjong tournament tonight?](https://cloudmahjong.com/answers/free-online-mahjong-tournament/)
+- [How can I play mahjong online with family who live far away?](https://cloudmahjong.com/answers/play-mahjong-with-family-overseas/)
+- [Where can I play real four-player mahjong online, not solitaire?](https://cloudmahjong.com/answers/real-mahjong-not-solitaire/)
+- [Where can I play American Mahjong online for free?](https://cloudmahjong.com/answers/play-american-mahjong-online-free/)
+
+## About
+
+- [About Cloud Mahjong](https://cloudmahjong.com/about/)
+- [Fair play](https://cloudmahjong.com/fair-play/)
+- [Contact and support](https://cloudmahjong.com/contact/)

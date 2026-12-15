@@ -1,0 +1,33 @@
+// The Play page's own text (the "Play mahjong online, free" section) in 廣東話.
+// Loaded only by /lobby/, on top of /lang/yue.js (see `cm:lang-extra` in i18n.js).
+export default {
+  "Play mahjong online, free": "免費網上打麻雀",
+  "Cloud Mahjong is a free online mahjong site for real four-player mahjong, not tile-matching solitaire. Play Hong Kong Mahjong or American Mahjong in your web browser on a computer, with nothing to download.": "Cloud Mahjong 係一個免費嘅網上麻雀網站，打嘅係真正四個人嘅麻雀，唔係一個人配對嘅麻雀連連看。喺電腦瀏覽器就可以打香港麻雀或者美國麻雀，唔使下載。",
+  "Ways to play": "玩法",
+  "Play online.": "網上對局。",
+  "Sit down at a live table with other players.": "同其他玩家埋枱開打。",
+  "Play with bots.": "同電腦練習。",
+  "A free practice hand in either game, with no account needed.": "兩種玩法都可以免費練一鋪，唔使開戶口。",
+  "Play with friends.": "同朋友玩。",
+  "Open a private room and share the link.": "開個私人房，將連結傳畀朋友。",
+  "Tournaments.": "比賽。",
+  "Two free tournaments every night: the Nightly 7, Hong Kong rules, and the American Arena, both at 7 PM Pacific.": "晚晚兩場免費比賽，都喺太平洋時間夜晚 7 點：用香港規則嘅 Nightly 7 同 American Arena。",
+  "See tonight’s tournaments": "睇吓今晚嘅比賽",
+  "New to the game?": "啱啱學？",
+  "Learn Hong Kong Mahjong": "學香港麻雀",
+  "or": "或者",
+  "learn American Mahjong": "學美國麻雀",
+  "Questions": "常見問題",
+  "Is this real mahjong or mahjong solitaire?": "呢個係真正嘅麻雀，定係麻雀連連看？",
+  "Real mahjong: four players, a wall, discards, claims and scoring. Mahjong solitaire is a different game, where one player matches pairs of tiles.": "係真正嘅麻雀：四個人、牌牆、打牌、上碰同計番。麻雀連連看係另一種遊戲，一個人將一樣嘅牌兩隻兩隻配對。",
+  "Is Cloud Mahjong free?": "Cloud Mahjong 使唔使錢？",
+  "Yes. Playing is free, and so is entering both nightly tournaments.": "唔使。打牌免費，晚晚兩場比賽都係免費參加。",
+  "Do I need an account?": "使唔使開戶口？",
+  "Not for a practice hand. You need a free account to enter tournaments, which are for players 18 and over.": "練習唔使。參加比賽要有個免費戶口，仲要年滿 18 歲。",
+  "Which rules do you play?": "用咩規則？",
+  "Hong Kong Mahjong with 144 tiles and faan scoring, and American Mahjong with 152 tiles, jokers, the Charleston and our own card of hands.": "香港麻雀用 144 隻牌同番數計分；美國麻雀用 152 隻牌、百搭、Charleston 換牌同我哋自己嘅牌型卡。",
+  "Can I play with friends who live far away?": "朋友住得好遠都可以一齊玩？",
+  "Yes. Open a private room, send the link, and everyone joins from their own computer, wherever they live.": "得。開個私人房，將連結傳出去，大家喺邊度都可以用自己部電腦加入。",
+  "Can I play in Chinese?": "可唔可以用中文玩？",
+  "Yes. The site is in English, 简体中文 and 廣東話, and you can switch language at any time.": "可以。網站有英文、简体中文同廣東話，隨時都可以轉。"
+};

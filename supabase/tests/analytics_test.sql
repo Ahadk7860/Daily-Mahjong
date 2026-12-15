@@ -70,6 +70,12 @@ select ta.check(app.source_bucket('instagram', 'social', null) = 'instagram', 'i
 select ta.check(app.source_bucket('tiktok', 'social', null) = 'tiktok', 'tiktok link');
 select ta.check(app.source_bucket(null, null, 'https://m.facebook.com/') = 'facebook', 'facebook referrer');
 select ta.check(app.source_bucket(null, null, 'https://notgoogle.example/') = 'referral', 'other referral');
+select ta.check(app.source_bucket(null, null, 'https://chatgpt.com/') = 'ai_assistant', 'chatgpt referrer');
+select ta.check(app.source_bucket(null, null, 'https://gemini.google.com/app') = 'ai_assistant', 'gemini is not google search');
+select ta.check(app.source_bucket(null, null, 'https://www.perplexity.ai/search?q=x') = 'ai_assistant', 'perplexity referrer');
+select ta.check(app.source_bucket('chatgpt.com', null, null) = 'ai_assistant', 'chatgpt utm_source');
+select ta.check(app.source_bucket(null, null, 'https://notchatgpt.com/') = 'referral', 'lookalike host is a referral');
+select ta.check('ai_assistant' = any (app.channel_keys()), 'ai channel listed');
 
 -- Sign-in: wrong password, then right one; the data needs the token.
 set local role anon;
