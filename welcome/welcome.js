@@ -4,11 +4,15 @@
 // half way picks up where they stopped.
 
 import { initAccount, validateDisplayName, PLANS, TRIAL_DAYS, price, yearlySaving } from '/lib/account/index.js';
-import { STEPS, EXPERIENCE, COACHES, GOALS, suggestNames, nextPath, startStep, coachById, offerLine, longDate } from './welcome-model.js';
+import * as coachSound from './coach-sound.js';
+import { STEPS, EXPERIENCE, HEARD, COACHES, GOALS, suggestNames, nextPath, startStep, coachById, offerLine, longDate } from './welcome-model.js';
 
 const root = document.querySelector('#wel');
 const backBtn = document.querySelector('#wel-back');
 const progress = document.querySelector('#wel-progress');
+// Sound on/off sits in the header's empty right slot, shown on the coach screen (the one with sounds).
+const soundBtn = coachSound.muteButton((on) => { if (on) coachSound.play('pick', 'mei'); });
+document.querySelector('.wel-top-end')?.append(soundBtn);
 const params = new URLSearchParams(location.search);
 const next = nextPath(params);
 
@@ -51,6 +55,7 @@ function screen(...children) {
   progress.replaceChildren(...STEPS.slice(0, 5).map((_, n) => el('li', { class: n < i ? 'done' : n === i ? 'now' : '' })));
   progress.style.display = step === 'done' ? 'none' : '';
   backBtn.style.visibility = i <= 0 || step === 'done' ? 'hidden' : 'visible';
+  soundBtn.style.visibility = step === 'coach' ? 'visible' : 'hidden';
 }
 
 // ---- 1. Name ----
@@ -128,18 +133,25 @@ function choices(items, chosen, onPick, { cls = '', img } = {}) {
 
 function renderExperience() {
   let chosen = saved.experience ?? profile.experience ?? null;
+  let heard = saved.heard ?? null;
   const goBtn = el('button', { class: 'wel-go', type: 'button', disabled: !chosen, onclick: async () => {
     if (!chosen || busy) return;
     busy = true;
     // Sets where the rating starts; refused (and harmless) once rated games have been played.
     await account.profiles.setRatingPrefs({ experience: chosen }).catch(() => {});
-    await save({ experience: chosen });
+    await save({ experience: chosen, heard });
     busy = false;
     go('coach');
   } }, 'Continue');
   const draw = () => {
     screen(el('h1', { class: 'wel-h' }, 'What is your mahjong experience?'),
       choices(EXPERIENCE, chosen, (id) => { chosen = id; goBtn.disabled = false; draw(); }, { img: (it) => `/tiles/${it.tile}.webp` }),
+      el('h2', { class: 'wel-heard-h' }, 'How did you hear about Cloud Mahjong?'),
+      el('p', { class: 'wel-sub' }, 'Optional'),
+      el('div', { class: 'wel-chips', role: 'group', 'aria-label': 'How did you hear about Cloud Mahjong?' }, HEARD.map((h) => el('button', {
+        class: 'wel-chip', type: 'button', 'aria-pressed': String(h.id === heard),
+        onclick: () => { heard = heard === h.id ? null : h.id; draw(); },
+      }, h.label))),
       goBtn);
   };
   draw();
@@ -153,9 +165,11 @@ function renderCoach() {
     screen(el('h1', { class: 'wel-h' }, 'Choose your coach'),
       el('div', { class: 'wel-coach-say' }, el('img', { src: c.img, alt: '', width: 96, height: 96 }), el('p', { class: 'wel-bubble' }, c.line)),
       el('div', { class: 'wel-coaches', role: 'group', 'aria-label': 'Coaches' }, COACHES.map((k) => el('button', {
-        class: 'wel-coach', type: 'button', 'aria-pressed': String(k.id === chosen), onclick: () => { chosen = k.id; draw(); },
+        class: 'wel-coach', type: 'button', 'aria-pressed': String(k.id === chosen), 'data-coach': k.id,
+        onclick: () => { chosen = k.id; coachSound.play('pick', k.id); draw(); },
+        onpointerenter: (e) => { if (e.pointerType === 'mouse' && k.id !== chosen) coachSound.play('hover'); },
       }, el('img', { src: k.img, alt: '', width: 140, height: 140, loading: 'lazy' }), k.name))),
-      el('button', { class: 'wel-go', type: 'button', onclick: async () => { await save({ coach: chosen }); go('goal'); } }, 'Continue'));
+      el('button', { class: 'wel-go', type: 'button', onclick: async () => { coachSound.play('confirm'); await save({ coach: chosen }); go('goal'); } }, 'Continue'));
   };
   draw();
 }

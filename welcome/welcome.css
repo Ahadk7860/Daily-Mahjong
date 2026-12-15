@@ -28,6 +28,11 @@
 .wel-chips{display:flex;flex-wrap:wrap;gap:10px}
 .wel-chip{border:0;background:#1a3525;color:#e8efe3;border-radius:10px;padding:12px 16px;font-size:16px;font-weight:700;cursor:pointer;transition:background .15s,transform .15s}
 .wel-chip:hover{background:#24462f;transform:translateY(-1px)}
+.wel-chip[aria-pressed=true]{background:#2c6b45;box-shadow:inset 0 0 0 2px #4BE653}
+.wel-heard-h{font-size:18px;margin:28px 0 2px;text-align:center}
+.wel-heard-h + .wel-sub{margin:0 0 12px;font-size:15px}
+.wel-heard-h ~ .wel-chips{justify-content:center;margin-bottom:24px}
+.wel-heard-h ~ .wel-chips .wel-chip{font-size:14px;padding:9px 13px}
 
 /* Big choices */
 .wel-options{display:grid;gap:12px}
@@ -87,3 +92,9 @@
   .wel-coach-say img{width:72px;height:72px}.wel-bubble{font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){.wel-step,.wel-art img{animation:none}}
+
+/* Sound on/off (coach screen). Fixed size in the header's right slot, so showing it moves nothing. */
+.wel-sound{grid-column:3;justify-self:end;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:0;background:transparent;color:#acbda9;cursor:pointer;padding:0}
+.wel-sound:hover{background:#ffffff12;color:#f1ebd8}
+.wel-sound[aria-pressed=false]{color:#6f8370}
+.wel-top-end{display:flex;justify-content:flex-end}
