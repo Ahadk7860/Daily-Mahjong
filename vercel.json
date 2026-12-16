@@ -10,6 +10,8 @@
     { "source": "/igd", "destination": "/?utm_source=instagram&utm_medium=social&utm_campaign=dm", "permanent": false },
     { "source": "/fb", "destination": "/?utm_source=facebook&utm_medium=social&utm_campaign=page", "permanent": false },
     { "source": "/fbg", "destination": "/?utm_source=facebook&utm_medium=social&utm_campaign=group", "permanent": false },
+    { "source": "/go", "destination": "/", "permanent": false },
+    { "source": "/go/", "destination": "/", "permanent": false },
     { "source": "/ad", "destination": "/?utm_source=meta&utm_medium=paid&utm_campaign=meta-ad", "permanent": false },
     { "source": "/tt", "destination": "/?utm_source=tiktok&utm_medium=social&utm_campaign=profile", "permanent": false },
     { "source": "/yt", "destination": "/?utm_source=youtube&utm_medium=social&utm_campaign=channel", "permanent": false },

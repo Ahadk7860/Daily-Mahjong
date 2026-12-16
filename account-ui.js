@@ -385,11 +385,20 @@ function renderAccount() {
 // The Log in / Sign up buttons and the banner link. Reaching for one starts loading sign-in, so
 // it is usually ready by the time the sheet is open.
 const warm = () => { ensureAccount(); };
+// Log in and Sign up go to the sign-up page (/join/), which comes back here when it is done.
+// The sheet itself is left for the signed-in account and for a failed sign-in link's message.
+function joinUrl(kind) {
+  const back = location.pathname === '/' ? '' : `next=${encodeURIComponent(location.pathname + location.search)}`;
+  return `/join/?${[kind === 'login' ? 'mode=login' : '', back].filter(Boolean).join('&')}`.replace(/\?$/, '');
+}
 function openFrom(kind) {
   notice = null;
-  ensureAccount();
+  const saved = hasSavedAccount();
   const state = account?.auth.state();
-  open(state?.signedIn && !state.isGuest ? 'account' : kind);
+  if (state?.signedIn && !state.isGuest) return open('account');
+  if (!saved && (kind === 'login' || kind === 'signup')) { location.assign(joinUrl(kind)); return; }
+  ensureAccount();
+  open(kind);
 }
 for (const button of triggers) {
   button.addEventListener('click', (event) => { event.preventDefault(); openFrom(button.dataset.account); });

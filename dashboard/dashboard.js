@@ -826,9 +826,33 @@ VIEWS.invites = async () => {
     ], pairs, { empty: 'No sign-ups from invite links yet.' })));
 };
 
+// From an ad click to the first hand: every step, for all ads together and per ad. A visitor
+// counts toward the ad they first arrived from (utm_content = Meta's ad id).
+const FUNNEL_STEPS = [
+  ['visitors', 'Landed'], ['stayed', 'Stayed 10 s'], ['tapped', 'Tapped anything'], ['started', 'Started sign-up'],
+  ['code_sent', 'Code sent'], ['code_ok', 'Code entered'], ['accounts', 'Account'], ['named', 'Username'],
+  ['at_table', 'Opened a table'], ['hand', 'Finished a hand'], ['returned', 'Came back'],
+];
+function adFunnel(f) {
+  if (!f) return panel('From ad click to first hand', el('p', { class: 'quiet small' }, 'The ad funnel switches on once its database update is applied.'));
+  const t = f.total || {};
+  const rows = f.rows || [];
+  if (!t.visitors) return panel('From ad click to first hand', el('p', { class: 'quiet small' }, 'No visitors from paid ads in this period.'));
+  const name = (r) => r.ad_name || r.ad;
+  return panel('From ad click to first hand',
+    el('p', { class: 'quiet small' }, `${fmt(t.visitors)} visitors from paid Meta ads, ${pct(t.phones, t.visitors)} on phones. Each bar is the share of everyone who landed. "Came back" means seen again 12 hours or more after the first visit.`),
+    el('table', {}, el('tbody', {}, FUNNEL_STEPS.map(([key, label], i) => barRow(label, t[key] || 0, t.visitors,
+      [fmt(t[key] || 0), i ? pct(t[key] || 0, t.visitors) : '100%'])))),
+    el('h3', {}, 'By ad'),
+    el('div', { class: 'filters' }, csvButton('ad-funnel', rows.map((r) => ({ ...r, ad: name(r) })), ['ad', ...FUNNEL_STEPS.map(([k]) => k), 'phones'])),
+    table([{ label: 'Ad', get: name }, ...FUNNEL_STEPS.map(([key, label]) => ({ label, n: true, get: (r) => fmt(r[key] || 0) }))], rows));
+}
 VIEWS.ads = async () => {
-  const d = await call('dashboard_data', { ...rangeArgs(), p_source: 'all' });
-  return page('Ads', 'Meta campaigns and what each one brought in.', filterBar({ source: false }), ads(d));
+  const [d, f] = await Promise.all([
+    call('dashboard_data', { ...rangeArgs(), p_source: 'all' }),
+    call('dashboard_ad_funnel', rangeArgs()).catch((e) => { if (e.expired) throw e; return null; }),
+  ]);
+  return page('Ads', 'Meta campaigns, and how far each ad\'s visitors get.', filterBar({ source: false }), adFunnel(f), ads(d));
 };
 
 // ---------- Ask ----------

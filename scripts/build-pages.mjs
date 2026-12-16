@@ -35,9 +35,8 @@ export const PAGES = [
   { page: 'coach', script: 'coach/coach.js', account: false },
   // The new-player welcome: its own script only (no header button, no menu or rail).
   { page: 'welcome', script: 'welcome/welcome.js', account: true, alone: true },
-  // The ad landing page: nothing loads with the page. It is only told where its sign-up script
-  // is, and fetches it once the page is on screen (`lazy`).
-  { page: 'go', script: 'go/signup.js', lazy: true },
+  // The sign-up page: its own script only (no header, menu or rail).
+  { page: 'join', script: 'join/join.js', account: true, alone: true },
   // The guides: only the menu and rail, no sign-in button (`script: null`, `menuOnly`).
   { page: 'learn', script: null, menuOnly: true },
   { page: 'learn/hong-kong', script: null, menuOnly: true },
