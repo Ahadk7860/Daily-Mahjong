@@ -1,7 +1,7 @@
 // Log in / Sign up on the marketing pages, wired to lib/account (Supabase + Turnstile).
 //
 // Loaded as a module next to marketing.js. It takes over the [data-account] buttons and the
-// #account-dialog: Google, email link, and, once signed in, the player's name and sign-out.
+// #account-dialog: Google, a 6-digit email code, and, once signed in, the player's name and sign-out.
 // Visitors who only browse are not signed in as guests here; the practice table does that.
 //
 // lib/account (and supabase-js from its CDN) is not needed to show the page, so it loads only
@@ -42,9 +42,10 @@ const MESSAGES = {
   rate_limited: 'Too many tries. Wait a minute and try again.',
   over_email_send_rate_limit: 'Too many emails sent just now. Wait a few minutes and try again.',
   over_request_rate_limit: 'Too many tries. Wait a minute and try again.',
-  otp_expired: 'That sign-in link was already used or has expired. Enter your email and we will send a new one.',
-  access_denied: 'That sign-in link was already used or has expired. Enter your email and we will send a new one.',
-  link_not_finished: 'That sign-in link could not be finished here. Enter your email and we will send a new one.',
+  invalid_code: 'Enter the 6-digit code from the email.',
+  otp_expired: 'That code is wrong or has expired. Check the newest email, or send a new code.',
+  access_denied: 'That sign-in link was already used or has expired. Send yourself a new code.',
+  link_not_finished: 'That sign-in link could not be finished here. Send yourself a new code.',
   network: 'Could not reach the sign-in service. Check your connection and try again.',
 };
 const say = (error) => MESSAGES[error?.code] ?? error?.message ?? 'Something went wrong. Try again.';
@@ -54,6 +55,8 @@ let profile = null;
 let mode = 'login';
 let notice = null;   // { kind: 'ok' | 'error', text }
 let emailDraft = '';  // what the visitor has typed, kept while the sheet redraws
+let codeFor = null;   // the address a 6-digit code was just sent to; the sheet then asks for the code
+const track = (name, props) => globalThis.cmTrack?.(name, props);
 
 // True when this browser may hold something lib/account must act on right away: a full account's
 // saved session (supabase-js keeps it under sb-<project>-auth-token), a sign-in that is half way
@@ -251,7 +254,8 @@ function busy(button, label, work) {
 
 function render() {
   const state = account?.auth.state();
-  if (state?.signedIn && !state.isGuest) return renderAccount();
+  if (state?.signedIn && !state.isGuest) { codeFor = null; return renderAccount(); }
+  if (codeFor) return renderCode();
   renderSignIn();
 }
 
@@ -270,13 +274,14 @@ function renderSignIn() {
   const typing = dialog.querySelector('input[name="email"]') === document.activeElement;
   email.value = emailDraft;
   email.addEventListener('input', () => { emailDraft = email.value; });
-  const send = el('button', { class: 'button button-outline account-wide', type: 'submit' }, 'Email me a link');
+  const send = el('button', { class: 'button button-outline account-wide', type: 'submit' }, 'Email me a code');
   const form = el('form', { class: 'account-form' }, email, send);
   form.addEventListener('submit', busy(send, 'Sending…', async () => {
     await ensureAccount();
     if (!account) throw new Error('Sign-in is unavailable right now.');
     await account.auth.sendEmailLink(email.value);
-    notice = { kind: 'ok', text: `Check ${email.value.trim()} for a sign-in link. It works once, on any device, and expires in an hour.` };
+    codeFor = email.value.trim();
+    track('code_sent', { place: 'sheet' });
   }));
 
   dialog.replaceChildren(...shell(
@@ -284,7 +289,7 @@ function renderSignIn() {
     signup ? 'Take a seat.' : 'Welcome back.',
     el('p', {}, signup
       ? 'Make an account to enter the 7PM tournament and keep your stats. No password needed.'
-      : 'Log in with Google, or we will email you a link.'),
+      : 'Log in with Google, or we will email you a 6-digit code.'),
     google,
     el('p', { class: 'account-or' }, 'or'),
     form,
@@ -300,6 +305,44 @@ function renderSignIn() {
         el('a', { href: '/privacy/', target: '_blank', rel: 'noopener' }, 'Privacy Policy'))),
   ));
   if (typing) email.focus();
+}
+
+// The code from the email, typed here. The visitor stays in this tab (it may be the browser inside
+// Facebook or Instagram), so they end up signed in where they started. The email's link still works.
+function renderCode() {
+  const address = codeFor;
+  const code = el('input', { name: 'code', required: '', inputmode: 'numeric', autocomplete: 'one-time-code',
+    pattern: '[0-9 ]*', maxlength: '12', placeholder: '000000', class: 'account-input account-code',
+    'aria-label': '6-digit code' });
+  const go = el('button', { class: 'button button-jade account-wide', type: 'submit' }, 'Sign in');
+  const form = el('form', { class: 'account-form' }, code, go);
+  const submit = busy(go, 'Checking…', async () => {
+    try { await account.auth.verifyEmailCode(address, code.value); }
+    catch (error) { track('code_failed', { place: 'sheet', code: error?.code ?? 'unknown' }); throw error; }
+    track('code_ok', { place: 'sheet' });
+    codeFor = null;
+  });
+  form.addEventListener('submit', submit);
+  // Six digits typed or pasted: no need to press the button.
+  code.addEventListener('input', () => { if (code.value.replace(/\D/g, '').length === 6 && !go.disabled) submit(); });
+
+  const again = el('button', { class: 'text-link', type: 'button' }, 'Send a new code');
+  again.addEventListener('click', busy(again, 'Sending…', async () => {
+    await account.auth.sendEmailLink(address);
+    track('code_sent', { place: 'sheet', again: true });
+    notice = { kind: 'ok', text: 'A new code is on its way. Use the newest email.' };
+  }));
+  const back = el('button', { class: 'text-link', type: 'button', onclick: () => { codeFor = null; notice = null; render(); } }, 'Use a different email');
+
+  dialog.replaceChildren(...shell(
+    'CHECK YOUR EMAIL',
+    'Enter your code.',
+    el('p', {}, `We sent a 6-digit code to ${address}. It can take a minute, and it may be in your spam folder.`),
+    form,
+    el('div', { id: 'account-turnstile', class: 'account-turnstile' }),
+    el('p', { class: 'account-links' }, again, back),
+  ));
+  code.focus();
 }
 
 function renderAccount() {
