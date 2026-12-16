@@ -1,6 +1,6 @@
 // Crash reports from the game server to the team's inbox.
 //
-// Reports go to the database function status_report_crash() (migration 20261216100000_status_monitor);
+// Reports go to the database function status_report_crash() (migration 20261216100100_status_monitor);
 // the status-check Edge Function groups them and emails them, the first time at once and then at most
 // once a day while the same crash keeps happening. Sending never throws and gives up after 3 seconds:
 // a crash report must never be the thing that keeps a crashing server alive or slows a restart.

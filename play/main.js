@@ -10,7 +10,7 @@ import { ClientTable, LocalDriver, NetDriver, kindName, WINDS, WIND_CHARS, PAY }
 import { FlatView, TILE_SETS, faceStyle } from './view2d.js';
 import { adviseDiscard, adviseClaim } from './hints.js';
 import { quickWait } from './quick-wait.js';
-import { phone, onPhoneChange, haptic, setTools, setTray, rackCols, myTurn, clock, clockStop } from './phone.js';
+import { phone, phoneSized, onPhoneChange, onPanelChange, haptic, setTools, setTray, rackCols, myTurn, clock, clockStop, setFloorHead, setDiscardsFull, playersTool, tipsTool, tableVisit, tableStage, tableTurn, tableHand } from './phone.js';
 import { LAYOUTS } from '../table3d/layout.js';
 import { isMember, memberBadge } from '../lib/member-badge.js';
 
@@ -83,10 +83,11 @@ function hardwareGraphics() {
   try { return !!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); } catch { return false; }
 }
 const forced = params.get('view');
-// Phones and tablets (touch only, no mouse or trackpad) always get the 2.5D table: no 3D button,
-// and ?view=3d or a 3D choice remembered from before is ignored there.
+// Phones and tablets (touch only, no mouse or trackpad) always get the flat 2D table: no 3D button,
+// and ?view=3d or a 3D choice remembered from before is ignored there. A phone-sized touch screen
+// never gets 3D either, even one that also reports a mouse.
 const touchOnly = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
-const canEnhance = !touchOnly && (forced === '3d' || hardwareGraphics());
+const canEnhance = !touchOnly && !phoneSized() && (forced === '3d' || hardwareGraphics());
 
 // ---- Loading screen ----
 // Shows real progress while the chosen table's art is fetched, then fades out. Nothing waits on purpose.
@@ -387,7 +388,7 @@ function refresh(extra) {
 // your sets, and the tray beside the action button. It is drawn from the same ClientTable.
 const thrownAt = new Map();    // tile -> when it was thrown, so the pool keeps the order of play
 let thrownN = 0;
-const DISCARD_VIEWS = [['order', 'Discards: in order'], ['tile', 'Discards: by tile'], ['player', 'Discards: by player']];
+const DISCARD_VIEWS = [['order', 'In order'], ['tile', 'By tile'], ['player', 'By player']];
 let discardView = 0;
 function ptile(uid, cls) {
   const k = game.kindOf(uid);
@@ -448,12 +449,18 @@ function renderPhone() {
       return [Object.assign(document.createElement('div'), { className: 'who', textContent: p === HUMAN ? 'You' : NAMES[p] }), ...game.discards[p].map(face)];
     }));
   }
-  $('floorNote').textContent = all.length ? `${all.length} thrown · ${game.wall.length} left in the wall` : game.phase === 'over' ? '' : 'Nothing thrown yet';
+  setFloorHead(all.length ? `Discards · ${all.length} thrown · ${game.wall.length} left` : game.phase === 'over' ? 'Discards' : 'Discards · nothing thrown yet',
+    [{ label: DISCARD_VIEWS[discardView][1], pressed: discardView > 0, onClick: () => { discardView = (discardView + 1) % DISCARD_VIEWS.length; hud(); } }]);
+  setDiscardsFull(() => [1, 2, 3, 0].flatMap(r => {
+    const p = (HUMAN + r) % 4;
+    return [Object.assign(document.createElement('div'), { className: 'who', textContent: `${p === HUMAN ? 'You' : NAMES[p]} · ${game.discards[p].length}` }), ...game.discards[p].map(face)];
+  }));
   if (mode === 'order') { const f = $('floor'); f.scrollTop = f.scrollHeight; }
   rackCols(game.hands[HUMAN].length);
   setTools([
-    { label: DISCARD_VIEWS[discardView][1], pressed: discardView > 0, onClick: () => { discardView = (discardView + 1) % DISCARD_VIEWS.length; hud(); } },
-    { label: 'Winning hands', onClick: () => openGuide('scoring') },
+    { label: phone.land ? 'Hands' : 'Winning hands', onClick: () => openGuide('scoring') },
+    playersTool(),
+    tipsTool(),
   ]);
   if (pending?.kind === 'turn') setTray(ui.selected !== null ? [ptile(ui.selected)] : [], 1, `d${ui.selected}`);
   else if (pending?.kind === 'claim' && game.claim) setTray([ptile(game.claim.uid)], 1, `k${game.claim.uid}`);
@@ -461,6 +468,7 @@ function renderPhone() {
   myTurn(!!pending, pending?.kind === 'claim');
 }
 onPhoneChange(() => { if (game && game.wall) hud(); });
+onPanelChange(() => { if (game && game.wall) hud(); });
 
 // ---- Player input ----
 // A prompt stays up until the player answers or the table moves on without them.
@@ -478,6 +486,7 @@ function answer(action) {
   const wasTurn = pending.kind === 'turn';
   clearPrompt();
   haptic('act');
+  if (wasTurn && action.type === 'discard') tableTurn();
   if (wasTurn && action.type === 'discard') {
     // Show the discard at once; the table's own event for it is then skipped.
     const uid = game.idOf(action.tile);
@@ -553,6 +562,7 @@ function showPrompt(msg) {
   const o = msg.options;
   if (o.discard) {
     pending = { kind: 'turn' };
+    if (game.discards[HUMAN].length === 0 && !game.melds[HUMAN].length) tableStage('my_first_turn');
     ui.selected = null;
     const buttons = [];
     if (o.win !== undefined) buttons.push({ label: `Win · ${o.win} faan`, primary: true, onClick: () => answer({ type: 'win' }) });
@@ -645,6 +655,7 @@ async function play(ev) {
   const s = p => (p === HUMAN ? '' : 's');
   switch (ev.e) {
     case 'start':
+      tableStage('dealing');
       if (driver instanceof LocalDriver && !AUTO) soloPlay.handStart();
       if (!game) game = new ClientTable(HUMAN);
       game.apply(ev);
@@ -725,6 +736,7 @@ async function play(ev) {
       ui.reveal = true;
       refresh();
       audit.hands++;
+      tableHand();
       if (driver instanceof LocalDriver && !AUTO) { soloPlay.handEnd(); coachHand = coachAfter(driver.table.game.handLog()); }
       else coachHand = null;
       audit.results.push(r.type === 'win' ? `${NAMES[r.winner]} ${r.faan}f${r.selfDraw ? ' self' : ''}` : 'draw');
@@ -777,7 +789,7 @@ async function handle(msg) {
     else if (game.phase === 'idle') setStatus('Waiting for the table to start…');
     return;
   }
-  if (msg.t === 'over') { audit.done = true; showOver(msg.standings); afterRatedGame(); return; }
+  if (msg.t === 'over') { audit.done = true; tableStage('game_over'); showOver(msg.standings); afterRatedGame(); return; }
   if (msg.t === 'error') {
     setStatus(msg.message);
     // A refused move means this page is out of step with the table: take a fresh picture of it.
@@ -1074,7 +1086,9 @@ async function openRoom() {
 
 // What the player sat down to play, for the team dashboard: bots, a new online table, a table
 // for friends, a friend's room, or a tournament table, with the settings they chose.
+tableVisit('hk');
 function playChoice(mode, extra = {}) {
+  tableVisit('hk', mode);
   globalThis.cmTrack?.('play_choice', { mode, skill: settings.skill, faan: settings.faan, tiles: settings.tiles,
     view: is3d ? '3d' : '2d', ...extra });
 }

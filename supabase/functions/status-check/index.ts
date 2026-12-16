@@ -1,6 +1,6 @@
 // Uptime checks, outage emails and crash-report emails for Cloud Mahjong.
 //
-// Called every minute by pg_cron (job `status-check`, migration 20261216100000_status_monitor.sql),
+// Called every minute by pg_cron (job `status-check`, migration 20261216100100_status_monitor.sql),
 // which sends the shared key from Vault as the x-status-key header. Each run:
 //   1. checks the website, the game server's /healthz and Supabase sign-in, from here (outside the
 //      game server and outside Vercel);

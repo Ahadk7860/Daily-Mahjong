@@ -1,5 +1,5 @@
 // The phone table, played by real taps: Hong Kong and American, upright at 360, 390 and 430px wide
-// (with the short screen a phone browser leaves once its bars are showing), and sideways as a fallback.
+// (with the short screen a phone browser leaves once its bars are showing), and sideways at 844 and 667.
 // Checks per size: the phone layout is on, nothing scrolls sideways, the whole page fits the screen,
 // every hand tile is at least 40px wide and on screen, a first tap lifts a tile and fills the tray,
 // a second tap puts it back, and only the Discard button throws it. Then a hand is played to its end.
@@ -97,13 +97,49 @@ for (const [game, path] of GAMES) {
     check(!errors.length, `${tag}: page errors ${errors.join(' | ')}`);
     await ctx.close();
   }
-  // Sideways: the landscape table stays, with the big hand tiles.
-  const { ctx, page, errors } = await open(844, 390, `${path}?seed=7&speed=0.05&charleston=0`);
-  await page.waitForFunction(() => [...document.querySelectorAll('#actions button')].some(b => b.textContent.includes('Discard')), null, { timeout: 60000 });
-  const f = await fits(page);
-  check(!f.phone && !f.sideways && f.narrowest >= 36 && f.off === 0, `${game} sideways: big hand tiles on screen ${JSON.stringify(f)}`);
-  check(!errors.length, `${game} sideways: page errors ${errors.join(' | ')}`);
-  await ctx.close();
+  // Sideways: the same flat phone table, the hand in one row along the bottom.
+  for (const [w, h] of [[844, 390], [667, 375]]) {
+    const { ctx, page, errors } = await open(w, h, `${path}?seed=7&speed=0.05&charleston=0`);
+    await page.waitForFunction(() => [...document.querySelectorAll('#actions button')].some(b => b.textContent.includes('Discard')), null, { timeout: 60000 });
+    const f = await fits(page);
+    const land = await page.evaluate(() => document.documentElement.classList.contains('land'));
+    const rows = await page.evaluate(() => new Set([...document.querySelectorAll('#rack button')].map(b => Math.round(b.getBoundingClientRect().top))).size);
+    check(f.phone && land, `${game} sideways ${w}x${h}: the phone layout is on, sideways`);
+    check(!f.sideways && !f.tall && f.off === 0, `${game} sideways ${w}x${h}: fits the screen ${JSON.stringify(f)}`);
+    check(f.narrowest >= 40, `${game} sideways ${w}x${h}: hand tiles at least 40px (${Math.round(f.narrowest)})`);
+    check(rows === 1, `${game} sideways ${w}x${h}: the hand is one row (${rows})`);
+    check(f.action >= 44, `${game} sideways ${w}x${h}: the action button is big enough (${f.action})`);
+    check(!errors.length, `${game} sideways: page errors ${errors.join(' | ')}`);
+    await ctx.close();
+  }
+  // Panels: hide the discards and the players' sets, open the discards full screen; the choice is kept.
+  {
+    const { ctx, page, errors } = await open(390, 664, `${path}?seed=7&speed=0.05&charleston=0`);
+    await page.evaluate(() => { window.__ev = []; window.cmTrack = (n, p) => window.__ev.push([n, p]); });
+    await page.waitForFunction(() => [...document.querySelectorAll('#actions button')].some(b => b.textContent.includes('Discard')), null, { timeout: 60000 });
+    await page.locator('#floorNote .pnl').tap();
+    check(await page.evaluate(() => document.documentElement.classList.contains('hide-discards')), `${game} panels: the discards hide`);
+    const sets = page.locator('#ptools button', { hasText: /sets/i });
+    await sets.tap();
+    check(await page.evaluate(() => document.documentElement.classList.contains('hide-players')), `${game} panels: the players' sets hide`);
+    await page.locator('#floorNote .pbig').tap();
+    check(await page.locator('#pfull:not([hidden])').count() === 1, `${game} panels: the discards open full screen`);
+    await page.locator('#pfull header button').tap();
+    const ev = await page.evaluate(() => window.__ev.filter(e => e[0] === 'table_panel').map(e => `${e[1].panel}:${e[1].open}`));
+    check(ev.join() === 'discards:false,players:false,discards_full:true,discards_full:false', `${game} panels: each tap is recorded (${ev})`);
+    await page.reload();
+    await page.waitForSelector('#rack button');
+    check(await page.evaluate(() => document.documentElement.classList.contains('hide-discards')), `${game} panels: the choice is kept after a reload`);
+    await page.evaluate(() => localStorage.removeItem('cm:phone-panels'));
+    // Leaving the page mid-hand records where the player left.
+    await page.evaluate(() => { window.__ev = []; window.cmTrack = (n, p) => window.__ev.push([n, p]); });
+    await page.waitForFunction(() => [...document.querySelectorAll('#actions button')].some(b => b.textContent.includes('Discard')), null, { timeout: 60000 });
+    await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide')));
+    const exit = await page.evaluate(() => window.__ev.find(e => e[0] === 'table_exit')?.[1]);
+    check(exit && exit.stage === 'before_first_discard' && exit.layout === 'phone_upright', `${game} drop-off: leaving is recorded ${JSON.stringify(exit)}`);
+    check(!errors.length, `${game} panels: page errors ${errors.join(' | ')}`);
+    await ctx.close();
+  }
 }
 await browser.close();
 await srv.close();

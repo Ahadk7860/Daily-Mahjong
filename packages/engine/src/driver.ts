@@ -98,9 +98,18 @@ export interface NetOptions {
   token: () => string | Promise<string>;         // a fresh session token for each connect; '' asks the server for a guest pass
   name?: () => string;                           // the name a guest plays under
   WebSocket?: typeof WebSocket;
+  // Where to listen for the page coming back (phone unlocked, tab shown) and the network
+  // returning. The browser's own window and document by default; null switches it off (tests, servers).
+  wake?: { win?: EventTarget | null; doc?: (EventTarget & { hidden?: boolean }) | null };
 }
 
 const BACKOFF = [1000, 2000, 4000, 8000];
+const PING_MS = 15000;
+// Nothing heard (not even a pong) for this long means the socket is dead even if the browser
+// still calls it open: a phone that slept, a lift, a train tunnel. Drop it and reconnect.
+const SILENT_MS = 35000;
+// Coming back to a page after this long, or after the network returns, checks the line at once.
+const STALE_MS = 5000;
 // Room closed, seat taken over by another window, no seat, no such room, page out of date.
 const FINAL_CODES = [4000, 4001, 4403, 4404, 4426];
 
@@ -118,10 +127,61 @@ export class NetDriver implements Driver {
   private closed = false;
   private ping: ReturnType<typeof setInterval> | null = null;
   private retry: ReturnType<typeof setTimeout> | null = null;
+  private heard = 0;                              // when anything last arrived on the socket
+  private unwake: (() => void) | null = null;
 
   constructor(opts: NetOptions) { this.opts = opts; }
 
-  start(): void { void this.connect(); }
+  start(): void { this.listen(); void this.connect(); }
+
+  // A phone that locks or loses signal leaves a socket that looks open but is dead, and the
+  // backoff may be sleeping for seconds. When the page is shown again or the network comes back,
+  // check now: reconnect at once if the line is closed or has been quiet, else ping to prove it.
+  private listen(): void {
+    const g = globalThis as unknown as { addEventListener?: unknown; document?: EventTarget & { hidden?: boolean } };
+    const win = this.opts.wake?.win !== undefined ? this.opts.wake.win : (typeof g.addEventListener === 'function' ? globalThis as unknown as EventTarget : null);
+    const doc = this.opts.wake?.doc !== undefined ? this.opts.wake.doc : (g.document ?? null);
+    const onShow = () => { if (!doc?.hidden) this.wake(); };
+    const onOnline = () => this.wake(true);
+    const onOffline = () => { if (!this.closed) this.onStatus?.('reconnecting'); };
+    doc?.addEventListener('visibilitychange', onShow);
+    win?.addEventListener('pageshow', onShow);
+    win?.addEventListener('online', onOnline);
+    win?.addEventListener('offline', onOffline);
+    this.unwake = () => {
+      doc?.removeEventListener('visibilitychange', onShow);
+      win?.removeEventListener('pageshow', onShow);
+      win?.removeEventListener('online', onOnline);
+      win?.removeEventListener('offline', onOffline);
+    };
+  }
+
+  /** Check the connection now (the page came back, or the network did); reconnects at once if it is gone. */
+  wake(network = false): void {
+    if (this.closed) return;
+    const ws = this.ws;
+    if (!ws) {
+      // Waiting out a backoff: skip the wait.
+      if (this.retry) { clearTimeout(this.retry); this.retry = null; this.attempts = 0; void this.connect(); }
+      return;
+    }
+    if (ws.readyState !== 1) return;              // still connecting
+    if (network || Date.now() - this.heard > STALE_MS) {
+      // A quick ping: if no answer comes in a few seconds, the socket is dead.
+      const asked = Date.now();
+      this.send({ t: 'ping' });
+      setTimeout(() => { if (this.ws === ws && this.heard < asked) this.drop(ws); }, 4000);
+    }
+  }
+
+  private drop(ws: WebSocket): void {
+    if (ws !== this.ws) return;
+    this.ws = null;
+    this.stopPing();
+    try { ws.close(); } catch { /* already closed */ }
+    this.attempts = 0;
+    this.schedule();
+  }
 
   private async connect(): Promise<void> {
     if (this.closed) return;
@@ -135,9 +195,13 @@ export class NetDriver implements Driver {
       // The token travels in the first message, never in the URL, so it stays out of logs.
       const name = this.opts.name?.();
       this.send({ t: 'hello', v: PROTOCOL_VERSION, token, room: this.opts.room, seq: this.seq, ...(name ? { name } : {}) });
-      this.ping = setInterval(() => this.send({ t: 'ping' }), 15000);
+      this.heard = Date.now();
+      this.ping = setInterval(() => {
+        if (Date.now() - this.heard > SILENT_MS) { this.drop(ws); return; }
+        this.send({ t: 'ping' });
+      }, PING_MS);
     };
-    ws.onmessage = e => { if (ws === this.ws) this.receive(String(e.data)); };
+    ws.onmessage = e => { if (ws === this.ws) { this.heard = Date.now(); this.receive(String(e.data)); } };
     ws.onclose = e => {
       if (ws !== this.ws) return;
       this.ws = null;
@@ -178,7 +242,7 @@ export class NetDriver implements Driver {
     this.onStatus?.('reconnecting');
     const wait = BACKOFF[this.attempts] ?? 10000;
     this.attempts++;
-    this.retry = setTimeout(() => void this.connect(), wait);
+    this.retry = setTimeout(() => { this.retry = null; void this.connect(); }, wait);
   }
 
   // Quick match: once seated, a reconnect says hello to the table rather than to the queue.
@@ -193,6 +257,7 @@ export class NetDriver implements Driver {
   close(): void {
     this.closed = true;
     this.stopPing();
+    this.unwake?.(); this.unwake = null;
     if (this.retry) clearTimeout(this.retry);
     const ws = this.ws;
     this.ws = null;
