@@ -1362,6 +1362,9 @@ export default {
   // 16 Dec: simple front page, sign-up page (/join/) with a 6-digit code
   "Play Real Mahjong Online for Free": "免费在线打正宗麻将",
   "Hong Kong and American rules, a rating that tracks your game, and a tournament every night.": "香港和美式规则，记录你水平的等级分，每晚都有比赛。",
+  "Get a mahjong rating": "获取你的麻将等级分",
+  "Nightly tournaments": "每晚都有比赛",
+  "Hong Kong and American rules": "香港与美式规则",
   "Get Started": "立即开始",
   "Help": "帮助",
   "Create your Cloud Mahjong account": "创建你的 Cloud Mahjong 账户",
