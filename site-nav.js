@@ -100,6 +100,12 @@ const icon = (name) => {
   return span;
 };
 
+// The sign-up page, and back to this page afterwards (the front page sends people on to Play).
+const joinUrl = (kind) => {
+  const back = location.pathname === '/' ? '' : `next=${encodeURIComponent(location.pathname + location.search)}`;
+  return `/join/?${[kind === 'login' ? 'mode=login' : '', back].filter(Boolean).join('&')}`.replace(/\?$/, '');
+};
+
 if (header) {
   // ---- The button -------------------------------------------------------------------------
   const toggle = el('button', { class: 'menu-toggle', type: 'button', 'aria-haspopup': 'dialog',
@@ -113,7 +119,14 @@ if (header) {
   // there and find the switch in the menu and the footer.
   const headerLang = languageSwitch({ menu: true });
   headerLang.classList.add('lang-header');
-  header.append(headerLang, mailLink, toggle);
+  // Phones: Sign up and Log in sit in the header's top right for visitors (site-nav.css hides
+  // them once signed in, and at 900 px and wider where the rail has them).
+  const headerAuth = el('div', { class: 'header-auth' },
+    el('a', { class: 'button button-jade', href: joinUrl('signup') }, 'Sign up'),
+    el('a', { class: 'button button-outline', href: joinUrl('login') }, 'Log in'));
+  const brand = header.querySelector(':scope > .brand');
+  if (brand && !brand.querySelector('.brand-name')) brand.append(el('span', { class: 'brand-name' }, 'Cloud Mahjong'));
+  header.append(headerLang, mailLink, headerAuth, toggle);
   // On wide screens the switch sits with Log in / Sign up, where the header has them.
   const accountNav = header.querySelector('.account-nav');
   if (accountNav) { const wide = languageSwitch({ menu: true }); wide.classList.add('lang-wide'); accountNav.prepend(wide); }
@@ -149,14 +162,10 @@ if (header) {
       el('a', { class: 'site-menu-brand', href: '/lobby/', 'aria-label': 'Cloud Mahjong: Play' },
         el('span', {}, 'Cloud Mahjong'))),
     el('div', { class: 'site-menu-scroll' },
-      el('section', { class: 'site-menu-event', 'aria-label': 'Tonight’s tournament' },
-        eventLabel, el('p', { class: 'site-menu-event-text' }, eventText, eventDetail), eventButton),
       el('nav', { 'aria-label': 'Menu' }, rows),
-      el('div', { class: 'site-menu-lang' }, languageSwitch({ full: true })),
+      el('div', { class: 'site-menu-lang' }, languageSwitch({ menu: true })),
       el('p', { class: 'site-menu-legal' },
-        el('a', { href: '/terms/' }, 'Terms'), el('a', { href: '/privacy/' }, 'Privacy'),
-        el('a', { href: '/fair-play/' }, 'Fair play'), el('a', { href: '/contact/' }, 'Contact'),
-        el('a', { href: '/legal/' }, 'All policies'))),
+        el('a', { href: '/contact/' }, 'Help'), el('a', { href: '/legal/' }, 'Policies'))),
     foot);
   const menu = el('dialog', { class: 'site-menu', id: 'site-menu', 'aria-label': 'Menu' }, closeButton, panel);
   document.body.append(menu);
@@ -169,8 +178,7 @@ if (header) {
     rows.replaceChildren(...pages.map((p) => el('li', {},
       el('a', { href: p.href, 'aria-current': here.startsWith(p.href) ? 'page' : null },
         icon(p.icon),
-        el('b', {}, p.label, p.count ? el('i', { 'aria-label': unread ? `${unread} unread` : null }, unread ? String(unread) : '') : null),
-        el('span', { 'aria-hidden': 'true' }, '›')))));
+        el('b', {}, p.label, p.count ? el('i', { 'aria-label': unread ? `${unread} unread` : null }, unread ? String(unread) : '') : null)))));
   }
   function renderMail() {
     mailCount.textContent = unread ? (unread > 99 ? '99+' : String(unread)) : '';
@@ -246,16 +254,9 @@ if (header) {
       rimAvatar(pic, member);
       foot.replaceChildren(link);
     } else {
-      // Pages without the sign-in sheet (the guides) send the visitor to the Account page.
-      if (!account) {
-        foot.replaceChildren(
-          el('a', { class: 'button button-outline', href: '/account/' }, 'Log in'),
-          el('a', { class: 'button button-ivory', href: '/account/' }, 'Sign up'));
-        return;
-      }
       foot.replaceChildren(
-        el('button', { class: 'button button-outline', type: 'button', onclick: openSheet('login') }, 'Log in'),
-        el('button', { class: 'button button-ivory', type: 'button', onclick: openSheet('signup') }, 'Sign up'));
+        el('a', { class: 'button button-jade', href: joinUrl('signup') }, 'Sign up'),
+        el('a', { class: 'button button-outline', href: joinUrl('login') }, 'Log in'));
     }
   }
   document.addEventListener('account:change', (event) => {
@@ -319,7 +320,6 @@ function buildRail() {
       el('span', {}, 'Cloud Mahjong')),
     el('nav', { 'aria-label': 'Main' }, nav),
     trial,
-    tonight,
     foot);
   document.body.prepend(aside);
   const apply = () => document.documentElement.classList.toggle('has-rail', wide.matches);
@@ -338,7 +338,8 @@ function buildRail() {
     const key = JSON.stringify([signedIn, profile?.displayName, profile?.avatar, unread, Boolean(globalThis.dailyMahjongAccount), member]);
     if (key === drawn) return;
     drawn = key;
-    trial.hidden = member || location.pathname.startsWith('/welcome/');
+    // Signed-out visitors and the front page never see it: Sign up is the only ask there.
+    trial.hidden = !signedIn || member || location.pathname === '/' || location.pathname.startsWith('/welcome/');
     const pages = [
       ['/lobby/', 'Play', 'play'],
       ['/tournaments/', 'Tournaments', 'tournaments'],
@@ -365,14 +366,12 @@ function buildRail() {
           tool('/inbox/', unread ? `Messages and alerts, ${unread} unread` : 'Messages and alerts', 'bell', count),
           tool('/settings/', 'Settings', 'settings')));
     } else {
-      const go = (kind) => (event) => { if (account) { event.preventDefault(); account.open(kind); } };
       foot.replaceChildren(
         el('div', { class: 'rail-lang' }, languageSwitch({ menu: true })),
-        el('a', { class: 'button button-jade rail-signup', href: '/account/', onclick: go('signup') }, 'Sign up'),
-        el('a', { class: 'button button-outline rail-login', href: '/account/', onclick: go('login') }, 'Log in'),
-        // Middle widths have no room for two buttons: one icon that opens the same sheet.
-        el('a', { class: 'rail-tool rail-signin', href: '/account/', title: 'Log in or sign up', 'aria-label': 'Log in or sign up',
-          onclick: go('login') }, icon('person')));
+        el('a', { class: 'button button-jade rail-signup', href: joinUrl('signup') }, 'Sign up'),
+        el('a', { class: 'button button-outline rail-login', href: joinUrl('login') }, 'Log in'),
+        // Middle widths have no room for two buttons: one icon that opens the same page.
+        el('a', { class: 'rail-tool rail-signin', href: joinUrl('login'), title: 'Log in or sign up', 'aria-label': 'Log in or sign up' }, icon('person')));
     }
   }
   // Play opens a small menu beside the rail, like chess.com's: on hover with a mouse, on focus

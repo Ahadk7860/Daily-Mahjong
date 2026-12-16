@@ -43,6 +43,13 @@ export function fakeSupabase({ session = null, rpc = {}, tables = {}, auth = {} 
       async linkIdentity(args) { record('auth.linkIdentity', args); return { data: { url: 'x' }, error: null }; },
       async signInWithOAuth(args) { record('auth.signInWithOAuth', args); return { data: { url: 'x' }, error: null }; },
       async signInWithOtp(args) { record('auth.signInWithOtp', args); return { data: {}, error: null }; },
+      async verifyOtp(args) {
+        record('auth.verifyOtp', args);
+        if (auth.verifyOtp) return auth.verifyOtp(args);
+        current = { access_token: 'code-jwt', user: { id: 'user-1', is_anonymous: false, email: args.email } };
+        listener('SIGNED_IN', current);
+        return { data: { session: current, user: current.user }, error: null };
+      },
       async updateUser(...args) {
         record('auth.updateUser', args);
         return auth.updateUser ? auth.updateUser(...args) : { data: {}, error: null };

@@ -1,0 +1,112 @@
+/* The sign-up page. Builds on marketing.css, account-ui.css and account/pages.css. */
+.join-main{padding-top:56px;padding-bottom:120px;display:flex;justify-content:center}
+.join-card{width:min(520px,100%);background:#0b1c13;border:1px solid #6e9e7766;border-radius:14px;padding:44px 44px 36px;box-shadow:0 30px 120px #0008;overflow:hidden}
+.join-card .brand-seal{margin-bottom:22px}
+.join-title{font:700 clamp(30px,4.5vw,40px)/1.15 var(--font-ui,system-ui,sans-serif);letter-spacing:-.6px;margin:0 0 14px}
+.join-lead{color:#acbda9;font-size:16px;margin:0 0 22px}
+.join-lead b{color:#f1ebd8;font-weight:600;word-break:break-all}
+.join-card .account-wide{margin-top:12px}
+.join-card .account-or{display:flex;align-items:center;gap:14px;margin:22px 0 10px;font-size:12px;letter-spacing:1px;color:#7f9884}
+.join-card .account-or::before,.join-card .account-or::after{content:"";flex:1;height:1px;background:#6e9e7740}
+.join-email-cta{min-height:56px;font-size:18px}
+.join-provider{background:#13271c;border:1px solid #6e9e7755;color:#f1ebd8}
+.join-provider:hover{background:#1a3525}
+.join-apple{display:inline-grid;place-items:center;width:26px;height:26px}
+.join-email-open .account-form{animation:join-in .3s ease both}
+.join-provider{display:flex;align-items:center;justify-content:center;gap:10px}
+.join-g{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff}
+.join-fine{font-size:12px!important;line-height:1.55;color:#8fa593!important;margin:14px 0 0}
+.join-fine a{text-decoration:underline;text-underline-offset:2px}
+.join-card .account-notice{font-size:14px;border-radius:8px;padding:10px 14px;margin-top:16px}
+.join-card .account-notice-ok{background:#123a24;color:#bfeccd}
+.join-card .account-notice-error{background:#3a1715;color:#f3c2b8}
+.join-card .account-switch{font-size:14px;margin:22px 0 0;color:#acbda9}
+
+/* Each step slides in. */
+.join-step{animation:join-in .42s cubic-bezier(.2,.8,.2,1) both}
+@keyframes join-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* Progress: three short bars with names. */
+.join-steps{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0;margin:0 0 26px}
+.join-steps li{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#6f8a75}
+.join-steps li::before{content:"";display:block;height:4px;border-radius:4px;background:#1d3a29;margin-bottom:8px;transition:background .4s}
+.join-steps li.done::before{background:#3c8f60}
+.join-steps li.now::before{background:linear-gradient(90deg,var(--brand-accent,#87dca8) 0 50%,#1d3a29 50%);background-size:200% 100%;animation:join-bar 1.2s ease-out forwards}
+.join-steps li.now{color:#d9e7d4}
+@keyframes join-bar{from{background-position:100% 0}to{background-position:0 0}}
+
+/* The flipping tile while the code is on its way. */
+.join-tile-stage{--t:2.8s;position:relative;height:150px;display:grid;place-items:center;perspective:700px;margin:6px 0 18px}
+.join-tile{position:relative;width:72px;height:96px;transform-style:preserve-3d;animation:join-flip var(--t) cubic-bezier(.65,0,.35,1) infinite}
+.join-tile-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:9px;overflow:hidden;box-shadow:0 1px 0 #fff6 inset,0 10px 24px #0007}
+.join-tile-face img{width:100%;height:100%;display:block;object-fit:cover}
+.join-tile-front{background:#f3eedf}
+.join-tile-back{transform:rotateY(180deg);background:#1f6d47}
+.join-tile-shadow{position:absolute;bottom:14px;left:50%;width:64px;height:10px;margin-left:-32px;border-radius:50%;background:#000;opacity:.35;filter:blur(5px);animation:join-shadow var(--t) cubic-bezier(.65,0,.35,1) infinite}
+/* Lift, flip to the back, hold, flip back to the face, settle. */
+@keyframes join-flip{
+  0%,8%{transform:translateY(0) rotateY(0) rotateZ(0)}
+  30%{transform:translateY(-16px) rotateY(180deg) rotateZ(-4deg)}
+  50%,58%{transform:translateY(0) rotateY(180deg) rotateZ(0)}
+  80%{transform:translateY(-16px) rotateY(360deg) rotateZ(4deg)}
+  100%{transform:translateY(0) rotateY(360deg) rotateZ(0)}}
+@keyframes join-shadow{0%,8%,50%,58%,100%{transform:scaleX(1);opacity:.35}30%,80%{transform:scaleX(.7);opacity:.18}}
+.join-tile-stage.is-typing{--t:2.2s}
+.join-tile-stage.is-checking{--t:.9s}
+.join-tile-stage.is-done .join-tile{animation:join-pop .6s cubic-bezier(.2,1.4,.4,1) forwards}
+.join-tile-stage.is-done .join-tile-shadow{animation:none}
+.join-tile-stage.is-wrong .join-tile{animation:join-shake .5s ease both}
+@keyframes join-pop{0%{transform:rotateY(0) scale(1)}60%{transform:rotateY(0) scale(1.18) translateY(-8px)}100%{transform:rotateY(0) scale(1.08)}}
+@keyframes join-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px) rotateZ(-4deg)}40%{transform:translateX(8px) rotateZ(3deg)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+
+/* The six code boxes. */
+.join-code-form{display:grid;gap:4px}
+.join-digits{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.join-digit{width:100%;min-width:0;height:58px;border-radius:10px;border:1px solid #6e9e7780;background:#06110e;color:#f1ebd8;text-align:center;font:600 26px/1 ui-monospace,SFMono-Regular,Menlo,monospace;caret-color:var(--brand-accent,#87dca8);transition:border-color .2s,transform .2s,box-shadow .2s}
+.join-digit:focus{outline:none;border-color:var(--brand-accent,#87dca8);box-shadow:0 0 0 3px #87dca833;transform:translateY(-2px)}
+.join-digits .join-digit:nth-child(3){margin-right:6px}
+.join-wait{text-align:center;font-size:14px;color:#acbda9;margin:14px 0 0;min-height:20px}
+.join-wait.is-error{color:#f3c2b8}
+.join-code-links{text-align:center}
+.join-code-links .text-link[disabled]{opacity:.6;cursor:default;text-decoration:none}
+
+/* Name and level. */
+.join-label{display:block;font-size:12px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;color:#87dca8;margin:0 0 8px;padding:0}
+.join-name-form .account-input{font-size:18px}
+.join-name-hint{font-size:13px;margin:8px 0 18px;min-height:18px;color:#8fa593}
+.join-name-hint.is-ok{color:#9fe0b4}.join-name-hint.is-ok::before{content:"✓ "}
+.join-name-hint.is-bad{color:#f3c2b8}
+.join-fieldset{border:0;padding:0;margin:4px 0 6px}
+.join-levels{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.join-level{position:relative;cursor:pointer}
+.join-level input{position:absolute;opacity:0;pointer-events:none}
+.join-level span{display:flex;align-items:center;min-height:56px;height:100%;border:1px solid #6e9e7755;border-radius:10px;padding:12px 14px;background:#0f2419;transition:border-color .2s,background .2s,transform .2s}
+.join-level b{display:block;font-size:15px;color:#f1ebd8;font-weight:600}
+.join-level:hover span{transform:translateY(-1px)}
+.join-level input:checked+span{border-color:var(--brand-accent,#87dca8);background:#14352a;box-shadow:0 0 0 1px var(--brand-accent,#87dca8) inset}
+.join-level input:focus-visible+span{outline:3px solid var(--brand-accent,#87dca8);outline-offset:2px}
+
+/* How did you hear about us. */
+.join-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.join-chip{border:1px solid #6e9e7766;background:#0f2419;color:#d9e7d4;border-radius:999px;padding:9px 15px;font-size:14px;cursor:pointer;transition:background .2s,border-color .2s,transform .15s}
+.join-chip:hover{transform:translateY(-1px)}
+.join-chip[aria-checked=true]{background:#1f6d47;border-color:var(--brand-accent,#87dca8);color:#fff}
+.join-chip:focus-visible{outline:3px solid var(--brand-accent,#87dca8);outline-offset:2px}
+.join-detail{margin:0 0 6px;animation:join-in .3s ease both}
+
+/* The done screen: a little fan of tiles. */
+.join-celebrate{display:flex;justify-content:center;gap:6px;margin:4px 0 22px;height:76px}
+.join-celebrate img{border-radius:6px;box-shadow:0 8px 18px #0007;animation:join-deal .7s cubic-bezier(.2,1.2,.3,1) both;animation-delay:calc(var(--i) * 90ms)}
+@keyframes join-deal{from{opacity:0;transform:translateY(-40px) rotate(-20deg) scale(.6)}to{opacity:1;transform:translateY(calc((var(--i) - 2) * (var(--i) - 2) * 3px)) rotate(calc((var(--i) - 2) * 6deg))}}
+
+@media(max-width:760px){.join-main{padding-top:28px}.join-card{padding:32px 22px 28px;border-radius:12px}.join-digit{height:52px;font-size:22px}.join-digits{gap:6px}}
+@media(max-width:380px){.join-levels{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){
+  .join-step,.join-detail,.join-celebrate img{animation:none}
+  .join-tile{animation:none}.join-tile-shadow{animation:none}
+  .join-tile-stage.is-done .join-tile,.join-tile-stage.is-wrong .join-tile{animation:none}
+  .join-steps li.now::before{animation:none;background:var(--brand-accent,#87dca8)}}
+.join-logo{display:block;width:56px;height:56px;margin:0 0 20px}
+
+.join-home{display:block;width:max-content;margin:8px 0 0 10px;font:600 15px/1 var(--font-ui,Arial,Helvetica,sans-serif);color:#b9c7bb;padding:10px 6px}
+.join-home:hover{color:#f1ebd8}
