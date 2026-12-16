@@ -150,7 +150,7 @@ html.phone.hide-players .opp .melds{display:none!important}
 html.phone.hide-tips #hint{display:none}
 
 /* ---- The discards full screen ---- */
-html.phone #pfull{display:flex;flex-direction:column;position:fixed;inset:0;z-index:30;background:#0b1512f7;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+html.phone #pfull{display:flex;flex-direction:column;position:fixed;inset:0;z-index:30;background:#0b1512;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 html.phone #pfull[hidden]{display:none}
 html.phone #pfull header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 html.phone #pfull h2{margin:0;font:700 18px/1.2 system-ui,sans-serif}
