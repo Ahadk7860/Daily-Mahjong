@@ -458,7 +458,7 @@ function renderPhone() {
   if (mode === 'order') { const f = $('floor'); f.scrollTop = f.scrollHeight; }
   rackCols(game.hands[HUMAN].length);
   setTools([
-    { label: phone.land ? 'Hands' : 'Winning hands', onClick: () => openGuide('scoring') },
+    { label: 'Winning hands', onClick: () => openGuide('scoring') },
     playersTool(),
     tipsTool(),
   ]);

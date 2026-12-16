@@ -1,7 +1,8 @@
 // The phone table shell, shared by the Hong Kong and American tables (see phone.css).
 // A phone gets html.phone: a flat (2D) table with big hand tiles, one status line, one large
-// action button and a tray that shows the tiles picked. Upright it is one column; held sideways
-// (html.phone.land) the hand runs in one row along the bottom and the buttons sit on the right.
+// action button and a tray that shows the tiles picked. The table is always upright: a web page
+// cannot stop a phone from turning, so a phone held sideways (html.phone.turn) sees a "turn your
+// phone upright" screen over the table until it is turned back. Play goes on underneath.
 // This file owns the parts both games share: when the layout is on, the menu sheet, the tools
 // row, the tray, the countdown, the panels a player can hide or open (players, discards, tips),
 // the small buzz on a tap, and the record of where phone players leave the table.
@@ -15,7 +16,7 @@ const root = document.documentElement;
 const $ = id => document.getElementById(id);
 const listeners = [];
 
-export const phone = { on: false, land: false };
+export const phone = { on: false };
 
 /** True on a phone-sized touch screen, held either way: such devices never get the 3D table. */
 export function phoneSized() {
@@ -23,14 +24,28 @@ export function phoneSized() {
   return s <= 500 && matchMedia('(pointer: coarse)').matches;
 }
 
+function turnScreen(show) {
+  let el = $('pturn');
+  if (show && !el) {
+    el = document.createElement('div');
+    el.id = 'pturn'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-label', 'Turn your phone upright');
+    const icon = document.createElement('div'); icon.className = 'icon'; icon.setAttribute('aria-hidden', 'true');
+    el.append(icon, Object.assign(document.createElement('p'), { textContent: 'Turn your phone upright to play' }),
+      Object.assign(document.createElement('small'), { textContent: 'The table is made for holding your phone upright.' }));
+    document.body.append(el);
+  }
+  if (el) el.hidden = !show;
+}
+
 function apply() {
-  const land = forced === '1' ? sideways.matches || matchMedia('(orientation:landscape)').matches : sideways.matches;
+  const turned = forced === '0' ? false : sideways.matches || (forced === '1' && matchMedia('(orientation:landscape)').matches);
   const on = forced === '1' ? true : forced === '0' ? false : upright.matches || sideways.matches;
-  const was = phone.on, wasLand = phone.land;
-  phone.on = on; phone.land = on && land;
+  const was = phone.on;
+  phone.on = on;
   root.classList.toggle('phone', on);
-  root.classList.toggle('land', phone.land);
-  if (on === was && phone.land === wasLand) return;
+  root.classList.toggle('turn', on && turned);
+  turnScreen(on && turned);
+  if (on === was) return;
   if (!on) closeMenu();
   for (const f of listeners) { try { f(on); } catch (e) { console.warn('[phone]', e); } }
 }
@@ -104,9 +119,9 @@ export function setTray(tiles, places = tiles.length, key = null) {
   box.replaceChildren(...out);
 }
 
-/** Lay the hand out: upright, one row up to eight tiles and two rows above that; sideways, one row. */
+/** Lay the hand out: one row up to eight tiles, two rows above that. */
 export function rackCols(n) {
-  const cols = phone.land ? Math.max(n, 1) : n <= 8 ? Math.max(n, 1) : Math.ceil(n / 2);
+  const cols = n <= 8 ? Math.max(n, 1) : Math.ceil(n / 2);
   $('rack')?.style.setProperty('--cols', String(cols));
 }
 
@@ -163,9 +178,9 @@ export function setFloorHead(text, extras = []) {
   note.replaceChildren(head, ...btns, big);
 }
 /** Add the players toggle to the tools row's start (sets shown under each player, or names only). */
-export const playersTool = () => ({ label: phone.land ? 'Sets' : panelOpen('players') ? 'Hide sets' : 'Show sets', pressed: phone.land ? panelOpen('players') : !panelOpen('players'), onClick: () => setPanel('players', !panelOpen('players')) });
+export const playersTool = () => ({ label: panelOpen('players') ? 'Hide sets' : 'Show sets', pressed: !panelOpen('players'), onClick: () => setPanel('players', !panelOpen('players')) });
 /** The tips panel: shown or hidden from the tools row. */
-export const tipsTool = () => ({ label: phone.land ? 'Tips' : panelOpen('tips') ? 'Hide tips' : 'Show tips', pressed: phone.land ? panelOpen('tips') : !panelOpen('tips'), onClick: () => setPanel('tips', !panelOpen('tips')) });
+export const tipsTool = () => ({ label: panelOpen('tips') ? 'Hide tips' : 'Show tips', pressed: !panelOpen('tips'), onClick: () => setPanel('tips', !panelOpen('tips')) });
 
 // The discards full screen: a copy of the pool at a size you can read, grouped by player.
 let fullDraw = null;
@@ -224,7 +239,7 @@ export function clockStop() { clearInterval(clockId); clockId = 0; const el = $(
 // so phones can be compared with it.
 const visit = { game: '', mode: '', stage: 'loading', hands: 0, turns: 0, start: Date.now(), left: 0, id: Math.random().toString(36).slice(2, 10) };
 function track(name, props, unloading = false) {
-  globalThis.cmTrack?.(name, { ...props, game: visit.game, layout: phone.on ? (phone.land ? 'phone_sideways' : 'phone_upright') : 'desktop' }, unloading);
+  globalThis.cmTrack?.(name, { ...props, game: visit.game, layout: phone.on ? (root.classList.contains('turn') ? 'phone_sideways' : 'phone_upright') : 'desktop' }, unloading);
 }
 /** Say which table this is ('hk' or 'american') and how it is played ('bots', 'online', 'friends'...). */
 export function tableVisit(game, mode) { visit.game = game; if (mode) visit.mode = mode; }
