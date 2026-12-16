@@ -17,6 +17,9 @@ import './american.ts';                 // this server also runs American tables
 import { MemoryBackend, SupabaseBackend } from './backend.ts';
 import type { Backend } from './backend.ts';
 import { MemoryStore, RedisStore } from './store.ts';
+import { CrashWatch, supabaseCrashSink } from './crash-report.ts';
+import type { CrashSink } from './crash-report.ts';
+import { randomUUID } from 'node:crypto';
 
 const env = process.env;
 const dev = env.DEV_AUTH === '1';
@@ -49,18 +52,33 @@ const port = await server.listen(Number(env.PORT) || 8787);
 server.log('info', 'listening', { port, redis: !!env.REDIS_URL, supabase: backend instanceof SupabaseBackend, dev });
 if (!env.REDIS_URL) server.log('warn', 'no REDIS_URL: tables will not survive a restart');
 
+// Crash reports reach the team by email through the status monitor (see crash-report.ts).
+const reportCrash: CrashSink = env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY
+  ? supabaseCrashSink(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY) : async () => undefined;
+const crashWatch = new CrashWatch(store, reportCrash, env.RAILWAY_DEPLOYMENT_ID ? `${env.RAILWAY_DEPLOYMENT_ID}-${randomUUID().slice(0, 8)}` : randomUUID());
+// Only a shared store outlives a server, so only then can a dead one be noticed by the next.
+if (env.REDIS_URL) {
+  crashWatch.start().then(dead => { if (dead) server.log('error', 'previous server died without shutting down', { dead }); },
+    err => server.log('warn', 'crash watch did not start', { error: String(err) }));
+}
+const errorText = (e: unknown) => e instanceof Error ? (e.stack ?? e.message) : String(e);
+const firstLine = (e: unknown) => (e instanceof Error ? `${e.name}: ${e.message}` : String(e)).split('\n')[0];
+
 // A fault nobody caught. Say so in the log (the alerts read it) before anything else happens.
 // A rejected promise is logged and the server carries on: one failed write must not end every table.
 // A thrown error leaves the process in an unknown state, so the tables are saved and the host restarts it.
 process.on('unhandledRejection', reason => {
-  server.log('error', 'unhandled rejection', { error: reason instanceof Error ? (reason.stack ?? reason.message) : String(reason) });
+  server.log('error', 'unhandled rejection', { error: errorText(reason) });
+  void reportCrash(`Unhandled rejection (server kept running): ${firstLine(reason)}`, errorText(reason), 'game server');
 });
 process.on('uncaughtException', err => {
   server.log('error', 'uncaught exception, restarting', { error: err.stack ?? err.message });
   if (stopping) return;
   stopping = true;
   const force = setTimeout(() => process.exit(1), 10000);
-  server.drain().then(() => store.close()).catch(() => undefined).then(() => { clearTimeout(force); process.exit(1); });
+  reportCrash(`Crashed and restarted: ${firstLine(err)}`, errorText(err), 'game server')
+    .then(() => crashWatch.crashed()).catch(() => undefined).then(() => server.drain()).then(() => store.close())
+    .catch(() => undefined).then(() => { clearTimeout(force); process.exit(1); });
 });
 
 let stopping = false;
@@ -70,6 +88,6 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
     stopping = true;
     server.log('info', 'draining', { signal });
     const force = setTimeout(() => process.exit(1), 20000);
-    server.drain().then(() => store.close()).then(() => { clearTimeout(force); process.exit(0); }, err => { console.error(err); process.exit(1); });
+    crashWatch.stop().catch(() => undefined).then(() => server.drain()).then(() => store.close()).then(() => { clearTimeout(force); process.exit(0); }, err => { console.error(err); process.exit(1); });
   });
 }

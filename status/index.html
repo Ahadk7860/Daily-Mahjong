@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cloud Mahjong Status</title>
+<meta name="description" content="Is Cloud Mahjong working right now? Live status of the website, game tables, sign-in and tournaments, checked every minute.">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/branding/c2/apple-touch-icon.54ed932ed1.png">
+<link rel="canonical" href="https://cloudmahjong.com/status/">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="Cloud Mahjong Status">
+<meta property="og:description" content="Live status of the website, game tables, sign-in and tournaments.">
+<!-- Self-contained on purpose: a status page should load even when the rest of the site's scripts do not. -->
+<style>
+  :root { --ink:#1f2328; --soft:#59636e; --line:#e4e7eb; --bg:#f7f8fa; --ok:#2da44e; --okbg:#e9f7ee; --bad:#cf222e; --badbg:#fdecec;
+          --warn:#bf8700; --warnbg:#fff6dc; --none:#d8dde3; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  .wrap { max-width:760px; margin:0 auto; padding:24px 16px 48px; }
+  header { display:flex; align-items:center; justify-content:space-between; margin:0 0 24px; }
+  .brand { white-space:nowrap; display:flex; align-items:center; gap:10px; color:var(--ink); text-decoration:none; font-weight:600; font-size:18px; }
+  .brand img { width:32px; height:32px; border-radius:8px; }
+  .brand span { color:var(--soft); font-weight:400; }
+  header a.back { color:var(--soft); font-size:14px; text-decoration:none; }
+  header a.back .short { display:none; }
+  header a.back:hover { text-decoration:underline; }
+  .banner { display:flex; align-items:center; gap:14px; padding:18px 20px; border-radius:10px; font-size:20px; font-weight:600; margin:0 0 8px; }
+  .banner .dot { width:14px; height:14px; border-radius:50%; flex:none; background:currentColor; }
+  .banner.ok { background:var(--okbg); color:#116329; }
+  .banner.bad { background:var(--badbg); color:#a40e26; }
+  .banner.warn { background:var(--warnbg); color:#7d4e00; }
+  .banner.wait { background:#fff; color:var(--soft); border:1px solid var(--line); }
+  .sub { color:var(--soft); font-size:14px; margin:0 0 28px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; }
+  .comp { padding:16px 20px; border-top:1px solid var(--line); }
+  .comp:first-child { border-top:0; }
+  .row { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+  .name { font-weight:600; }
+  .desc { color:var(--soft); font-size:14px; }
+  .pill { font-size:14px; font-weight:600; white-space:nowrap; }
+  .pill.ok { color:var(--ok); } .pill.bad { color:var(--bad); }
+  .bars { display:flex; gap:2px; height:30px; margin:12px 0 6px; }
+  .bars i { flex:1; border-radius:2px; background:var(--none); position:relative; }
+  .bars i.ok { background:var(--ok); } .bars i.minor { background:var(--warn); } .bars i.bad { background:var(--bad); }
+  .bars i:hover { opacity:.7; }
+  .scale { display:flex; justify-content:space-between; color:var(--soft); font-size:12px; }
+  h2 { font-size:18px; margin:36px 0 12px; }
+  .inc { padding:14px 20px; border-top:1px solid var(--line); font-size:15px; }
+  .inc:first-child { border-top:0; }
+  .inc .when { color:var(--soft); font-size:13px; }
+  .empty { padding:16px 20px; color:var(--soft); }
+  footer { color:var(--soft); font-size:13px; margin-top:32px; }
+  footer a { color:var(--soft); }
+  #tip { position:fixed; pointer-events:none; background:var(--ink); color:#fff; font-size:12px; padding:6px 8px; border-radius:6px; display:none; z-index:2; max-width:220px; }
+  @media (max-width:520px) { header a.back .long { display:none; } header a.back .short { display:inline; } .banner { font-size:17px; } .bars { gap:1px; height:26px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/"><img src="/assets/branding/c2/logo-160.d35c7ce938.png" alt="" width="32" height="32">Cloud Mahjong <span>Status</span></a>
+    <a class="back" href="/"><span class="long">Back to the game</span><span class="short">Play</span> →</a>
+  </header>
+
+  <div id="banner" class="banner wait"><span class="dot"></span><span id="headline">Checking…</span></div>
+  <p class="sub" id="sub">Looking up the latest checks.</p>
+
+  <div class="card" id="components"></div>
+
+  <h2>Recent problems</h2>
+  <div class="card" id="incidents"><div class="empty">Loading…</div></div>
+
+  <footer>
+    <p>Every part is checked once a minute from outside our own servers. A part is marked down after two failed checks in a row.
+       Times are shown in your time zone. This page updates by itself.</p>
+    <p>Something not working that this page does not show? Email <a href="mailto:team@cloudmahjong.com">team@cloudmahjong.com</a>.</p>
+  </footer>
+</div>
+<div id="tip" role="tooltip"></div>
+<script>
+(function () {
+  var URL_ = 'https://jmrtabokpufywnqryojw.supabase.co';
+  var KEY = 'sb_publishable_lYGCnU7awNXT1zk8YaFncA_H5m2YBaj'; // public key; the function returns nothing private
+  var DAYS = 90;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+
+  function fmtTime(iso) {
+    return new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  }
+  function fmtDay(day) {
+    return new Date(day + 'T12:00:00Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  }
+  function minutes(n) {
+    n = Math.max(1, Math.round(n));
+    if (n < 60) return n + (n === 1 ? ' minute' : ' minutes');
+    var h = Math.floor(n / 60), m = n % 60;
+    return h + (h === 1 ? ' hour' : ' hours') + (m ? ' ' + m + (m === 1 ? ' minute' : ' minutes') : '');
+  }
+  function ago(iso) {
+    var s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
+    if (s < 90) return 'less than a minute ago';
+    if (s < 3600) return Math.round(s / 60) + ' minutes ago';
+    return fmtTime(iso);
+  }
+  function joinNames(a) {
+    return a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  }
+
+  function render(d) {
+    var comps = d.components || [];
+    var down = comps.filter(function (c) { return c.state === 'down'; });
+    var stale = !d.last_checked || Date.now() - Date.parse(d.last_checked) > 5 * 60 * 1000;
+    var banner = $('banner');
+    if (down.length) {
+      banner.className = 'banner bad';
+      $('headline').textContent = 'Not working right now: ' + joinNames(down.map(function (c) { return c.name; }));
+      $('sub').textContent = 'We have been alerted and are working on it. Since ' + fmtTime(down[0].since) + '.';
+    } else if (stale) {
+      banner.className = 'banner warn';
+      $('headline').textContent = 'Status checks are delayed';
+      $('sub').textContent = d.last_checked ? 'The last check ran ' + ago(d.last_checked) + '. Everything was working then.' : 'No checks have run yet.';
+    } else {
+      banner.className = 'banner ok';
+      $('headline').textContent = 'All systems working';
+      $('sub').textContent = 'Last checked ' + ago(d.last_checked) + '.';
+    }
+
+    var today = new Date(d.now || Date.now());
+    $('components').innerHTML = comps.map(function (c) {
+      var byDay = {};
+      (c.days || []).forEach(function (x) { byDay[x.day] = x; });
+      var bars = '';
+      for (var i = DAYS - 1; i >= 0; i--) {
+        var day = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - i)).toISOString().slice(0, 10);
+        var x = byDay[day];
+        var cls = !x || !x.checks ? '' : !x.fails ? 'ok' : x.fails / x.checks < 0.02 ? 'minor' : 'bad';
+        var tip = fmtDay(day) + ': ' + (!x || !x.checks ? 'No data' : !x.fails ? 'No problems' : 'Not working for about ' + minutes(x.fails));
+        bars += '<i class="' + cls + '" data-tip="' + esc(tip) + '"></i>';
+      }
+      var up = c.uptime_90 == null ? '' : (Number(c.uptime_90) >= 99.995 ? '100' : Number(c.uptime_90).toFixed(2)) + '% working';
+      return '<div class="comp"><div class="row"><div><div class="name">' + esc(c.name) + '</div><div class="desc">' + esc(c.description) + '</div></div>' +
+        '<div class="pill ' + (c.state === 'down' ? 'bad' : 'ok') + '">' + (c.state === 'down' ? 'Not working' : 'Working') + '</div></div>' +
+        '<div class="bars" aria-hidden="true">' + bars + '</div>' +
+        '<div class="scale"><span>90 days ago</span><span>' + esc(up) + '</span><span>Today</span></div></div>';
+    }).join('');
+
+    var inc = d.incidents || [];
+    $('incidents').innerHTML = inc.length ? inc.map(function (i) {
+      var end = i.ended_at;
+      var text = end
+        ? esc(i.component) + ': not working for ' + minutes((Date.parse(end) - Date.parse(i.started_at)) / 60000) + '. Fixed.'
+        : esc(i.component) + ': not working. We are on it.';
+      return '<div class="inc"><div>' + text + '</div><div class="when">' + esc(fmtTime(i.started_at)) + (end ? ' to ' + esc(fmtTime(end)) : ' until now') + '</div></div>';
+    }).join('') : '<div class="empty">No problems in the last 14 days.</div>';
+  }
+
+  function load() {
+    fetch(URL_ + '/rest/v1/rpc/status_summary', {
+      method: 'POST', headers: { apikey: KEY, authorization: 'Bearer ' + KEY, 'content-type': 'application/json' }, body: '{}', cache: 'no-store'
+    }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(render)
+      .catch(function () {
+        $('banner').className = 'banner warn';
+        $('headline').textContent = 'We could not load the status right now';
+        $('sub').textContent = 'This can mean our database is having trouble. Try again in a minute.';
+      });
+  }
+  load();
+  setInterval(function () { if (!document.hidden) load(); }, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+
+  var tip = $('tip');
+  document.addEventListener('mouseover', function (e) {
+    var t = e.target.closest && e.target.closest('[data-tip]');
+    if (!t) { tip.style.display = 'none'; return; }
+    tip.textContent = t.getAttribute('data-tip');
+    tip.style.display = 'block';
+    var r = t.getBoundingClientRect();
+    tip.style.left = Math.min(window.innerWidth - 230, Math.max(8, r.left - 100)) + 'px';
+    tip.style.top = (r.top - 36) + 'px';
+  });
+})();
+</script>
+</body>
+</html>
