@@ -29,12 +29,24 @@ Each of these is a dashboard setting. None is in the code.
    A deploy that does not come up healthy never replaces the running one.
 4. **Redis keeps its data.** Redis service > confirm a volume is attached. Without one a Redis restart loses every
    game in progress.
-5. **Uptime monitor.** Any outside monitor (Better Stack, UptimeRobot), every minute, alerting a phone:
-   - `https://cloudmahjong.com/tournaments/` expects 200.
-   - `https://daily-mahjong-production.up.railway.app/healthz` expects 200 and the text `"ok":true`.
-   - The same health page must not contain `"outbox":-1` (Redis unreachable).
+5. **Uptime monitor.** Built in since 16 December 2026: the `status-check` Edge Function runs every minute (pg_cron
+   job `status-check`) from Supabase, outside the game server and outside Vercel. It checks the website
+   (`/tournaments/` answers 200), the game server (`/healthz` answers `"ok":true` and not `"outbox":-1`), Supabase
+   sign-in and a database read, and the tournaments (next Nightly 7 scheduled; nothing still waiting 15 minutes
+   after its start). Two failed checks in a row = down: one email, then one more when it recovers. Public page:
+   `https://cloudmahjong.com/status/`. Alerts go to the `STATUS_TO` Edge Function secret.
+   - Optional, covers Supabase itself being down: one free outside monitor (UptimeRobot or Better Stack) on
+     `https://jmrtabokpufywnqryojw.supabase.co/functions/v1/status-check?heartbeat`, expecting 200. It answers 503
+     when checks stopped running or something is down.
+   - Send a test email: `select net.http_post(url := 'https://jmrtabokpufywnqryojw.supabase.co/functions/v1/status-check',
+     headers := jsonb_build_object('content-type','application/json','x-status-key',
+     (select decrypted_secret from vault.decrypted_secrets where name = 'status_check_key')), body := '{"test":true}');`
+   - Crash reports: the game server reports its own crashes and unhandled rejections, and the next server reports
+     one that died without shutting down (memory, killed). Website errors come from the `js_error` analytics
+     events. Each crash is emailed the first time, then at most once a day while it keeps happening. All are in
+     `app.crash_reports`; outages in `app.status_incidents`.
 6. **Railway log alerts.** The server logs one JSON line per event. Alert on `"level":"error"`. The lines that matter
-   most: `hand lost`, `uncaught exception, restarting`, `unhandled rejection`, `redis`.
+   most (crashes are already emailed, see 5): `hand lost`, `uncaught exception, restarting`, `unhandled rejection`, `redis`.
 7. **Budget alerts** on Supabase, Railway and Vercel. Use alerts, not hard spending limits: a hard limit turns the
    service off in the middle of an event.
 8. **Dashboard password.** Change it from the dashboard's Security section. The old one's hash is in the

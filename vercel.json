@@ -4,6 +4,7 @@
   "outputDirectory": ".",
   "redirects": [
     { "source": "/", "has": [{ "type": "host", "value": "dashboard.cloudmahjong.com" }], "destination": "/dashboard/", "permanent": false },
+    { "source": "/", "has": [{ "type": "host", "value": "status.cloudmahjong.com" }], "destination": "https://cloudmahjong.com/status/", "permanent": false },
     { "source": "/ig", "destination": "/?utm_source=instagram&utm_medium=social&utm_campaign=profile", "permanent": false },
     { "source": "/igs", "destination": "/?utm_source=instagram&utm_medium=social&utm_campaign=story", "permanent": false },
     { "source": "/igd", "destination": "/?utm_source=instagram&utm_medium=social&utm_campaign=dm", "permanent": false },
