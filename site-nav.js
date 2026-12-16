@@ -163,7 +163,7 @@ if (header) {
         el('span', {}, 'Cloud Mahjong'))),
     el('div', { class: 'site-menu-scroll' },
       el('nav', { 'aria-label': 'Menu' }, rows),
-      el('div', { class: 'site-menu-lang' }, languageSwitch({ full: true })),
+      el('div', { class: 'site-menu-lang' }, languageSwitch({ menu: true })),
       el('p', { class: 'site-menu-legal' },
         el('a', { href: '/contact/' }, 'Help'), el('a', { href: '/legal/' }, 'Policies'))),
     foot);
@@ -338,7 +338,8 @@ function buildRail() {
     const key = JSON.stringify([signedIn, profile?.displayName, profile?.avatar, unread, Boolean(globalThis.dailyMahjongAccount), member]);
     if (key === drawn) return;
     drawn = key;
-    trial.hidden = member || location.pathname.startsWith('/welcome/');
+    // Signed-out visitors and the front page never see it: Sign up is the only ask there.
+    trial.hidden = !signedIn || member || location.pathname === '/' || location.pathname.startsWith('/welcome/');
     const pages = [
       ['/lobby/', 'Play', 'play'],
       ['/tournaments/', 'Tournaments', 'tournaments'],
