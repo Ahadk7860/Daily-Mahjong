@@ -1,9 +1,10 @@
-/* The phone table: one upright layout shared by the Hong Kong and American tables.
-   Everything here is scoped to html.phone, which play/phone.js sets on an upright phone
-   (portrait, up to 700px wide). Desktop, tablets and phones held sideways never match.
+/* The phone table: one flat (2D) layout shared by the Hong Kong and American tables.
+   Everything here is scoped to html.phone, which play/phone.js sets on a phone: upright (portrait,
+   up to 700px wide), or held sideways (html.phone.land: landscape, under 500px tall, touch).
+   Desktop and tablets never match.
    Top to bottom: slim bar, the three other players, the discards, a small tools row, one
    status line, the big action button with a tray for the tiles picked, your sets, your hand. */
-#pmenuBtn,#ptools,#tray,#pclock,#pmenu,#ptable,.plate .count{display:none}
+#pmenuBtn,#ptools,#tray,#pclock,#pmenu,#pfull,#ptable,.plate .count{display:none}
 
 html.phone,html.phone body{height:100%;overflow:hidden;overscroll-behavior:none}
 html.phone body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto auto;height:100dvh;background:radial-gradient(ellipse at 50% 30%,#17332c 0,#0f211d 55%,#0a1312 100%);-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
@@ -127,5 +128,68 @@ html.phone .chat-fab{width:40px;height:40px;min-width:40px;min-height:40px;paddi
 html.phone .chat-fab b{position:absolute;top:-4px;right:-4px;font-size:11px;min-width:18px;height:18px;padding:0 4px}
 html.phone .chat-toast{left:auto;right:-90px;top:46px;border-radius:12px 2px 12px 12px}
 html.phone .chat-panel{left:8px;right:8px;width:auto;top:auto;bottom:max(8px,env(safe-area-inset-bottom));max-height:70dvh}
+
+/* ---- Panels a player can hide or open (phone.js): players' sets, discards, tips ---- */
+html.phone #floorNote{display:flex;align-items:center;gap:6px;min-height:30px;text-align:left}
+html.phone .pnl{flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:32px;padding:0 8px;margin:0;border:0;border-radius:8px;background:transparent;color:#9db4a8;font:600 12px/1.2 system-ui,sans-serif;text-align:left}
+html.phone .pnl .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.phone .pnl i{flex:none;width:8px;height:8px;border:solid #9db4a8;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}
+html.phone .pnl[aria-expanded=false] i{transform:rotate(-135deg) translate(-2px,-2px)}
+html.phone .pbtn{flex:none;min-width:36px;min-height:32px;padding:0 9px;border-radius:8px;background:#16241d;border:1px solid #ffffff2e;color:#d8e3d6;font:600 12px/1 system-ui,sans-serif}
+html.phone .pbtn[aria-pressed=true]{border-color:#edbd79;color:#ffe2a6}
+html.phone .pbig{font-size:17px;padding:0}
+/* Discards hidden: only the tile just thrown stays, big, in the middle. */
+html.phone.hide-discards #floor{overflow:hidden}
+html.phone.hide-discards #discards{justify-content:center;align-items:center;flex:1}
+html.phone.hide-discards #discards :is(.face,.t,.who,.grp):not(.new):not(:has(.new)){display:none}
+html.phone.hide-discards #discards .grp{margin:0}
+html.phone.hide-discards #discards .new{--w:46px;width:46px;outline:0;box-shadow:0 3px 0 #8a6a3c,0 0 18px #ffc66d99}
+html.phone.hide-discards .pbtn:not(.pbig){display:none}
+/* Players' sets hidden: names and tile counts only. */
+html.phone.hide-players .opp .melds{display:none!important}
+html.phone.hide-tips #hint{display:none}
+
+/* ---- The discards full screen ---- */
+html.phone #pfull{display:flex;flex-direction:column;position:fixed;inset:0;z-index:30;background:#0b1512;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+html.phone #pfull[hidden]{display:none}
+html.phone #pfull header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+html.phone #pfull h2{margin:0;font:700 18px/1.2 system-ui,sans-serif}
+html.phone #pfull header button{min-height:44px;padding:0 16px;border-radius:12px;font-weight:700}
+html.phone #pfull .body{flex:1;overflow:auto;display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start}
+html.phone #pfull .who{flex:0 0 100%;margin:10px 0 3px;color:#9db4a8;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+html.phone #pfull .who:first-child{margin-top:0}
+html.phone #pfull .face,html.phone #pfull .t{--w:clamp(30px,9vw,40px);width:clamp(30px,9vw,40px);box-shadow:0 2px 0 #8a6a3c}
+html.phone #pfull .new{outline:2px solid #ffd27f;outline-offset:-1px}
+
+/* ---- Sideways: the hand in one row along the bottom, the buttons on the right ---- */
+html.phone.land body{--side:clamp(210px,30vw,280px);grid-template-columns:repeat(3,minmax(0,1fr)) var(--side);grid-template-rows:auto auto minmax(0,1fr) auto auto;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+html.phone.land .bar{grid-area:1/1/2/-1;padding:4px 8px}
+html.phone.land .brand img{width:26px;height:26px}
+html.phone.land .tools>#help,html.phone.land .tools>#pmenuBtn{width:36px;height:36px}
+html.phone.land #timer{grid-area:1/1/2/-1;align-self:end;height:3px;z-index:2}
+html.phone.land .opp{padding-top:4px;flex-direction:row;align-items:center;gap:4px}
+html.phone.land .opp .plate{flex:none;max-width:100%}
+html.phone.land .opp .melds{flex:1;justify-content:flex-start;flex-wrap:nowrap;overflow:hidden}
+html.phone.land .opp .meld .t,html.phone.land .opp .meld .face{--w:13px;width:13px}
+html.phone.land #floor{grid-area:3/1/4/4;margin:4px 4px 2px 8px;padding:2px 6px 4px}
+html.phone.land #discards{--dw:clamp(18px,calc((100vw - var(--side) - 60px)/20),30px)}
+html.phone.land .dock{grid-area:2/4/4/5;align-self:stretch;align-content:end;border-top:0;border-left:1px solid #ffffff14;padding:4px 8px 4px;grid-template-areas:"tools tools" "hint hint" "status status" "actions tray"}
+html.phone.land #ptools{flex-wrap:wrap}
+html.phone.land #ptools button{min-height:32px;font-size:12px;flex-basis:30%}
+html.phone.land #hint{font-size:12px;padding:4px 8px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+html.phone.land #status{font-size:13px;padding:4px 10px}
+html.phone.land #actions,html.phone.land #tray{min-height:48px}
+html.phone.land #actions button{min-height:48px;font-size:15px}
+html.phone.land #actions button.primary{font-size:17px}
+html.phone.land #tray .t,html.phone.land #tray .face{--w:28px;width:28px}
+html.phone.land #tray .slot{width:28px}
+html.phone.land #mymelds{grid-area:4/1/5/4;justify-content:flex-start;padding:2px 8px 0}
+html.phone.land #mymelds .t,html.phone.land #mymelds .face{--w:20px;width:20px}
+html.phone.land #myplate{grid-area:4/4/5/5;position:static;margin:2px 0 0;align-self:center}
+html.phone.land #rack{grid-area:5/1/6/-1;--tw:clamp(34px,18dvh,64px);gap:0 3px;padding:12px 6px max(6px,env(safe-area-inset-bottom))}
+html.phone.land #rack button[aria-pressed=true]{transform:translateY(-10px)}
+html.phone.land #pmenu .sheet{left:auto;right:max(8px,env(safe-area-inset-right));width:min(380px,90vw);border-radius:16px 16px 0 0}
+html.phone.land dialog{width:min(560px,100vw);margin:auto auto 0}
+html.phone.land #card{width:min(560px,100vw);left:auto;right:0;height:92dvh}
 
 @media(prefers-reduced-motion:reduce){html.phone *{animation-duration:.01s!important}}
