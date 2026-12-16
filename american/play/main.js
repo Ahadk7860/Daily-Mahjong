@@ -7,7 +7,7 @@
 // Online: ?room=CODE (&server=wss://host/ws), ?new makes a room at once, ?relay=local keeps a hosted room in this browser
 import { quickWait } from '/play/quick-wait.js';
 import { isMember, memberBadge } from '/lib/member-badge.js';
-import { phone, onPhoneChange, haptic, setTools, setTray, rackCols, myTurn, clock, clockStop } from '/play/phone.js';
+import { phone, onPhoneChange, onPanelChange, haptic, setTools, setTray, rackCols, myTurn, clock, clockStop, setFloorHead, setDiscardsFull, playersTool, panelOpen, showPanel, tableVisit, tableStage, tableTurn, tableHand } from '/play/phone.js';
 import { AmClientTable, AmLocalDriver, NetDriver, CARD, SECTIONS, showHand, variants, tilesAway, faceOf, amKindName, amBotAction, JOKER, JOKER_KIND, readDiscards, readCalls, readPass, readSwap, readVote, faceName } from '../rules/engine.js';
 
 const $ = id => document.getElementById(id);
@@ -22,6 +22,7 @@ const PEER = !SERVER || params.has('relay');
 // rating; house players make up the table when nobody near is waiting. 'QUICKAM' is the American queue.
 const QUICK = params.has('quick') && !ROOM && !PEER;
 if (QUICK) ROOM = 'QUICKAM';
+tableVisit('american', QUICK ? 'online' : ROOM ? 'friends' : 'bots');
 const RELAY_LOCAL = params.get('relay') === 'local';
 const WS_URL = SERVER || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
 const API_URL = WS_URL.replace(/^ws/, 'http').replace(/\/ws\/?$/, '');
@@ -211,7 +212,14 @@ function render() {
     all.sort((a, b) => order.get(a[0]) - order.get(b[0]));
     for (const t of all) box.append(tileEl(t, { cls: t[0] === last ? 'new pop' : '' }));
   }
-  $('floorNote').textContent = game.phase === 'charleston' ? charlestonTitle() : all.length ? `${all.length} thrown` : game.phase === 'over' ? '' : 'Nothing thrown yet';
+  const note = game.phase === 'charleston' ? charlestonTitle() : all.length ? `${all.length} thrown` : game.phase === 'over' ? '' : 'Nothing thrown yet';
+  if (phone.on) {
+    setFloorHead(note ? `Discards · ${note}` : 'Discards', [{ label: sortDiscards ? 'By tile' : 'In order', pressed: sortDiscards, onClick: () => $('sortBtn').click() }]);
+    setDiscardsFull(() => [1, 2, 3, 0].flatMap(r => {
+      const p = (HUMAN + r) % 4, mine = game.seats[p].discards;
+      return [Object.assign(document.createElement('div'), { className: 'who', textContent: `${p === HUMAN ? 'You' : name(p)} · ${mine.length}` }), ...mine.map(t => tileEl(t, { cls: t[0] === last ? 'new' : '' }))];
+    }));
+  } else $('floorNote').textContent = note;
   renderRack();
   renderPhone();
   if (!$('card').hidden) renderClosest();
@@ -262,8 +270,8 @@ function renderPhone() {
   rackCols(mine.length);
   setTools([
     { label: 'Card', onClick: () => toggleCard() },
-    { label: sortDiscards ? 'Sorted by tile' : 'Sort discards', pressed: sortDiscards, onClick: () => $('sortBtn').click() },
-    !ROOM && { label: settings.hints !== false ? 'Tips on' : 'Tips off', pressed: settings.hints !== false, onClick: () => { $('hintsBtn').click(); render(); } },
+    playersTool(),
+    !ROOM && { label: settings.hints !== false ? 'Tips on' : 'Tips off', pressed: settings.hints !== false, onClick: () => { $('hintsBtn').click(); if (settings.hints !== false && !panelOpen('tips')) showPanel('tips', true); render(); } },
   ]);
   const picked = selected.map(pid => mine.find(t => t[0] === pid)).filter(Boolean);
   if (o?.charleston) setTray(picked.map(t => tileEl(t)), 3, `c${selected.join()}`);
@@ -274,6 +282,7 @@ function renderPhone() {
   if (!sortDiscards) { const f = $('floor'); f.scrollTop = f.scrollHeight; }
 }
 onPhoneChange(() => { if (game) { if (pending) showPrompt(pending, true); else render(); } });
+onPanelChange(() => { if (game) render(); });
 
 // ---- The card ----
 // Two ways to read it: tiles (one example of each hand, drawn as the real tiles) or the printed
@@ -473,6 +482,7 @@ function answer(action) {
   // A joker trade leaves the turn open: the table sends the options again.
   clearPrompt();
   haptic('act');
+  if (action.type === 'discard') tableTurn();
   if (action.type === 'pass3') setStatus(`Waiting for the others to choose…`);
   driver.act(action);
   render();
@@ -519,6 +529,7 @@ function showPrompt(msg, again = false) {
     const label = courtesy ? (n ? `Offer ${n}` : 'Offer none') : c.blind && n < 3 ? `Pass ${n} + ${3 - n} blind` : `Pass ${n} ${c.dir}`;
     buttons.push({ label, primary: true, id: 'passBtn', disabled: n < c.min || n > c.max, run: () => answer({ type: 'pass3', tiles: selected.slice() }) });
   } else if (o.discard) {
+    if (!game.seats[HUMAN].discards.length) tableStage('my_first_turn');
     setStatus(o.win !== undefined ? 'You have Mahjong!' : phone.on ? (selected.length ? 'Your turn · tap Discard to throw it' : 'Your turn · pick 1 tile to discard') : matchMedia('(pointer: coarse)').matches ? 'Your turn: tap a tile to lift it, tap again to throw it.' : 'Your turn: click a tile to lift it, click again to throw it.');
     if (o.win !== undefined) buttons.push({ label: `Mahjong! (${o.win})`, primary: true, id: 'winBtn', run: () => answer({ type: 'win' }) });
     for (const s of o.swaps ?? []) {
@@ -578,6 +589,7 @@ function setSeats(list) {
 async function play(ev) {
   switch (ev.e) {
     case 'start':
+      tableStage('dealing');
       clearPrompt();
       if ($('result').open) $('result').close();
       game.apply(ev);
@@ -670,6 +682,7 @@ async function play(ev) {
       render();
       const r = ev.result;
       audit.hands++;
+      tableHand();
       audit.results.push({ type: r.type, winner: r.winner ?? null, hand: r.hand ?? null, deltas: r.deltas });
       if (r.type === 'win') { callout('Mahjong!', `${name(r.winner)} ${r.winner === HUMAN ? 'win' : 'wins'}`); sound.play('win', { seat: rel(r.winner) }); }
       else { callout('Wall game', 'Nobody wins this hand'); sound.play('reveal'); }
@@ -702,7 +715,7 @@ async function handle(msg) {
     else if (game.phase === 'over') showResult();
     return;
   }
-  if (msg.t === 'over') { audit.done = true; showOver(msg.standings); afterRatedGame(); return; }
+  if (msg.t === 'over') { audit.done = true; tableStage('game_over'); showOver(msg.standings); afterRatedGame(); return; }
   if (msg.t === 'error') { setStatus(msg.message); driver.resync(); return; }
   if (msg.t === 'reload') { setStatus('This page is out of date. Reloading…'); setTimeout(() => location.reload(), 1200); }
 }

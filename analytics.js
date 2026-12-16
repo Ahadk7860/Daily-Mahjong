@@ -184,7 +184,7 @@
     }).catch(function () { /* analytics never breaks a page */ });
   }
 
-  w.cmTrack = function (name, props) { send(String(name), props); };
+  w.cmTrack = function (name, props, unloading) { send(String(name), props, !!unloading); };
   for (var i = 0; i < queued.length; i++) w.cmTrack.apply(null, queued[i]);
 
   // The first page of a visit says where this visit came from (tags, or the site that linked here).
