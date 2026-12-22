@@ -14,8 +14,8 @@
     "@daily-mahjong/engine": "1.0.0",
     "@daily-mahjong/payouts": "0.1.0",
     "ioredis": "^5.4.1",
-    "jose": "^6.3.0",
-    "ws": "^8.23.1"
+    "jose": "^6.3.1",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/ws": "^8.5.13"
